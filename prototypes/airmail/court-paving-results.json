@@ -1,0 +1,152 @@
+{
+  "scene": "Parcel Court, public walk, press and tram booking frontage",
+  "source_revision": "0d7315c8e524803ccf832bf97c5ae017cc0c4c30",
+  "engine": "Godot 4.7.2, Forward+ / Metal",
+  "device": "Apple M5 Max (Apple9)",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "passes": [
+    "street",
+    "iso",
+    "iso",
+    "street"
+  ],
+  "warm_frames_per_pass": 90,
+  "measured_frames_per_pass": 300,
+  "metrics": {
+    "street": {
+      "frames": 600,
+      "mean_fps": 120.0,
+      "median_ms": 8.72,
+      "p95_ms": 9.11,
+      "p99_ms": 9.21,
+      "within_60fps_budget_pct": 100.0,
+      "repeat_p95_ms": [
+        9.16,
+        9.06
+      ],
+      "median_visible_draws": 114.0,
+      "median_visible_primitives": 120574.0,
+      "median_shadow_draws": 56.0,
+      "median_shadow_primitives": 80949.0,
+      "median_total_draws": 169.0,
+      "median_render_cpu_ms": 0.407,
+      "median_gpu_ms": null
+    },
+    "iso": {
+      "frames": 600,
+      "mean_fps": 120.0,
+      "median_ms": 8.04,
+      "p95_ms": 9.18,
+      "p99_ms": 9.3,
+      "within_60fps_budget_pct": 100.0,
+      "repeat_p95_ms": [
+        9.16,
+        9.18
+      ],
+      "median_visible_draws": 135.0,
+      "median_visible_primitives": 101638.0,
+      "median_shadow_draws": 78.0,
+      "median_shadow_primitives": 110121.0,
+      "median_total_draws": 219.0,
+      "median_render_cpu_ms": 0.428,
+      "median_gpu_ms": null
+    }
+  },
+  "reference_median_total_draws": {
+    "street": {
+      "preceding_four_operative_build": 174.0,
+      "first_paving_pass": 167.0
+    },
+    "iso": {
+      "preceding_four_operative_build": 216.0,
+      "first_paving_pass": 217.0
+    }
+  },
+  "M4 Air": "The player was measured on the Studio. The Air is a video review device for this revision.",
+  "clearance": {
+    "obstacles": "Gameplay solids and the initially closed shutter; 10 cm samples",
+    "paths": {
+      "public": {
+        "length_m": 29.8,
+        "minimum_clear_width_m": 2.4
+      },
+      "post": {
+        "length_m": 6.3,
+        "minimum_clear_width_m": 1.8
+      },
+      "goods": {
+        "length_m": 7.0,
+        "minimum_clear_width_m": 3.2
+      }
+    }
+  },
+  "signed_checks": [
+    "cell_commands",
+    "squad_relay",
+    "court_smoke",
+    "street_life_check",
+    "input",
+    "plan",
+    "court_clearance"
+  ],
+  "kit": {
+    "pieces": {
+      "Swallow": {
+        "near_triangles": 140,
+        "street_triangles": 68
+      },
+      "PneumaticCover": {
+        "near_triangles": 1120,
+        "street_triangles": 428
+      },
+      "Channel": {
+        "near_triangles": 452,
+        "street_triangles": 68
+      },
+      "VaultLights": {
+        "near_triangles": 844,
+        "street_triangles": 68
+      },
+      "DoorSaddle": {
+        "near_triangles": 320,
+        "street_triangles": 68
+      },
+      "FieldStone": {
+        "near_triangles": 20,
+        "street_triangles": 12
+      },
+      "RibbonStraight": {
+        "near_triangles": 20,
+        "street_triangles": 12
+      },
+      "RibbonReturn": {
+        "near_triangles": 20,
+        "street_triangles": 12
+      },
+      "DoorFan": {
+        "near_triangles": 20,
+        "street_triangles": 12
+      }
+    },
+    "portable_materials": 2,
+    "portable_images": 6,
+    "stone_modules": "2.4 \u00d7 2.4 m",
+    "static_decal_designs": 12,
+    "static_decal_placements": 53,
+    "paper_and_botanical_designs": 8,
+    "paper_and_botanical_placements": 26,
+    "small_detail_batches": 3,
+    "pavement_lighting_samples": [
+      512,
+      256
+    ]
+  },
+  "archive_sha256": "e5d2ccb6fae375d24519732c5ce29646dad28ffdf4df6ffc7405946829f7da3b",
+  "archive_bytes": 68416142,
+  "game_pack_sha256": "8c530e13f9d8cc03e41fb5c6db0a6eddd96c54afce7475afdec7512bcb827c63",
+  "native_binary_sha256": "2a31a4d9e3cf2365937bd4ab3a8ec686bf122d0b134391507b6cf396cde2cccc",
+  "raw_samples_sha256": "47c691a3b5643a730cafe2ff4526d07f67d7a9627174d8ccfeea49e7d2c18f21"
+}
