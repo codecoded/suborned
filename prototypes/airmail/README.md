@@ -45,7 +45,7 @@ godot --path game --script "$PWD/author/court_plan.gd" -- memory=1
 
 To record the 21-second walk through the populated court and along the tram avenue, use `godot --path game --script "$PWD/author/street_walk.gd" --fixed-fps 30 --write-movie /tmp/harbour.avi --quit-after 630 -- memory=1`.
 
-The current four-operative player averaged 120.0 fps overhead on the M5 Max Studio at 1920 × 1080. The 95th-percentile frame took 9.07 ms in squad view and 9.00 ms at street level. The squad route used a median of 216 total draws, up from 184 in the earlier populated build. Each camera ran two 300-frame passes. The M4 Air was offline for this build. [Four-operative timings and package hashes](squad-view-results.json)
+The preceding four-operative player averaged 120.0 fps overhead on the M5 Max Studio at 1920 × 1080. The 95th-percentile frame took 9.07 ms in squad view and 9.00 ms at street level. The squad route used a median of 216 total draws, up from 184 in the earlier populated build. Each camera ran two 300-frame passes. The M4 Air was offline for this build. [Four-operative timings and package hashes](squad-view-results.json)
 
 #### Earlier build with street crowds
 
@@ -222,11 +222,34 @@ godot --path game --script "$PWD/author/reflection_faces.gd" --resolution 512x51
 python3 author/reflection.py "$build_dir/late-faces" game/assets/arcade_latelight.jpg
 ```
 
+### Parcel Court paving and roof kit
+
+The Evening Post has a mineral-glass swallow laid into its terrazzo. Two iron access covers follow the repaired pneumatic line. The florist has fan-cut stone and a run of chevron drains. Double wheel tracks turn into the receiving doors. The original pale stone continues beyond these working surfaces. The booking office uses 2.4 m field, straight ribbon, quarter-turn and fan modules. Five flush fittings share a second atlas. Each of the nine pieces has near and distant geometry. Godot batches the pieces by location and finish.
+
+The florist grows stock under a green glasshouse. The sorting hall has a ribbed observation lantern, a roof code for mail pilots, a flanged duct and a pressure fan. Sunlight and the first bounce off the surrounding geometry are baked into the court volume. The pavement has a separate 512 × 256 sky, sun and bounce map sampled every 9.4 cm. People still cast moving shadows.
+
+The following commands regenerate the two textured Blender/glTF kits and the Godot geometry. Run them from the pilot directory with the same Python and Blender versions as the postal kit above. The Blender file contains both detail levels. The two textured GLBs show the pieces at their real scale, spaced apart for inspection.
+
+```sh
+python3 author/court_paving.py art game/assets
+python3 author/paving_cast.py art game/assets
+python3 author/paving_courses.py art game/assets
+python3 author/sorting_deck.py art game/assets
+blender -b -P author/pavement_kit.py -- "$PWD/game/assets" "$build_dir/pavement"
+godot --headless --path game --import
+python3 author/import_settings.py game/assets
+godot --headless --path game --import
+```
+
+To film the six matched camera moves on either player pack, run `godot --main-pack "/path/to/Meridian Air Post.pck" --script "$PWD/author/pavement_walk.gd" --resolution 1280x720 --fixed-fps 30 --write-movie "$build_dir/court.avi" --quit-after 625 -- memory=1`. The recording follows the same squad orders in both builds.
+
 The court has its own daylight bake. It samples the fixed shops, awnings, roof monitors and conveyor, leaving the moving shutter and trolley out. Both people and paving sample the same volume. To regenerate it after moving a shop, use a temporary directory and run the final packing step with Metal enabled.
 
 ```sh
 build_dir="$(mktemp -d)"
 godot --headless --path game --script "$PWD/author/court_shell.gd" -- memory=1 "geometry=$build_dir/court.bin"
+blender -b -P author/bake_pavement_light.py -- "$build_dir/court.bin" "$PWD/game/assets/court_paving_light.png"
 blender -b -P author/bake_court.py -- "$build_dir/court.bin" "$build_dir/court.rgba"
 godot --path game --script "$PWD/author/pack_irradiance.gd" -- "$build_dir/court.rgba" "$PWD/game/assets/court-field.res" court
+godot --headless --path game --import
 ```

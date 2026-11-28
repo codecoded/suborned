@@ -45,18 +45,33 @@ static func extractor(b, x: float, z: float, y: float):
         b.box(Vector3(x, y + .49, z + dz), Vector3(half * 2., .045, .035), "zincrim")
 
 
-static func shop(b, height: float, depth: float, variant: int):
+static func shop(b, height: float, depth: float, variant: int, trade: String):
     var cz = -depth * .5 - .78
     var y = height + .12
     for side in [-1., 1.]:
         b.box(Vector3(0, y + .07, cz + side * (depth + .57) * .5), Vector3(6.0, .17, .105), "enamel")
         b.box(Vector3(side * 2.95, y + .07, cz), Vector3(.105, .17, depth + .57), "enamel")
-    if variant % 3 != 2:
-        glass_monitor(b, -.46 if variant % 2 else .48, cz, y, 3.18 if variant % 2 else 2.58)
-        extractor(b, 2.15 if variant % 2 else -2.03, cz + .17, y)
+    if trade == "FloristBay":
+        # The propagation house sits across the shallow florist roof. A barrel
+        # of wired glass and a shaded potting shelf set it apart from the market.
+        var bar = preload("res://sorting_roof.gd")
+        bar.lantern(b,-.70,cz,y,.65,true)
+        b.box(Vector3(1.65,y+.23,cz),Vector3(1.18,.38,1.32),"timber")
+        for j in 7:
+            b.box(Vector3(1.15+j*.16,y+.47,cz),Vector3(.12,.06,1.43),"canvas")
+    elif trade == "MarketBay":
+        var works = preload("res://sorting_roof.gd")
+        works.cowl(b,Vector3(1.29,y,cz-.19),.57,.74)
+        if variant % 2 == 0:
+            works.cowl(b,Vector3(-.25,y,cz+.11),.35,.56)
+        else:
+            extractor(b,-1.20,cz+.16,y)
+        b.beam(Vector3(-1.84,y+.12,cz-.52),Vector3(.87,y+.12,cz-.52),.086,"zincrim",9)
+    elif variant == 0:
+        glass_monitor(b,-.55,cz,y,3.46)
     else:
-        extractor(b, 1.70, cz - .38, y)
-        extractor(b, 1.70, cz + .81, y)
-        b.box(Vector3(-.70, y + .12, cz), Vector3(2.44, .25, 1.46), "enamel")
-        for i in 8:
-            b.box(Vector3(-1.72 + i * .29, y + .275, cz), Vector3(.12, .06, 1.35), "zincrim")
+        # One inset hatch and a walking strip give the ticket canopy a quiet roof.
+        b.box(Vector3(-.86,y+.11,cz),Vector3(1.88,.22,1.33),"enamel")
+        b.box(Vector3(-.86,y+.235,cz),Vector3(1.95,.09,1.41),"roofcap")
+        for j in 4:
+            b.box(Vector3(.68+j*.40,y+.035,cz+.38),Vector3(.33,.064,.64),"timber")

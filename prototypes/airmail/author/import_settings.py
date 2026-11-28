@@ -11,7 +11,7 @@ paths = (
 )
 for path in paths:
     text = path.read_text()
-    if path.name in ("meridian.glb.import", "yard_trades.glb.import"):
+    if path.name in ("meridian.glb.import", "yard_trades.glb.import", "court_castings.glb.import"):
         text = text.replace("meshes/generate_lods=true", "meshes/generate_lods=false")
     elif path.name == "yard_ambience.wav.import":
         text = re.sub(r"(?m)^edit/loop_mode=\d+", "edit/loop_mode=1", text)
@@ -32,7 +32,8 @@ for path in paths:
                 r"(?m)^compress/normal_map=\d+", "compress/normal_map=1", text
             )
         if path.name.startswith(
-            ("finish_", "collection_", "postal_plates.", "sorting_rooms.")
+            ("finish_", "collection_", "postal_plates.", "sorting_rooms.",
+             "court_paving_finish.", "court_paving_light.", "paving_cast_orm.", "paving_course_orm.", "sorting_deck_finish.")
         ):
             text = text.replace(
                 "compress/high_quality=false", "compress/high_quality=true"

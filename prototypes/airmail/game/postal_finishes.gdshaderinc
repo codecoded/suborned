@@ -54,8 +54,8 @@ void postal_finish(vec3 pos, vec3 outwards, vec2 atlas, vec2 service, bool sidew
         // Dressed walls and flutes retain their large profile. The cut paving has its own scale.
         f = texture(stone_tile,m / (sidewalk ? 2.85 : 2.40));
         if (sidewalk || id == 0) {
-            color = mix(color, sidewalk ? vec3(.554,.486,.365) : vec3(.695,.612,.458), .84);
-            keep_atlas_bump = .14;
+            color = mix(color, sidewalk ? vec3(.554,.486,.365) : vec3(.695,.612,.458), sidewalk ? .48 : .84);
+            keep_atlas_bump = sidewalk ? .45 : .14;
         }
         color *= mix(vec3(.67,.64,.58),vec3(1.32,1.31,1.36),f.b);
         roughness = clamp(f.a + (sidewalk ? -.12 : .035),.23,.85);

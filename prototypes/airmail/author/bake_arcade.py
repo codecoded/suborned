@@ -71,7 +71,7 @@ def acceleration(catalog, instances):
     return BVHTree.FromPolygons(vertices, faces, all_triangles=True), np.asarray(surfaces, dtype=float)
 
 
-def bake(tree, colours, first=FIRST, size=SIZE):
+def bake(tree, colours, first=FIRST, size=SIZE, sun=SUN):
     # A Fibonacci sphere gives equal solid angles. Rays and their shadow tests are deterministic.
     directions = []
     for k in range(SAMPLES):
@@ -96,8 +96,8 @@ def bake(tree, colours, first=FIRST, size=SIZE):
                     # Only the side facing this receiver can reflect light back to it.
                     if normal.dot(ray) >= 0:
                         continue
-                    incidence = normal.dot(SUN)
-                    if incidence <= 0 or tree.ray_cast(hit + normal * 0.035, SUN, 100.0)[0] is not None:
+                    incidence = normal.dot(sun)
+                    if incidence <= 0 or tree.ray_cast(hit + normal * 0.035, sun, 100.0)[0] is not None:
                         continue
                     bounce += colours[face] * incidence
                 # Store in linear space. The shader supplies the incident sun colour.

@@ -22,6 +22,9 @@ func prepare(street):
     var streetscape = city.streetscape
     kit_surface = surface(city.block.catalog["Vault_L0"].surface_get_material(0))
     kit_surface.set_shader_parameter("architecture", true)
+    if city.court:
+        kit_surface.set_shader_parameter("sorting_deck", preload("res://assets/sorting_deck.jpg"))
+        kit_surface.set_shader_parameter("sorting_deck_finish",preload("res://assets/sorting_deck_finish.png"))
     for obj in streetscape.fixtures + streetscape.merged:
         var mat = obj.mesh.surface_get_material(0)
         if mat == streetscape.materials["slab"] or mat == streetscape.materials["road"]:
@@ -61,6 +64,11 @@ func surface(original: StandardMaterial3D, pavement = false) -> ShaderMaterial:
         m.set_shader_parameter("surface_map", original.roughness_texture)
         m.set_shader_parameter("packed_surface", original.roughness_texture == original.metallic_texture)
         m.set_shader_parameter("rough_map", true)
+    if city.court and pavement and original == city.streetscape.materials.slab:
+        m.set_shader_parameter("postal_walk", true)
+        m.set_shader_parameter("paving_master", preload("res://assets/court_paving.jpg"))
+        m.set_shader_parameter("paving_master_finish", preload("res://assets/court_paving_finish.png"))
+        m.set_shader_parameter("paving_light", preload("res://assets/court_paving_light.png"))
     m.set_shader_parameter("paving", pavement)
     m.set_shader_parameter("paving_scale", original.uv1_scale.x)
     m.set_shader_parameter("stone_tile", preload("res://assets/finish_stone.png"))
@@ -127,7 +135,9 @@ func set_look(next: String):
     sunlight.light_color = Color("#ffcf9c") if enabled else Color("#ffe3bf")
     sunlight.light_energy = 2.02 if enabled else 1.33
     if city.court and enabled:
-        sunlight.light_energy = 1.59
+        sunlight.rotation_degrees = Vector3(-34, -132, 0)
+        sunlight.light_color = Color("#ffe0b5")
+        sunlight.light_energy = 1.53
     sunlight.light_angular_distance = .52 if enabled else 0.
     env.ambient_light_color = Color("#b4cce8") if enabled else Color.BLACK
     env.ambient_light_sky_contribution = .70 if enabled else 1.0
@@ -148,10 +158,14 @@ func set_look(next: String):
 
 func plan_light(enabled: bool):
     var env = city.streetscape.environment
-    env.ambient_light_energy = (.80 if on else .53) * (.78 if enabled else 1.)
+    env.ambient_light_color = Color("#a5c4d5") if on else Color.BLACK
+    env.ambient_light_sky_contribution = .61 if on else 1.
+    env.ambient_light_energy = (.72 if on else .53) * (.82 if enabled else 1.)
     env.adjustment_enabled = enabled
     env.adjustment_contrast = 1.085 if enabled else 1.
-    env.ssao_light_affect = .18 if enabled else 0.
+    env.ssao_radius = .88 if on else 1.15
+    env.ssao_intensity = 1.65 if on else 1.3
+    env.ssao_light_affect = .16 if enabled else .06
 
 
 func apply_block():

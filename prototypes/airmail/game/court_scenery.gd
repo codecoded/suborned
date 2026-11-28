@@ -54,8 +54,13 @@ func setup(street):
     material("timber", "#7c6044", .74)
     material("canvas", "#cfb78a", .88)
     material("shadow", "#283631", .81)
-    var glazing = material("roofglass", "#568c8c", .22, .35)
-    glazing.cull_mode = BaseMaterial3D.CULL_DISABLED
+    for id in ["roofglass", "nurseryglass"]:
+        var glazing = ShaderMaterial.new()
+        glazing.shader = preload("res://roof_glazing.gdshader")
+        glazing.set_shader_parameter("metal_finish",preload("res://assets/finish_metal.png"))
+        glazing.set_shader_parameter("nursery",id == "nurseryglass")
+        mats[id] = glazing
+    material("roofcap", "#9ba998", .43, .43)
     var livery = material("livery", "#ffffff", .37, .12)
     livery.albedo_texture = preload("res://assets/conveyor_livery.jpg")
     var pan = ShaderMaterial.new()
@@ -113,6 +118,7 @@ func setup(street):
     for x in [-10., 2., 10.]:
         frontage(x, -10.60, 180, "TicketBay" if x < 0 else "MarketBay", int(x + 16))
     preload("res://court_printworks.gd").new().build(self)
+    preload("res://sorting_roof.gd").install(self)
     loading_gate(fixed)
     market_hatch(fixed)
     add_prop("ProduceStall", Vector2(11.8, -12.05), 180, Vector2(3.0, 1.76))
@@ -123,8 +129,7 @@ func setup(street):
     var load = Builder.new(cart, mats)
     stack_papers(load, Vector3(.27, .48, 0))
     load.finish()
-    for x in [-13.2, -8.1, 1.7, 7.3, 13.0]:
-        drain(fixed, Vector3(x, GROUND, -21.92))
+    preload("res://pavement_kit.gd").install(self)
     for item in [[-5.35, -17.6], [5.65, -17.5], [12.3, -11.36], [-11.9, -12.0]]:
         stack_papers(fixed, Vector3(item[0], GROUND, item[1]))
         city.block.solids.append(Rect2(item[0] - .44, item[1] - .29, .88, .58))
@@ -185,7 +190,7 @@ func frontage(x, z, yaw, id, variant):
     var height = 6.4 + (variant % 3) * 1.05
     b.box(Vector3(0, height * .5, -depth * .5 - .90), Vector3(5.90, height, depth), "brick")
     b.box(Vector3(0, height + .025, -depth * .5 - .78), Vector3(6.10, .18, depth + .65), "roofpan")
-    preload("res://court_roofs.gd").shop(b,height,depth,variant)
+    preload("res://court_roofs.gd").shop(b,height,depth,variant,id)
     b.beam(Vector3(-2.81, .21, .16), Vector3(-2.81, 6.83, .16), .075, "zincrim")
     for y in [.59, 2.51, 4.70]:
         b.box(Vector3(-2.81, y, .16), Vector3(.22, .045, .22), "iron")
@@ -278,12 +283,6 @@ func market_hatch(b):
     lid.box(Vector3(0, -.55, 0), Vector3(1.88, 1.1, .10), "oxide")
     lid.poster(Vector3(0, -1.05, -.058), 1.52, .91, 3, PI)
     lid.finish(["oxide"])
-
-
-func drain(b, at):
-    b.box(at + Vector3.UP * .018, Vector3(1.17, .035, .32), "iron")
-    for i in range(12):
-        b.box(at + Vector3(-.52 + i * .095, .039, 0), Vector3(.040, .023, .29), "zincrim")
 
 
 func stack_papers(b, at):
