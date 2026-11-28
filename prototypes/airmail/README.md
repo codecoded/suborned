@@ -45,6 +45,10 @@ godot --path game --script "$PWD/author/court_plan.gd" -- memory=1
 
 To record the 21-second walk through the populated court and along the tram avenue, use `godot --path game --script "$PWD/author/street_walk.gd" --fixed-fps 30 --write-movie /tmp/harbour.avi --quit-after 630 -- memory=1`.
 
+The current four-operative player averaged 120.0 fps overhead on the M5 Max Studio at 1920 × 1080. The 95th-percentile frame took 9.07 ms in squad view and 9.00 ms at street level. The squad route used a median of 216 total draws, up from 184 in the earlier populated build. Each camera ran two 300-frame passes. The M4 Air was offline for this build. [Four-operative timings and package hashes](squad-view-results.json)
+
+#### Earlier build with street crowds
+
 The populated release averaged 120.0 fps in both cameras on the M5 Max Studio at 1920 × 1080. Across 600 measured frames per camera the 95th-percentile intervals were 9.21 ms on foot and 9.29 ms overhead. Median total draws including shadows increased from 127 to 164 on foot and from 161 to 184 overhead. Every sampled frame met 16.67 ms. The M4 Air was offline for this release check. [Populated build measurements and package hashes](street-life-results.json)
 
 #### Earlier build with the restored paving

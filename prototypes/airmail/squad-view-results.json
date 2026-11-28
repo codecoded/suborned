@@ -1,0 +1,111 @@
+{
+  "scene": "Parcel Court with four operatives, 74 residents and complete foreground architecture",
+  "source_revision": "878de70ded4040cb9a38327bcda57834475a673b",
+  "engine": "Godot 4.7.2.stable.official.ed1daf0bf",
+  "renderer": "Forward+ / Metal",
+  "test": "Signed release, fixed court route, four operatives in the world. The route keeps the Fixer selected. Tactical markers are enabled. The delivery and formation checks use real input separately.",
+  "raster": [
+    1920,
+    1080
+  ],
+  "warm_frames_per_pass": 90,
+  "measured_frames_per_pass": 300,
+  "order": [
+    "street",
+    "iso",
+    "iso",
+    "street"
+  ],
+  "game_pack_sha256": "1d5e4403f871112bd01588b49f972f3963a6f3f10d8922f25679f07c5cd814eb",
+  "native_binary_sha256": "8fdb2fb91afc7886e30c03458d81c19e2f9a45626600aff50b1922717cf1f404",
+  "archive_sha256": "78e1a5c24808878cb61f7668e576385799623cd531f47b6f13215859248eda5f",
+  "archive_bytes": 58738834,
+  "M5 Max Studio": {
+    "adapter": "Apple M5 Max (Apple9)",
+    "passes": {
+      "street": {
+        "frames": 600,
+        "mean_fps": 120.0,
+        "median_ms": 8.36,
+        "p95_ms": 9.0,
+        "p99_ms": 9.41,
+        "within_60fps_budget_pct": 100.0,
+        "repeat_p95_ms": [
+          8.75,
+          9.25
+        ],
+        "median_visible_draws": 112.0,
+        "median_visible_primitives": 105688.0,
+        "median_shadow_draws": 62.0,
+        "median_shadow_primitives": 95844.0,
+        "median_total_draws": 174.0,
+        "median_render_cpu_ms": 0.367,
+        "median_gpu_ms": null
+      },
+      "iso": {
+        "frames": 600,
+        "mean_fps": 120.0,
+        "median_ms": 8.43,
+        "p95_ms": 9.07,
+        "p99_ms": 9.47,
+        "within_60fps_budget_pct": 100.0,
+        "repeat_p95_ms": [
+          9.03,
+          9.1
+        ],
+        "median_visible_draws": 129.0,
+        "median_visible_primitives": 94417.0,
+        "median_shadow_draws": 82.0,
+        "median_shadow_primitives": 117910.5,
+        "median_total_draws": 216.0,
+        "median_render_cpu_ms": 0.566,
+        "median_gpu_ms": null
+      }
+    }
+  },
+  "M4 Air": {
+    "status": "unmeasured",
+    "reason": "The Air was offline during this release check."
+  },
+  "cell_assets": {
+    "Scout": {
+      "full_detail_triangles": 5000,
+      "skinned_meshes": 1,
+      "materials": 1,
+      "albedo_pixels": [
+        1024,
+        1024
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "Tech": {
+      "full_detail_triangles": 5000,
+      "skinned_meshes": 1,
+      "materials": 1,
+      "albedo_pixels": [
+        1024,
+        1024
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    },
+    "Enforcer": {
+      "full_detail_triangles": 5000,
+      "skinned_meshes": 1,
+      "materials": 1,
+      "albedo_pixels": [
+        1024,
+        1024
+      ],
+      "animations": [
+        "idle",
+        "walk"
+      ]
+    }
+  }
+}
