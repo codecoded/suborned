@@ -9,6 +9,12 @@ const CENTRES = {
     "Tram booking windows": Vector2(4.4, 3.)
 }
 const SPANS = [34, 18, 10]
+const FOOT_VIEWS = {
+    "Parcel Court": [Vector3(-10.4, 1.72, -13.82), Vector3(-1.6, .48, -15.30)],
+    "Post forecourt": [Vector3(-16.58, 1.69, -15.36), Vector3(-11.96, .29, -20.58)],
+    "Receiving lane": [Vector3(11.8, 1.67, -14.68), Vector3(10.97, .36, -19.6)],
+    "Tram booking windows": [Vector3(3.1, 1.66, 5.72), Vector3(9.38, .44, 3.18)]
+}
 
 
 func _initialize():
@@ -50,14 +56,29 @@ func survey():
         city.camera.look_at(Vector3(centre.x, 0., centre.y), Vector3.FORWARD)
         for span in SPANS:
             city.camera.size = span
-            for frame in 6:
-                await RenderingServer.frame_post_draw
-            var pixels = root.get_texture().get_image()
             var filename = "%s - %d m.png" % [place, span]
-            if pixels.get_size() != Vector2i(1920, 1080) or pixels.save_png(folder.path_join(filename)) != OK:
-                push_error("Could not save a full-resolution capture of " + filename)
-                quit(1)
+            if not await save_view(folder, filename):
                 return
-            print(filename, " ", pixels.get_size(), " centre ", centre)
+    if "street=1" in OS.get_cmdline_user_args():
+        city.iso = false
+        city.update_camera()
+        for place in FOOT_VIEWS:
+            var pose = FOOT_VIEWS[place]
+            city.camera.position = pose[0]
+            city.camera.look_at(pose[1], Vector3.UP)
+            if not await save_view(folder, place + " - Street.png"):
+                return
     city.process_mode = Node.PROCESS_MODE_INHERIT
     city.leave_block()
+
+
+func save_view(folder: String, filename: String) -> bool:
+    for frame in 6:
+        await RenderingServer.frame_post_draw
+    var pixels = root.get_texture().get_image()
+    if pixels.get_size() != Vector2i(1920, 1080) or pixels.save_png(folder.path_join(filename)) != OK:
+        push_error("Could not save a full-resolution capture of " + filename)
+        quit(1)
+        return false
+    print(filename, " ", pixels.get_size())
+    return true

@@ -20,24 +20,6 @@ uniform bool packed_surface = false;
 uniform bool rough_map = false;
 uniform float paving_scale = 1.0;
 
-// The same stone courses carry the postal walk out through the west service gate.
-// On the loading side the walking surface remains an open field of cut stone.
-void western_approach(vec3 pos, inout vec3 colour, inout float roughness) {
-    float reach = (1.-smoothstep(-22.,-19.,pos.x)) * smoothstep(-39.,-37.,pos.x)
-        * smoothstep(-26.,-24.,pos.z) * (1.-smoothstep(-7.,-5.,pos.z));
-    if (reach <= 0.) { return; }
-    float row = floor((pos.z+.16)/.72);
-    vec2 grid = vec2((pos.x + .16 + mod(row,2.)*.73)/1.47,(pos.z+.16)/.72);
-    vec2 bed = abs(fract(grid+.5)-.5)*vec2(1.47,.72);
-    float width = max(.014,.4*fwidth(pos.x)+.4*fwidth(pos.z));
-    float joint = 1.-smoothstep(.007,.007+width,min(bed.x,bed.y));
-    vec4 stone = texture(stone_tile,pos.xz/1.91);
-    float tone = .965+.05*fract(sin(dot(floor(grid),vec2(27.12,71.17)))*527.43);
-    vec3 floor_colour = vec3(.526,.444,.333)*tone*mix(.87,1.14,stone.b)*(1.-.24*joint);
-    colour = mix(colour,floor_colour,reach);
-    roughness = mix(roughness,.62,reach);
-}
-
 void vertex() {
     surface_world = (MODEL_MATRIX * vec4(VERTEX,1.0)).xyz;
     surface_normal = MODEL_NORMAL_MATRIX * NORMAL;
@@ -86,7 +68,7 @@ void fragment() {
     float apron = 0.;
     if (dressed && postal_walk && surface_normal.y > .88) {
         vec2 plan = pavement_uv(surface_world);
-        western_approach(surface_world,ALBEDO,ROUGHNESS);
+        avenue_stone(surface_world,ALBEDO,ROUGHNESS);
         street_light = pavement_lighting(surface_world);
         float shelter = (1. - street_light.r) * (1. - .64 * street_light.g);
         vec3 ambient_tint = mix(vec3(1.),vec3(.69,.77,.84),shelter);
@@ -95,19 +77,32 @@ void fragment() {
         if (apron > 0.) {
             vec3 stone = texture(paving_master, plan).rgb;
             vec4 relief = texture(paving_master_finish, plan);
-            vec4 grain = texture(stone_tile, surface_world.xz / 1.91);
-            stone *= mix(.85,1.17,grain.b) * ambient_tint;
+            vec4 grain = texture(stone_tile, surface_world.xz / .80);
+            vec2 slope = (relief.rg - .5)*1.95 + (grain.rg-.5)*.80;
+            float bond = max(0.,relief.a*2.-1.);
+            if (bond>.025) { paver_joints(surface_world.xz,grain.b,bond,stone,slope); }
+            stone *= mix(.68,1.34,grain.b) * ambient_tint;
             ALBEDO = mix(ALBEDO,stone,apron);
             ROUGHNESS = mix(ROUGHNESS,clamp(relief.b + (grain.a-.55)*.10,.16,.91),apron);
-            METALLIC = mix(METALLIC,relief.a,apron);
+            METALLIC = mix(METALLIC,max(0.,1.-2.*relief.a),apron);
             SPECULAR = mix(.5,.42,apron);
-            vec2 slope = (relief.rg - .5)*1.25 + (grain.rg-.5)*.31;
-            vec3 dressed_normal = normalize(mat3(VIEW_MATRIX)*normalize(vec3(slope.x,1.,slope.y)));
+            vec3 dressed_normal = normalize(mat3(VIEW_MATRIX)*normalize(surface_normal+vec3(slope.x,0.,slope.y)));
             NORMAL = normalize(mix(NORMAL,dressed_normal,apron));
-            macro_bump *= 1.-.79*apron;
-        } else {
-            avenue_stone(surface_world,ALBEDO,ROUGHNESS);
+            macro_bump *= 1.-apron;
         }
+    }
+    // The exposed kerb cheek is flame-finished granite. The top of the same
+    // block uses the surveyed paving above, including the joint beside each drain.
+    if (dressed && postal_walk && surface_world.z>6.45 && surface_world.z<7.01 &&
+            surface_world.x>=-9. && surface_world.x<=15. && surface_normal.y<=.88) {
+        vec4 grain = texture(stone_tile, surface_world.xy/.80);
+        vec3 face = texture(paving_master,pavement_uv(vec3(surface_world.x,0.,6.72))).rgb;
+        float wet = 1.-smoothstep(.028,.12,surface_world.y);
+        ALBEDO = face * mix(.74,1.28,grain.b) * (1.-.26*wet);
+        ROUGHNESS = .72-.22*wet;
+        METALLIC = 0.;
+        macro_bump = 0.;
+        NORMAL = normalize(NORMAL+mat3(VIEW_MATRIX)*vec3((grain.r-.5)*.32,(grain.g-.5)*.32,0.));
     }
     if (bump_depth>0.0) {
         NORMAL_MAP = texture(bump,uv).rgb;

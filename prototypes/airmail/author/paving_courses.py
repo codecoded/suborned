@@ -4,6 +4,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageOps
 from scipy.ndimage import gaussian_filter
+from court_masonry import quarry_uv
 
 N = 512
 SIZE = 2.4
@@ -14,7 +15,7 @@ COURSES = ("FieldStone", "RibbonStraight", "RibbonReturn", "DoorFan")
 def bake(art, out):
     photo = ImageOps.grayscale(Image.open(art / "marble-diff.jpg")).resize((N, N), Image.Resampling.LANCZOS)
     photo = np.asarray(photo, dtype="f")
-    grain = np.clip((photo - photo.mean()) / photo.std(), -2.6, 2.6)
+    grain = (photo - np.median(photo)) / max(photo.std(),1.)
     coord = (np.arange(N, dtype="f") + .5) * PIXEL
     x, y = np.meshgrid(coord, coord)
     row = np.floor(y / .6)
@@ -27,12 +28,14 @@ def bake(art, out):
     sheets = [Image.new("RGB", (N*2, N*2)) for _ in range(3)]
     for i, name in enumerate(COURSES):
         rng = np.random.default_rng(1249 + i)
-        g = np.roll(grain, (27*i, 63*i), axis=(0, 1))
+        keys = np.floor(joint_x).astype('i')*317 + row.astype('i')*941 + i*11
+        iz, ix = quarry_uv(joint_x%1., (y/.6)%1., keys, grain.shape)
+        g = np.clip(grain[iz,ix],-2.8,2.8)
         mottling = gaussian_filter(rng.normal(size=x.shape), 7, mode="wrap")
         mottling /= mottling.std()
         fleck = rng.normal(0., 1.3, x.shape)
         slab = 3.8 * np.sin(np.floor(joint_x) * 52.1 + row * 8.7 + i * 33.)
-        colour = np.array([192., 180., 159.]) + (g*2.6 + mottling*.8 + fleck + slab)[:, :, None]
+        colour = np.array([186., 174., 151.]) + (g*5.1 + mottling*1.4 + fleck + slab)[:, :, None]
         rough = np.clip(.62 + g*.023 + mottling*.013, .44, .72)
         metal = np.zeros_like(x)
         # The straight ribbon exits at each edge midpoint. The quarter-circle

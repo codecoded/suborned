@@ -70,6 +70,27 @@ func service_lids_clear(city) -> bool:
     print("Two unobstructed service lids verified in the drawn pavement.")
     return true
 
+func platform_beds(city) -> bool:
+    var blocks = city.streetscape.get_node_or_null("Booking platform kerb")
+    if blocks == null or blocks.mesh.surface_get_material(0) != city.streetscape.materials.slab:
+        push_error("The modelled kerb is missing from the booking platform pavement.")
+        return false
+    var ends = {}
+    for vertex in blocks.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+        ends[roundi(vertex.x*1000.)] = true
+    var mm = ends.keys()
+    mm.sort()
+    if mm.size() != 40:
+        push_error("The twenty kerbstones must each have two cut ends.")
+        return false
+    for i in range(1,mm.size()):
+        var interval = mm[i]-mm[i-1]
+        if interval != (1192 if i%2 == 1 else 8):
+            push_error("The platform kerb has an incomplete stone or an open bed.")
+            return false
+    print("Booking kerb: 20 stones, 8 mm beds, ",blocks.mesh.get_faces().size()/3," triangles in the pavement batch.")
+    return true
+
 func run():
     if "memory=1" not in OS.get_cmdline_user_args():
         quit(1)
@@ -84,7 +105,8 @@ func run():
     var ok=walk[1]>=2.0 and doorstep[1]>=1.25 and turn[1]>=1.40 and west[1]>=2.0
     ok = ok and not city.block.clear_at(Vector2(-25.4,-18.)) and city.block.clear_at(Vector2(-22.,-18.))
     var lids_ok=service_lids_clear(city)
+    var kerb_ok=platform_beds(city)
     print("Fixed clearance, sampled at 10 cm (path length / clear width, m): public ",walk,", post ",doorstep,", goods ",turn,", west ",west)
     if not ok:push_error("The clear public path, threshold or goods turn has been pinched.")
     city.leave_block()
-    quit(0 if ok and lids_ok else 1)
+    quit(0 if ok and lids_ok and kerb_ok else 1)

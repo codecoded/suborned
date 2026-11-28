@@ -48,7 +48,10 @@ func turned_section(pos: Vector3, radius: float, upper: float, height: float, ma
 
 
 func add_fixture(pos, mesh, id, casts):
-    mesh.material = materials[id]
+    if mesh is ArrayMesh:
+        mesh.surface_set_material(0, materials[id])
+    else:
+        mesh.material = materials[id]
     var obj = MeshInstance3D.new()
     obj.mesh = mesh
     obj.position = pos
@@ -59,7 +62,7 @@ func add_fixture(pos, mesh, id, casts):
     return obj
 
 
-func setup(inhabited = false):
+func setup(inhabited = false, court_platform = false):
     var env = Environment.new()
     environment = env
     var sky = Sky.new()
@@ -117,8 +120,16 @@ func setup(inhabited = false):
     box(Vector3(0, .076, -20.65), Vector3(230, .15, 55), "slab", false)
     box(Vector3(0, .076, 38.66), Vector3(230, .15, 38), "slab", false)
     for z in [6.88, 19.62]:
-        box(Vector3(0, .072, z), Vector3(230, .145, .22), "curb", false)
-        box(Vector3(0, .147, z), Vector3(230, .006, .045), "brass", false)
+        var intervals = [Vector2(-115.,115.)]
+        if court_platform and z < 7.:
+            var kerb = preload("res://platform_kerb.gd")
+            var blocks = add_fixture(Vector3.ZERO,kerb.build(),"slab",false)
+            blocks.name = "Booking platform kerb"
+            intervals = [Vector2(-115.,kerb.LEFT),Vector2(kerb.RIGHT,115.)]
+        for span in intervals:
+            var middle = (span.x+span.y)*.5
+            box(Vector3(middle,.072,z),Vector3(span.y-span.x,.145,.22),"curb",false)
+            box(Vector3(middle,.147,z),Vector3(span.y-span.x,.006,.045),"brass",false)
     for z in [11.5, 12.935, 15.7, 17.135]:
         box(Vector3(0, .009, z), Vector3(225, .018, .155), "iron", false)
         box(Vector3(0, .023, z), Vector3(225, .016, .072), "rail", false)
@@ -159,7 +170,7 @@ func setup(inhabited = false):
     tram.position.z = 16.42
     var pool = {}
     for f in fixtures:
-        var mat = f.mesh.material
+        var mat = f.mesh.surface_get_material(0)
         var k = str(mat.get_instance_id()) + ":" + str(f.cast_shadow)
         if not pool.has(k):
             pool[k] = []
@@ -169,7 +180,7 @@ func setup(inhabited = false):
         st.begin(Mesh.PRIMITIVE_TRIANGLES)
         for f in group:
             st.append_from(f.mesh, 0, f.transform)
-        st.set_material(group[0].mesh.material)
+        st.set_material(group[0].mesh.surface_get_material(0))
         var obj = MeshInstance3D.new()
         obj.mesh = st.commit()
         obj.cast_shadow = group[0].cast_shadow

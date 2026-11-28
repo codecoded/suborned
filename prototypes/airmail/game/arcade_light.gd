@@ -64,14 +64,16 @@ func surface(original: StandardMaterial3D, pavement = false) -> ShaderMaterial:
         m.set_shader_parameter("surface_map", original.roughness_texture)
         m.set_shader_parameter("packed_surface", original.roughness_texture == original.metallic_texture)
         m.set_shader_parameter("rough_map", true)
-    if city.court and pavement and original == city.streetscape.materials.slab:
+    var court_pavement = city.court != null and pavement and original == city.streetscape.materials.slab
+    if court_pavement:
         m.set_shader_parameter("postal_walk", true)
         m.set_shader_parameter("paving_master", preload("res://assets/court_paving.jpg"))
         m.set_shader_parameter("paving_master_finish", preload("res://assets/court_paving_finish.png"))
         m.set_shader_parameter("paving_light", preload("res://assets/court_paving_light.png"))
     m.set_shader_parameter("paving", pavement)
     m.set_shader_parameter("paving_scale", original.uv1_scale.x)
-    m.set_shader_parameter("stone_tile", preload("res://assets/finish_stone.png"))
+    m.set_shader_parameter("stone_tile", preload("res://assets/finish_pavement.png")
+            if court_pavement else preload("res://assets/finish_stone.png"))
     m.set_shader_parameter("glaze_tile", preload("res://assets/finish_faience.png"))
     m.set_shader_parameter("drawn_metal", preload("res://assets/finish_metal.png"))
     m.set_shader_parameter("roof_sheet", preload("res://assets/finish_roof.png"))

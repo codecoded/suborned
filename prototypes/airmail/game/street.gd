@@ -59,9 +59,10 @@ func _ready():
     streetscape = Streetscape.new()
     add_child(streetscape)
     var inhabited = not run_options.has("out") or run_options.has("yard")
-    streetscape.setup(inhabited)
+    var has_court = not run_options.has("avenue") and inhabited
+    streetscape.setup(inhabited, has_court)
     streetscape.combine_fixtures(run_options.get("mode", "optimized") in ["lod", "optimized"])
-    if not run_options.has("avenue") and (run_options.has("yard") or not run_options.has("out")):
+    if has_court:
         court = ParcelCourt.new()
         add_child(court)
         court.setup(self)

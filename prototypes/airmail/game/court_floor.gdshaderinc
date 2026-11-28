@@ -5,12 +5,12 @@ uniform sampler2D paving_light : filter_linear_mipmap, repeat_disable;
 uniform bool postal_walk = false;
 
 vec2 pavement_uv(vec3 pos) {
-    return (pos.xz - vec2(-24., -28.)) / vec2(48., 24.);
+    return (pos.xz - vec2(-38., -24.5)) / vec2(64., 32.);
 }
 
 float apron_weight(vec2 uv) {
-    vec2 edge = min(uv, 1. - uv) * vec2(48., 24.);
-    return smoothstep(0., 1.65, min(edge.x, edge.y));
+    vec2 edge = min(uv, 1. - uv) * vec2(64., 32.);
+    return smoothstep(0., .65, min(edge.x, edge.y));
 }
 
 // The light survey reaches beyond the paving master to cover the west wing.
@@ -26,6 +26,29 @@ vec3 pavement_lighting(vec3 pos) {
 
 float inlay_strip(float d, float width, float pixel) {
     return 1. - smoothstep(width, width+pixel, abs(d));
+}
+
+// Two squares per paver, laid in the same interlocking bond as the offline
+// quarry colours. Sub-centimetre bed and bevel detail survives at foot level.
+void paver_joints(vec2 world, float grain, float coverage, inout vec3 stone, inout vec2 slope) {
+    vec2 axis = world - vec2(9.35, -16.);
+    vec2 grid = vec2(axis.x+axis.y, axis.y-axis.x) * (.70710678/.235);
+    vec2 cell = floor(grid);
+    vec2 f = fract(grid);
+    float phase = mod(cell.x-cell.y,4.);
+    bool across = phase < 2.;
+    vec2 local = across ? vec2(f.x+phase,f.y) : vec2(f.y+(phase==2. ? 1. : 0.), f.x);
+    vec2 side = min(local,vec2(2.,1.)-local)*.235;
+    float d = min(side.x,side.y) + (grain-.5)*.008;
+    float pixel = clamp(max(fwidth(grid.x),fwidth(grid.y))*.235*.55,.001,.055);
+    float mortar = 1.-smoothstep(.006-pixel,.006+pixel,d);
+    float bevel = (1.-smoothstep(.006,.020+pixel,d))*(1.-mortar);
+    stone *= 1.-coverage*mortar*.49;
+    vec2 along = vec2(.70710678,.70710678);
+    vec2 cross_axis = vec2(-.70710678,.70710678);
+    vec2 direction = side.x < side.y ? (across ? along : cross_axis)*sign(1.-local.x)
+                                     : (across ? cross_axis : along)*sign(.5-local.y);
+    slope -= direction * bevel * coverage * .22;
 }
 
 void avenue_stone(vec3 at, inout vec3 colour, inout float roughness) {
