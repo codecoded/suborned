@@ -1,6 +1,6 @@
 {
   "scene": "Parcel Court, public walk, press and tram booking frontage",
-  "source_revision": "472540b2e2fc416de62e6f4cb8b6c060047aff87",
+  "source_revision": "37a53683f94a20c648e02436e2d615c30106a965",
   "engine": "Godot 4.7.2, Forward+ / Metal",
   "device": "Apple M5 Max (Apple9)",
   "resolution": [
@@ -19,39 +19,39 @@
     "street": {
       "frames": 600,
       "mean_fps": 120.0,
-      "median_ms": 8.5,
-      "p95_ms": 8.94,
-      "p99_ms": 9.33,
+      "median_ms": 8.56,
+      "p95_ms": 9.07,
+      "p99_ms": 9.22,
       "within_60fps_budget_pct": 100.0,
       "repeat_p95_ms": [
-        8.91,
-        8.99
+        9.08,
+        9.05
       ],
       "median_visible_draws": 114.0,
-      "median_visible_primitives": 117880.0,
+      "median_visible_primitives": 118400.0,
       "median_shadow_draws": 56.0,
       "median_shadow_primitives": 80949.0,
       "median_total_draws": 169.0,
-      "median_render_cpu_ms": 0.379,
+      "median_render_cpu_ms": 0.427,
       "median_gpu_ms": null
     },
     "iso": {
       "frames": 600,
       "mean_fps": 120.0,
-      "median_ms": 8.55,
-      "p95_ms": 8.97,
-      "p99_ms": 9.16,
+      "median_ms": 8.09,
+      "p95_ms": 9.16,
+      "p99_ms": 9.36,
       "within_60fps_budget_pct": 100.0,
       "repeat_p95_ms": [
-        8.99,
-        8.95
+        9.16,
+        9.17
       ],
       "median_visible_draws": 140.0,
-      "median_visible_primitives": 100791.0,
+      "median_visible_primitives": 101335.0,
       "median_shadow_draws": 82.0,
       "median_shadow_primitives": 110349.0,
       "median_total_draws": 221.0,
-      "median_render_cpu_ms": 0.388,
+      "median_render_cpu_ms": 0.451,
       "median_gpu_ms": null
     }
   },
@@ -59,12 +59,14 @@
     "street": {
       "preceding_four_operative_build": 174.0,
       "first_paving_pass": 167.0,
-      "preceding_paving_layout": 169.0
+      "preceding_paving_layout": 169.0,
+      "preceding_ground_survey": 169.0
     },
     "iso": {
       "preceding_four_operative_build": 216.0,
       "first_paving_pass": 217.0,
-      "preceding_paving_layout": 219.0
+      "preceding_paving_layout": 219.0,
+      "preceding_ground_survey": 221.0
     }
   },
   "M4 Air": "The player was measured on the Studio. The Air is a video review device for this revision.",
@@ -141,24 +143,50 @@
     "portable_images": 6,
     "stone_modules": "2.4 \u00d7 2.4 m",
     "static_decal_designs": 12,
-    "static_decal_placements": 49,
+    "static_decal_placements": 56,
     "paper_and_botanical_designs": 8,
     "paper_and_botanical_placements": 25,
     "small_detail_batches": 3,
     "pavement_lighting_samples": [
       640,
       256
-    ]
+    ],
+    "court_floor": {
+      "survey_metres": [
+        64.0,
+        32.0
+      ],
+      "survey_pixels": [
+        2048,
+        1024
+      ],
+      "aggregate_pixels": [
+        512,
+        512
+      ],
+      "aggregate_repeat_m": 0.8,
+      "dock_paver_m": [
+        0.47,
+        0.235
+      ],
+      "platform_kerb": {
+        "length_m": 24,
+        "stones": 20,
+        "bed_mm": 8,
+        "triangles": 520,
+        "joins_existing_pavement_batch": true
+      }
+    }
   },
-  "archive_sha256": "1f25c018b78814bac88079f632565acefb23e4644f86761a9a9294d0607891f9",
-  "archive_bytes": 68425595,
-  "game_pack_sha256": "c413b4495688c28d77cb3cdc5d4019166222cedb8eff1519199b1f77d2a7e08c",
-  "native_binary_sha256": "b051169463876ea3831fa22a5b79df4f758bb4ffcd1a6aedc68d702e78f441d7",
-  "raw_samples_sha256": "073cf21e3f5aa575faafe1b5bb33286c97384340b67b91c6341f37c377c3181b",
+  "archive_sha256": "86b96b17d8891d8df3fcec98ef4948d5f9023092d41e9d41ef560a1e7a8ec2d6",
+  "archive_bytes": 70257236,
+  "game_pack_sha256": "151074be5d13b9c4a60a43c34fcad8489c26f0134ac3b0d489399a2695763f3c",
+  "native_binary_sha256": "ffe3d85855d801fd704ac3889d255ac7393c70b8a7eabd6a7be6d49a87d0f4e1",
+  "raw_samples_sha256": "aa1119c955873841da7c79c4952e9537b2baf892df3fed92dc54156c1881159c",
   "ground_survey": {
     "capture": "author/ground_survey.gd",
-    "reference_revision": "7a846582ab0dab2f76051fe48fba3a7a0e1f2976",
-    "reference_game_pack_sha256": "8c530e13f9d8cc03e41fb5c6db0a6eddd96c54afce7475afdec7512bcb827c63",
+    "reference_revision": "3167a7abd43e6b4748cb78d893e985dacb6b0bc8",
+    "reference_game_pack_sha256": "c413b4495688c28d77cb3cdc5d4019166222cedb8eff1519199b1f77d2a7e08c",
     "locations": [
       "Parcel Court",
       "Post forecourt",
@@ -175,10 +203,11 @@
       1920,
       1080
     ],
-    "images_per_revision": 12,
+    "images_per_revision": 16,
     "post_to_shutter_lid_centres_m": 20.51,
     "post_base_to_access_lid_centres_m": 1.42,
-    "previous_forecourt_pair_centres_m": 4.36,
-    "signed_player_orbit_and_zoom_poses": 168
+    "signed_player_orbit_and_zoom_poses": 168,
+    "street_level_views": 4,
+    "pre_west_wing_forecourt_pair_centres_m": 4.36
   }
 }
