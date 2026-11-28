@@ -12,7 +12,7 @@ godot --headless --path game --import
 godot --path game
 ```
 
-Click pavement to walk, or use WASD. Click a resident to walk up and talk, or press E beside them. Click an answer or use its number. Escape closes a conversation. Right-drag to turn, Tab to switch between street and overhead views, scroll to zoom overhead and H to hide the interface. Both cameras follow the Fixer. The block runs independently of the Unity campaign.
+Click pavement to walk, or use WASD. Click a resident to walk up and talk, or press E beside them. Click an answer or use its number. Escape closes a conversation. Right-drag to turn, Tab to switch between street and overhead views, scroll to zoom overhead and H to hide the interface. The Fixer starts in hand. Returning to street view follows the operative you selected on the map. The block runs independently of the Unity campaign.
 
 Jamie Smalls knows Angela Hardin, the flower seller. Angela knows Gustav Lindahl, the fruiterer with the handcart. Ask Jamie to get the first edition to the press. Follow the handoff or carry on walking. When Gustav arrives, the shutter lifts and everyone can use Press Cut. Sending his next load to Fruit Returns opens the receiving hatch and draws shoppers. You can also help Angela or Gustav and ask directly. The person you ask remembers you. Each person farther down the chain remembers their own contact. The rounds cost nothing, work in either order, and stay available. Closing the game preserves who knows you, earlier deliveries and any errand in progress.
 
@@ -21,6 +21,10 @@ The three residents and the two directed introductions come from Harbour's expor
 The original pale cut-stone paving runs from the postal concourse into Parcel Court. The yard uses Harbour’s three-level trading kit, workroom paintings behind deep sills, scalloped awnings and an overhead parcel conveyor. Printed bills and drains sit on the shared paving. The bindery uses weathered brick. [Brick Wall 02](https://polyhaven.com/a/brick_wall_02)
 
 The overhead camera looks along the lane. Shops, roofs and the conveyor stay in view as you walk, turn and zoom. When a roof covers the Fixer or a resident you have selected, you can still follow their moving silhouette. Point at a resident to see their name.
+
+In squad view, click an operative or their portrait, or use **1–4** for Scout, Fixer, Tech and Enforcer. Hold **Shift** to add or remove someone. **0** selects the whole cell. Click pavement to move the selection. Each member takes a walkable route to a separate place around that point. You can send the Scout ahead while the Fixer speaks to Jamie. A solid mint ring marks each selected member. Click a resident to have the Fixer handle the conversation.
+
+A broken gold ring follows the person carrying your request. Press **F** during a delivery to watch the handoffs and stay with the recipient as the shutter opens. Press **F** again to return to your selection. **H** hides the portraits, rings and text.
 
 Sixty street extras join the original fourteen residents. Thirty-nine walk eight pavement circuits through the court and both sides of the tram avenue. The others meet at shop windows and wait for the tram. The press workers can take Press Cut after the first edition arrives. Jamie, Angela and Gustav remain the people to speak to for the deliveries.
 
@@ -31,6 +35,8 @@ Run the following checks after importing the Godot project. The street life chec
 ```sh
 godot --headless --path game --script "$PWD/author/court_smoke.gd" -- memory=1
 godot --headless --path game --script "$PWD/author/street_life_check.gd" -- memory=1
+godot --headless --path game --script "$PWD/author/squad_relay.gd" -- memory=1
+godot --headless --path game --script "$PWD/author/cell_commands.gd" -- memory=1
 godot --headless --path game --script "$PWD/author/input_smoke.gd" -- avenue=1
 godot --path game --script "$PWD/author/court_plan.gd" -- memory=1
 ```
@@ -154,6 +160,20 @@ The booking, dispatch, travel and locker windows use the original paintings at t
 
 ## Rebuild the architecture
 
+The four operatives use their Harbour rigs and original portrait cameos. The Scout, Tech and Enforcer each use one skinned mesh, one material, a 1K colour texture, generated distance LODs and 5,000 triangles at full detail. The Scout's coat, face, gloves and shoes occupy one atlas. To rebuild the three figures and four portraits, run these commands from this directory.
+
+```sh
+repo="$(git rev-parse --show-toplevel)"
+rigs="$(mktemp -d)"
+python3 author/cell_wardrobe.py "$repo" "$rigs"
+blender -b -P author/life.py -- "$repo" "$rigs" scout tech enforcer
+python3 author/split_images.py "$rigs/scout.glb" "$rigs/tech.glb" "$rigs/enforcer.glb"
+cp "$rigs"/*.glb "$rigs"/*_cameo.png "$rigs"/scout_scout_uniform.jpg "$rigs"/tech_tech_body_albedo.png "$rigs"/enforcer_enforcer_body_albedo.jpg game/assets/
+godot --headless --path game --import
+python3 author/import_settings.py game/assets scout_scout_uniform.jpg.import tech_tech_body_albedo.png.import enforcer_enforcer_body_albedo.jpg.import
+godot --headless --path game --import
+```
+
 The eight crowd outfits share one wardrobe atlas. Walk, idle and conversation clips from the Harbour rigs are baked to a lossless vertex animation texture, with one instanced mesh per outfit. The skyline uses the district kit’s authored tower LODs, reduced sky vehicles and one shared material. To regenerate these assets from a full checkout, run the following from this directory. The source rigs go in a temporary directory.
 
 ```sh
@@ -193,7 +213,16 @@ To rebuild the lighting field and reflection, use the same module placements and
 ```sh
 godot --headless --path game --script "$PWD/author/arcade_positions.gd" -- "$build_dir/positions.json"
 blender -b -P author/bake_arcade.py -- "$PWD/game/assets/meridian.glb" "$build_dir/positions.json" "$build_dir/arcade.rgba"
-godot --headless --path game --script "$PWD/author/pack_irradiance.gd" -- "$build_dir/arcade.rgba" "$PWD/game/assets/arcade-field.res"
+godot --path game --script "$PWD/author/pack_irradiance.gd" -- "$build_dir/arcade.rgba" "$PWD/game/assets/arcade-field.res"
 godot --path game --script "$PWD/author/reflection_faces.gd" --resolution 512x512 -- "$build_dir/late-faces" lighting=arcade
 python3 author/reflection.py "$build_dir/late-faces" game/assets/arcade_latelight.jpg
+```
+
+The court has its own daylight bake. It samples the fixed shops, awnings, roof monitors and conveyor, leaving the moving shutter and trolley out. Both people and paving sample the same volume. To regenerate it after moving a shop, use a temporary directory and run the final packing step with Metal enabled.
+
+```sh
+build_dir="$(mktemp -d)"
+godot --headless --path game --script "$PWD/author/court_shell.gd" -- memory=1 "geometry=$build_dir/court.bin"
+blender -b -P author/bake_court.py -- "$build_dir/court.bin" "$build_dir/court.rgba"
+godot --path game --script "$PWD/author/pack_irradiance.gd" -- "$build_dir/court.rgba" "$PWD/game/assets/court-field.res" court
 ```

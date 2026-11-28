@@ -54,6 +54,15 @@ func setup(street):
     material("timber", "#7c6044", .74)
     material("canvas", "#cfb78a", .88)
     material("shadow", "#283631", .81)
+    var glazing = material("roofglass", "#568c8c", .22, .35)
+    glazing.cull_mode = BaseMaterial3D.CULL_DISABLED
+    var livery = material("livery", "#ffffff", .37, .12)
+    livery.albedo_texture = preload("res://assets/conveyor_livery.jpg")
+    var pan = ShaderMaterial.new()
+    pan.shader = preload("res://roof_pan.gdshader")
+    pan.set_shader_parameter("paint",Color("#656f69"))
+    pan.set_shader_parameter("finish",preload("res://assets/finish_metal.png"))
+    mats["roofpan"] = pan
     var gl = material("opal", "#f4d5a2", .35)
     gl.emission_enabled = true
     gl.emission = Color("#ffca85")
@@ -175,10 +184,8 @@ func frontage(x, z, yaw, id, variant):
     var b = Builder.new(part, mats)
     var height = 6.4 + (variant % 3) * 1.05
     b.box(Vector3(0, height * .5, -depth * .5 - .90), Vector3(5.90, height, depth), "brick")
-    b.box(Vector3(0, height + .025, -depth * .5 - .78), Vector3(6.10, .18, depth + .65), "zincrim")
-    if variant % 2 == 0:
-        b.box(Vector3(.65, height + .45, -depth * .54), Vector3(2.7, .90, 1.3), "enamel")
-        b.beam(Vector3(-1.6, height, -1.05), Vector3(-1.6, height + 1.13, -1.05), .16, "iron")
+    b.box(Vector3(0, height + .025, -depth * .5 - .78), Vector3(6.10, .18, depth + .65), "roofpan")
+    preload("res://court_roofs.gd").shop(b,height,depth,variant)
     b.beam(Vector3(-2.81, .21, .16), Vector3(-2.81, 6.83, .16), .075, "zincrim")
     for y in [.59, 2.51, 4.70]:
         b.box(Vector3(-2.81, y, .16), Vector3(.22, .045, .22), "iron")

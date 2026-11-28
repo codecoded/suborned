@@ -40,12 +40,21 @@ def citizen(id, extra=False):
     loaded = fbx(fig / "Figures" / id / (id + ".fbx"))
     rig = next(o for o in loaded if o.type == "ARMATURE")
     body = next((o for o in loaded if o.type == "MESH" and "LOD1" in o.name), None)
+    cell = id in ("scout", "tech", "enforcer")
     if body is None:
-        body = next(o for o in loaded if o.name == id + "_LOD0")
+        if id == "scout":
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            from cell_wardrobe import scout_body
+            body = scout_body(loaded)
+        else:
+            body = next(o for o in loaded if o.name == id + "_LOD0")
+        if cell and body.data.shape_keys:
+            body.shape_key_clear()
         bpy.context.view_layer.objects.active = body
         simplify = body.modifiers.new("Street silhouette", "DECIMATE")
         triangles = sum(len(face.vertices) - 2 for face in body.data.polygons)
-        simplify.ratio = min(1.0, (1500 if extra else 11000) / triangles)
+        budget = 1500 if extra else (5000 if cell else 11000)
+        simplify.ratio = min(1.0, budget / triangles)
         bpy.ops.object.modifier_move_to_index(modifier=simplify.name, index=0)
         bpy.ops.object.modifier_apply(modifier=simplify.name)
     mat = bpy.data.materials.new("Harbour resident " + id)
@@ -56,10 +65,13 @@ def citizen(id, extra=False):
     node = mat.node_tree.nodes.new("ShaderNodeTexImage")
     textures = fig / "Figures" / id / "Textures"
     texture = next(textures.glob("*512_albedo.jpg"), None)
-    if texture:
+    if id == "scout":
+        node.image = bpy.data.images.load(str(out / "scout_uniform.jpg"))
+    elif texture:
         node.image = bpy.data.images.load(str(texture))
     else:
-        node.image = bpy.data.images.load(str(textures / (id + "_body_albedo.jpg")))
+        texture = next(p for p in textures.glob(id + "_body_albedo.*") if p.suffix in (".jpg", ".png"))
+        node.image = bpy.data.images.load(str(texture))
         node.image.scale(1024, 1024)
         node.image.pack()
     mat.node_tree.links.new(node.outputs[0], shader.inputs["Base Color"])

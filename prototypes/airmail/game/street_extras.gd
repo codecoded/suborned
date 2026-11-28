@@ -50,6 +50,9 @@ func setup(street):
     material.set_shader_parameter("wardrobe", preload("res://assets/street_wardrobe.jpg"))
     material.set_shader_parameter("poses", preload("res://assets/street_poses.png"))
     material.set_shader_parameter("arcade_field", preload("res://assets/arcade-field.res"))
+    if city.court:
+        material.set_shader_parameter("court_field", preload("res://assets/court-field.res"))
+        material.set_shader_parameter("has_court", true)
     var circuits = Routes.COURT + Routes.AVENUE if city.court else Routes.AVENUE
     for circuit in circuits:
         distribute(circuit[0], circuit[1])

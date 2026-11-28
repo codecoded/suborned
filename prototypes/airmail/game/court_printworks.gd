@@ -39,7 +39,7 @@ func press_room():
     b.box(Vector3(.25, 3.15, 0), Vector3(5.2, .57, .94), "enamel")
     for x in range(-2, 3):
         b.box(Vector3(x + .25, 3.2, .485), Vector3(.81, .29, .035), "opal")
-    b.box(Vector3(.25, 3.47, 0), Vector3(5.55, .14, 1.21), "zincrim")
+    preload("res://court_roofs.gd").glass_monitor(b, .25, 0., 3.32, 5.35)
     # A deep open dispensing window and its flywheel make the blind end a working front.
     var face = -4.68
     b.sheet(
@@ -102,7 +102,20 @@ func transfer_bridge():
     var b = Builder.new(node, yard.mats)
     var length = 12.08
     b.box(Vector3(0, .07, 0), Vector3(2.00, .22, length), "iron")
-    b.box(Vector3(0, 1.67, 0), Vector3(2.06, .19, length + .17), "enamel")
+    var half = length*.5 + .085
+    for i in 8:
+        var a = PI*i/8.
+        var c = PI*(i+1)/8.
+        var p = Vector3(-1.09*cos(a), 1.64+.50*sin(a), 0)
+        var q = Vector3(-1.09*cos(c), 1.64+.50*sin(c), 0)
+        b.sheet(p+Vector3.BACK*half,q+Vector3.BACK*half,q-Vector3.BACK*half,p-Vector3.BACK*half,
+            "roofglass" if i in [3,4] else "enamel")
+        for z in [-half, -3.55, 0., 3.55, half]:
+            b.beam(p+Vector3.BACK*z,q+Vector3.BACK*z,.029,"zincrim",5)
+    # Readable from the lane and from the municipal overlooking decks.
+    var base = Vector3(-1.17, 1.83, 0.)
+    var top = Vector3(-.63, 2.25, 0.)
+    b.sheet(base-Vector3.BACK*3.,base+Vector3.BACK*3.,top+Vector3.BACK*3.,top-Vector3.BACK*3.,"livery")
     for side in [-1., 1.]:
         var x = side * .88
         b.box(Vector3(x, .30, 0), Vector3(.15, .32, length), "enamel")

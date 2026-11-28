@@ -9,7 +9,7 @@ const Deliveries = preload("res://court_orders.gd")
 const Conversation = preload("res://court_dialogue.gd")
 const CourtAudio = preload("res://court_audio.gd")
 const FIXER = preload("res://assets/fixer.glb")
-const PLAN_HEADING = -1.12
+const PLAN_HEADING = -1.31
 const Cast = preload("res://street_cast.gd")
 var extras
 var horizon
@@ -38,8 +38,9 @@ var orders
 var dialogue
 var court_audio
 var plan_ink = ShaderMaterial.new()
-var plan_active = false
-var plan_contact = -1
+var messenger_ink: ShaderMaterial
+var plan_marks
+var cell
 var leaving = false
 
 
@@ -91,6 +92,9 @@ func _ready():
         dialogue = Conversation.new()
         orders.setup(self, court, dialogue)
         dialogue.setup(self, orders)
+        cell = preload("res://court_cell.gd").new()
+        add_child(cell)
+        cell.setup(self)
         if not run_options.has("out") and DisplayServer.get_name() != "headless":
             court_audio = CourtAudio.new()
             add_child(court_audio)
@@ -102,6 +106,11 @@ func _ready():
     arcade_light.prepare(self)
     if court:
         plan_ink.shader = preload("res://plan_figure.gdshader")
+        messenger_ink = plan_ink.duplicate()
+        messenger_ink.set_shader_parameter("ink", Color("#784b28"))
+        messenger_ink.set_shader_parameter("paper", Color("#ffe0a3"))
+        plan_marks = preload("res://plan_marks.gd").new()
+        add_child(plan_marks)
         arcade_light.sunlight.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
         arcade_light.sunlight.directional_shadow_max_distance = 55.
     var initial_light = "original" if run_options.has("suite") else "surfaced"
@@ -230,12 +239,17 @@ func walk_to(point: Vector2) -> bool:
     if route.is_empty():
         return false
     waypoints = route
+    if plan_marks:
+        plan_marks.following = false
     return true
 
 
 func update_hint():
     if court:
-        caption.text = "Parcel Court    /    Meridian Air Post\nClick to walk or talk   ·   Tab for view   ·   Right-drag to turn   ·   H to hide"
+        caption.text = "Parcel Court    /    Meridian Air Post\n" + (
+            "Click to move   ·   Shift to add   ·   Right-drag to turn   ·   Tab for street"
+            if iso else "Click to walk or talk   ·   Tab for squad   ·   Right-drag to turn   ·   H to hide"
+        )
         return
     caption.text = (
         "Meridian Air Post   ·   "
@@ -247,59 +261,7 @@ func update_hint():
 
 
 func _unhandled_input(event):
-    if timings:
-        return
-    if event is InputEventKey and event.pressed and not event.echo:
-        if dialogue and event.keycode == KEY_E:
-            if dialogue.speaker >= 0:
-                dialogue.close()
-            elif dialogue.nearest() >= 0:
-                dialogue.open(dialogue.nearest())
-            return
-        if dialogue and dialogue.speaker >= 0:
-            if event.keycode == KEY_ESCAPE:
-                dialogue.close()
-                return
-            if event.keycode in [KEY_1, KEY_2, KEY_3]:
-                dialogue.choose(event.keycode - KEY_1)
-                return
-        if event.keycode == KEY_TAB:
-            if court:
-                if iso:
-                    court_heading = yaw
-                    yaw = street_heading
-                else:
-                    street_heading = yaw
-                    yaw = court_heading
-            iso = not iso
-            update_hint()
-            update_camera()
-        if event.keycode == KEY_H:
-            hud.visible = not hud.visible
-        if event.keycode == KEY_L:
-            var next = (ArcadeLight.LOOKS.find(arcade_light.look) + 1) % ArcadeLight.LOOKS.size()
-            arcade_light.set_look(ArcadeLight.LOOKS[next])
-            update_hint()
-        if event.keycode == KEY_ESCAPE:
-            leave_block()
-    if event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-        yaw -= event.relative.x * .007
-    if event is InputEventMouseButton and event.pressed:
-        if event.button_index == MOUSE_BUTTON_WHEEL_UP:
-            zoom = clampf(zoom - 2, 10 if court else 14, 34)
-        if event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-            zoom = clampf(zoom + 2, 10 if court else 14, 34)
-        if event.button_index == MOUSE_BUTTON_LEFT:
-            if dialogue:
-                var person_index = dialogue.pick(event.position)
-                if person_index >= 0:
-                    dialogue.visit(person_index)
-                    return
-                dialogue.close()
-            var plane = Plane(Vector3.UP, .16)
-            var hit = plane.intersects_ray(camera.project_ray_origin(event.position), camera.project_ray_normal(event.position))
-            if hit != null:
-                walk_to(Vector2(hit.x, hit.z))
+    preload("res://street_controls.gd").handle(self, event)
 
 
 func leave_block():
@@ -325,10 +287,16 @@ func _process(delta):
             float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
             float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
         )
+        if cell:
+            cell.tick(delta, axis)
+            if not cell.has_member(cell.FIXER):
+                axis = Vector2.ZERO
         var from = Vector2(guide.position.x, guide.position.z)
         var toward = Vector2.ZERO
         var distance = minf(delta, .1) * 3.
         if axis.length_squared() > 0:
+            if plan_marks:
+                plan_marks.following = false
             if dialogue and (dialogue.speaker >= 0 or dialogue.approach >= 0):
                 dialogue.close()
             waypoints.clear()
@@ -355,6 +323,8 @@ func _process(delta):
         if court_audio:
             court_audio.tick()
     streetscape.advance(elapsed)
+    if plan_marks:
+        plan_marks.advance(self, delta)
     update_camera()
     if extras:
         var time_step = 1. / 60. if timings else minf(delta, .15)
@@ -364,11 +334,16 @@ func _process(delta):
 
 func update_camera():
     var offset = Vector3(sin(yaw), 0, cos(yaw))
-    var p = guide.position
+    var p = guide.position if iso or not cell else cell.street_member().position
     if iso:
         camera.projection = Camera3D.PROJECTION_ORTHOGONAL
         camera.size = zoom
-        camera.position = p + (offset * 13. + Vector3.UP * 25. if court else offset * 19. + Vector3.UP * 17.5)
+        if court:
+            p += plan_marks.pan
+        # Look along the shopfronts at play zoom. Rise gradually at district zoom
+        # to retain the view down the second lane behind the roofs.
+        var lift = lerpf(19., 26., smoothstep(13., 31., zoom))
+        camera.position = p + (offset * 20. + Vector3.UP * lift if court else offset * 19. + Vector3.UP * 17.5)
         camera.look_at(p + Vector3.UP * .9)
     else:
         camera.projection = Camera3D.PROJECTION_PERSPECTIVE
@@ -383,31 +358,14 @@ func update_camera():
         camera.position = p + offset * reach + Vector3.UP * 2.18
         camera.look_at(p - offset * 3.8 + Vector3.UP * (1.73 if in_yard else 2.43))
     if court:
-        update_plan()
+        plan_marks.update_selection(self)
 
 
-func update_plan():
-    if plan_active != iso:
-        plan_active = iso
-        block.detail.set_plan(iso)
-        court.detail.set_plan(iso)
-        mark_figure(guide, iso)
-    var contact = -1
-    if iso:
-        contact = dialogue.speaker if dialogue.speaker >= 0 else dialogue.approach
-    if contact != plan_contact:
-        if plan_contact >= 0:
-            mark_figure(orders.person(plan_contact), false)
-        if contact >= 0:
-            mark_figure(orders.person(contact), true)
-        plan_contact = contact
-
-
-func mark_figure(actor: Node3D, enabled: bool):
+func mark_figure(actor: Node3D, enabled: bool, messenger = false):
     if DisplayServer.get_name() == "headless":
         return
     for mesh in actor.find_children("*", "MeshInstance3D", true, false):
-        mesh.material_overlay = plan_ink if enabled else null
+        mesh.material_overlay = (messenger_ink if messenger else plan_ink) if enabled else null
         mesh.ignore_occlusion_culling = enabled
 
 

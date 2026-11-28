@@ -26,7 +26,7 @@ func prepare(street):
         var mat = obj.mesh.surface_get_material(0)
         if mat == streetscape.materials["slab"] or mat == streetscape.materials["road"]:
             ground.append([obj, surface(mat, true)])
-    var actors = [city.guide]
+    var actors = city.cell.members.duplicate() if city.cell else [city.guide]
     for person in city.people:
         actors.append(person[0])
     for actor in actors:
@@ -42,6 +42,9 @@ func surface(original: StandardMaterial3D, pavement = false) -> ShaderMaterial:
     var m = ShaderMaterial.new()
     m.shader = Surface
     m.set_shader_parameter("arcade_field", Field)
+    if city.court:
+        m.set_shader_parameter("court_field", preload("res://assets/court-field.res"))
+        m.set_shader_parameter("has_court", true)
     m.set_shader_parameter("base_map", original.albedo_texture)
     m.set_shader_parameter("tint", original.albedo_color)
     m.set_shader_parameter("metal", original.metallic)
@@ -138,6 +141,17 @@ func set_look(next: String):
             else preload("res://assets/arcade_reflection.jpg")
         )
     )
+
+    if city.court:
+        plan_light(city.iso)
+
+
+func plan_light(enabled: bool):
+    var env = city.streetscape.environment
+    env.ambient_light_energy = (.80 if on else .53) * (.78 if enabled else 1.)
+    env.adjustment_enabled = enabled
+    env.adjustment_contrast = 1.085 if enabled else 1.
+    env.ssao_light_affect = .18 if enabled else 0.
 
 
 func apply_block():

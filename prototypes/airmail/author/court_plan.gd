@@ -172,4 +172,7 @@ func exercise():
         print(
             "Plan passed original paving, 168 orbit and zoom poses, complete buildings, one LOD per module and camera return."
         )
+    city.queue_free()
+    await process_frame
+    await process_frame
     quit(0 if failures.is_empty() else 1)

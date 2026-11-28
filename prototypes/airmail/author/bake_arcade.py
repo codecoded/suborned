@@ -71,7 +71,7 @@ def acceleration(catalog, instances):
     return BVHTree.FromPolygons(vertices, faces, all_triangles=True), np.asarray(surfaces, dtype=float)
 
 
-def bake(tree, colours):
+def bake(tree, colours, first=FIRST, size=SIZE):
     # A Fibonacci sphere gives equal solid angles. Rays and their shadow tests are deterministic.
     directions = []
     for k in range(SAMPLES):
@@ -79,12 +79,12 @@ def bake(tree, colours):
         r, t = math.sqrt(1 - y * y), k * math.pi * (3 - math.sqrt(5))
         directions.append(Vector((r * math.cos(t), y, r * math.sin(t))))
     sky_weight = sum(0.35 + 0.65 * v.y for v in directions if v.y > 0)
-    nx, ny, nz = SIZE
+    nx, ny, nz = size
     out = np.zeros((nz, ny, nx, 4), dtype=np.uint8)
     for iz in range(nz):
         for iy in range(ny):
             for ix in range(nx):
-                pos = Vector(tuple(a + b * c for a, b, c in zip(FIRST, STEP, (ix, iy, iz))))
+                pos = Vector(tuple(a + b * c for a, b, c in zip(first, STEP, (ix, iy, iz))))
                 bounce = np.zeros(3)
                 visible = 0.0
                 for ray in directions:

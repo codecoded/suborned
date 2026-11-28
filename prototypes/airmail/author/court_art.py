@@ -73,6 +73,19 @@ def print_sheet(out, rng):
     sheet.save(out / "yard_print.jpg", quality=92)
 
 
+def conveyor_livery(out):
+    """An enamel company plate along the inclined face of the overhead carrier."""
+    im = Image.new("RGB", (1024, 192), "#305954")
+    draw = ImageDraw.Draw(im)
+    cream, copper = "#f4e6bb", "#d49567"
+    for inset, width in [(5, 4), (13, 2)]:
+        draw.rounded_rectangle((inset, inset, 1023-inset, 191-inset), radius=26, outline=copper, width=width)
+    draw.ellipse((56,45,157,146), fill="#b56442", outline=copper, width=3)
+    draw.polygon([(29,110),(95,83),(181,67),(138,100),(84,127),(102,98)], fill=cream)
+    draw.text((586,98),"PARCEL  POST",font=font(141,True),fill=cream,anchor="mm",stroke_width=1)
+    im.save(out / "conveyor_livery.jpg", quality=93, subsampling=0)
+
+
 def blade(out, rng):
     size = (512, 768)
     im = Image.new("RGB", size, (51, 85, 81))
@@ -128,4 +141,5 @@ if __name__ == "__main__":
     rng = np.random.default_rng(6631)
     print_sheet(out, rng)
     blade(out, rng)
+    conveyor_livery(out)
     contacts(lab.parents[1] / "sim/Suborned.Sim/District/harbour.json", lab / "game/court_contacts.json")

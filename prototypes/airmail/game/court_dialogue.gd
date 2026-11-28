@@ -217,7 +217,7 @@ func close():
 
 func tick(delta):
     var pos = orders.point(city.guide)
-    var near = nearest()
+    var near = nearest() if city.cell.has_member(city.cell.FIXER) else -1
     var pointed = speaker if speaker >= 0 else approach
     if city.iso and city.hud.visible and pointed < 0:
         pointed = pick(city.get_viewport().get_mouse_position())
@@ -251,5 +251,10 @@ func tick(delta):
         if audible:
             text += "\n"
         text += "E   Talk to " + orders.first_name(near)
+    if city.iso and (city.plan_marks.following or not orders.pending.is_empty()):
+        var holder = city.plan_marks.followed if city.plan_marks.following else orders.chain[orders.heard]
+        var contact_name = orders.first_name(holder)
+        var hint = "Following %s   ·   F to return" % contact_name if city.plan_marks.following else "F   Follow " + contact_name
+        text += ("\n" if not text.is_empty() else "") + hint
     if line.text != text:
         line.text = text
