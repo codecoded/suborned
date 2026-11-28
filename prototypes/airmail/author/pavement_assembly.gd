@@ -84,7 +84,7 @@ class Bench:
         camera.projection=Camera3D.PROJECTION_ORTHOGONAL
         camera.current=true
         for rec in Kit.LANDING:
-            var seated = Vector3(rec[1]-6.,0.,rec[2]-3.38)
+            var seated = Vector3(rec[1]-3.6,0.,rec[2]-.70)
             var ob=part(rec[0],stone,seated,rec[3])
             pieces.append([ob,seated])
         # A second bench holds the five fittings at their actual relative scale.
@@ -150,7 +150,7 @@ class Bench:
             city.camera.projection=Camera3D.PROJECTION_PERSPECTIVE
             city.camera.fov=50.
             city.camera.position=Vector3(9.90,7.5,10.64).lerp(Vector3(8.55,4.20,9.10),t)
-            city.camera.look_at(Vector3(5.85,.19,2.95))
+            city.camera.look_at(Vector3(4.9,.19,1.10))
             captions.text="The same modules at Meridian's booking windows"
         if not proof.is_empty() and frame in [31,155,253,415]:
             still("Kit "+str(frame))

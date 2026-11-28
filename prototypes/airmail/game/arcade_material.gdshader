@@ -87,15 +87,16 @@ void fragment() {
     if (dressed && postal_walk && surface_normal.y > .88) {
         vec2 plan = pavement_uv(surface_world);
         western_approach(surface_world,ALBEDO,ROUGHNESS);
+        street_light = pavement_lighting(surface_world);
+        float shelter = (1. - street_light.r) * (1. - .64 * street_light.g);
+        vec3 ambient_tint = mix(vec3(1.),vec3(.69,.77,.84),shelter);
+        ALBEDO *= ambient_tint;
         apron = apron_weight(plan);
         if (apron > 0.) {
             vec3 stone = texture(paving_master, plan).rgb;
             vec4 relief = texture(paving_master_finish, plan);
             vec4 grain = texture(stone_tile, surface_world.xz / 1.91);
-            street_light = mix(street_light, texture(paving_light, plan).rgb, apron);
-            // Darken sheltered joints with the measured near-field sky and cool their fill.
-            float shelter = (1. - street_light.r) * (1. - .64 * street_light.g);
-            stone *= mix(.85,1.17,grain.b) * mix(vec3(1.),vec3(.69,.77,.84),shelter);
+            stone *= mix(.85,1.17,grain.b) * ambient_tint;
             ALBEDO = mix(ALBEDO,stone,apron);
             ROUGHNESS = mix(ROUGHNESS,clamp(relief.b + (grain.a-.55)*.10,.16,.91),apron);
             METALLIC = mix(METALLIC,relief.a,apron);
@@ -117,5 +118,5 @@ void fragment() {
     AO_LIGHT_AFFECT = 0.0;
     vec3 diffuse_bounce = field.rgb * vec3(1.37,1.06,.79);
     EMISSION = texture(lamps,uv).rgb * lamp_energy + ALBEDO * (1.0-METALLIC) * diffuse_bounce + room_light
-        + ALBEDO * street_light.b * vec3(.27,.165,.075) * apron;
+        + ALBEDO * street_light.b * vec3(.27,.165,.075);
 }

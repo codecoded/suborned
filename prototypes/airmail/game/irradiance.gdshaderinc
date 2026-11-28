@@ -18,8 +18,8 @@ vec4 local_irradiance(vec3 position, vec3 normal) {
         field = mix(open_sky,texture(arcade_field,(p+.5)/size),interior);
     }
     if (has_court && receiver.z < .5) {
-        vec3 q = receiver - vec3(-24.,.22,-29.);
-        vec3 extent = vec3(50.,12.,31.);
+        vec3 q = receiver - vec3(-36.,.22,-29.);
+        vec3 extent = vec3(62.,12.,31.);
         vec3 margin = min(q,extent-1.-q);
         float weight = smoothstep(0.,2.,min(min(margin.x,margin.z),extent.y-1.-q.y));
         if (weight > 0.) {

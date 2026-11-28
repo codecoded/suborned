@@ -16,10 +16,8 @@ void vertex() {
 void fragment() {
     vec3 albedo = texture(casting_colour, UV).rgb;
     vec4 finish = texture(casting_finish, UV);
-    vec3 light = vec3(1.,1.,0.);
+    vec3 light = pavement_lighting(surface_world);
     vec2 plan = pavement_uv(surface_world);
-    float apron = apron_weight(plan);
-    if (apron > 0.) { light = mix(light,texture(paving_light,plan).rgb,apron); }
     bool swallow = !stone_courses && UV.x < .5;
     if (swallow) {
         vec3 mortar = texture(paving_master,plan).rgb;

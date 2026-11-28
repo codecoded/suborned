@@ -1,6 +1,7 @@
 extends Node3D
 
 const Builder = preload("res://court_builder.gd")
+const Pavement = preload("res://pavement_kit.gd")
 const Trades = preload("res://assets/yard_trades.glb")
 const GROUND = .163
 const START = Vector2(-10, -15)
@@ -120,19 +121,21 @@ func setup(street):
         frontage(-12. + i * 6., -22.6, 0, ["TicketBay", "FloristBay", "MarketBay"][i % 3], i)
     for x in [-10., 2., 10.]:
         frontage(x, -10.60, 180, "TicketBay" if x < 0 else "MarketBay", int(x + 16))
+    preload("res://court_dispatch.gd").install(self)
     preload("res://court_printworks.gd").new().build(self)
     preload("res://sorting_roof.gd").install(self)
     loading_gate(fixed)
     market_hatch(fixed)
     add_prop("ProduceStall", Vector2(11.8, -12.05), 180, Vector2(3.0, 1.76))
     add_prop("FlowerBarrow", Vector2(-8.55, -21.72), 5, Vector2(1.93, 1.02))
-    add_prop("PneumaticPost", Vector2(-13.1, -18.3), -45, Vector2(.94, .9))
+    var tube = Pavement.SERVICES.data.post.pedestal
+    add_prop("PneumaticPost", Vector2(tube[0], tube[1]), 0, Vector2(.94, .9))
     add_prop("LuggageTrolley", Vector2(-8.84, -11.94), 87, Vector2(.9, 1.84))
     cart = trade("LuggageTrolley", Vector3(4.0, GROUND, -14.05), 90)
     var load = Builder.new(cart, mats)
     stack_papers(load, Vector3(.27, .48, 0))
     load.finish()
-    preload("res://pavement_kit.gd").install(self)
+    Pavement.install(self)
     for item in [[-5.24, -17.60], [5.00, -17.48], [12.85, -11.39], [-7.82, -11.58]]:
         stack_papers(fixed, Vector3(item[0], GROUND, item[1]))
         city.block.solids.append(Rect2(item[0] - .44, item[1] - .29, .88, .58))

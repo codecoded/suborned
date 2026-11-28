@@ -72,24 +72,21 @@ def bake(art,out):
         if finish is not None: rough[:] += (finish-rough)*w
         metal[:] += (m-metal)*w
     # Public walk. A change of bond runs between the shop fronts and the press island.
-    # The passage opens onto a pale cross-court forecourt for the post counter.
+    # The through walk keeps its joints across the old tube position.
     public = inside(abs(Z+14.13)-1.29)*inside(abs(X+.5)-20.4)
-    entry = rounded_box(X+12.10,Z+17.49,3.05,5.06,.42)
+    entry = rounded_box(X+12.,Z+20.97,1.48,1.06,.035)
     field = inside(entry)
     paint(public*.60,[199,185,160],.54)
     paint(field,[200,187,162],.45)
-    # Long slabs give the through walk one direction; the entry has short radial
-    # divisions set out from the actual post threshold. All the openings stay clear.
+    # Long slabs run parallel to the public walk.
     long_row=np.floor((Z+15.42)/.85)
     along=(X+.99*(long_row.astype(int)%2))/1.98
     beds=np.minimum(abs(along-np.round(along))*1.98,
                     abs((Z+15.42)/.85-np.round((Z+15.42)/.85))*.85)
     seam=seam*(1.-public)+np.exp(-(beds/.016)**2)*public
-    threshold=np.hypot(X+12.,Z+22.62)
-    arc=field*inside(abs(X+12.)-2.70)*inside(-Z-22.4)
-    for radius in [1.56,2.03]:
-        paint(arc*strip(threshold,radius,.095),[102,129,114],.47)
-        paint(arc*strip(threshold,radius+.081,.032),[163,148,108],.38,.32)
+    # The swallow belongs to the sill. A narrow nickel joint frames only the
+    # inset panel; the last course butts up to the door saddle under the awning.
+    paint(strip(entry,-.045,.031),[151,143,116],.40,.30)
     # Narrow border courses sit against the buildings; they finish at each doorway.
     # The open walking surface has no centre stripe or enclosing border.
     for door_row,z,reach in [([-12.,-6.,0.,6.,12.],-21.88,16.),([-10.,2.,10.],-11.82,15.)]:
@@ -106,19 +103,25 @@ def bake(art,out):
     fan=np.hypot((X+6.7)*.80,Z+23.22)
     for radius in [1.28,1.79,2.3,2.81]:
         paint(inside(fore)*strip(fan,radius,.046),[201,182,144],.46,.10)
-    # Setts outside the goods hatch are replaced in short, interchangeable courses.
-    # The receiving lane runs along the back of the press. Its setts turn into
-    # the loading door between the island and the east end of the shop row.
-    freight=curved_line([(-5.7,-20.04),(-.4,-20.04),(4.80,-20.04),(7.65,-20.04),
-                         (9.38,-19.58),(10.22,-18.10),(10.22,-16.10),(11.32,-14.94)])
-    dock=rounded_box(X-9.25,Z+21.64,4.83,1.33,.32)
-    works=np.maximum(inside(freight-1.24),inside(dock))
+    # The rear service court meets the straight loading face of the returns
+    # dock (x=14.1, z=-21.0 to -16.0). Both boundaries are laid in masonry.
+    rear = rounded_box(X-4.64,Z+20.70,9.44,1.84,.015)
+    dock = rounded_box(X-11.77,Z+18.53,2.41,2.53,.015)
+    boundary = np.minimum(rear,dock)
+    works = inside(boundary)
     layer=np.floor((Z+.1)/.36)
     sett=(X + .39*(layer.astype(int)%2))/.78
     cuts=np.minimum(abs(sett-np.round(sett))*.78, abs((Z+.1)/.36-np.round((Z+.1)/.36))*.36)
     sett_tone=indexed_noise(layer,np.floor(sett),2)*13.
     paint(works,[154,150,132],.66)
     color[:] += (works*sett_tone)[...,None]
+    # A single soldier course contains the smaller setts at the exposed edge.
+    soldier = works * inside(-boundary-.195)
+    paint(soldier,[153,149,134],.65)
+    edge_z, edge_x = np.gradient(boundary, UNIT)
+    along_edge = np.where(abs(edge_z) > abs(edge_x), X, Z)
+    divider = np.abs(along_edge/.41-np.round(along_edge/.41))*.41
+    cuts = cuts*(1.-soldier)+np.minimum(divider,abs(boundary+.195))*soldier
     # Visible saw cuts run through stone and the green courses. Filled terrazzo has wider divisions.
     seam *= 1.-.72*field
     seam = np.maximum(seam*(1.-works),works*np.exp(-(cuts/.015)**2))
@@ -126,20 +129,15 @@ def bake(art,out):
     color[:] *= (1.-seam*.24)[...,None]
     height[:] -= .0038*seam
     rough[:] += .13*seam
-    # Reset squares at each access cover show the repairs. The buried pipe has
-    # no continuous painted line crossing a pedestrian route.
-    bed=np.zeros(X.shape,'f')
-    for cx,cz,a in [(-15.98,-15.44,.05),(-13.38,-18.94,-.07)]:
-        px=(X-cx)*np.cos(a)+(Z-cz)*np.sin(a)
-        pz=-(X-cx)*np.sin(a)+(Z-cz)*np.cos(a)
-        patch=rounded_box(px,pz,.79,.78,.06)+.017*broad
-        bed=np.maximum(bed,inside(patch))
-        paint(inside(patch)*.63,[161,158,137],.68)
-        paint(strip(patch,0.,.037)*.62,[118,116,96],.72)
-    for cx,cz,wx,wz in [(5.07,-19.96,.84,.68),(13.18,-13.62,.78,.70)]:
-        repair=rounded_box(X-cx,Z-cz,wx,wz,.095)
-        paint(inside(repair)*.68,[164,161,140],.72)
-        paint(strip(repair,0,.030),[113,109,92],.81)
+    # Cut each cover into one replacement slab. The cast iron and its bedding
+    # read their coordinates from the same survey, including on subsequent moves.
+    bed = np.zeros(X.shape,'f')
+    for site in court_decals.SERVICES.values():
+        cx,cz = site["cover"]
+        joint = rounded_box(X-cx,Z-cz,.76,.76,.026)
+        bed = np.maximum(bed,inside(joint))
+        paint(inside(joint)*.72,[163,158,140],.68)
+        paint(strip(joint,0.,.027)*.66,[114,111,95],.73)
     # Old hairline fractures stop at the saw cut. Their branches occupy a few slabs.
     for points in [[(-15.7,-17.35),(-15.39,-17.08),(-15.1,-17.03),(-14.86,-16.73)],
                    [(-15.39,-17.08),(-15.42,-16.81),(-15.26,-16.59)],
@@ -154,7 +152,7 @@ def bake(art,out):
     color[:] *= (1.-drag*.42)[...,None]; rough[:] -= drag*.32
     # Water darkens a few reached joints and pools in hollows near the florist drain.
     swale=np.exp(-((X+7.5)/2.22)**2-((Z+21.22)/.84)**2)
-    second=np.exp(-((X-11.7)/1.82)**2-((Z+19.98)/.58)**2)
+    second=np.exp(-((X-13.67)/.42)**2-((Z+18.57)/1.92)**2)
     damp=np.clip((np.maximum(swale,second)*1.33-.30 + .115*broad + .02*grain),0,1)*np.maximum(swale,second)
     color[:] *= (1.-(.18*damp+.13*damp*seam))[...,None]
     rough[:] = np.clip(rough - .39*damp-.04*field, .16,.91)
@@ -163,13 +161,13 @@ def bake(art,out):
     color[:] *= (1.-.21*sheet)[...,None]
     rough[:] = np.clip(rough-.33*sheet,.15,.93)
     # Partial wheel sweeps mark the stops, most strongly next to the press door.
-    for cx,cz,rad,angle in [(-9.3,-13.1,1.27,-1.1),(7.33,-18.87,1.48,.38)]:
-        px,pz=X-cx,Z-cz
-        swept=np.cos(np.arctan2(pz,px)-angle)
-        ribs=strip(np.hypot(px,pz),rad,.071)+.38*strip(np.hypot(px,pz),rad+.46,.061)
-        rub=np.clip((swept-.48)*2.5,0,1)*np.clip(.56+broad*.25+grain*.09,0,1)*ribs
-        color[:] *= (1.-.21*rub)[...,None]
-        rough[:] = np.clip(rough-.15*rub,.15,.94)
+    px,pz = X-7.33,Z+18.87
+    swept = np.cos(np.arctan2(pz,px)-.38)
+    radius = np.hypot(px,pz)
+    ribs = strip(radius,1.48,.071)+.38*strip(radius,1.94,.061)
+    rub = np.clip((swept-.48)*2.5,0,1)*np.clip(.56+broad*.25+grain*.09,0,1)*ribs
+    color[:] *= (1.-.21*rub)[...,None]
+    rough[:] = np.clip(rough-.15*rub,.15,.94)
     # Glass-cement edging and real bed joints change relief, even away from cast models.
     height[:] += .002*lip-.0018*seam-.002*joint_lines*.25
     court_decals.apply(color,rough,height,X0,Z0,UNIT)

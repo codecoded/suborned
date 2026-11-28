@@ -4,7 +4,8 @@ extends SceneTree
 func _initialize():
     var args = OS.get_cmdline_user_args()
     var bytes = FileAccess.get_file_as_bytes(args[0])
-    var size = Vector3i(50, 12, 31 if args.size() > 2 and args[2] == "court" else 20)
+    var court = args.size() > 2 and args[2] == "court"
+    var size = Vector3i(62, 12, 31) if court else Vector3i(50, 12, 20)
     var stride = size.x * size.y * 4
     if bytes.size() != stride * size.z:
         push_error("Invalid irradiance volume dimensions.")

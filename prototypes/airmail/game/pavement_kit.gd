@@ -1,13 +1,13 @@
 extends RefCounted
 
 const LIBRARY = preload("res://assets/court_castings.glb")
+const SERVICES = preload("res://court_services.json")
 const SHADER = preload("res://cast_paving.gdshader")
 
 # Surveyed fixtures sit on the original 151 mm pavement datum. Each room-sized
 # batch has a common material and its own bounds for culling from the avenue.
 const WEST = [
-    ["Swallow", -12.12, -17.03, -90.], ["PneumaticCover", -15.98, -15.44, 13.],
-    ["PneumaticCover", -13.38, -18.94, -9.], ["Channel", -8.42, -21.33, 0.],
+    ["Swallow", -12., -20.59, 0., .42], ["Channel", -8.42, -21.33, 0.],
     ["Channel", -6.93, -21.33, 0.], ["Channel", -5.44, -21.33, 0.],
     ["DoorSaddle", -11.9, -22.09, 0.], ["DoorSaddle", -6.0, -22.09, 0.],
     ["DoorSaddle", -10.2, -11.18, 180.], ["VaultLights", -3.15, -15.46, 0.],
@@ -16,26 +16,25 @@ const WEST = [
 const EAST = [
     ["DoorSaddle", .08, -22.10, 0.], ["DoorSaddle", 6., -22.10, 0.],
     ["DoorSaddle", 12., -22.10, 0.], ["DoorSaddle", 2., -11.17, 180.],
-    ["PneumaticCover", 5.07, -19.96, 0.], ["PneumaticCover", 13.18, -13.62, 20.],
     ["VaultLights", 1., -19.28, 0.], ["VaultLights", 2.45, -19.28, 0.],
-    ["Channel", 9.49, -20.18, 0.], ["Channel", 10.99, -20.18, 0.],
-    ["Channel", 12.49, -20.18, 0.], ["Channel", 13.83, -17.1, 90.]
+    ["Channel", 13.81, -20.04, 90.], ["Channel", 13.81, -18.55, 90.],
+    ["Channel", 13.81, -17.06, 90.]
 ]
 const AVENUE = [
     ["VaultLights", -.76, .57, 0.], ["VaultLights", .68, .57, 0.],
-    ["DoorSaddle", 6., .22, 0.], ["PneumaticCover", -11.5, 4.38, 18.],
+    ["DoorSaddle", 6., .22, 0.],
     ["Channel", -6.60, 6.44, 0.], ["Channel", -5.11, 6.44, 0.],
     ["Channel", 12.1, 6.44, 0.], ["Channel", 13.6, 6.44, 0.]
 ]
 
-# The band follows the counter frontage, turns at the west pier of the booking
-# bay and meets the existing tram curb course. The fan opens towards the counter.
+# One course deep under the arcade. The return ends at the booking-window jamb.
 const LANDING = [
-    ["RibbonStraight",1.2,2.18,90.], ["RibbonReturn",3.6,2.18,0.], ["DoorFan",6.,2.18,0.],
-    ["FieldStone",8.4,2.18,0.], ["FieldStone",10.8,2.18,0.], ["FieldStone",1.2,4.58,0.],
-    ["RibbonStraight",3.6,4.58,0.], ["FieldStone",6.,4.58,0.], ["FieldStone",8.4,4.58,0.],
-    ["FieldStone",10.8,4.58,0.]
+    ["RibbonStraight", -1.2, .70, 90.], ["RibbonStraight", 1.2, .70, 90.],
+    ["RibbonReturn", 3.6, .70, -90.], ["DoorFan", 6., .70, 0.], ["FieldStone", 8.4, .70, 0.]
 ]
+
+static func service_cover(site: Dictionary) -> Array:
+    return ["PneumaticCover", site.cover[0], site.cover[1], 0.]
 
 
 static func install(yard):
@@ -55,15 +54,15 @@ static func install(yard):
     mat.set_shader_parameter("arcade_field",preload("res://assets/arcade-field.res"))
     mat.set_shader_parameter("court_field",preload("res://assets/court-field.res"))
     mat.set_shader_parameter("has_court",true)
-    batch(yard, meshes, mat, WEST, "Post apron", Vector2(-11.,-17.))
-    batch(yard, meshes, mat, EAST, "Goods court", Vector2(8.,-17.))
+    batch(yard, meshes, mat, WEST + [service_cover(SERVICES.data.post)], "Post apron", Vector2(-11.,-17.))
+    batch(yard, meshes, mat, EAST + [service_cover(SERVICES.data.shutter)], "Goods court", Vector2(8.,-17.))
     batch(yard, meshes, mat, AVENUE, "Tram pavement", Vector2(1.,4.))
     var courses = mat.duplicate()
     courses.set_shader_parameter("stone_courses",true)
     courses.set_shader_parameter("casting_colour",preload("res://assets/paving_course.jpg"))
     courses.set_shader_parameter("casting_normal",preload("res://assets/paving_course_n.png"))
     courses.set_shader_parameter("casting_finish",preload("res://assets/paving_course_orm.png"))
-    batch(yard, meshes, courses, LANDING, "Booking office landing", Vector2(6.,3.))
+    batch(yard, meshes, courses, LANDING, "Booking office landing", Vector2(3.6,.70))
 
 
 static func batch(yard, library, material, placements, title, centre):
@@ -73,7 +72,10 @@ static func batch(yard, library, material, placements, title, centre):
         var builder = SurfaceTool.new()
         builder.begin(Mesh.PRIMITIVE_TRIANGLES)
         for rec in placements:
-            var pose = Transform3D(Basis(Vector3.UP, deg_to_rad(rec[3])), Vector3(rec[1]-centre.x,0,rec[2]-centre.y))
+            var basis = Basis(Vector3.UP, deg_to_rad(rec[3]))
+            if rec.size() > 4:
+                basis = basis.scaled_local(Vector3(rec[4], 1., rec[4]))
+            var pose = Transform3D(basis, Vector3(rec[1]-centre.x, 0, rec[2]-centre.y))
             builder.append_from(library[rec[0] + "_L" + str(lod)],0,pose)
         builder.set_material(material)
         meshes.append(builder.commit())

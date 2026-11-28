@@ -21,7 +21,7 @@ def write_png(path, data):
 
 def run(shell,destination):
     tree,colours=read_shell(shell)
-    w,h=512,256
+    w,h=640,256
     samples=np.empty((h,w,3),'f')
     directions=[]
     for i in range(26):
@@ -33,7 +33,7 @@ def run(shell,destination):
     for iz in range(h):
         z=-28.+(iz+.5)*24/h
         for ix in range(w):
-            p=Vector((-24.+(ix+.5)*48/w,.184,z))
+            p=Vector((-36.+(ix+.5)*60/w,.184,z))
             sky=0.;bounce=0.
             # Rotate the fixed sample set between adjacent cells; spatial filtering
             # below integrates the interleaved rays without moving the shadow border.

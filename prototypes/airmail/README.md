@@ -228,13 +228,13 @@ python3 author/reflection.py "$build_dir/late-faces" game/assets/arcade_lateligh
 
 ### Parcel Court paving and roof kit
 
-From the Evening Post the public walk passes the press island and reaches the returns window. A cross-court apron opens directly onto the postal counter. The smaller stone setts on the goods side turn into the receiving door. Narrow inlaid courses follow shop fronts and stop at their doors. The parked news trolley and florist's barrow sit against their own stalls.
+Coming from the west, the rounded dispatch wing turns the approach toward the Evening Post. Three north-facing roof lights run above its sorting windows. The public walk continues along the south side of the press island to the returns window. Small stone setts meet the face of the receiving dock, where a continuous drain runs beside the unloading bay.
 
-A mineral-glass swallow is laid into the post forecourt. Four interlocking 2.4 m pieces give the booking windows a field, straight band, quarter-turn and fan. The band follows the counter, turns at the west pier and joins the tram curb. Five flush fittings share a second atlas. Each of the nine pieces has two authored levels of detail. Godot batches by location and material.
+A 1.42 m mineral-glass swallow sits in the postal counter sill. The pneumatic post has one service lid on its west side. The press shutter has the other. Their fitted stone and weathering use the casting positions from `game/court_services.json`. Four interlocking 2.4 m pieces give the tram booking windows a field, straight band, quarter-turn and fan. The landing runs one course deep and ends at the window jamb. Five flush fittings share a second atlas. Each of the nine pieces has two authored levels of detail. Godot batches by location and material.
 
-The twelve street-wear stamps in `author/court_decals.py` have physical scales, pigment, roughness and relief. Fifty-three placements bake into the existing pavement maps. Heel polish gathers at the post counter, silt and soil at the florist, printer's ink beside the press bundles, and crate scrapes, chalk and rubber at the goods door. Eight cutout paper and botanical designs supply 26 small details in three local batches. The swallow artwork came from the project's subscription image-generation ledger for job `119-meridian-airmail`, pass `terrazzo`.
+The twelve street-wear stamps in `author/court_decals.py` have physical scales, pigment, roughness and relief. Forty-nine placements bake into the existing pavement maps. Heel polish gathers at the post counter, silt and soil at the florist, printer's ink beside the press bundles, and crate scrapes, chalk and rubber at the goods door. Eight cutout paper and botanical designs supply 25 small details in three local batches. The swallow artwork came from the project's subscription image-generation ledger for job `119-meridian-airmail`, pass `terrazzo`.
 
-The florist grows stock under a green glasshouse. The sorting hall has a ribbed observation lantern, a roof code for mail pilots, a flanged duct and a pressure fan. Sunlight and the first bounce off the surrounding geometry are baked into the court volume. The pavement has a separate 512 × 256 sky, sun and bounce map sampled every 9.4 cm. People still cast moving shadows.
+The florist grows stock under a green glasshouse. The sorting hall has a ribbed observation lantern, a roof code for mail pilots, a flanged duct and a pressure fan. Sunlight and the first bounce off the surrounding geometry are baked into the court volume. The pavement has a separate 640 × 256 sky, sun and bounce map sampled every 9.4 cm, including the western approach. People still cast moving shadows.
 
 The following commands regenerate the two textured Blender/glTF kits and the Godot geometry. Run them from the pilot directory with the same Python and Blender versions as the postal kit above. The Blender file contains both detail levels. The two textured GLBs show the pieces at their real scale, spaced apart for inspection.
 
@@ -252,6 +252,12 @@ godot --headless --path game --import
 ```
 
 To film the six matched camera moves on either player pack, run `godot --main-pack "/path/to/Meridian Air Post.pck" --script "$PWD/author/pavement_walk.gd" --resolution 1280x720 --fixed-fps 30 --write-movie "$build_dir/court.avi" --quit-after 625 -- memory=1`. The recording follows the same squad orders in both builds. For the working doorways and surface wear, use `author/court_details.gd` and 545 frames. For the pieces apart, assembled and installed, use `author/pavement_assembly.gd` and 480 frames. The fixed walk and threshold widths can be sampled with `godot --headless --path game --script "$PWD/author/court_clearance.gd" -- memory=1`.
+
+For layout review, capture the court, post forecourt, receiving lane and tram windows straight down. At each location, 34 m shows the block silhouette, 18 m shows how the squad can cross it, and 10 m shows what each paving detail serves. The camera keeps north up and freezes the same simulation tick at every zoom. Run the command against both player packs to compare a change at the same coordinates.
+
+```sh
+godot --main-pack "/path/to/Meridian Air Post.pck" --script "$PWD/author/ground_survey.gd" --resolution 1280x720 --fixed-fps 30 -- memory=1 "proof=$build_dir/overhead"
+```
 
 The court has its own daylight bake. It samples the fixed shops, awnings, roof monitors and conveyor, leaving the moving shutter and trolley out. Both people and paving sample the same volume. To regenerate it after moving a shop, use a temporary directory and run the final packing step with Metal enabled.
 

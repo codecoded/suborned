@@ -1,6 +1,7 @@
 """Reusable floor stamps. Static pigment, wear and roughness are printed into the court master."""
 from math import cos, sin, radians
 from pathlib import Path
+import json
 import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -105,13 +106,18 @@ def atlas():
 
 # Anchors refer to the door, drain, pile or wheel which creates the mark.
 # Width and length are metres. Positive rotation is clockwise on the X/Z survey.
+# The game uses this same survey to place the tube and removable iron lids.
+SERVICES = json.loads((Path(__file__).resolve().parents[1] / "game" / "court_services.json").read_text())
+POST_X, POST_Z = SERVICES["post"]["pedestal"]
+LID_X, LID_Z = SERVICES["post"]["cover"]
+
 GROUPS = {
     'Evening Post counter and queue': [
         ('BootPolish',-11.80,-21.70,2.50,1.05,-6,.94),('HeelTurn',-12.2,-20.96,1.30,1.04,16,.83),
         ('HeelTurn',-10.82,-21.50,.97,.83,70,.66),('BootPolish',-9.3,-17.45,1.73,.96,22,.68),
         ('HeelTurn',-9.0,-17.14,.89,.82,-24,.78),('StoneSpall',-10.21,-17.81,1.29,.73,78,.84),
-        ('RustWeep',-13.09,-18.04,.54,.89,36,.69),('Silt',-13.05,-18.71,1.48,.44,40,.79),
-        ('RustWeep',-15.68,-15.46,.50,.86,-72,.79),('StoneSpall',-15.56,-15.53,.94,.55,3,.83),
+        ('RustWeep',POST_X+.04,POST_Z+.34,.46,.65,0,.59),('Silt',POST_X,POST_Z-.34,.80,.38,2,.65),
+        ('RustWeep',LID_X-.44,LID_Z+.18,.40,.67,31,.63),('StoneSpall',LID_X+.46,LID_Z+.22,.66,.39,3,.75),
         ('BootPolish',-11.28,-16.85,1.69,1.13,-19,.71)],
     'Florist barrow and drain': [
         ('WaterTide',-8.30,-21.01,2.35,1.22,21,.98),('SoilSpill',-7.94,-20.74,1.31,.97,-12,.98),
@@ -126,18 +132,17 @@ GROUPS = {
         ('RubberDrag',7.24,-15.21,2.61,.94,-28,.89),('CrateFeet',6.98,-19.32,1.90,1.08,-5,.89),
         ('RubberDrag',8.69,-19.05,2.39,1.15,85,.87),('Dock02',9.59,-20.52,1.32,1.04,-1,.94),
         ('BagChalk',9.73,-20.12,.67,.46,-9,.88),('BootPolish',8.72,-21.45,2.10,1.13,6,.90),
-        ('RustWeep',3.01,-20.47,.37,1.33,77,.84),('Silt',11.04,-20.18,2.33,.49,4,.91),
+        ('RustWeep',3.01,-20.47,.37,1.33,77,.84),('Silt',13.56,-18.97,2.17,.45,89,.87),
         ('CrateFeet',12.15,-20.86,1.51,.97,18,.88),('StoneSpall',10.67,-19.43,1.36,.80,78,.79)],
     'Returns window and awning': [
         ('BagChalk',12.73,-12.27,.86,.53,17,.85),('CrateFeet',11.45,-12.61,1.53,.94,3,.88),
         ('BootPolish',11.92,-13.14,2.16,.86,-4,.84),('SoilSpill',12.63,-12.45,.61,.53,9,.80),
         ('WaterTide',11.08,-12.19,1.11,.71,33,.79),('HeelTurn',9.96,-12.8,.91,.75,-18,.75),
-        ('RustWeep',13.34,-13.27,.57,.86,20,.74),('StoneSpall',12.69,-13.70,.94,.59,35,.90)],
+        ('StoneSpall',13.93,-16.05,.84,.41,78,.82)],
     'West goods entrance and news cart': [
         ('RubberDrag',-8.88,-12.32,1.63,1.06,12,.90),('CrateFeet',-8.04,-11.81,1.55,.85,3,.84),
         ('Silt',-8.13,-11.58,1.74,.55,-2,.71),('HeelTurn',-10.05,-11.81,.75,.66,25,.70),
-        ('RubberDrag',-18.18,-14.48,2.71,.88,-8,.70),('StoneSpall',-18.44,-14.70,1.68,.66,6,.82),
-        ('Silt',-20.42,-12.37,2.22,.51,2,.74),('RustWeep',-13.47,-19.15,.50,.66,-8,.75)]
+        ('Silt',-8.92,-11.66,1.38,.36,2,.61)]
 }
 
 

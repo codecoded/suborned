@@ -33,7 +33,7 @@ def read_shell(source):
 
 
 def run(source, destination):
-    grid = bake(*read_shell(source),first=(-24.,.22,-29.),size=(50,12,31),sun=COURT_SUN)
+    grid = bake(*read_shell(source),first=(-36.,.22,-29.),size=(62,12,31),sun=COURT_SUN)
     destination.write_bytes(grid.tobytes())
     print("Court sky visibility percentiles", np.percentile(grid[...,3],[10,50,90]))
 
