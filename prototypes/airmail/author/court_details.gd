@@ -8,9 +8,9 @@ class Walk:
     var title = Label.new()
     const SHOTS = [
         ["Across the public walk",Vector3(-14.15,2.28,-14.30),Vector3(-11.26,2.13,-14.30),Vector3(-.80,1.52,-15.14),57.],
-        ["The Evening Post queue",Vector3(-14.20,3.13,-17.30),Vector3(-13.52,2.53,-18.36),Vector3(-11.46,.31,-21.37),53.],
+        ["The Evening Post queue",Vector3(-10.03,2.90,-17.85),Vector3(-10.37,2.41,-18.88),Vector3(-11.46,.31,-21.37),53.],
         ["The florist’s drain",Vector3(-6.40,2.59,-17.55),Vector3(-6.61,1.99,-18.92),Vector3(-8.22,.27,-21.31),53.],
-        ["Ink at the bindery",Vector3(-7.98,2.01,-15.71),Vector3(-7.26,1.56,-16.06),Vector3(-5.08,.32,-17.56),52.],
+        ["Ink at the bindery",Vector3(-7.97,2.26,-15.24),Vector3(-7.21,1.73,-15.73),Vector3(-5.51,.23,-17.19),52.],
         ["The receiving door",Vector3(6.31,3.44,-15.53),Vector3(7.31,2.85,-17.07),Vector3(10.00,.48,-20.68),52.],
         ["Watch the cell from above",Vector3.ZERO,Vector3.ZERO,Vector3.ZERO,50.]
     ]

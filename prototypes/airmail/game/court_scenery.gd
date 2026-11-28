@@ -61,6 +61,9 @@ func setup(street):
         glazing.set_shader_parameter("nursery",id == "nurseryglass")
         mats[id] = glazing
     material("roofcap", "#9ba998", .43, .43)
+    var paper = ShaderMaterial.new()
+    paper.shader = preload("res://paper_bundle.gdshader")
+    mats["paperedges"] = paper
     var livery = material("livery", "#ffffff", .37, .12)
     livery.albedo_texture = preload("res://assets/conveyor_livery.jpg")
     var pan = ShaderMaterial.new()
@@ -281,7 +284,7 @@ func market_hatch(b):
 func stack_papers(b, at):
     for j in range(3):
         var pos = at + Vector3((j % 2) * .13 - .15, .106 + j * .155, 0)
-        b.box(pos, Vector3(.76, .14, .49), "canvas", j * .04)
+        b.box(pos, Vector3(.76, .14, .49), "paperedges", j * .04)
         for x in [-.22, .22]:
             b.box(pos + Vector3(x, .004, 0), Vector3(.019, .156, .51), "timber", j * .04)
         var v = pos + Vector3(0, .075, 0)

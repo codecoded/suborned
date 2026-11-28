@@ -10,8 +10,8 @@ const WEST = [
     ["PneumaticCover", -13.38, -18.94, -9.], ["Channel", -8.42, -21.33, 0.],
     ["Channel", -6.93, -21.33, 0.], ["Channel", -5.44, -21.33, 0.],
     ["DoorSaddle", -11.9, -22.09, 0.], ["DoorSaddle", -6.0, -22.09, 0.],
-    ["DoorSaddle", -10.2, -11.18, 180.], ["VaultLights", -5.57, -16.04, 90.],
-    ["VaultLights", -5.57, -17.48, 90.], ["VaultLights", -5.57, -18.92, 90.]
+    ["DoorSaddle", -10.2, -11.18, 180.], ["VaultLights", -3.15, -15.46, 0.],
+    ["VaultLights", -1.70, -15.46, 0.], ["VaultLights", -.25, -15.46, 0.]
 ]
 const EAST = [
     ["DoorSaddle", .08, -22.10, 0.], ["DoorSaddle", 6., -22.10, 0.],
