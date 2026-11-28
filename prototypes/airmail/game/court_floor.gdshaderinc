@@ -20,6 +20,10 @@ float inlay_strip(float d, float width, float pixel) {
 void avenue_stone(vec3 at, inout vec3 colour, inout float roughness) {
     // The dark stone tram-edge courses turn around the iron palm wells.
     float edge = min(abs(at.z - 5.87), abs(at.z - 20.83));
+    // Beyond the mesh landing, the booking frontage continues to the clock pier.
+    if (at.x < .004 && at.x > -8.93) {
+        edge = min(edge,abs(at.z-2.18));
+    }
     if (edge < .57) {
         float pixel = max(fwidth(at.z), .009);
         float belt = inlay_strip(edge, .14, pixel);

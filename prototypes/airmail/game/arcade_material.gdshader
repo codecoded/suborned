@@ -21,7 +21,7 @@ uniform bool rough_map = false;
 uniform float paving_scale = 1.0;
 
 // The same stone courses carry the postal walk out through the west service gate.
-// A bordered end turns back on itself before the open parcel loading bay.
+// On the loading side the walking surface remains an open field of cut stone.
 void western_approach(vec3 pos, inout vec3 colour, inout float roughness) {
     float reach = (1.-smoothstep(-22.,-19.,pos.x)) * smoothstep(-39.,-37.,pos.x)
         * smoothstep(-26.,-24.,pos.z) * (1.-smoothstep(-7.,-5.,pos.z));
@@ -34,17 +34,8 @@ void western_approach(vec3 pos, inout vec3 colour, inout float roughness) {
     vec4 stone = texture(stone_tile,pos.xz/1.91);
     float tone = .965+.05*fract(sin(dot(floor(grid),vec2(27.12,71.17)))*527.43);
     vec3 floor_colour = vec3(.526,.444,.333)*tone*mix(.87,1.14,stone.b)*(1.-.24*joint);
-    vec2 to_turn = vec2(min(pos.x+30.,0.),pos.z+14.39);
-    float centre = abs(length(to_turn)-1.37);
-    float belt = inlay_strip(centre,.247,width);
-    float fine = inlay_strip(centre-.184,.022,width);
-    float return_end = 1.-smoothstep(-28.,-27.85,pos.x)*(1.-step(-14.39,pos.z));
-    belt *= return_end;
-    fine *= return_end;
-    floor_colour = mix(floor_colour,vec3(.125,.231,.189),belt);
-    floor_colour = mix(floor_colour,vec3(.50,.45,.30),fine);
     colour = mix(colour,floor_colour,reach);
-    roughness = mix(roughness,mix(.62,.45,belt),reach);
+    roughness = mix(roughness,.62,reach);
 }
 
 void vertex() {

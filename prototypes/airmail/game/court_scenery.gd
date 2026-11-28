@@ -122,32 +122,25 @@ func setup(street):
     loading_gate(fixed)
     market_hatch(fixed)
     add_prop("ProduceStall", Vector2(11.8, -12.05), 180, Vector2(3.0, 1.76))
-    add_prop("FlowerBarrow", Vector2(-7.3, -21.65), 5, Vector2(1.93, 1.02))
+    add_prop("FlowerBarrow", Vector2(-8.55, -21.72), 5, Vector2(1.93, 1.02))
     add_prop("PneumaticPost", Vector2(-13.1, -18.3), -45, Vector2(.94, .9))
-    add_prop("LuggageTrolley", Vector2(-12.1, -12.3), 78, Vector2(.9, 1.84))
+    add_prop("LuggageTrolley", Vector2(-8.84, -11.94), 87, Vector2(.9, 1.84))
     cart = trade("LuggageTrolley", Vector3(4.0, GROUND, -14.05), 90)
     var load = Builder.new(cart, mats)
     stack_papers(load, Vector3(.27, .48, 0))
     load.finish()
     preload("res://pavement_kit.gd").install(self)
-    for item in [[-5.35, -17.6], [5.65, -17.5], [12.3, -11.36], [-11.9, -12.0]]:
+    for item in [[-5.24, -17.60], [5.00, -17.48], [12.85, -11.39], [-7.82, -11.58]]:
         stack_papers(fixed, Vector3(item[0], GROUND, item[1]))
         city.block.solids.append(Rect2(item[0] - .44, item[1] - .29, .88, .58))
-    for i in range(7):
-        var x = -9.8 + i * .38
-        var at = Vector3(x, GROUND + .009, -18.1 + sin(i * 5.3) * .6)
-        var side = Vector3(.12, 0, 0).rotated(Vector3.UP, i * 1.7)
-        var end = Vector3(0, 0, -.18).rotated(Vector3.UP, i * 1.7)
-        fixed.sheet(
-            at - side, at + side, at + side + end, at - side + end, "print", Rect2(.015, .012, .46, .46)
-        )
+    preload("res://court_ephemera.gd").install(self)
     fixed.finish()
     for pair in [
         [Vector3(-6.4, 5, -22.25), Vector3(-3.6, 4.2, -18.6)],
         [Vector3(7.3, 5.1, -22.3), Vector3(4.45, 4.06, -18.5)]
     ]:
         festoon(pair[0], pair[1])
-    for spot in [Vector3(-5.1, 2.55, -17.3), Vector3(-7.4, 2.7, -21.), Vector3(11.9, 2.5, -11.8)]:
+    for spot in [Vector3(-11.91, 2.58, -21.90), Vector3(-4.88, 2.70, -17.28), Vector3(11.9, 2.5, -11.8)]:
         var lamp = OmniLight3D.new()
         lamp.position = spot
         lamp.light_color = Color("#ffd399")

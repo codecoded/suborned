@@ -224,7 +224,11 @@ python3 author/reflection.py "$build_dir/late-faces" game/assets/arcade_lateligh
 
 ### Parcel Court paving and roof kit
 
-The Evening Post has a mineral-glass swallow laid into its terrazzo. Two iron access covers follow the repaired pneumatic line. The florist has fan-cut stone and a run of chevron drains. Double wheel tracks turn into the receiving doors. The original pale stone continues beyond these working surfaces. The booking office uses 2.4 m field, straight ribbon, quarter-turn and fan modules. Five flush fittings share a second atlas. Each of the nine pieces has near and distant geometry. Godot batches the pieces by location and finish.
+From the Evening Post the public walk passes the press island and reaches the returns window. A cross-court apron opens directly onto the postal counter. The smaller stone setts on the goods side turn into the receiving door. Narrow inlaid courses follow shop fronts and stop at their doors. The parked news trolley and florist's barrow sit against their own stalls.
+
+A mineral-glass swallow is laid into the post forecourt. Four interlocking 2.4 m pieces give the booking windows a field, straight band, quarter-turn and fan. The band follows the counter, turns at the west pier and joins the tram curb. Five flush fittings share a second atlas. Each of the nine pieces has two authored levels of detail. Godot batches by location and material.
+
+The twelve street-wear stamps in `author/court_decals.py` have physical scales, pigment, roughness and relief. Fifty-three placements bake into the existing pavement maps. Heel polish gathers at the post counter, silt and soil at the florist, printer's ink beside the press bundles, and crate scrapes, chalk and rubber at the goods door. Eight cutout paper and botanical designs supply 26 small details in three local batches. The swallow artwork came from the project's subscription image-generation ledger for job `119-meridian-airmail`, pass `terrazzo`.
 
 The florist grows stock under a green glasshouse. The sorting hall has a ribbed observation lantern, a roof code for mail pilots, a flanged duct and a pressure fan. Sunlight and the first bounce off the surrounding geometry are baked into the court volume. The pavement has a separate 512 × 256 sky, sun and bounce map sampled every 9.4 cm. People still cast moving shadows.
 
@@ -234,14 +238,16 @@ The following commands regenerate the two textured Blender/glTF kits and the God
 python3 author/court_paving.py art game/assets
 python3 author/paving_cast.py art game/assets
 python3 author/paving_courses.py art game/assets
+python3 author/court_ephemera.py game/assets
 python3 author/sorting_deck.py art game/assets
 blender -b -P author/pavement_kit.py -- "$PWD/game/assets" "$build_dir/pavement"
+python3 author/court_decals.py "$build_dir/pavement"
 godot --headless --path game --import
 python3 author/import_settings.py game/assets
 godot --headless --path game --import
 ```
 
-To film the six matched camera moves on either player pack, run `godot --main-pack "/path/to/Meridian Air Post.pck" --script "$PWD/author/pavement_walk.gd" --resolution 1280x720 --fixed-fps 30 --write-movie "$build_dir/court.avi" --quit-after 625 -- memory=1`. The recording follows the same squad orders in both builds.
+To film the six matched camera moves on either player pack, run `godot --main-pack "/path/to/Meridian Air Post.pck" --script "$PWD/author/pavement_walk.gd" --resolution 1280x720 --fixed-fps 30 --write-movie "$build_dir/court.avi" --quit-after 625 -- memory=1`. The recording follows the same squad orders in both builds. For the working doorways and surface wear, use `author/court_details.gd` and 545 frames. For the pieces apart, assembled and installed, use `author/pavement_assembly.gd` and 480 frames. The fixed walk and threshold widths can be sampled with `godot --headless --path game --script "$PWD/author/court_clearance.gd" -- memory=1`.
 
 The court has its own daylight bake. It samples the fixed shops, awnings, roof monitors and conveyor, leaving the moving shutter and trolley out. Both people and paving sample the same volume. To regenerate it after moving a shop, use a temporary directory and run the final packing step with Metal enabled.
 

@@ -6,7 +6,7 @@ const SHADER = preload("res://cast_paving.gdshader")
 # Surveyed fixtures sit on the original 151 mm pavement datum. Each room-sized
 # batch has a common material and its own bounds for culling from the avenue.
 const WEST = [
-    ["Swallow", -12.54, -15.75, -90.], ["PneumaticCover", -15.98, -15.44, 13.],
+    ["Swallow", -12.12, -17.03, -90.], ["PneumaticCover", -15.98, -15.44, 13.],
     ["PneumaticCover", -13.38, -18.94, -9.], ["Channel", -8.42, -21.33, 0.],
     ["Channel", -6.93, -21.33, 0.], ["Channel", -5.44, -21.33, 0.],
     ["DoorSaddle", -11.9, -22.09, 0.], ["DoorSaddle", -6.0, -22.09, 0.],
@@ -28,12 +28,13 @@ const AVENUE = [
     ["Channel", 12.1, 6.44, 0.], ["Channel", 13.6, 6.44, 0.]
 ]
 
-# A stone landing for the tram booking windows. The matching edge sockets join
-# the two straight bands to the shelter threshold. Each module measures 2.4 m.
+# The band follows the counter frontage, turns at the west pier of the booking
+# bay and meets the existing tram curb course. The fan opens towards the counter.
 const LANDING = [
-    ["FieldStone", 1.2, 4.16, 0.], ["DoorFan", 6., 1.76, 0.], ["FieldStone", 10.8, 4.16, 0.],
-    ["RibbonReturn", 3.6, 4.16, 180.], ["RibbonStraight", 6., 4.16, 90.], ["RibbonReturn", 8.4, 4.16, -90.],
-    ["RibbonStraight", 3.6, 1.76, 0.], ["RibbonStraight", 8.4, 1.76, 0.]
+    ["RibbonStraight",1.2,2.18,90.], ["RibbonReturn",3.6,2.18,0.], ["DoorFan",6.,2.18,0.],
+    ["FieldStone",8.4,2.18,0.], ["FieldStone",10.8,2.18,0.], ["FieldStone",1.2,4.58,0.],
+    ["RibbonStraight",3.6,4.58,0.], ["FieldStone",6.,4.58,0.], ["FieldStone",8.4,4.58,0.],
+    ["FieldStone",10.8,4.58,0.]
 ]
 
 
