@@ -39,6 +39,16 @@ func reset():
 
 func run(city):
     g = city
+    reset()
+    var legacy = g.snapshot()
+    legacy.erase("layout")
+    legacy.actors.porter = [9.6,-12.2]
+    legacy.actors.clerk = [-10.1,-8.7]
+    legacy.actors["1"] = [8.9,-14.4]
+    expect(g.apply_snapshot(legacy) and g.location("porter").is_equal_approx(g.L.ANCHORS.porter),"Previous motor-pool save")
+    expect(g.location("clerk").is_equal_approx(g.L.ANCHORS.clerk) and g.nav.clear(g.location("1")),"Previous dispatch and squad positions")
+    expect(not g.nav.route(g.L.START[0],Vector2(-6,-28)).is_empty(),"Rear service walk")
+    expect(g.L.floor_height(g.L.ANCHORS.guard) > .5,"Guard stands on the entrance landing")
     for lane in ["front","relay","direct"]:
         reset()
         if lane == "relay":

@@ -9,8 +9,8 @@ const CELL = [preload("res://assets/scout.glb"),preload("res://assets/fixer.glb"
 const VIEWS = [preload("res://assets/cafe_w3.glb"),preload("res://assets/sh2.glb"),
     preload("res://assets/workers_d5.glb"),preload("res://assets/c1.glb"),preload("res://assets/c6.glb"),preload("res://assets/workers_d5.glb")]
 const STOPS = [Vector2(-9.4,5.9),Vector2(-6.6,8.8),Vector2(6.7,8.6),Vector2(10.1,3.3),
-    Vector2(11.8,-4.6),Vector2(10.25,-11.5),Vector2(7.8,-17.1),Vector2(-8.9,-17),
-    Vector2(-10.1,-11.5),Vector2(-10.15,-4.0),Vector2(-7.7,-.5),Vector2(-6.4,2.2)]
+    Vector2(11.8,-4.6),Vector2(15.35,-18.5),Vector2(10.35,-27.5),Vector2(-11.,-27.5),
+    Vector2(-14.2,-16.5),Vector2(-14.1,-4.6),Vector2(-7.7,-.5),Vector2(-6.4,2.2)]
 var nodes = {}
 var paths = {}
 var aims = {}
@@ -31,7 +31,7 @@ func clear_machine(start: Vector2, proposed: Vector2) -> Vector2:
     var step = start.move_toward(side,start.distance_to(proposed))
     return step if nav.clear(step) else start
 
-func place(p): return Vector3(p.x,.025,p.y)
+func place(p): return Vector3(p.x,L.floor_height(p)+.025,p.y)
 func point(n): return Vector2(n.position.x,n.position.z)
 
 func setup(layout):
@@ -117,7 +117,7 @@ func make_crowd():
         mm.use_custom_data = true
         mm.mesh = scene.find_child(OUTFITS[i],true,false).mesh
         mm.instance_count = 5
-        mm.custom_aabb = AABB(Vector3(-16,-.25,-19),Vector3(33,3,32))
+        mm.custom_aabb = AABB(Vector3(-23,-.25,-31),Vector3(49,3.9,46))
         var node = MultiMeshInstance3D.new()
         node.multimesh = mm
         node.material_override = mat

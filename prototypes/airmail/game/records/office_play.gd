@@ -15,7 +15,7 @@ var ui = Interface.new()
 var camera = Camera3D.new()
 var focus = Vector2(-3,1.6)
 var yaw = deg_to_rad(13.11)
-var dist = 24.
+var dist = 39.
 var follow = true
 var active = 1
 var all_selected = false
@@ -50,8 +50,8 @@ func _ready():
     add_child(camera)
     camera.current = true
     camera.near = .14
-    camera.far = 150.
-    camera.fov = 52.
+    camera.far = 850.
+    camera.fov = 55.
     ring = make_ring(.46,Color("#5ae4ca"))
     destination = make_ring(.30,Color("#eec16a"))
     destination.hide()
@@ -259,7 +259,6 @@ func _process(dt):
         tag.visible = speaker == "" and ((id=="councillor" and mission.phase=="meet") or
             (mission.phase=="open" and id in ["waitress","clerk","driver"] and id not in mission.met))
         tag.position = people.place(contact_marker(id))+Vector3.UP*2.22
-    world.front_gate.scale.x = .18 if nav.reading_open else 1.95
     if mission.phase == "safe": people.nodes.councillor.hide()
     ring.position = people.nodes[str(active)].position+Vector3.UP*.048
     destination.visible = not pending and people.aims.has(str(active)) and speaker == ""
@@ -295,24 +294,25 @@ func camera_at(dt):
             subject = Vector2.ZERO
             for i in 4: subject += people.point(people.nodes[str(i)])*.25
         focus = focus.lerp(subject,1.-exp(-dt*4.2))
-    focus = focus.clamp(Vector2(-18,-20),Vector2(19,16))
+    focus = focus.clamp(Vector2(-25,-32),Vector2(25,16))
     var centre = Vector3(focus.x,2.05,focus.y)
     var pitch = deg_to_rad(22.05)
     camera.position = centre+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*dist
+    var at = location(str(active))
+    var entering = nav.reading_open and (L.READING_ROOM.has_point(at) or L.VESTIBULE.grow(.75).has_point(at))
     camera.look_at(centre)
+    camera.rotate_object_local(Vector3.RIGHT,deg_to_rad(2. if entering else lerpf(8.0,15.8,smoothstep(19.,40.,dist))))
     for record in world.occluders:
-        var rect: Rect2 = record[1]
-        var box = AABB(Vector3(rect.position.x,0,rect.position.y),Vector3(rect.size.x,record[2],rect.size.y))
         var obscures = false
         for i in 4:
             if i != active and not all_selected: continue
             var head = people.nodes[str(i)].position+Vector3.UP*1.45
-            if box.intersects_segment(camera.position,head):
-                obscures = true
-                break
+            for bounds in record[1]:
+                if bounds.intersects_segment(camera.position,head):
+                    obscures = true
+                    break
+            if obscures: break
         record[0].visible = not obscures
-    var at = location(str(active))
-    var entering = nav.reading_open and (L.READING_ROOM.has_point(at) or L.VESTIBULE.grow(.75).has_point(at))
     world.reading_room.visible = entering
     if entering: world.office_shell.hide()
 
@@ -351,8 +351,8 @@ func _unhandled_input(e):
     if e is InputEventMouseButton:
         if e.button_index == MOUSE_BUTTON_RIGHT: dragging = e.pressed
         if not e.pressed: return
-        if e.button_index == MOUSE_BUTTON_WHEEL_UP: dist = clampf(dist*.90,11.,43.)
-        elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: dist = clampf(dist/.90,11.,43.)
+        if e.button_index == MOUSE_BUTTON_WHEEL_UP: dist = clampf(dist*.90,11.,85.)
+        elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: dist = clampf(dist/.90,11.,85.)
         elif e.button_index == MOUSE_BUTTON_LEFT:
             var id = pick(e.position,true)
             if id.is_valid_int(): select(int(id),false)
@@ -382,18 +382,25 @@ func snapshot():
     for id in people.aims:
         var at = people.aims[id]
         aims[id] = [at.x,at.y]
-    return {"version":1,"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    return {"version":1,"layout":2,"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow]}
 
 func apply_snapshot(data):
     if typeof(data) != TYPE_DICTIONARY or data.get("version") != 1 or not data.has_all(["story","actors","aims","camera","active","all"]): return false
     mission.restore(data.story)
     sync_access()
+    var old_layout = data.get("layout",1) < 2
+    if old_layout:
+        for id in mission.targets:
+            mission.targets[id] = migrate_point(mission.targets[id])
     for id in data.actors:
-        var at = data.actors[id]
-        if people.nodes.has(id): people.nodes[id].position = people.place(Vector2(at[0],at[1]))
+        if not people.nodes.has(id): continue
+        var at = Vector2(data.actors[id][0],data.actors[id][1])
+        people.nodes[id].position = people.place(migrate_point(at) if old_layout else at)
     for id in data.aims:
-        if people.nodes.has(id): people.walk(id,Vector2(data.aims[id][0],data.aims[id][1]))
+        if not people.nodes.has(id): continue
+        var aim = Vector2(data.aims[id][0],data.aims[id][1])
+        people.walk(id,migrate_point(aim) if old_layout else aim)
     active = clampi(int(data.active),0,3)
     all_selected = data.all
     yaw = data.camera[0]
@@ -401,6 +408,13 @@ func apply_snapshot(data):
     focus = Vector2(data.camera[2],data.camera[3])
     follow = data.camera[4]
     return true
+
+func migrate_point(at: Vector2) -> Vector2:
+    const PREVIOUS = {"clerk":Vector2(-10.1,-8.7),"porter":Vector2(9.6,-12.2),
+        "side":Vector2(11.4,-8.0),"late":Vector2(-10.8,-12.2)}
+    for key in PREVIOUS:
+        if at.distance_squared_to(PREVIOUS[key]) < .01: return L.ANCHORS[key]
+    return nav.restore_point(at)
 
 func save_game():
     if running_test or reviewing: return

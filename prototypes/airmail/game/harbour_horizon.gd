@@ -150,6 +150,7 @@ func make_track():
     ]
     var ivory = Color("#e9ddbc").srgb_to_linear()
     var stripe = Color("#438d84").srgb_to_linear()
+    var beams = {}
     track.bake_interval = .9
     for i in range(145):
         track.add_point(rail_point(TAU * i / 144.))
@@ -160,13 +161,18 @@ func make_track():
         var q = rail_point(b)
         var right = Vector3(46. * cos(a), 0, 97. * sin(a)).normalized()
         var right_b = Vector3(46. * cos(b), 0, 97. * sin(b)).normalized()
-        var st = bucket((p + q) * .5)
+        var mid = (p+q)*.5
+        var cell = Vector2i(floori(mid.x/52.),floori(mid.z/52.))
+        if not beams.has(cell):
+            var beam = SurfaceTool.new()
+            beam.begin(Mesh.PRIMITIVE_TRIANGLES)
+            beams[cell] = beam
         for k in range(cross_section.size()):
             var j = (k + 1) % cross_section.size()
             var edge: Vector2 = cross_section[j] - cross_section[k]
             var normal = (-right * edge.y + Vector3.UP * edge.x).normalized()
             beam_panel(
-                st,
+                beams[cell],
                 [
                     section_at(p, right, cross_section[k]),
                     section_at(q, right_b, cross_section[k]),
@@ -177,6 +183,7 @@ func make_track():
                 stripe if k in [2, 8] else ivory
             )
         if i % 8 == 0:
+            var st = bucket(mid)
             var yaw = atan2(right.x, right.z) - PI * .5
             var turn = Basis(Vector3.UP, yaw)
             var foot = Vector3(p.x, 0, p.z)
@@ -188,6 +195,12 @@ func make_track():
                 shaft, 0, Transform3D(turn.scaled_local(Vector3(1, h / shaft.get_aabb().size.y, 1)), foot)
             )
             st.append_from(cap, 0, Transform3D(turn, p - Vector3.UP * 1.42))
+    # Imported towers and pylons use index buffers. Give the hand-built span
+    # indices too, otherwise the GPU skips its unindexed faces in mixed cells.
+    for cell in beams:
+        beams[cell].index()
+        var centre = Vector3((cell.x+.5)*52.,0.,(cell.y+.5)*52.)
+        bucket(centre).append_from(beams[cell].commit(),0,Transform3D.IDENTITY)
 
 
 func advance(delta: float):

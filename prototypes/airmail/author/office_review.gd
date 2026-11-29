@@ -56,20 +56,43 @@ func _process(_dt):
                 quit()
     else:
         if frame == 4: shot("opening")
+        if frame == 7:
+            # The previous release's opening lens, position and look target.
+            var at = city.location(str(city.active))
+            var centre = Vector3(at.x,2.05,at.y)
+            var pitch = deg_to_rad(22.05)
+            survey.fov = 52.
+            survey.far = 850.
+            survey.position = centre+Vector3(sin(city.yaw)*cos(pitch),sin(pitch),cos(city.yaw)*cos(pitch))*24.
+            survey.look_at(centre)
+            survey.current = true
+        if frame == 10: shot("previous-lens")
         if frame == 14:
+            city.camera.current = true
             city.follow = false
-            city.focus = Vector2(.2,-2.)
-            city.dist = 37.
+            city.focus = Vector2(-.8,-6.)
+            city.dist = 61.
             city.yaw = -.23
         if frame == 18: shot("office")
+        if frame == 19:
+            city.focus = Vector2(-8.9,3.8)
+            city.dist = 20.5
+            city.yaw = -.40
+        if frame == 21: shot("cafe")
         if frame == 22:
             city.focus = Vector2(-.5,-2.8)
-            survey.position = Vector3(-.5,47.,-2.79)
-            survey.look_at(Vector3(-.5,0,-2.8),Vector3.FORWARD)
+            survey.position = Vector3(-.5,73.,-6.99)
+            survey.look_at(Vector3(-.5,0,-7.),Vector3.FORWARD)
             survey.projection = Camera3D.PROJECTION_ORTHOGONAL
-            survey.size = 43.
+            survey.size = 55.
             survey.current = true
             shot("plan")
+        if frame == 24:
+            city.camera.current = true
+            city.focus = Vector2(-3,-5)
+            city.dist = 46.
+            city.yaw = deg_to_rad(58.11)
+        if frame == 27: shot("corner")
         if frame == 29:
             city.camera.current = true
             city.follow = true

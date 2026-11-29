@@ -32,6 +32,7 @@ renderer/rendering_method="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
 lights_and_shadows/directional_shadow/size=2048
+anti_aliasing/quality/msaa_3d=1
 ''')
 # GDScript preloads inside scripts need explicit selection in a scenes-only export.
 # Collect the transitive art/script dependencies so the separate Parcel Court assets stay out of the player.
