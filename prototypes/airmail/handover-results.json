@@ -1,8 +1,8 @@
 {
   "date": "2026-11-29",
   "godot": "4.7.2.stable.official.ed1daf0bf",
-  "packSha256": "8905dd144f0906d7619891c8a8ceca201634827d91079e28d1bcea6085cdddf0",
-  "packBytes": 45068168,
+  "packSha256": "e7583d481b2aef789bc4f0405c720ace6db633fbb5cbc9f433a21f375b15c4eb",
+  "packBytes": 53065836,
   "routesPassed": [
     "cafe appointment",
     "late dispatch relay with mid-handoff save",
@@ -10,13 +10,13 @@
   ],
   "nativeStudio": {
     "method": "1280×720 at a 120 fps cap. 360 frame intervals after warm-up on the approach to dispatch. Draws and primitives from Godot rendering monitors.",
-    "drawsMedian": 191,
+    "drawsMedian": 252,
     "frames": 360,
     "gpu": "Apple M5 Max",
-    "meanFps": 120.010440908359,
-    "medianUs": 8319,
-    "p95Us": 8900,
-    "primitivesMedian": 417296,
+    "meanFps": 120.023484595152,
+    "medianUs": 8333,
+    "p95Us": 9059,
+    "primitivesMedian": 541032,
     "resolution": [
       1280,
       720
@@ -27,9 +27,9 @@
     "m4Air": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
       "frames": 360,
-      "meanFps": 59.67081599840868,
-      "p95Ms": 16.700000000000728,
-      "medianWebGLDraws": 318,
+      "meanFps": 59.50609937518591,
+      "p95Ms": 16.799999999999272,
+      "medianWebGLDraws": 403,
       "drawingBuffer": [
         1280,
         720
@@ -39,32 +39,33 @@
     "m5MaxStudio": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
       "frames": 360,
-      "meanFps": 60.00200006666885,
+      "meanFps": 59.83644704474432,
       "p95Ms": 16.799999999999272,
-      "medianWebGLDraws": 318,
+      "medianWebGLDraws": 403,
       "drawingBuffer": [
         1280,
         720
       ],
       "errors": []
     },
-    "release": "https://9cce932a.suborned-controls.pages.dev/"
+    "release": "https://ba69730c.suborned-controls.pages.dev/"
   },
   "previousRelease": {
-    "packSha256": "101f593b7bce83c859c6e62b154a488bfe5dbc66a00b6be0a9cd58388881131c",
+    "packSha256": "8905dd144f0906d7619891c8a8ceca201634827d91079e28d1bcea6085cdddf0",
+    "release": "https://9cce932a.suborned-controls.pages.dev/",
     "towerHeightMetres": 38,
     "nativeStudio": {
-      "drawsMedian": 162,
-      "primitivesMedian": 395780,
-      "p95Us": 8934
+      "drawsMedian": 191,
+      "primitivesMedian": 417296,
+      "p95Us": 8900
     },
     "webAir": {
-      "meanFps": 60.0010000166669,
+      "meanFps": 59.67081599840868,
       "p95Ms": 16.700000000000728,
-      "medianWebGLDraws": 242
+      "medianWebGLDraws": 318
     }
   },
-  "webCompressedPackBytes": 27390711,
+  "webCompressedPackBytes": 32447506,
   "civicOffice": {
     "towerHeightMetres": 38,
     "wingRoofMetres": 15.5,
@@ -84,10 +85,11 @@
   "nativeAir": {
     "platform": "Apple M4 arm64",
     "signatureVerified": true,
-    "installedPackSha256": "8905dd144f0906d7619891c8a8ceca201634827d91079e28d1bcea6085cdddf0",
+    "installedPackSha256": "e7583d481b2aef789bc4f0405c720ace6db633fbb5cbc9f433a21f375b15c4eb",
     "threeRouteTest": "pass",
     "rendering": "headless gameplay test",
-    "roomAndCircuitChecks": "pass"
+    "roomAndCircuitChecks": "pass",
+    "galleryAndTrafficChecks": "pass"
   },
   "webPackParts": 2,
   "checks": [
@@ -96,7 +98,64 @@
     "Keep the archive wicket locked before the appointment and open it on Inez’s word",
     "Use the Tech call at the cabinet, hold and restore all three camera feeds, reroute the patrol and preserve the controls across a save",
     "Retain all three Handover routes and the late dispatch favour",
-    "Finish the café route with walking crowds and moving machines in the 49.2-second recording",
-    "Load the public deployment and visit Inez through the browser journal"
-  ]
+    "Finish the café route with walking crowds and moving machines in the 49.5-second recording",
+    "Take all four operatives to Exchange Gallery and transfer to the Quay Concourse, resume mid-lift, redirect a rider during descent and walk under the gallery",
+    "Observe shuttle departures and motor traffic yielding at the crossings",
+    "Import and launch the standalone road workshop from the release zip",
+    "Open the journal and run the exported mission in Chromium on the Air and Studio",
+    "Verify the public gallery, study sheets, road kit, films and release asset map against the local build",
+    "Verify the native Studio and Air installs and web export use the identical game pack"
+  ],
+  "roadKit": {
+    "modules": 10,
+    "motorRoutes": 2,
+    "motorVehicles": 11,
+    "tramService": "Fountain Quay",
+    "pedestriansAtStreetLevel": 40,
+    "upperLevelCommuters": 8,
+    "walkableLevelsMetres": [
+      0,
+      9.43,
+      24
+    ],
+    "lifts": 4,
+    "workshopImportAndLaunch": "pass",
+    "workshopSha256": "3b35366e44097d24ffea77abbccc375f1743944bf2d38dc1fbca51221665f874",
+    "galleryFilmSeconds": 52.77
+  },
+  "tram": {
+    "concept": "Option A with an ivory and coral fairing for each articulated section",
+    "gaugeMetres": 1.435,
+    "sourceFleet": {
+      "TramFar": {
+        "triangles": 2674,
+        "surfaces": 1,
+        "lengthMetres": 12.113
+      },
+      "TramNear": {
+        "triangles": 12404,
+        "surfaces": 2,
+        "lengthMetres": 12.126
+      }
+    },
+    "releasedFleet": {
+      "TramFar": {
+        "triangles": 2601,
+        "surfaces": 1,
+        "lengthMetres": 12.113
+      },
+      "TramNear": {
+        "triangles": 9501,
+        "surfaces": 2,
+        "lengthMetres": 12.126
+      }
+    },
+    "bodyCheck": "The positions of all 6,563 near and 1,995 far triangles extending above 1 metre match the prior export at five decimal places.",
+    "review": [
+      "traction-options.jpg",
+      "traction-sections.jpg",
+      "traction-elevation.jpg",
+      "quay-shuttle.jpg"
+    ]
+  }
 }
