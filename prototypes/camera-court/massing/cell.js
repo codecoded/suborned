@@ -114,10 +114,12 @@ function shortPath(path) {
         return p.level !== a.level || p.level !== b.level || p.x - a.x !== b.x - p.x || p.z - a.z !== b.z - p.z;
     });
 }
-export function createCell(grid, stationStart = null) {
+export function createCell(grid, stationStart = null, streetStart = null) {
     const arrival = stationStart
         ? formation.map(([x, z]) => ({ x: stationStart.at.x + x, z: stationStart.at.z + (z === 2 ? -1 : z), level: 2 }))
-        : start;
+        : streetStart
+          ? formation.map(([x, z]) => ({ x: streetStart.x + x, z: streetStart.z + z, level: 0 }))
+          : start;
     const agents = arrival.map((p, i) => ({
         ...p,
         index: i,

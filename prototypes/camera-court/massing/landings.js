@@ -8,6 +8,7 @@ const sites = {
     "Records gallery": [-11, -30, 0, 1],
     Quay: [-46, 1, 1, 0],
     "East landing": [8, -28, 1, 0],
+    "Pneumatic Post": [30, -4, 0, -1],
     "Rocket Market": [-65, 21, 0, 1],
 };
 

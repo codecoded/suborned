@@ -1,5 +1,6 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { gardenErrand, gardenProps } from "./garden-life.js";
 import { screened } from "./sight.js";
 import { heights, shaft, floorHeight } from "./plan.js";
 import { roundBlock, cyl, hoop, sleeve, glass, paint } from "./kit.js";
@@ -129,9 +130,51 @@ function walkers(grid) {
             [-33, 10],
             [-45, 10],
         ],
+        [
+            [9, -24],
+            [30, -24],
+            [45, -26],
+            [60, -20],
+            [80, -21],
+            [92, -25],
+            [100, -22],
+            [100, -17],
+            [89, -18],
+            [83, -20],
+            [55, -19],
+            [40, -21],
+        ],
+        [
+            [39, -19],
+            [48, -5],
+            [56, -8],
+            [59, -16],
+            [71, -21],
+            [84, -21],
+            [73, -18],
+            [50, -18],
+        ],
+        [
+            [44, -9],
+            [55, -12],
+            [77, -15],
+            [90, -15],
+            [71, -15],
+            [70, -7],
+            [55, -8],
+        ],
+        [
+            [12, -21],
+            [14, -8],
+            [44, -8],
+            [47, -5],
+            [44, -8],
+            [13, -8],
+            [13, -31],
+        ],
     ];
-    const levels = [0, 0, 0, 1, 1, 2, 0, 2, 1],
-        counts = [14, 13, 12, 10, 6, 12, 8, 8, 3];
+    const levels = [0, 0, 0, 1, 1, 2, 0, 2, 1, 0, 0, 1, 2],
+        counts = [14, 13, 12, 10, 6, 12, 8, 8, 3, 8, 7, 5, 4];
     const residents = [];
     loops.forEach((points, i) => {
         const level = levels[i],
@@ -173,8 +216,9 @@ function roundCircuit(points) {
     return circuit(curved);
 }
 export function populate(scene, grid, cell) {
+    const errand = gardenErrand(grid);
     const citizens = walkers(grid),
-        count = citizens.length + cell.commuters.length + 4;
+        count = citizens.length + cell.commuters.length + 4 + errand.workers.length;
     const mat = new T.MeshLambertMaterial({ vertexColors: true });
     const plain = new T.MeshStandardMaterial({ color: 0xb6b7a8, roughness: 0.36, metalness: 0.36 });
     const glazing = glass();
@@ -332,6 +376,7 @@ export function populate(scene, grid, cell) {
         mat,
         2,
     );
+    const updateGarden = gardenProps(errand, { pool, coloured, mat, place });
     const updateTrains = skytrainCars(cell.trains, { pool, place, mat, coloured });
     const crossings = crossingKeeper(),
         next = {};
@@ -360,6 +405,9 @@ export function populate(scene, grid, cell) {
             person(i + 4, a, a.scale, moving);
         });
         cell.commuters.forEach((a, i) => person(citizens.length + 4 + i, a, a.scale, a.walking));
+        errand.tick(dt);
+        errand.workers.forEach((a, i) => person(count - errand.workers.length + i, a, a.scale, a.walking));
+        updateGarden();
         cell.cars.forEach((c, i) => {
             const s = shaft(c.site),
                 y = c.y;
@@ -403,7 +451,7 @@ export function populate(scene, grid, cell) {
                     travel = Math.min(travel, Math.max(0, gap - 5.45));
                 }
             v.r.sample(v.d + travel, next);
-            if (crossings.clearToMove(v.x, next.x, v.z, 2.12)) {
+            if (crossings.clearToMove(v.x, next.x, v.z, 2.12, next.z)) {
                 v.d = (v.d + travel) % v.r.length;
                 v.x = next.x;
                 v.z = next.z;
@@ -438,7 +486,8 @@ export function populate(scene, grid, cell) {
     return {
         update,
         mayEnter: crossings.mayEnter,
-        citizens: citizens.length + cell.commuters.length,
+        errand,
+        citizens: count - 4,
         roadCars: vehicles.length,
     };
 }

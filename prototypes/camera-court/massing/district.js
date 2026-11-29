@@ -8,6 +8,9 @@ import { localTowers, parcels, skylineSites } from "./tower-sites.js";
 import { tower } from "./towers.js";
 import { frontages } from "./street-buildings.js";
 import { streetWall } from "./neighbour-buildings.js";
+import { lyricCinema, pneumaticPost } from "./orbit-buildings.js";
+import { palmHouse, gardenPaving } from "./palm-house.js";
+import { apronCrossings } from "./orbit-plan.js";
 import { skytrainWorks } from "./skytrain-works.js";
 import { infrastructure } from "./decks.js";
 
@@ -37,6 +40,11 @@ function streets(k) {
         for (const x of [left, left + w])
             for (let along = 1; along < d; along += 1.85)
                 k.put(cyl(0.12, 0.13, 0.045, 10), x, -0.126, z + along, p.brass);
+    }
+    for (const [x, z, w, d] of apronCrossings) {
+        for (const line of [z, z + d])
+            for (let xx = x + 1; xx < x + w - 0.5; xx += 1.82)
+                k.put(cyl(0.12, 0.13, 0.04, 10), xx, -0.125, line, p.brass);
     }
     const [fx, fz] = office.fountain;
     k.put(cyl(3.61, 3.76, 0.45, 40), fx, 0.2, fz, p.cap);
@@ -87,6 +95,10 @@ export function buildDistrict(scene) {
     rocketMarket(k);
     streetDining(k);
     frontages(k);
+    lyricCinema(k);
+    pneumaticPost(k);
+    palmHouse(k);
+    gardenPaving(k);
     outerBuildings(k);
     flagships(k);
     infrastructure(k);
@@ -115,11 +127,11 @@ export function buildDistrict(scene) {
     scene.add(skyDome);
     const sky = new T.HemisphereLight(0xeaf3ff, 0xd4c0a8, 2.0);
     const sun = new T.DirectionalLight(0xffe7ca, 2.65);
-    sun.position.set(21, 126, 50);
-    sun.target.position.set(-38, 0, -19);
+    sun.position.set(54, 126, 50);
+    sun.target.position.set(-5, 0, -19);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -89, right: 89, top: 77, bottom: -77, near: 2, far: 252 });
+    Object.assign(sun.shadow.camera, { left: -99, right: 99, top: 85, bottom: -85, near: 2, far: 252 });
     sun.shadow.normalBias = 0.045;
     sun.shadow.bias = -0.00023;
     scene.add(sky, sun, sun.target);

@@ -89,6 +89,17 @@ export const terraces = [
         ],
         ["west", "north", "east"],
     ),
+    terrace(
+        "Lyric foyer",
+        [31.1, -31.05, 21.6, 6.6],
+        0.72,
+        [
+            ["south", 45.0, 7.2, 5, 0.41],
+            ["east", -27.35, 3.35, 5, 0.41],
+            ["west", -27.65, 3.8, 5, 0.41],
+        ],
+        ["west", "south", "east"],
+    ),
 ];
 export const streetTops = terraces.flatMap((t) => [{ rect: t.rect, h: t.h }, ...t.treads]);
 export function streetHeight(x, z) {

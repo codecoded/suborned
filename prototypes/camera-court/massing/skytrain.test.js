@@ -10,6 +10,8 @@ import { streetWall } from "./neighbour-buildings.js";
 import { localTowers } from "./tower-sites.js";
 import { tower } from "./towers.js";
 import { infrastructure } from "./decks.js";
+import { lyricCinema, pneumaticPost } from "./orbit-buildings.js";
+import { palmHouse } from "./palm-house.js";
 import { skytrainWorks } from "./skytrain-works.js";
 
 function build(draw) {
@@ -52,6 +54,9 @@ test("the two services keep their separation over a complete timetable and stop 
 test("the train clears surrounding roofs and all public walks, and platform gates line up with the doors", () => {
     const buildings = build((k) => {
         frontages(k);
+        lyricCinema(k);
+        pneumaticPost(k);
+        palmHouse(k);
         streetWall(k);
         for (const t of localTowers) tower(k, t, true);
     });

@@ -1,3 +1,4 @@
+import { gardenBeds, naveSills, nave, gardenSites } from "./orbit-plan.js";
 import { cabinPoint } from "./landings.js";
 import { localTowers } from "./tower-sites.js";
 import { office, plots, surfaces, masses, crossings, lifts, stairs, columns, shaft, publicPassages } from "./plan.js";
@@ -15,13 +16,18 @@ const annotations = [
     ["ROCKET LANE", -54, 12],
     ["ROCKET MARKET", -74, 29],
     ["TRAMWORKS", -48, 29.5],
+    ...gardenSites.slice(0, 3).map((s, i) => [s.name.toUpperCase(), s.at.x, [-35, 2, -21][i]]),
 ];
-export function planView(canvas, cell, showCircuit = false) {
+export function planView(canvas, cell, showCircuit = false, gardens = false) {
     const g = canvas.getContext("2d");
     let w = 1,
         h = 1,
         dpr = 1;
-    const s = showCircuit ? { x: -23.5, z: -8, span: 204 } : { x: -37, z: -7, span: 152 };
+    const s = gardens
+        ? { x: 48, z: -19, span: 102 }
+        : showCircuit
+          ? { x: -23.5, z: -8, span: 204 }
+          : { x: -37, z: -7, span: 152 };
     function resize(width, height) {
         w = width;
         h = height;
@@ -38,7 +44,7 @@ export function planView(canvas, cell, showCircuit = false) {
     }
     function zoom(f, u = w / 2, v = h / 2) {
         const before = world(u, v);
-        s.span = Math.max(35, Math.min(216, s.span * f));
+        s.span = Math.max(35, Math.min(254, s.span * f));
         const after = world(u, v);
         s.x += before.x - after.x;
         s.z += before.z - after.z;
@@ -116,7 +122,10 @@ export function planView(canvas, cell, showCircuit = false) {
             for (const c of t.chairs) circle(c.x, c.z, 0.27, "#927d68");
             circle(t.x, t.z, t.parasol ? 0.78 : 0.52, t.parasol ? "#a97962" : "#dac5a0", "#887962", 0.11);
         }
-        for (const beds of [patioBeds, forecourtBeds])
+        const { x: nx, z: nz, length: hallLength, radius } = nave;
+        rect([nx - hallLength / 2, nz - radius, hallLength, 2 * radius], null, "#69a298");
+        for (const [x, z, w, d] of naveSills) rect([x - w / 2, z - d / 2, w, d], "#648e88");
+        for (const beds of [patioBeds, forecourtBeds, gardenBeds])
             for (const [x, z, w, d] of beds) rect([x - w / 2, z - d / 2, w, d], "#8da285");
         circle(...office.fountain, 3.6, "#a4bcb4", "#66857e");
         circle(...office.fountain, 0.73, "#637c77");

@@ -7,17 +7,20 @@ import { createCell } from "./cell.js";
 import { populate } from "./life.js";
 import { planView } from "./map.js";
 import { streetTops, inRect } from "./terraces.js";
+import { gardensEntry, gardensPlot } from "./orbit-plan.js";
 import { stations, railBounds } from "./skytrain-route.js";
 
 const $ = (id) => document.getElementById(id);
 const RAD = Math.PI / 180;
 function launch() {
-    const stationStart = new URLSearchParams(location.search).get("start") === "skytrain" ? stations[1] : null;
+    const entry = new URLSearchParams(location.search).get("start");
+    const stationStart = entry === "skytrain" ? stations[1] : null;
+    const gardenStart = entry === "gardens";
     const canvas = $("city"),
         paper = $("plan"),
         grid = network(),
-        cell = createCell(grid, stationStart),
-        map = planView(paper, cell, Boolean(stationStart));
+        cell = createCell(grid, stationStart, gardenStart ? gardensEntry : null),
+        map = planView(paper, cell, Boolean(stationStart), gardenStart);
     const renderer = new T.WebGLRenderer({
         canvas,
         antialias: true,
@@ -50,6 +53,10 @@ function launch() {
         Object.assign(view, { yaw: 32, pitch: 27, distance: 28 });
         setFloor(2);
     }
+    if (gardenStart) {
+        aim.set(gardensEntry.x, 1.12, gardensEntry.z + 0.75);
+        Object.assign(view, { yaw: -82, pitch: 24, distance: 19.5 });
+    }
     const keys = new Set();
     let width = 1,
         height = 1,
@@ -70,9 +77,9 @@ function launch() {
             display = s;
         }
     }
-    function notice(s) {
+    function notice(s, duration = 2100) {
         status(s);
-        noticeUntil = performance.now() + 2100;
+        noticeUntil = performance.now() + duration;
     }
     function setFloor(l) {
         view.level = l;
@@ -151,6 +158,18 @@ function launch() {
             notice("Waiting on the platform");
         }
     };
+    const speak = $("speak");
+    const speaker = () => cell.agents[Math.max(0, cell.selected)];
+    function gardenControls() {
+        const line = life.errand.prompt(speaker());
+        if (speak.textContent === line) return;
+        speak.textContent = line;
+        speak.hidden = !line;
+    }
+    speak.onclick = () => {
+        const line = life.errand.speak(speaker());
+        if (line) notice(line, 6500);
+    };
     function walkTo(i) {
         const site = sites[i];
         if (site) order(site.at, site.name);
@@ -223,7 +242,7 @@ function launch() {
         aim.x = T.MathUtils.clamp(
             aim.x - g * (dx * Math.cos(a) + (dy * Math.sin(a)) / sv),
             railBounds.west - 12,
-            railBounds.east + 12,
+            Math.max(railBounds.east + 12, gardensPlot[0] + gardensPlot[2] + 6),
         );
         aim.z = T.MathUtils.clamp(
             aim.z + g * (dx * Math.sin(a) - (dy * Math.cos(a)) / sv),
@@ -306,6 +325,11 @@ function launch() {
             camera: { ...view },
             plan: { ...map.state },
             people: life.citizens,
+            garden: {
+                stage: life.errand.stage,
+                deliveries: life.errand.deliveries,
+                gardener: { x: life.errand.gardener.x, z: life.errand.gardener.z },
+            },
             vehicles: life.roadCars,
             trains: cell.trains.map((t) => ({
                 x: t.x,
@@ -339,6 +363,7 @@ function launch() {
         camera(dt);
         liftControls();
         railControls();
+        gardenControls();
         life.update(dt, view.map ? null : cam);
         if (view.map) {
             if (now - mapLast > 32) {

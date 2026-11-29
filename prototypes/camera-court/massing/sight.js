@@ -1,5 +1,6 @@
 // Only test the few opaque masses that a cell member can actually disappear behind.
 // The depth buffer clips the coloured profile to the precise silhouette of the rendered wall.
+import { nave } from "./orbit-plan.js";
 import { masses, surfaces, heights, columns } from "./plan.js";
 import { localTowers } from "./tower-sites.js";
 import { railOutline, stations, platformHeight as platform } from "./skytrain-route.js";
@@ -18,6 +19,13 @@ for (const m of masses) {
 // A tall neighbour can come between the follow camera and the cell at wide zoom.
 // The depth test limits each profile to geometry actually drawn in this box.
 for (const { x, z, w, d, h, base = 0 } of localTowers) box([x - w / 2, z - d / 2, w, d], base, h);
+box([30, -32, 24, 14], 3.5, 11);
+box([40.6, -0.85, 15.1, 5.25], 27.44, 28.3);
+box(
+    [nave.x - nave.length / 2, nave.z - nave.radius, nave.length, nave.radius * 2],
+    nave.spring,
+    nave.spring + nave.rise + 0.6,
+);
 for (const l of [1, 2]) for (const r of surfaces[l]) box(r, heights[l] - 0.6, heights[l]);
 for (const p of columns) box([p.x - 0.46, p.z - 0.46, 0.92, 0.92], 0, p.h);
 // The depth buffer still supplies the silhouette. These coarse ranges also
