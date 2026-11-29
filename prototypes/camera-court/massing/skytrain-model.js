@@ -1,6 +1,6 @@
 import * as T from "three";
 import { roundBlock, paint as p } from "./kit.js";
-import { carriagePitch, railPose, platformHeight as floor } from "./skytrain-route.js";
+import { carriagePitch } from "./skytrain-route.js";
 
 // A cab takes its shape from transverse sections, with a raked windscreen and a low headlamp nose.
 function cabLoft(rings) {
@@ -76,7 +76,16 @@ export function skytrainCars(trains, { pool, place, mat, coloured }) {
         }
         if (side === 1) for (const offset of [-0.4, 0.4]) body.push(...doorParts(1.46, offset));
     }
-    const car = pool(coloured(body), mat, trains.length * 3);
+    const stripeColor = 0xe39478;
+    const stripe = pool(
+        coloured(body.filter((part) => part[4] === stripeColor).map((part) => [...part.slice(0, 4), 0xffffff])),
+        mat,
+        trains.length * 3,
+    );
+    const car = pool(coloured(body.filter((part) => part[4] !== stripeColor)), mat, trains.length * 3);
+    const colors = trains.map(
+        (t) => new T.Color(t.line.id === "civic" ? stripeColor : t.line.id === "sphere" ? 0x74b9af : 0xe9b260),
+    );
     const nose = pool(
         coloured([
             [
@@ -146,14 +155,62 @@ export function skytrainCars(trains, { pool, place, mat, coloured }) {
         mat,
         trains.length * 2,
     );
-    const poses = [{}, {}, {}];
-    return function update() {
-        trains.forEach((t, i) => {
+    // In the distance the strip glazing, car joints and both cabs still read.
+    // Only nearby, visible consists submit door panels and detailed trolley bodies.
+    const farCar = pool(
+        coloured([
+            [new T.BoxGeometry(2.85, 0.88, 7.12), 0, 0.33, 0, p.cap],
+            [new T.BoxGeometry(2.82, 1.14, 7.02), 0, 1.32, 0, 0x436e79],
+            [new T.BoxGeometry(2.91, 0.41, 7.05), 0, 2.11, 0, p.metal],
+        ]),
+        mat,
+        trains.length * 3,
+    );
+    const farNose = pool(
+        coloured([
+            [
+                cabLoft([
+                    [3.33, 1.4, 0.06, 2.33],
+                    [4.48, 0.94, 0.31, 1.12],
+                    [4.84, 0.51, 0.41, 0.77],
+                ]),
+                0,
+                0,
+                0,
+                p.cap,
+            ],
+        ]),
+        mat,
+        trains.length * 2,
+    );
+    const poses = [{}, {}, {}],
+        frustum = new T.Frustum(),
+        proj = new T.Matrix4(),
+        bounds = new T.Sphere(new T.Vector3(), 14);
+    return function update(camera) {
+        if (!camera) return;
+        frustum.setFromProjectionMatrix(proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+        let near = 0,
+            far = 0;
+        trains.forEach((t, ti) => {
+            bounds.center.set(t.x, t.line.height + 1, t.z);
+            if (!frustum.intersectsSphere(bounds)) return;
+            const detailed = bounds.center.distanceToSquared(camera.position) < 155 * 155;
+            const i = detailed ? near++ : far++;
+            if (detailed) for (let j = 0; j < 3; j++) stripe.setColorAt(i * 3 + j, colors[ti]);
             for (let j = 0; j < 3; j++) {
-                const q = railPose(t.distance + (1 - j) * carriagePitch, poses[j]);
+                const q = t.line.pose(t.distance + (1 - j) * carriagePitch, poses[j]),
+                    floor = t.line.height;
+                if (!detailed) {
+                    place(farCar, i * 3 + j, q.x, floor, q.z, q.heading);
+                    if (j !== 1)
+                        place(farNose, i * 2 + Number(j === 2), q.x, floor, q.z, q.heading + (j === 2 ? Math.PI : 0));
+                    continue;
+                }
                 place(car, i * 3 + j, q.x, floor, q.z, q.heading);
-                for (const [n, s] of [-1, 1].entries()) {
-                    const along = s * (0.4 + t.door * 0.81);
+                place(stripe, i * 3 + j, q.x, floor, q.z, q.heading);
+                for (let n = 0; n < 2; n++) {
+                    const along = (n * 2 - 1) * (0.4 + t.door * 0.81);
                     place(
                         door,
                         (i * 3 + j) * 2 + n,
@@ -163,8 +220,7 @@ export function skytrainCars(trains, { pool, place, mat, coloured }) {
                         q.heading,
                     );
                 }
-                if (j !== 1)
-                    place(nose, i * 2 + (j === 2 ? 1 : 0), q.x, floor, q.z, q.heading + (j === 2 ? Math.PI : 0));
+                if (j !== 1) place(nose, i * 2 + Number(j === 2), q.x, floor, q.z, q.heading + (j === 2 ? Math.PI : 0));
                 if (j) {
                     const a = poses[j - 1];
                     place(
@@ -178,6 +234,15 @@ export function skytrainCars(trains, { pool, place, mat, coloured }) {
                 }
             }
         });
-        for (const m of [car, door, nose, joint]) m.instanceMatrix.needsUpdate = true;
+        car.count = stripe.count = near * 3;
+        door.count = near * 6;
+        nose.count = joint.count = near * 2;
+        farCar.count = far * 3;
+        farNose.count = far * 2;
+        if (near) stripe.instanceColor.needsUpdate = true;
+        for (const m of [car, stripe, door, nose, joint, farCar, farNose]) {
+            m.visible = m.count > 0;
+            if (m.visible) m.instanceMatrix.needsUpdate = true;
+        }
     };
 }

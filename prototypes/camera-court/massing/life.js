@@ -4,6 +4,7 @@ import { gardenErrand, gardenProps } from "./garden-life.js";
 import { screened } from "./sight.js";
 import { heights, shaft, floorHeight } from "./plan.js";
 import { roundBlock, cyl, hoop, sleeve, glass, paint } from "./kit.js";
+import { stationPromenades } from "./rail-precincts.js";
 import { skytrainCars } from "./skytrain-model.js";
 import { crossingKeeper } from "./crossing.js";
 
@@ -172,9 +173,10 @@ function walkers(grid) {
             [13, -8],
             [13, -31],
         ],
+        ...stationPromenades.map((r) => r.path),
     ];
-    const levels = [0, 0, 0, 1, 1, 2, 0, 2, 1, 0, 0, 1, 2],
-        counts = [14, 13, 12, 10, 6, 12, 8, 8, 3, 8, 7, 5, 4];
+    const levels = [0, 0, 0, 1, 1, 2, 0, 2, 1, 0, 0, 1, 2, ...stationPromenades.map(() => 0)];
+    const counts = [14, 13, 12, 10, 6, 12, 8, 8, 3, 8, 7, 5, 4, ...stationPromenades.map((r) => r.count)];
     const residents = [];
     loops.forEach((points, i) => {
         const level = levels[i],
@@ -384,13 +386,8 @@ export function populate(scene, grid, cell) {
     for (const v of vehicles) v.r.sample(v.d, v);
     const tramCentre = (time) => 0.29 + 84 * Math.sin(0.059 * time - 0.92);
     let tramTime = 0;
-    function update(dt, camera) {
-        if (camera)
-            cell.agents.forEach(
-                (a, i) => (mask[i] = (a.trainTrip && a.trainTrip.phase !== "waiting") || screened(camera.position, a)),
-            );
-        for (let i = 0; i < 4; i++) person(i, cell.agents[i], 1, cell.agents[i].walking);
-        citizens.forEach((a, i) => {
+    function step(dt) {
+        for (const a of citizens) {
             const d = a.d + dt * a.speed;
             a.route.sample(d, next);
             const moving = crossings.mayEnter(a.x, a.z, next.x, next.z, a.level);
@@ -402,10 +399,36 @@ export function populate(scene, grid, cell) {
                 a.heading = next.heading;
             }
             a.y = floorHeight(a.x, a.z, a.level);
-            person(i + 4, a, a.scale, moving);
-        });
-        cell.commuters.forEach((a, i) => person(citizens.length + 4 + i, a, a.scale, a.walking));
+            a.walking = moving;
+        }
         errand.tick(dt);
+        crossings.pedestrians(cell.agents, citizens);
+        for (const v of vehicles) {
+            // Spacing on the circuit also holds the cars behind a yielding driver.
+            let travel = v.speed * dt;
+            for (const lead of vehicles)
+                if (lead !== v && lead.r === v.r) {
+                    const gap = (lead.d - v.d + v.r.length) % v.r.length;
+                    travel = Math.min(travel, Math.max(0, gap - 5.45));
+                }
+            v.r.sample(v.d + travel, next);
+            if (crossings.clearToMove(v.x, next.x, v.z, 2.12, next.z)) {
+                v.d = (v.d + travel) % v.r.length;
+                v.x = next.x;
+                v.z = next.z;
+                v.heading = next.heading;
+            }
+        }
+        if (crossings.clearToMove(tramCentre(tramTime), tramCentre(tramTime + dt), 9.45, 10.56)) tramTime += dt;
+        crossings.vehicles(vehicles, tramCentre(tramTime));
+    }
+    function draw(camera) {
+        cell.agents.forEach(
+            (a, i) => (mask[i] = (a.trainTrip && a.trainTrip.phase !== "waiting") || screened(camera.position, a)),
+        );
+        for (let i = 0; i < 4; i++) person(i, cell.agents[i], 1, cell.agents[i].walking);
+        citizens.forEach((a, i) => person(i + 4, a, a.scale, a.walking));
+        cell.commuters.forEach((a, i) => person(citizens.length + 4 + i, a, a.scale, a.walking));
         errand.workers.forEach((a, i) => person(count - errand.workers.length + i, a, a.scale, a.walking));
         updateGarden();
         cell.cars.forEach((c, i) => {
@@ -441,29 +464,10 @@ export function populate(scene, grid, cell) {
                 place(doorEdges, i * 2 + edge, s.x + Math.sin(a) * s.r, y + 1.27, s.z + Math.cos(a) * s.r);
             }
         });
-        crossings.pedestrians(cell.agents, citizens);
-        vehicles.forEach((v, i) => {
-            // Spacing on the circuit also holds the cars behind a yielding driver.
-            let travel = v.speed * dt;
-            for (const lead of vehicles)
-                if (lead !== v && lead.r === v.r) {
-                    const gap = (lead.d - v.d + v.r.length) % v.r.length;
-                    travel = Math.min(travel, Math.max(0, gap - 5.45));
-                }
-            v.r.sample(v.d + travel, next);
-            if (crossings.clearToMove(v.x, next.x, v.z, 2.12, next.z)) {
-                v.d = (v.d + travel) % v.r.length;
-                v.x = next.x;
-                v.z = next.z;
-                v.heading = next.heading;
-            }
-            place(cars, i, v.x, -0.14, v.z, v.heading);
-        });
-        if (crossings.clearToMove(tramCentre(tramTime), tramCentre(tramTime + dt), 9.45, 10.56)) tramTime += dt;
+        vehicles.forEach((v, i) => place(cars, i, v.x, -0.14, v.z, v.heading));
         const centre = tramCentre(tramTime);
         for (let i = 0; i < 2; i++) place(tram, i, centre + (i - 0.5) * 10.58, -0.14, 9.45, Math.PI / 2);
-        crossings.vehicles(vehicles, centre);
-        updateTrains();
+        updateTrains(camera);
         for (const m of [
             bodies,
             legs,
@@ -482,9 +486,10 @@ export function populate(scene, grid, cell) {
             m.instanceMatrix.needsUpdate = true;
         rings.instanceColor.needsUpdate = true;
     }
-    update(0);
+    step(0);
     return {
-        update,
+        step,
+        draw,
         mayEnter: crossings.mayEnter,
         errand,
         citizens: count - 4,

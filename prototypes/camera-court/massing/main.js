@@ -7,14 +7,27 @@ import { createCell } from "./cell.js";
 import { populate } from "./life.js";
 import { planView } from "./map.js";
 import { streetTops, inRect } from "./terraces.js";
-import { gardensEntry, gardensPlot } from "./orbit-plan.js";
-import { stations, railBounds } from "./skytrain-route.js";
+import { gardensEntry } from "./orbit-plan.js";
+import { stations } from "./skytrain-route.js";
+import { platforms, sphereLine, sunsetLine, lineOf } from "./city-rail.js";
+import { regionAt, civicArea } from "./rail-precincts.js";
+import { stationSigns } from "./station-signs.js";
+import { trainControls } from "./rail-controls.js";
 
 const $ = (id) => document.getElementById(id);
 const RAD = Math.PI / 180;
 function launch() {
     const entry = new URLSearchParams(location.search).get("start");
-    const stationStart = entry === "skytrain" ? stations[1] : null;
+    const stationStart =
+        entry === "skytrain"
+            ? stations[1]
+            : entry === "network" || entry === "interchange"
+              ? sphereLine.stops.at(-1)
+              : entry === "sphere"
+                ? sphereLine.stops[0]
+                : entry === "sunset"
+                  ? sunsetLine.stops[0]
+                  : null;
     const gardenStart = entry === "gardens";
     const canvas = $("city"),
         paper = $("plan"),
@@ -37,6 +50,7 @@ function launch() {
     renderer.toneMappingExposure = 1.02;
     const scene = new T.Scene();
     const district = buildDistrict(scene);
+    stationSigns(scene);
     const life = populate(scene, grid, cell),
         cam = new T.PerspectiveCamera(walkLens.fov, 1, walkLens.near, walkLens.far);
     const aim = startingFocus(new T.Vector3()),
@@ -46,12 +60,15 @@ function launch() {
         plane = new T.Plane(new T.Vector3(0, 1, 0)),
         intersection = new T.Vector3(),
         project = new T.Vector3();
-    const view = { ...openingView, level: 0, follow: true, map: false, clay: false };
+    const view = { ...openingView, level: 0, follow: true, map: false, atlas: false, clay: false };
     let skylineBias = stationStart ? 8 : 18;
     if (stationStart) {
-        aim.set(stationStart.at.x, heights[2] + 1.12, stationStart.at.z + 0.75);
+        aim.set(stationStart.at.x, heights[stationStart.at.level] + 1.12, stationStart.at.z + 0.75);
         Object.assign(view, { yaw: 32, pitch: 27, distance: 28 });
-        setFloor(2);
+        if (stationStart.area === "crown") Object.assign(view, { yaw: -146, pitch: 18, distance: 33 });
+        setFloor(stationStart.at.level);
+        map.state.x = stationStart.x;
+        map.state.z = stationStart.z;
     }
     if (gardenStart) {
         aim.set(gardensEntry.x, 1.12, gardensEntry.z + 0.75);
@@ -67,7 +84,7 @@ function launch() {
         sampleAt = last,
         frames = 0;
     const placeName = () =>
-        sites.find((s) => {
+        visibleSites.find((s) => {
             const a = cell.agents[Math.max(0, cell.selected)];
             return a.level === s.at.level && Math.hypot(a.x - s.at.x, a.z - s.at.z) < 3.8;
         })?.name;
@@ -96,14 +113,22 @@ function launch() {
         $("team").value = String(i);
         if (i >= 0) setFloor(cell.agents[i].level);
     }
-    function plan(on) {
+    function plan(on, atlas = false) {
         view.map = on;
+        view.atlas = on && atlas;
+        $("floorbar").hidden = view.atlas;
+        $("rail-map").setAttribute("aria-pressed", view.atlas);
+        if (on && !atlas && view.follow) {
+            focus();
+            map.state.x = target.x;
+            map.state.z = target.z;
+        }
         paper.hidden = !on;
         canvas.hidden = on;
         $("clay").hidden = on;
         $("walk").setAttribute("aria-pressed", !on);
-        $("map").setAttribute("aria-pressed", on);
-        if (on) map.draw(view.level);
+        $("map").setAttribute("aria-pressed", on && !atlas);
+        if (on) map.draw(view.level, view.atlas);
     }
     function order(p, name) {
         if (!p || !cell.order(p)) {
@@ -143,21 +168,7 @@ function launch() {
             liftButtons.append(b);
         }
     }
-    const railButton = $("ride-train");
-    function railControls() {
-        const here = cell.trainOffer();
-        const to = here && stations.find((s) => s !== here);
-        if (railButton.dataset.to === (to?.name || "")) return;
-        railButton.dataset.to = to?.name || "";
-        railButton.hidden = !to;
-        if (to) railButton.textContent = "Ride to " + to.name;
-    }
-    railButton.onclick = () => {
-        if (cell.bookTrain()) {
-            setFloor(2);
-            notice("Waiting on the platform");
-        }
-    };
+    const rail = trainControls(cell, setFloor, notice);
     const speak = $("speak");
     const speaker = () => cell.agents[Math.max(0, cell.selected)];
     function gardenControls() {
@@ -171,10 +182,34 @@ function launch() {
         if (line) notice(line, 6500);
     };
     function walkTo(i) {
-        const site = sites[i];
+        const site = visibleSites[i];
         if (site) order(site.at, site.name);
     }
-    sites.forEach((s, i) => $("places").add(new Option(s.name, i)));
+    let visibleSites = [],
+        shownArea;
+    function places() {
+        const agent = speaker(),
+            area = regionAt(agent.x, agent.z);
+        if (area === shownArea) return;
+        shownArea = area;
+        visibleSites =
+            area === civicArea
+                ? sites
+                : area
+                  ? [
+                        { name: area.exitName, at: area.exit },
+                        ...(area.places || []),
+                        ...platforms
+                            .filter((p) => p.area === area.id)
+                            .map((p) => ({ name: lineOf(p).name + " platform", at: p.at })),
+                    ]
+                  : [];
+        $("places").replaceChildren(
+            new Option("Choose place…", ""),
+            ...visibleSites.map((s, i) => new Option(s.name, i)),
+        );
+    }
+    places();
     $("places").onchange = (e) => {
         if (e.target.value !== "") {
             walkTo(+e.target.value);
@@ -192,6 +227,7 @@ function launch() {
     };
     $("walk").onclick = () => plan(false);
     $("map").onclick = () => plan(true);
+    $("rail-map").onclick = () => plan(!view.atlas, !view.atlas);
     function setClay(on) {
         view.clay = on;
         district.setClay(on);
@@ -230,7 +266,7 @@ function launch() {
         view.pitch = T.MathUtils.clamp(view.pitch + tilt, 11, 70);
     }
     function pan(dx, dy) {
-        if (!dx && !dy) return;
+        if ((!dx && !dy) || view.atlas) return;
         follow(false);
         if (view.map) {
             map.pan(dx, dy);
@@ -239,18 +275,11 @@ function launch() {
         const a = view.yaw * RAD,
             g = view.distance / height,
             sv = Math.max(0.28, Math.sin(view.pitch * RAD));
-        aim.x = T.MathUtils.clamp(
-            aim.x - g * (dx * Math.cos(a) + (dy * Math.sin(a)) / sv),
-            railBounds.west - 12,
-            Math.max(railBounds.east + 12, gardensPlot[0] + gardensPlot[2] + 6),
-        );
-        aim.z = T.MathUtils.clamp(
-            aim.z + g * (dx * Math.sin(a) - (dy * Math.cos(a)) / sv),
-            railBounds.north - 14,
-            railBounds.south + 23,
-        );
+        aim.x = T.MathUtils.clamp(aim.x - g * (dx * Math.cos(a) + (dy * Math.sin(a)) / sv), -364, 148);
+        aim.z = T.MathUtils.clamp(aim.z + g * (dx * Math.sin(a) - (dy * Math.cos(a)) / sv), -218, 196);
     }
     function zoom(f, u, v) {
+        if (view.atlas) return;
         if (view.map) map.zoom(f, u, v);
         else view.distance = T.MathUtils.clamp(view.distance * f, 10, 82);
     }
@@ -266,11 +295,18 @@ function launch() {
         }
         const agent = cell.agents[Math.max(0, cell.selected)];
         const atRail =
-            agent.trainTrip || (agent.level === 2 && stations.some((s) => inRect(s.platform, agent.x, agent.z)));
+            agent.trainTrip ||
+            (agent.level >= 2 &&
+                platforms.some((s) => s.at.level === agent.level && inRect(s.platform, agent.x, agent.z)));
         skylineBias += ((atRail ? 8 : 18) - skylineBias) * (1 - Math.exp(-4 * dt));
         positionWalkCamera(cam, aim, view, skylineBias);
     }
     function click(x, y) {
+        if (view.atlas) {
+            const label = map.stationAt(x, y);
+            if (label) notice(label, 3500);
+            return;
+        }
         if (!view.map) {
             let closest = -1,
                 best = 14;
@@ -336,6 +372,7 @@ function launch() {
                 z: t.z,
                 distance: t.distance,
                 heading: t.heading,
+                line: t.line.name,
                 doors: t.door,
                 station: t.stop?.name,
             })),
@@ -350,6 +387,7 @@ function launch() {
                 lift: a.ride?.car.site.name,
                 train: a.trainTrip?.phase,
                 trainDestination: a.trainTrip?.to.name,
+                trainLine: a.trainTrip && lineOf(a.trainTrip.from).name,
             })),
             lifts: cell.cars.map((c) => ({ name: c.site.name, y: c.y, door: c.door, state: c.state })),
             perf: window.__THREE_PERF,
@@ -359,18 +397,30 @@ function launch() {
     function frame(now) {
         const dt = Math.min(0.1, Math.max(0, (now - last) * 0.001));
         last = now;
+        // Waiting advances the same streets, lifts, commuters and rail services.
+        // Normal time resumes as soon as the selected party begins to board.
+        if (rail.fastWaiting())
+            for (let rest = dt * 11; rest > 0 && rail.fastWaiting();) {
+                const step = Math.min(0.075, rest);
+                cell.tick(step, keys.has("shift"), life.mayEnter);
+                life.step(step);
+                rest -= step;
+            }
         cell.tick(dt, keys.has("shift"), life.mayEnter);
         camera(dt);
         liftControls();
-        railControls();
+        rail.update();
+        places();
         gardenControls();
-        life.update(dt, view.map ? null : cam);
+        life.step(dt);
+        if (!view.map) life.draw(cam);
         if (view.map) {
             if (now - mapLast > 32) {
-                map.draw(view.level);
+                map.draw(view.level, view.atlas);
                 mapLast = now;
             }
         } else {
+            if (district.lightAt(aim.x, aim.z)) renderer.shadowMap.needsUpdate = true;
             renderer.render(scene, cam);
         }
         if (now > noticeUntil) {
@@ -384,6 +434,8 @@ function launch() {
                             ? "Arriving at "
                             : "Skytrain to ") +
                           a.trainTrip.to.name +
+                          " · " +
+                          lineOf(a.trainTrip.from).name +
                           " · " +
                           who
                     : a.ride

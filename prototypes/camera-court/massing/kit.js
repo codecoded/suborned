@@ -85,7 +85,7 @@ export function batch(scene) {
     const solid = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });
     const glazing = glass();
     const facades = facadeMaterial();
-    const materials = { glass: glazing, solid, window: streetGlazing(), tower: facades, distant: facades };
+    const materials = { glass: glazing, solid, viaduct: solid, window: streetGlazing(), tower: facades, distant: facades };
     const skyTint = new T.Color(0xb3ccd1),
         sillTint = new T.Color(0x6e7771),
         head = new T.Color(),
@@ -94,9 +94,10 @@ export function batch(scene) {
         const type = options.glass ? "glass"
             : options.window ? "window"
             : options.tower ? "tower"
+            : options.viaduct ? "viaduct"
             : options.distant ? "distant"
             : "solid";
-        const sector = type === "distant" ? 320 : type === "tower" ? 96 : 38;
+        const sector = type === "distant" ? 320 : type === "viaduct" ? 112 : type === "tower" ? 96 : 38;
         const id = [type, Math.floor(x / sector), Math.floor(z / sector)].join("/");
         let bin = bins.get(id);
         if (!bin) {

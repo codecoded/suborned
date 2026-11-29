@@ -26,9 +26,20 @@ import {
     forecourtBeds,
 } from "./skytrain-route.js";
 
+import { platforms, expressHeight, lines } from "./city-rail.js";
+import { expressPiers } from "./viaduct.js";
+import {
+    outerPrecincts,
+    regions,
+    regionAt,
+    stationObstructs,
+    circusWalks,
+    transferStairs,
+    upperLinks,
+} from "./rail-precincts.js";
 export { office, civic, shaft };
-export const heights = [civic.datum.walk, civic.datum.deck, civic.datum.concourse];
-export const floorNames = ["Street", "Gallery", "Concourse"];
+export const heights = [civic.datum.walk, civic.datum.deck, civic.datum.concourse, expressHeight];
+export const floorNames = ["Street", "Gallery", "Concourse", "City rail"];
 export const floorHeight = (x, z, level) => (level === 0 ? streetHeight(x, z) : heights[level]);
 export const pt = (x, z, level = 0) => ({ x, z, level });
 export const contains = ([left, top, w, d], x, z, inset = 0) =>
@@ -56,8 +67,19 @@ const concourse = [
     ...postBridge,
     ...stations.map((s) => s.platform),
 ];
-export const plots = [...Object.values(office.plots), southPlot, gardensPlot];
-export const walkways = [plots, gallery, concourse];
+export const plots = [
+    ...Object.values(office.plots),
+    southPlot,
+    gardensPlot,
+    ...outerPrecincts.map((r) => r.plot),
+    ...circusWalks,
+];
+export const walkways = [
+    plots,
+    gallery,
+    concourse,
+    [...platforms.filter((s) => s.at.level === 3).map((s) => s.platform), ...upperLinks],
+];
 export const crossings = [
     ...civic.crossings
         .filter((c) => c.road === "orbit-walk")
@@ -90,10 +112,12 @@ export const stairs = [
     { name: "Quay stair", a: pt(-68, -23, 1), b: pt(-44, -23, 2), width: 2.9 },
     { name: "Market stair", a: pt(-58, 19), b: pt(-36, 19, 1), width: 2.7 },
     { name: "Palm stair", a: pt(90, 4), b: pt(90, -16, 1), width: 2.55 },
+    ...transferStairs,
     { name: "Postal stair", a: pt(70, -6, 1), b: pt(47, -6, 2), width: 2.65 },
 ];
 export const lifts = [
     ...civic.lifts,
+    ...outerPrecincts.map((r) => r.lift),
     { name: "East landing", levels: [0, 2] },
     { name: "Rocket Market", levels: [0, 1, 2] },
     { name: "Pneumatic Post", levels: [0, 1, 2] },
@@ -132,6 +156,9 @@ export const sites = [
     { name: "Café overlook", at: pt(-81, -8, 2) },
     { name: "Station forecourt", at: pt(-53, 39) },
     ...gardenSites,
+    ...platforms
+        .filter((s) => s.area === "civic")
+        .map((s) => ({ name: s.name + " · " + lines.find((l) => l.stops.includes(s)).name + " platform", at: s.at })),
 ];
 export const start = [pt(-63, -8), pt(-62, -7), pt(-65, -7), pt(-64, -6)];
 export const landingPosts = lifts.flatMap((l) =>
@@ -188,6 +215,19 @@ function blockedByFlight(x, z, level) {
 for (const [x, z, l] of [...bridgePiers, ...gardenPiers]) placePiers([[x, z]], heights[l]);
 export function canStand(x, z, level) {
     if (!surfaces[level]?.some((r) => contains(r, x, z, level ? 0.36 : 0))) return false;
+    if (stationObstructs(x, z, level)) return false;
+    if (
+        level === 3 &&
+        platforms.some(
+            (s) =>
+                s.at.level === 3 &&
+                s.area !== "crown" &&
+                [-15, -5, 5, 15].some(
+                    (off) => Math.abs(x - s.x - off) < 0.53 && Math.abs(z - s.z - s.inward * 7.65) < 0.58,
+                ),
+        )
+    )
+        return false;
     if (level === 0 && Math.hypot(x - office.fountain[0], z - office.fountain[1]) < 3.65) return false;
     if (
         level === 2 &&
@@ -205,6 +245,7 @@ export function canStand(x, z, level) {
         forecourtBeds.some(([cx, cz, w, d]) => Math.abs(x - cx) < w / 2 + 0.3 && Math.abs(z - cz) < d / 2 + 0.3)
     )
         return false;
+    if (level < 3 && expressPiers.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.26 ** 2)) return false;
     if (level < 2 && railPiers.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.16 ** 2)) return false;
     if (
         level === 2 &&
@@ -233,5 +274,34 @@ export function canStand(x, z, level) {
     return !blockedByFlight(x, z, level);
 }
 export function network(accept = canStand, connections = links) {
-    return buildWalkGrid({ bounds: [-95, -49, 203, 94], levels: heights, canStand: accept, links: connections });
+    // A city-scale railway connects small pedestrian grids. Distant empty blocks
+    // never enter a walking search or increase the downtown A* allocation.
+    const grids = new Map();
+    function grid(region) {
+        if (!region) return null;
+        if (!grids.has(region))
+            grids.set(
+                region,
+                buildWalkGrid({
+                    bounds: region.bounds,
+                    levels: heights,
+                    canStand: accept,
+                    links: connections.filter((e) => regionAt(e.a.x, e.a.z) === region),
+                }),
+            );
+        return grids.get(region);
+    }
+    grid(regions[0]);
+    return {
+        walkable(x, z, l) {
+            return grid(regionAt(x, z))?.walkable(x, z, l) ?? false;
+        },
+        nearby(x, z, l, r) {
+            return grid(regionAt(x, z))?.nearby(x, z, l, r) ?? null;
+        },
+        route(a, b) {
+            const region = regionAt(a.x, a.z);
+            return region && region === regionAt(b.x, b.z) ? grid(region).route(a, b) : null;
+        },
+    };
 }

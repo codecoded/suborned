@@ -2,7 +2,7 @@
 import { heights, lifts, start, floorHeight } from "./plan.js";
 import { cabinPoint } from "./landings.js";
 import { terraces, inRect } from "./terraces.js";
-import { stations } from "./skytrain-route.js";
+import { interchange } from "./city-rail.js";
 import { createSkytrain } from "./skytrain-service.js";
 import { stationPassengers } from "./skytrain-passengers.js";
 
@@ -116,7 +116,11 @@ function shortPath(path) {
 }
 export function createCell(grid, stationStart = null, streetStart = null) {
     const arrival = stationStart
-        ? formation.map(([x, z]) => ({ x: stationStart.at.x + x, z: stationStart.at.z + (z === 2 ? -1 : z), level: 2 }))
+        ? formation.map(([x, z]) => ({
+              x: stationStart.at.x + x,
+              z: stationStart.at.z + (z === 2 ? -1 : z),
+              level: stationStart.at.level,
+          }))
         : streetStart
           ? formation.map(([x, z]) => ({ x: streetStart.x + x, z: streetStart.z + z, level: 0 }))
           : start;
@@ -135,7 +139,7 @@ export function createCell(grid, stationStart = null, streetStart = null) {
         trainTrip: null,
     }));
     const cars = lifts.map(makeCar);
-    const railway = createSkytrain(stationStart === stations[1]);
+    const railway = createSkytrain(stationStart);
     const commuters = stationPassengers(grid, railway);
     let selected = -1;
     function choose(i) {
@@ -206,7 +210,7 @@ export function createCell(grid, stationStart = null, streetStart = null) {
             a.pending = null;
             plan(a, p);
         }
-        for (let time = dt; time > 1e-6 && a.path.length; ) {
+        for (let time = dt; time > 1e-6 && a.path.length;) {
             const target = a.path[0],
                 street = a.level === 0 && target.level === 0,
                 dy = street ? 0 : floorHeight(target.x, target.z, target.level) - a.y,
@@ -261,7 +265,12 @@ export function createCell(grid, stationStart = null, streetStart = null) {
         trains: railway.trains,
         commuters: commuters.people,
         trainOffer: () => railway.offer(selected < 0 ? agents : [agents[selected]]),
-        bookTrain: () => railway.book(selected < 0 ? [...agents] : [agents[selected]], plan),
+        bookTrain: (to) => railway.book(selected < 0 ? [...agents] : [agents[selected]], plan, to),
+        transfer() {
+            const roster = selected < 0 ? agents : [agents[selected]];
+            const other = interchange(railway.offer(roster));
+            return other && order(other.at) ? other : null;
+        },
         choose,
         order,
         tick,

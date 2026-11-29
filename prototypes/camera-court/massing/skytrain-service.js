@@ -1,4 +1,5 @@
-import { stations, railPeriod, railPose, trainState, platformHeight, marketArrival } from "./skytrain-route.js";
+import { stations, railPeriod, marketArrival } from "./skytrain-route.js";
+import { platforms, civicLine, lines, destinations, lineOf, serves } from "./city-rail.js";
 
 const blend = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t * t * (3 - 2 * t);
@@ -10,12 +11,12 @@ const waitOffsets = [
 ];
 export function waitingPoint(s, slot, carOffset = 0) {
     const [side, row] = waitOffsets[slot];
-    return { x: Math.round(s.x + s.inward * carOffset) + side, z: s.at.z + s.inward * row, level: 2 };
+    return { x: Math.round(s.x + s.inward * carOffset) + side, z: s.at.z + s.inward * row, level: s.at.level };
 }
 function onPlatform(a, s) {
     const [x, z, w, d] = s.platform;
     return (
-        a.level === 2 &&
+        a.level === s.at.level &&
         !a.ride &&
         !a.departure &&
         !a.trainTrip &&
@@ -27,21 +28,36 @@ function onPlatform(a, s) {
         a.z <= z + d
     );
 }
-export function createSkytrain(atMarket = false) {
-    let time = atMarket ? marketArrival - 2.8 : 1.2;
-    const trains = [{}, {}];
+export function createSkytrain(startStop = null) {
+    let time = 0;
+    const entry = startStop === true ? stations[1] : startStop;
+    const localPhase = entry === stations[1] ? marketArrival - 2.8 : 1.2;
+    const trains = [
+        { line: civicLine, offset: localPhase },
+        { line: civicLine, offset: localPhase + railPeriod / 2 },
+    ];
+    for (const [i, line] of lines.slice(1).entries()) {
+        const firstCall = line.legs.find((l) => l.from === entry);
+        const offset = firstCall
+            ? firstCall.start + 0.2
+            : entry?.area === "crown"
+              ? line.legs.find((l) => l.from.area === "crown").start - 5.5
+              : 9 + i * 23;
+        trains.push({ line, offset });
+    }
     function tick(dt) {
         time += dt;
-        trains.forEach((t, i) => trainState(time + (i * railPeriod) / 2, t));
+        for (const t of trains) t.line.state(time + t.offset, t);
     }
     tick(0);
     function offer(roster) {
-        return stations.find((s) => roster.every((a) => onPlatform(a, s)));
+        return platforms.find((s) => roster.every((a) => onPlatform(a, s)));
     }
-    function book(roster, plan) {
+    function book(roster, plan, destination) {
         const from = offer(roster);
         if (!from) return false;
-        const to = stations.find((s) => s !== from);
+        const to = destination || destinations(from)[0];
+        if (to === from || lineOf(to) !== lineOf(from)) return false;
         for (const [i, a] of roster.entries()) {
             const wait = waitingPoint(from, a.index);
             if (!plan(a, wait)) {
@@ -58,7 +74,7 @@ export function createSkytrain(atMarket = false) {
             if (trip?.phase !== "waiting") continue;
             const members = trip.party.filter((member) => member.trainTrip?.party === trip.party);
             if (members.some((member) => member.path.length)) continue;
-            const train = trains.find((t) => t.stop === trip.from && t.openFor >= 1.45 && t.door >= 0.98);
+            const train = trains.find((t) => serves(t, trip.from, trip.to) && t.openFor >= 1.45 && t.door >= 0.98);
             if (train) for (const member of members) Object.assign(member.trainTrip, { phase: "boarding", train });
         }
     }
@@ -67,7 +83,7 @@ export function createSkytrain(atMarket = false) {
         if (!trip || trip.phase === "waiting") return false;
         const train = trip.train,
             atEnd = train.stop === trip.to;
-        const car = trip.carOffset ? railPose(train.distance + trip.carOffset, trip.pose) : train;
+        const car = trip.carOffset ? train.line.pose(train.distance + trip.carOffset, trip.pose) : train;
         if (trip.phase === "riding" && atEnd && train.door >= 0.98) trip.phase = "leaving";
         const leaving = trip.phase === "leaving",
             stop = leaving ? trip.to : trip.from;
@@ -93,7 +109,8 @@ export function createSkytrain(atMarket = false) {
                 a.z = blend(gateZ, car.z + car.dz * row - car.dx * side, t);
             }
         }
-        a.y = platformHeight;
+        a.y = train.line.height;
+        a.level = stop.at.level;
         a.walking = p > 0 && p < 1;
         a.heading = a.walking ? (leaving ? 0 : Math.PI) + (stop.inward < 0 ? Math.PI : 0) : car.heading;
         if (p === 1 && !leaving) trip.phase = "riding";

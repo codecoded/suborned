@@ -241,3 +241,10 @@ button[aria-pressed="true"] {
     color: #fff4df;
     background: #356157;
 }
+
+#rail-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:7px; }
+#rail-actions button, #wait-train { min-height:28px; margin:0; padding:4px 9px; font-size:12px; }
+#rail-stop { color:#fff5e5; background:#344e4a; border:1px solid #80968d; padding:5px; font-size:12px; }
+#change-line, #wait-train { border:1px solid #9caa99; border-radius:3px; }
+#wait-train {margin-bottom:6px;}
+@media(max-width:650px){nav button{padding:3px 7px}#floorbar button{padding:3px 6px}}

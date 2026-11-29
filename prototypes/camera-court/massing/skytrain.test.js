@@ -1,3 +1,4 @@
+import { lines } from "./city-rail.js";
 import { test, expect } from "bun:test";
 import * as T from "three";
 import { standards } from "../../../contracts/world/harbour-district.plan.json";
@@ -143,7 +144,8 @@ test("commuters leave the end cars through open doors, walk the platform and cat
     const c = createCell(network());
     const arrived = new Set(),
         rodeAgain = new Set();
-    for (let i = 0; i < 3600; i++) {
+    const horizon = 2 * Math.max(...lines.map((l) => l.period));
+    for (let time = 0; time < horizon && rodeAgain.size < c.commuters.length; time += 0.033) {
         c.tick(0.033);
         for (const a of c.commuters) {
             if (!a.trainTrip && a.path.length) arrived.add(a);

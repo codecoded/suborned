@@ -3,7 +3,7 @@
 import { nave } from "./orbit-plan.js";
 import { masses, surfaces, heights, columns } from "./plan.js";
 import { localTowers } from "./tower-sites.js";
-import { railOutline, stations, platformHeight as platform } from "./skytrain-route.js";
+import { lines } from "./city-rail.js";
 const boxes = [];
 function box(r, low, high) {
     boxes.push([r[0], low, r[1], r[0] + r[2], high, r[1] + r[3]]);
@@ -26,19 +26,22 @@ box(
     nave.spring,
     nave.spring + nave.rise + 0.6,
 );
-for (const l of [1, 2]) for (const r of surfaces[l]) box(r, heights[l] - 0.6, heights[l]);
+for (const l of [1, 2, 3]) for (const r of surfaces[l]) box(r, heights[l] - 0.6, heights[l]);
 for (const p of columns) box([p.x - 0.46, p.z - 0.46, 0.92, 0.92], 0, p.h);
 // The depth buffer still supplies the silhouette. These coarse ranges also
 // cover a passing carriage when it moves between the street camera and the cell.
-for (let i = 0; i < railOutline.length - 1; i += 4) {
-    const points = railOutline.slice(i, i + 5),
-        xs = points.map((p) => p[0]),
-        zs = points.map((p) => p[1]);
-    const x = Math.min(...xs) - 1.7,
-        z = Math.min(...zs) - 1.7;
-    box([x, z, Math.max(...xs) + 1.7 - x, Math.max(...zs) + 1.7 - z], platform - 2.5, platform + 2.8);
+for (const line of lines) {
+    const { outline, height } = line;
+    for (let i = 0; i < outline.length - 1; i += 7) {
+        const span = outline.slice(i, i + 8),
+            xs = span.map((p) => p[0]),
+            zs = span.map((p) => p[1]);
+        const x = Math.min(...xs) - 1.7,
+            z = Math.min(...zs) - 1.7;
+        box([x, z, Math.max(...xs) + 1.7 - x, Math.max(...zs) + 1.7 - z], height - 2.5, height + 2.8);
+    }
+    for (const s of line.stops) box(s.platform, height + 3.55, height + 5.45);
 }
-for (const s of stations) box(s.platform, platform + 3.6, platform + 4.6);
 function hits(b, x, y, z, dx, dy, dz) {
     let lo = 0,
         hi = 0.975;

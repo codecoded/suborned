@@ -26,8 +26,8 @@ function landing(x, z, nx, nz, near, far, width, opening) {
         gate: { x: a[0], z: a[1], alongX: Boolean(nz), halfWidth: opening / 2 },
     };
 }
-export function liftSite({ name, levels }) {
-    const [x, z, nx, nz] = sites[name];
+export function liftSite({ name, levels, address }) {
+    const [x, z, nx, nz] = address || sites[name];
     return {
         name,
         x,

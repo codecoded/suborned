@@ -1,34 +1,46 @@
-import { stations, carriagePitch, platformHeight } from "./skytrain-route.js";
+import { carriagePitch } from "./skytrain-route.js";
+import { platforms, lineOf, interchange } from "./city-rail.js";
 import { waitingPoint } from "./skytrain-service.js";
+import { heights } from "./plan.js";
 
-// Local travellers use the two end cars. The middle car is available to the cell.
+// Travellers use the end cars. A rider crossing the interchange must walk to the
+// other platform and catch its train through the doors, just as the cell does.
 export function stationPassengers(grid, railway) {
-    const people = Array.from({ length: 8 }, (_, i) => {
-        const index = i >> 1,
-            stop = stations[index % 2],
-            carOffset = i % 2 ? carriagePitch : -carriagePitch;
-        const a = {
-            index,
-            stop,
-            carOffset,
-            ...waitingPoint(stop, index, carOffset),
-            y: platformHeight,
-            heading: 0,
-            phase: i * 1.35,
-            scale: 0.95 + (i % 3) * 0.04,
-            speed: 1.15 + 0.03 * i,
-            path: [],
-            returning: false,
-            walking: false,
-            trainTrip: null,
-        };
-        joinQueue(a);
-        return a;
-    });
-    function joinQueue(a) {
+    const people = platforms.flatMap((stop, n) =>
+        Array.from({ length: n < 2 ? 4 : 2 }, (_, i) => {
+            const index = i,
+                carOffset = (i % 2 ? 1 : -1) * carriagePitch;
+            const a = {
+                index,
+                stop,
+                carOffset,
+                ...waitingPoint(stop, index, carOffset),
+                y: heights[stop.at.level],
+                heading: 0,
+                phase: i * 1.35 + n,
+                scale: 0.95 + ((n + i) % 3) * 0.04,
+                speed: 1.35 + 0.06 * i,
+                path: [],
+                walking: false,
+                trainTrip: null,
+                visits: 0,
+                steps: "queue",
+                changes: 0,
+                changesLines: (i + n) % 2 === 0,
+                forward: i % 2 === 0,
+            };
+            queue(a);
+            return a;
+        }),
+    );
+    function queue(a) {
+        const stops = lineOf(a.stop).stops,
+            i = stops.indexOf(a.stop);
+        const next = i === 0 || (i < stops.length - 1 && a.forward) ? i + 1 : i - 1;
+        a.forward = next > i;
         a.trainTrip = {
             from: a.stop,
-            to: stations.find((s) => s !== a.stop),
+            to: stops[next],
             phase: "waiting",
             carOffset: a.carOffset,
             progress: 0,
@@ -38,9 +50,9 @@ export function stationPassengers(grid, railway) {
     }
     function send(a, where) {
         const path = grid.route(a, where);
-        if (!path || path.some((q) => q.level !== 2))
-            throw Error("Station promenade is disconnected at " + a.stop.name);
+        if (!path) return false;
         a.path = path;
+        return true;
     }
     function walk(a, dt) {
         let travel = a.speed * dt;
@@ -48,39 +60,50 @@ export function stationPassengers(grid, railway) {
             const q = a.path[0],
                 dx = q.x - a.x,
                 dz = q.z - a.z,
-                d = Math.hypot(dx, dz);
+                dy = heights[q.level] - a.y,
+                d = Math.hypot(dx, dz, dy);
             if (d > 0.001) a.heading = Math.atan2(dx, dz);
             if (d > travel) {
                 a.x += (dx * travel) / d;
+                a.y += (dy * travel) / d;
                 a.z += (dz * travel) / d;
                 break;
             }
             a.x = q.x;
             a.z = q.z;
+            a.y = heights[q.level];
+            a.level = q.level;
             a.path.shift();
             travel -= d;
         }
         a.walking = true;
     }
+    function alight(a, stop) {
+        a.stop = stop;
+        a.visits++;
+        const change = interchange(stop);
+        if (change && a.changesLines && send(a, waitingPoint(change, a.index, a.carOffset))) {
+            a.stop = change;
+            a.steps = "queue";
+            a.changes++;
+            return;
+        }
+        const sign = a.carOffset > 0 ? 1 : -1;
+        a.steps = "promenade";
+        send(a, { x: stop.x + sign * 16, z: stop.at.z + stop.inward, level: stop.at.level });
+    }
     function tick(dt) {
         for (const a of people) {
-            const trip = a.trainTrip;
             a.walking = false;
-            if (trip) {
+            if (a.trainTrip) {
+                const trip = a.trainTrip;
                 railway.movePassenger(a, dt);
-                if (!a.trainTrip) {
-                    a.stop = trip.to;
-                    const left = a.carOffset > 0;
-                    const [x, z] =
-                        a.stop === stations[0] ? (left ? [-40, -37] : [-12, -37]) : left ? [-69, 25] : [-39, 25];
-                    a.returning = false;
-                    send(a, { x, z, level: 2 });
-                }
+                if (!a.trainTrip) alight(a, trip.to);
             } else if (a.path.length) walk(a, dt);
-            else if (!a.returning) {
-                a.returning = true;
+            else if (a.steps === "promenade") {
+                a.steps = "queue";
                 send(a, waitingPoint(a.stop, a.index, a.carOffset));
-            } else joinQueue(a);
+            } else queue(a);
             if (a.walking) a.phase += dt * a.speed * 6.5;
         }
         railway.board(people);

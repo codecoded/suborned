@@ -2,8 +2,6 @@ import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
 import { oval, shell, section } from "./sections.js";
 import {
-    railLength,
-    railPose,
     platformHeight as h,
     stations,
     stationFurniture,
@@ -12,6 +10,9 @@ import {
     forecourtBeds,
 } from "./skytrain-route.js";
 
+import { lines, platforms, civicLine, lineOf } from "./city-rail.js";
+import { expressPiers } from "./viaduct.js";
+import { stationCourts, crownCanopy } from "./station-courts.js";
 // A sweep shares its cross-section at every sample. The train samples the same
 // centreline analytically, including the join between the two return bends.
 function sweep(poses, profile, closed, origin) {
@@ -32,9 +33,12 @@ function sweep(poses, profile, closed, origin) {
     g.computeVertexNormals();
     return g;
 }
-function beam(k) {
-    const chunks = 18,
-        steps = 10;
+function beam(k, line) {
+    const local = line === civicLine,
+        h = line.height,
+        opt = local ? {} : { viaduct: true };
+    const chunks = local ? 18 : Math.ceil(line.length / 58),
+        steps = local ? 10 : 14;
     const section = [
         [-0.45, -1.48],
         [0.45, -1.48],
@@ -46,73 +50,110 @@ function beam(k) {
         [-0.89, -0.44],
     ];
     for (let i = 0; i < chunks; i++) {
-        const poses = Array.from({ length: steps + 1 }, (_, j) => railPose((railLength * (i + j / steps)) / chunks)),
+        const poses = Array.from({ length: steps + 1 }, (_, j) => line.pose((line.length * (i + j / steps)) / chunks)),
             o = poses[steps / 2];
-        k.put(sweep(poses, section, true, o), o.x, h - 1, o.z, p.cap);
+        k.put(sweep(poses, section, true, o), o.x, h - 1, o.z, p.cap, opt);
         for (const side of [-1, 1]) {
             const stripe = [
                 [side * 0.896, -0.43],
                 [side * 0.896, -0.19],
             ];
             if (side < 0) stripe.reverse();
-            k.put(sweep(poses, stripe, false, o), o.x, h - 1, o.z, p.gallery);
+            k.put(sweep(poses, stripe, false, o), o.x, h - 1, o.z, p.gallery, opt);
         }
     }
-    for (const s of railPiers) {
+    if (!local)
+        for (const d of [0, line.length]) {
+            const q = line.pose(d),
+                yaw = q.heading,
+                cushion = d === 0 ? 1 : -1;
+            k.block(q.x, h - 0.54, q.z, 1.88, 1.12, 0.48, p.gallery, 0.1, { ...opt, yaw });
+            k.block(
+                q.x + q.dx * cushion * 0.24,
+                h + 0.12,
+                q.z + q.dz * cushion * 0.24,
+                1.85,
+                0.28,
+                0.28,
+                p.brass,
+                0.08,
+                { ...opt, yaw },
+            );
+        }
+    for (const s of local ? railPiers : expressPiers.filter((p) => p.line === line)) {
         const foot = [s.x, 0, s.z],
-            shoulder = [s.x, 17.1, s.z];
-        k.put(cyl(0.63, 0.96, 17.1, 12), foot[0], 8.55, foot[2], p.plaster);
-        k.put(cyl(0.75, 1.12, 0.63, 12), s.x, 0.315, s.z, p.stone);
+            shoulder = [s.x, local ? 17.1 : h - 10, s.z];
+        k.put(
+            cyl(local ? 0.63 : 0.82, local ? 0.96 : 1.16, shoulder[1], 12),
+            foot[0],
+            shoulder[1] / 2,
+            foot[2],
+            p.plaster,
+            opt,
+        );
+        k.put(cyl(0.75, 1.12, 0.63, 12), s.x, 0.315, s.z, p.stone, opt);
         for (const side of [-1, 1]) {
             const x = s.headX + side * s.dx * 2.25,
                 z = s.headZ + side * s.dz * 2.25;
-            k.rod(shoulder, [x, h - 2.52, z], 0.48, p.plaster);
-            k.block(x, h - 2.55, z, 1.55, 0.36, 1.2, p.upper, 0.19, { yaw: Math.atan2(s.dx, s.dz) });
+            k.rod(shoulder, [x, h - 2.52, z], local ? 0.48 : 0.68, p.plaster, opt);
+            k.block(x, h - 2.55, z, 1.55, 0.36, 1.2, p.upper, 0.19, { ...opt, yaw: Math.atan2(s.dx, s.dz) });
         }
     }
 }
 function platform(k, s) {
-    const inward = s.inward;
-    for (const [side, off] of [
-        [-1, -10],
-        [1, 10],
-    ]) {
-        const x = s.x + off,
-            z = s.z + inward * 6.5;
-        // Each end has its own swept platform canopy. Daylight reaches the boarding edge between them.
-        const w = s === stations[0] ? 18.25 : 16.15;
-        k.put(
-            shell(oval, [
-                [0, w - 1.1, 4.9],
-                [0.22, w, 5.65],
-                [0.48, w - 0.18, 5.5],
-                [0.72, w - 1.8, 4.15],
-            ]),
-            x,
-            h + 3.68,
-            z,
-            p.cap,
-        );
-        k.put(
-            shell(oval, [
-                [0, w + 0.04, 5.68],
-                [0.16, w + 0.04, 5.68],
-            ]),
-            x,
-            h + 3.9,
-            z,
-            p.gallery,
-        );
-        k.block(x, h + 4.43, z, w * 0.63, 0.23, 2.32, p.glazing, 0.9, { window: true });
-        for (const dx of [-5, 5]) {
-            const postX = x + dx,
-                postZ = s.z + inward * 7.65;
-            k.put(cyl(0.16, 0.28, 2.8, 12), postX, h + 1.4, postZ, p.stone);
-            k.rod([postX, h + 2.42, postZ], [postX + side * 0.7, h + 3.82, z - inward * 1.34], 0.16, p.brass);
-            k.rod([postX, h + 2.42, postZ], [postX - side * 0.58, h + 3.82, z + inward * 1.38], 0.17, p.stone);
+    const inward = s.inward,
+        line = lineOf(s),
+        h = line.height,
+        tint = Number.parseInt(line.color.slice(1), 16);
+    if (s.area !== "crown")
+        for (const [side, off] of [
+            [-1, -10],
+            [1, 10],
+        ]) {
+            const x = s.x + off,
+                z = s.z + inward * 6.5;
+            // Each end has its own swept platform canopy. Daylight reaches the boarding edge between them.
+            const w = s === stations[0] ? 18.25 : 16.15;
+            k.put(
+                shell(oval, [
+                    [0, w - 1.1, 4.9],
+                    [0.22, w, 5.65],
+                    [0.48, w - 0.18, 5.5],
+                    [0.72, w - 1.8, 4.15],
+                ]),
+                x,
+                h + 3.68,
+                z,
+                p.cap,
+            );
+            k.put(
+                shell(oval, [
+                    [0, w + 0.04, 5.68],
+                    [0.16, w + 0.04, 5.68],
+                ]),
+                x,
+                h + 3.9,
+                z,
+                line === civicLine ? p.gallery : tint,
+            );
+            k.block(x, h + 4.43, z, w * 0.63, 0.23, 2.32, p.glazing, 0.9, { window: true });
+            for (const dx of [-5, 5]) {
+                const postX = x + dx,
+                    postZ = s.z + inward * 7.65;
+                k.put(cyl(0.16, 0.28, 2.8, 12), postX, h + 1.4, postZ, p.stone);
+                k.rod([postX, h + 2.42, postZ], [postX + side * 0.7, h + 3.82, z - inward * 1.34], 0.16, p.brass);
+                k.rod([postX, h + 2.42, postZ], [postX - side * 0.58, h + 3.82, z + inward * 1.38], 0.17, p.stone);
+            }
         }
-    }
-    k.block(s.x, h + 0.022, s.edge + inward * 0.34, s.platform[2] - 0.5, 0.035, 0.095, p.upper);
+    k.block(
+        s.x,
+        h + 0.022,
+        s.edge + inward * 0.34,
+        s.platform[2] - 0.5,
+        0.035,
+        0.095,
+        line === civicLine ? p.upper : tint,
+    );
     for (const g of s.gates) k.block(g.x, h + 0.025, s.edge + inward * 0.65, 1.65, 0.046, 0.18, p.brass);
 }
 function bridge(k, x, z0, z1, y, width, rise) {
@@ -136,7 +177,9 @@ function bridge(k, x, z0, z1, y, width, rise) {
     }
 }
 export function skytrainWorks(k) {
-    beam(k);
+    for (const line of lines) beam(k, line);
+    stationCourts(k);
+    crownCanopy(k);
     for (const [x, z, w, d] of forecourtBeds) {
         k.block(x, 0.25, z, w, 0.5, d, p.cap, 0.75);
         k.block(x, 0.55, z, w - 0.36, 0.16, d - 0.38, 0x6f9380, 0.54);
@@ -145,7 +188,7 @@ export function skytrainWorks(k) {
             k.put(new T.SphereGeometry(0.86, 10, 8).scale(0.78, 1.56, 0.7), x + w * off, 2.08, z, 0x739183);
         }
     }
-    for (const s of stations) platform(k, s);
+    for (const s of platforms) platform(k, s);
     for (const b of stationFurniture.filter((s) => s.bench)) {
         k.block(b.x, h + 0.5, b.z, 2.96, 0.18, 0.55, p.gallery, 0.14);
         for (const dx of [-0.98, 0.98]) k.block(b.x + dx, h + 0.22, b.z, 0.14, 0.44, 0.34, p.metal);

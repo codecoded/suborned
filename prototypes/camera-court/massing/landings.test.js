@@ -3,6 +3,7 @@ import * as T from "three";
 import { batch } from "./kit.js";
 import { infrastructure } from "./decks.js";
 import { lifts, walkways, heights, contains, network, canStand, pt, links, stairs, sites } from "./plan.js";
+import { outerPrecincts } from "./rail-precincts.js";
 import { cabinPoint } from "./landings.js";
 import { createCell } from "./cell.js";
 import { cafeMass } from "./cafe-plan.js";
@@ -67,7 +68,7 @@ test("the four cell members ride each side lift up and down through its own door
                 canStand,
                 links.filter((e) => e.name === lift.name),
             ),
-            cell = createCell(grid);
+            cell = createCell(grid, null, outerPrecincts.find((r) => r.lift.name === lift.name)?.exit);
         const stop = lift.stops.at(-1);
         for (const level of [stop, 0]) {
             expect(cell.order(pt(lift.x, lift.z, level))).toBe(true);

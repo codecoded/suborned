@@ -12,6 +12,7 @@ import { lyricCinema, pneumaticPost } from "./orbit-buildings.js";
 import { palmHouse, gardenPaving } from "./palm-house.js";
 import { apronCrossings } from "./orbit-plan.js";
 import { skytrainWorks } from "./skytrain-works.js";
+import { crownSquare } from "./crown-square.js";
 import { infrastructure } from "./decks.js";
 
 function streets(k) {
@@ -88,6 +89,10 @@ function flagships(k) {
         } else if (m.mesh === "Skylon") k.put(cyl(0.34, 8, h, 12), x, h / 2, z, p.plaster, far);
     }
 }
+export function cityBuildings(k) {
+    outerBuildings(k);
+    flagships(k);
+}
 export function buildDistrict(scene) {
     const k = batch(scene);
     streets(k);
@@ -99,10 +104,10 @@ export function buildDistrict(scene) {
     pneumaticPost(k);
     palmHouse(k);
     gardenPaving(k);
-    outerBuildings(k);
-    flagships(k);
+    cityBuildings(k);
     infrastructure(k);
     skytrainWorks(k);
+    crownSquare(k);
     const setClay = k.finish();
     scene.background = new T.Color(0xc9d9e9);
     scene.fog = new T.FogExp2(0xcbd9e4, 0.00092);
@@ -135,5 +140,13 @@ export function buildDistrict(scene) {
     sun.shadow.normalBias = 0.045;
     sun.shadow.bias = -0.00023;
     scene.add(sky, sun, sun.target);
-    return { setClay };
+    function lightAt(x, z) {
+        if (Math.hypot(x - sun.target.position.x, z - sun.target.position.z) < 57) return false;
+        const cx = Math.round(x / 48) * 48,
+            cz = Math.round(z / 48) * 48;
+        sun.target.position.set(cx, 0, cz);
+        sun.position.set(cx + 59, 126, cz + 69);
+        return true;
+    }
+    return { setClay, lightAt };
 }
