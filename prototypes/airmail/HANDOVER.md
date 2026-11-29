@@ -2,9 +2,9 @@
 
 [Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/).
 
-Bring Councillor Uros Popovic and his original file to the cell's car. The public entrance, café arcade and rear dispatch bay form a walkable loop. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
+Bring Councillor Uros Popovic and his original file to the cell's car. The corner café opens onto Fountain Square. Walk around the fountain, cross Orbit Walk at the brass studs and take the public steps or the service entrance to Records. The café and Records doors are 75 metres apart. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
 
-Click the paving to move. Click someone to approach and talk. The wheel zooms, right-drag or the arrows pan, Q and E turn, and F resumes following. Keys 1–4 select an agent and 0 selects the cell. J opens the portrait journal. It records who has met you, what was passed on, and what happened to the paper trail. The game saves locally. The journal's **Play again** starts a fresh shift after confirmation.
+Click a doorway to walk inside. Click it again from indoors to leave, or click a reachable patch of pavement. Click a resident to walk over and speak to them. The wheel zooms, right-drag or the arrows pan, Q and E turn, and F resumes following. Keys 1–4 select an agent and 0 selects the cell. J opens the portrait journal. It records who has met you, what was passed on, and what happened to the paper trail. The game saves locally. The journal's **Play again** starts a fresh shift after confirmation.
 
 | First contact | What happens in the street | What the cell leaves behind |
 | --- | --- | --- |
@@ -12,9 +12,13 @@ Click the paving to move. Click someone to approach and talk. The wheel zooms, r
 | Kjersti at dispatch | Kjersti signs a blue docket. Her workmate Cyril carries it to the driver, who calls Popovic to the loading bay. | The driver remembers Cyril. |
 | Aleksander at the car service | Pay $2 to arrange the side pickup yourself. | The driver knows your face and files a signed carbon. Dispatch can correct the entry later. |
 
-The 38 m twin towers, public entrance, café, atomic fountain and street vehicles come from the original Harbour models. The reading room sits on the entrance’s 0.75 m landing. Behind it, a service walk connects dispatch to the motor court. The tram avenue continues past the block on both sides. Zooming out shows the crowns and elevated train, and zooming in brings the camera back to the cell.
+The café, dispatch sorting office and Records reception are open throughout the shift. The café retains its original counter and booths. Dispatch has a parcel counter, sorting shelves and a docket register. Arthur releases the brass wicket between the public reception and the reading room when Inez vouches for you. A saved game remembers where each operative is standing, including indoors.
 
-The four cell members, six story characters and 40 walking extras share the forecourt with traffic and the postal robot. The architecture uses a shared finish atlas and mesh LODs. The café has separate glass so its furnishings remain visible. Repeating pedestrians use eight instanced batches. Street paving and wear are baked into one surface, and the camera hides a building when it obscures the selected agents.
+The two original Records towers rise 38 metres above the office. Beyond the apartments, Crown Terminal, the Sphere, the paired avenue towers, Crown Avenue arch, Skyport and the docked liner occupy their positions on Unity’s Harbour plan. The elevated train runs on the 24-metre concourse. The distant skyline is scenery. The playable area covers the square, both crossings, the Records plot and its three street addresses.
+
+A postal runner, hospitality clerk, freight porter and patrol robot work the district alongside six story residents and forty walking extras. The Tech can hold or restore any of the three camera circuits. The Records cabinet can also call the patrol to the dispatch siding. An operator who sees Popovic during the escort adds an entry to the journal. The cars and tram use Rocket Lane.
+
+The district uses original Unity mesh LODs, instanced street fronts, shared finishes and baked ground detailing. The selected operative brings the camera closer indoors. The building’s roof clears at the café entrance and the office shell clears on entry to Records. [Street plan and interior views](https://records-office.suborned-controls.pages.dev/views.html) · [Recorded Handover](https://records-office.suborned-controls.pages.dev/handover.mp4)
 
 This standalone mission reads an offline extract from Harbour's SurrealDB relationship and schedule data. Its Godot code handles dialogue, movement, attribution, gates and the escort. The full Harbour C# simulation runs in a separate native comparison. [Production simulation benchmark](../engine-comparison/harbour/README.md)
 
@@ -38,7 +42,7 @@ bun run guard godot --headless --path "$work/game" --export-release Web "$work/w
 python3 prototypes/airmail/author/office_web.py "$work/web" "$work/publish"
 ```
 
-The mission test also restores positions saved against the earlier office footprint. It plays all three routes, crosses the shift change, restores an in-flight handoff, escorts the councillor and completes post-handover favours. The browser test serves the release over loopback, opens the journal and measures frames in which WebGL actually issued a draw. [Measured scene and browser results](handover-results.json)
+The mission test walks through all three doors from the street and back, saves inside each room, moves the whole squad into dispatch and verifies the cameras and patrol controls. It also restores positions saved against the two earlier office layouts. It plays all three routes, crosses the shift change, restores an in-flight handoff, escorts the councillor and completes post-handover favours. The browser test serves the release over loopback, opens the journal and measures frames in which WebGL actually issued a draw. [Measured scene and browser results](handover-results.json)
 
 The original FBX files are in `unity/Assets/Suborned/Kit/Models`. To regenerate the civic mesh and shared material sheets, use the archived `the-suborned-store/testbed-art` directory as the art source.
 

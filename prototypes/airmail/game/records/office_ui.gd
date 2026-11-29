@@ -123,7 +123,7 @@ func redraw():
     time.text = "%02d:%02d" % [floori(minutes/60.)%24,minutes%60]
     for i in buttons.size():
         buttons[i].modulate = Color("#ffe6b0") if game.all_selected or i == game.active else Color("#b3c5b8")
-    ticker.text = game.mission.note if not game.mission.note.is_empty() else "Click a person to talk. Click the paving to move."
+    ticker.text = game.mission.note if not game.mission.note.is_empty() else "Click a door to enter, a person to talk, or the paving to move."
     ticker.visible = not dialogue.visible
     if journal.visible and seen_revision != str(game.mission.history)+str(game.mission.met): show_entries()
 
@@ -139,7 +139,7 @@ func talk(id):
     ticker.hide()
     var row = HBoxContainer.new()
     answers.add_child(row)
-    if id!="car":
+    if id in L.CAST:
         var photo = TextureRect.new()
         photo.texture = portrait(id)
         photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -153,6 +153,9 @@ func talk(id):
     var l = label(answers,game.mission.words(id))
     l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     l.custom_minimum_size.x = 432
+    if id in game.nav.controls and game.active != 2:
+        action(answers,"Call the Tech over.",game.choose.bind(id,"tech"))
+        return
     for item in game.mission.choices(id):
         var btn = action(answers,item[1],game.choose.bind(id,item[0]))
         btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

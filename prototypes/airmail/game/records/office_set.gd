@@ -10,14 +10,16 @@ var library = {}
 var finishes = {}
 var occluders = []
 var heritage = preload("res://records/office_heritage.gd").new()
-var horizon
-var last_clock = 0.
+var layout
+var interiors = preload("res://records/office_interiors.gd").new()
+var streets = preload("res://records/office_streets.gd").new()
 var traffic = []
 var car
 var official_car
 var motor_gate
 var office_shell
 var reading_room
+var reading_wicket
 
 func paint(key, colour, metal = 0., rough = .72):
     var m = StandardMaterial3D.new()
@@ -84,6 +86,9 @@ func _ready():
     paint("stone","#f0d9ae",0.,.81)
     paint("ivory","#f7e9cc",0.,.76)
     paint("teal","#427d78",.11,.48)
+    paint("glass","#447677",.35,.23)
+    paint("foliage","#667951",0.,.94)
+    paint("asphalt","#656a66",0.,.95)
     paint("dark","#284644",.22,.64)
     paint("metal","#bbc5bc",.64,.32)
     paint("brass","#c8a366",.45,.43)
@@ -95,11 +100,15 @@ func _ready():
     var skyline = ShaderMaterial.new()
     skyline.shader = HORIZON
     finishes.skyline = skyline
+    interiors.finishes(self)
     lighting()
     ground()
     office()
     reading_hall()
-    frontages()
+    layout.rooms.setup(self)
+    interiors.records(self,reading_room)
+    interiors.dispatch(self,layout.rooms.dispatch_room)
+    streets.build(self,layout)
     street()
 
 func lighting():
@@ -115,9 +124,9 @@ func lighting():
     env.background_mode = Environment.BG_SKY
     env.fog_enabled = true
     env.fog_mode = Environment.FOG_MODE_DEPTH
-    env.fog_depth_begin = 55.
-    env.fog_depth_end = 470.
-    env.fog_density = .84
+    env.fog_depth_begin = 85.
+    env.fog_depth_end = 1160.
+    env.fog_density = .72
     env.fog_light_color = Color("#b6ced5")
     env.fog_sky_affect = .0
     env.background_energy_multiplier = .97
@@ -145,8 +154,8 @@ func ground():
     near_mat.albedo_texture = preload("res://records/civic_paving.jpg")
     near_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
     var slab = PlaneMesh.new()
-    slab.size = Vector2(58,51)
-    var paving = model(self,slab,Vector3(0,0,-8.5),Vector3.ONE,0,near_mat)
+    slab.size = Vector2(136,85)
+    var paving = model(self,slab,Vector3(-36,0,-18.5),Vector3.ONE,0,near_mat)
     paving.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     preload("res://records/office_neighbours.gd").new().build(self)
     var foundry = paint("casting","#ffffff")
@@ -155,8 +164,8 @@ func ground():
     foundry.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
     var shop = group("Drainage at the sill and delivery gutter")
     var b = Build.new(shop,finishes)
-    for rec in [["DoorSaddle",-16.55,-9.1,90.],["Channel",12.2,-8.2,90.],
-            ["Channel",12.2,-9.68,90.],["PneumaticCover",-15.6,-12.3,0.],
+    for rec in [["DoorSaddle",-13.65,-29.50,90.],["Channel",12.2,-8.2,90.],
+            ["Channel",12.2,-9.68,90.],["PneumaticCover",-12.72,-32.1,0.],
             ["VaultLights",-2.4,-2.8,0.],["VaultLights",2.4,-2.8,0.]]:
         b.tool("casting").append_from(library[rec[0]+"_L1"],0,Transform3D(Basis(Vector3.UP,deg_to_rad(rec[3])),Vector3(rec[1],.018,rec[2])))
     b.finish()
@@ -213,88 +222,35 @@ func reading_hall():
         cylinder(b,Vector3(x,1.38,-11.03),Vector3(.08,.48,.08),"brass")
         rounded(b,Vector3(x,1.66,-11.03),.66,.14,.29,.11,"lamp")
     b.finish()
+    reading_wicket = Node3D.new()
+    reading_room.add_child(reading_wicket)
+    var wicket = Build.new(reading_wicket,finishes)
+    for x in [-1.3,1.3]:
+        cylinder(wicket,Vector3(x,.52,-6.13),Vector3(.14,1.04,.14),"brass")
+    wicket.beam(Vector3(-1.3,.78,-6.13),Vector3(1.3,.78,-6.13),.049,"brass")
+    wicket.box(Vector3(0,.80,-6.13),Vector3(1.05,.40,.075),"teal")
+    wicket.finish()
+    letter(reading_wicket,"BY APPOINTMENT",Vector3(0,.80,-6.08),.096,"#ffde9d")
     letter(reading_room,"R E A D I N G    R O O M",Vector3(0,2.34,-11.65),.17,"#ffde9d")
 
-func frontages():
-    var cafe = group("Corner café")
-    var corner = Vector3(-21.35,-.90,3.)
-    heritage.place(cafe,"CornerCafe",corner)
-    heritage.place(cafe,"CornerCafeGlass",corner,0.,Vector3.ONE,false)
-    var terrace = [Vector3(-10.97,0,.50),Vector3(-10.97,0,6.12)]
-    heritage.row(cafe,"TulipTable",terrace,PI*.5)
-    heritage.row(cafe,"Parasol",terrace)
-    heritage.row(cafe,"TulipTable",[Vector3(-21.3,0,5.3),Vector3(-24.1,0,5.6)],-.55)
-    heritage.row(cafe,"FlowerTrough",[Vector3(-21.6,0,7.85),Vector3(-24.2,0,7.85)],0.,Vector3(.95,.75,.68))
-    occluders.append([cafe,[AABB(Vector3(-30.4,0,-3.04),Vector3(18.5,4.4,10.48))]])
-    for side in [-1,1]:
-        var house = group("Dispatch" if side < 0 else "Motor pool")
-        var x = -20.4 if side < 0 else 22.1
-        var angle = PI*.5 if side < 0 else -PI*.5
-        for j in 3:
-            var piece = "BookingVault_L1" if j == 1 and side < 0 else "RibbonBay_L1"
-            model(house,library[piece],Vector3(x,0,-19.0+j*6.2),Vector3(.99,.86,.78),angle)
-        var bounds = AABB(Vector3(x-3.25,0,-22.2),Vector3(6.5,10.6,19.))
-        occluders.append([house,[bounds]])
-        var p = Vector3(x-side*1.30,3.05,-12.8)
-        letter(house,"D I S P A T C H" if side<0 else "M O T O R   P O O L",p,.25,"#ffe6ba",angle)
-    model(self,library["LetterBox_L1"],Vector3(-16.2,0,-8.15),Vector3.ONE*.91,PI*.5)
-    for x in [-5.56,5.57]:
-        model(self,library["Bench_L1"],Vector3(x,0,-1.98),Vector3.ONE)
-    var perimeter = group("Registry terraces")
-    # Original curved corners, balconies and portholes form complete street walls
-    # across the service lane, with a break through to the upland civic centre.
-    model(perimeter,library["Rotunda_L2"],Vector3(-28,0,-40),Vector3(1.51,1.64,1.51),.16).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    heritage.row(perimeter,"BalconyBay",[Vector3(-19,0,-38),Vector3(-12.3,0,-38),Vector3(18.5,0,-42)],0.,Vector3(1.12,.76,.88))
-    heritage.row(perimeter,"PortWindow",[Vector3(-5.65,0,-38),Vector3(25.1,0,-42)],0.,Vector3(1.1,.76,.88))
-    heritage.place(perimeter,"CornerTurret",Vector3(34,0,-44),-.28,Vector3.ONE*.89,false)
-    occluders.append([perimeter,[AABB(Vector3(-36.5,0,-49),Vector3(35,26,15)),AABB(Vector3(15,0,-56),Vector3(26,60,16))]])
-    for i in 3:
-        model(perimeter,library["Rotunda_L2"],Vector3(-36.+i*40,0.,-60.),Vector3(1.4,1.36,1.4)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    model(self,library["ParcelTrolley_L1"],Vector3(-16.04,0,-10.5),Vector3.ONE*.83,.32)
-
 func street():
-    var public_space = group("The fountain walk")
-    heritage.place(public_space,"AtomFountain",Vector3(-1.05,0,1.78),.17,Vector3.ONE*.51)
-    heritage.row(public_space,"FlowerTrough",[
-        Vector3(-7.50,0,-2.90),Vector3(-4.92,0,-2.90),Vector3(4.92,0,-2.90),Vector3(7.50,0,-2.90),
-        Vector3(15.45,0,4.72)],0.,Vector3(1.,.94,.85))
-    heritage.row(public_space,"Cypress",[Vector3(-7.79,0,-2.92),Vector3(7.82,0,-2.92),Vector3(16.8,0,-12.8),Vector3(-16.3,0,-20.)],0.,Vector3.ONE*.86)
-    heritage.row(public_space,"PlazaLamp",[Vector3(-8.35,0,8.47),Vector3(7.83,0,8.47),Vector3(-16,0,-4.2),Vector3(17.3,0,-19.)])
-    for rec in [[-7.1,7.4,.68],[8.9,5.2,.77],[-15.8,-23.6,.7],[16.4,-16.2,.81]]:
-        var palm = PALM.instantiate()
-        public_space.add_child(palm)
-        palm.position = Vector3(rec[0],0,rec[1])
-        palm.scale = Vector3.ONE * rec[2]
-    horizon = preload("res://harbour_horizon.gd").new()
-    add_child(horizon)
-    horizon.scale = Vector3(1.65,1.25,1.65)
-    horizon.setup()
-    var background = group("Outer Harbour")
-    var skyline_batch = SurfaceTool.new()
-    skyline_batch.begin(Mesh.PRIMITIVE_TRIANGLES)
-    for r in [["StepSpire",-130.,-380.,133.],["CivicFins",-220.,-440.,152.],
-            ["Needle",92.,-420.,171.],["Starburst",246.,-345.,117.]]:
-        var mesh = library[r[0]]
-        var bounds: AABB = mesh.get_aabb()
-        var factor = r[3]/bounds.size.y
-        skyline_batch.append_from(mesh,0,Transform3D(Basis().scaled(Vector3.ONE*factor),Vector3(r[1],-bounds.position.y*factor,r[2])))
-    var skyline = model(background,skyline_batch.commit(),Vector3.ZERO,Vector3.ONE,0,finishes.skyline)
-    skyline.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    car = heritage.place(public_space,"GetawaySedan",Vector3(-.28,0,11.07),PI*.5)
-    official_car = heritage.place(public_space,"OfficialSedan",Vector3(14.55,0,-.7),.05)
+    var plan = layout.PLAN.data
+    car = heritage.place(self,"GetawaySedan",layout.place(plan.getaway),PI*.5)
+    official_car = heritage.place(self,"OfficialSedan",layout.place(plan.official),0.)
     motor_gate = group("Motor pool barrier")
     var gate = Build.new(motor_gate,finishes)
-    gate.beam(Vector3(0,.7,0),Vector3(10.2,.7,0),.077,"metal")
-    gate.beam(Vector3(0,.88,0),Vector3(10.2,.88,0),.036,"rose")
+    gate.beam(Vector3(0,.7,0),Vector3(7.65,.7,0),.077,"metal")
+    gate.beam(Vector3(0,.88,0),Vector3(7.65,.88,0),.036,"rose")
     gate.finish()
-    motor_gate.position = Vector3(8.38,0,-5.7)
-    for k in 3:
-        var vehicle = heritage.place(background,["HarbourTram","OfficialSedan","GetawaySedan"][k],Vector3.ZERO,PI/2,Vector3.ONE,false)
-        traffic.append(vehicle)
+    motor_gate.position = Vector3(8.08,0,-5.7)
+    for i in 5:
+        var piece = ["HarbourTram","OfficialSedan","GetawaySedan"][i%3]
+        traffic.append(heritage.place(self,piece,Vector3.ZERO,PI*.5,Vector3.ONE,false))
 
 func street_time(t):
-    horizon.advance(clampf(t-last_clock,0.,.25))
-    last_clock = t
+    streets.advance(t)
     for i in traffic.size():
-        var x = fposmod(t*(2.2+i*.62)+i*29.0,102.)-51.
-        traffic[i].position = Vector3(x,.012,13.99+i*1.25)
+        var forward = i%2 == 0
+        var x = fposmod(t*(2.6+i*.44)+i*43.,210.)-96.
+        traffic[i].position = Vector3(x if forward else 20.-x,.014,10.45 if forward else 14.7)
+        traffic[i].rotation.y = PI*.5 if forward else -PI*.5

@@ -60,23 +60,28 @@ for name in needed:
     dest.parent.mkdir(parents=True, exist_ok=True)
     for suffix in ("", ".import", ".uid"):
         original = source / (name + suffix)
-        if original.is_file():
-            shutil.copy2(original, project / (name + suffix))
-# Apple's GL compatibility driver does not sample BC7. Reimport these source
-# maps in the staged player so they stay compressed in GPU memory on the Air.
-for name in needed:
-    importer = project / (name + ".import")
-    if importer.exists() and importer.suffixes[-2] in (".png", ".jpg"):
-        settings = importer.read_text()
-        if "compress/high_quality=true" in settings:
-            importer.write_text(settings.replace("compress/high_quality=true", "compress/high_quality=false"))
+        if not original.is_file():
+            continue
+        target = project / (name + suffix)
+        if suffix != ".import":
+            shutil.copy2(original,target)
+            continue
+        # Remaps before [params] belong to the import on this machine. Preserve
+        # them on a second staging pass, including the actual GPU codec and files.
+        settings = original.read_text()
+        if original.suffixes[-2] in (".png",".jpg"):
+            settings = settings.replace("compress/high_quality=true","compress/high_quality=false")
+        if target.is_file() and "[params]" in settings:
+            settings = target.read_text().partition("[params]")[0]+"[params]"+settings.partition("[params]")[2]
+        if not target.is_file() or target.read_text() != settings:
+            target.write_text(settings)
 preset = '''[preset.0]
 name="macOS"
 platform="macOS"
 runnable=true
 export_filter="resources"
 export_files=RESOURCES
-include_filter="records/civic_shift.json"
+include_filter="records/*.json"
 exclude_filter=""
 [preset.0.options]
 binary_format/architecture="universal"
@@ -91,7 +96,7 @@ platform="Web"
 runnable=true
 export_filter="resources"
 export_files=RESOURCES
-include_filter="records/civic_shift.json"
+include_filter="records/*.json"
 exclude_filter=""
 [preset.1.options]
 variant/extensions_support=false

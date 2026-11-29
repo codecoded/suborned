@@ -37,6 +37,51 @@ func reset():
         g.people.paths[key] = PackedVector2Array()
         g.people.aims.erase(key)
 
+func visit_room(id):
+    g.approach(id)
+    until(func(): return not g.people.aims.has("1"),"Approach to "+id)
+    expect(g.nav.rooms.at_room(g.location("1")) == id,"Enter "+id)
+    var actual = g.location("1")
+    var saved = JSON.parse_string(JSON.stringify(g.snapshot()))
+    reset()
+    expect(g.apply_snapshot(saved) and g.location("1").distance_to(actual)<.03,"Restore inside "+id)
+    g.approach(id)
+    until(func(): return not g.people.aims.has("1"),"Exit from "+id)
+    expect(g.nav.rooms.at_room(g.location("1")) == "","Leave "+id)
+
+func doors_and_panels():
+    for id in g.L.Rooms.DOORS:
+        visit_room(id)
+    g.select(-1,false)
+    g.approach("dispatch_door")
+    until(func(): return g.people.aims.is_empty(),"Cell's walk to dispatch")
+    for i in 4: expect(g.nav.rooms.at_room(g.location(str(i)))=="dispatch_door","Cell member in dispatch "+str(i))
+    g.approach("dispatch_door")
+    until(func(): return g.people.aims.is_empty(),"Cell leaving dispatch")
+    for i in 4: expect(g.nav.rooms.at_room(g.location(str(i)))=="","Cell member left dispatch "+str(i))
+    g.select(1,false)
+    g.approach("cabinet")
+    if not until(func(): return g.speaker=="cabinet","Control cabinet access"): return
+    g.choose("cabinet","tech")
+    expect(g.active==2,"Tech call")
+    until(func(): return g.speaker=="cabinet","Tech at cabinet")
+    g.choose("cabinet","hold")
+    expect(g.mission.held.get("cabinet",false),"Hold entrance picture")
+    g.world.streets.observe(g.nav,g.mission,g.L.ANCHORS.public)
+    expect("cabinet" not in g.mission.recorded_at,"Held picture")
+    expect(talk("cabinet","work_order") and g.mission.service_patrol,"Patrol's dispatch order")
+    var saved = JSON.parse_string(JSON.stringify(g.snapshot()))
+    reset()
+    expect(g.apply_snapshot(saved) and g.mission.held.get("cabinet",false) and g.mission.service_patrol,"Restore circuit and patrol")
+    expect(talk("cabinet","restore") and not g.mission.held.cabinet,"Restore picture")
+    g.world.streets.observe(g.nav,g.mission,g.L.ANCHORS.public)
+    expect("cabinet" in g.mission.recorded_at,"Public door observation")
+    for panel in ["bay_panel","square_panel"]:
+        expect(talk(panel,"hold") and talk(panel,"restore"),"Work "+panel)
+    expect(not g.nav.clear(Vector2(-26.5,-7)) and g.nav.clear(Vector2(-26.5,-14)),"Cross Orbit Walk at the studs")
+    expect(g.L.ANCHORS.public.distance_to(g.L.Rooms.CAFE_DOOR)>70.,"Separate civic plots")
+    print("OFFICE ROOM AND CIRCUIT CHECKS ",errors)
+
 func run(city):
     g = city
     reset()
@@ -49,6 +94,13 @@ func run(city):
     expect(g.location("clerk").is_equal_approx(g.L.ANCHORS.clerk) and g.nav.clear(g.location("1")),"Previous dispatch and squad positions")
     expect(not g.nav.route(g.L.START[0],Vector2(-6,-28)).is_empty(),"Rear service walk")
     expect(g.L.floor_height(g.L.ANCHORS.guard) > .5,"Guard stands on the entrance landing")
+    var forecourt = g.snapshot()
+    forecourt.layout = 2
+    forecourt.actors.waitress = [-10.6,4.3]
+    forecourt.actors.clerk = [-14.65,-9.]
+    expect(g.apply_snapshot(forecourt) and g.location("waitress")==g.L.ANCHORS.waitress and g.location("clerk")==g.L.ANCHORS.clerk,"Previous café and dispatch residents")
+    reset()
+    doors_and_panels()
     for lane in ["front","relay","direct"]:
         reset()
         if lane == "relay":

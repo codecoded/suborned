@@ -3,19 +3,12 @@ extends RefCounted
 # The tram road is continuous. These are the occupied plots on either side
 # and the streets you see through the gaps from the playable forecourt.
 const BLOCKS = [
-    [Vector2(-49,8),3,"RibbonBay_L2","Rotunda_L2",1.25,0.],
-    [Vector2(48,8),3,"DispatchBay_L2","Rotunda_L2",1.13,0.],
-    [Vector2(-46,-14),3,"DispatchBay_L2","ClockTower_L2",1.02,PI],
-    [Vector2(47,-15),3,"RibbonBay_L2","Spire_L2",1.18,PI],
-    [Vector2(-34,26),3,"BookingVault_L2","Rotunda_L2",.86,PI],
-    [Vector2(34,27),3,"SortingVault_L2","Rotunda_L2",.90,PI],
-    [Vector2(-66,-48),5,"RibbonBay_L2","Spire_L2",1.55,0.],
-    [Vector2(69,-47),5,"DispatchBay_L2","ClockTower_L2",1.33,0.],
-    [Vector2(-21,-68),4,"SortingVault_L2","Spire_L2",1.16,PI],
-    [Vector2(26,-70),5,"RibbonBay_L2","Rotunda_L2",1.38,PI],
-    [Vector2(-67,53),5,"DispatchBay_L2","ClockTower_L2",1.24,PI],
-    [Vector2(68,54),4,"SortingVault_L2","Spire_L2",1.45,PI],
-    [Vector2(-5,58),4,"RibbonBay_L2","Rotunda_L2",1.07,PI]
+    [Vector2(-128,-93),4,"BookingVault_L2","Rotunda_L2",1.18,PI*.5],
+    [Vector2(54,-36),3,"DispatchBay_L2","ClockTower_L2",1.07,-PI*.5],
+    [Vector2(-54,-78),4,"RibbonBay_L2","Rotunda_L2",1.12,0.],
+    [Vector2(-60,49),4,"BookingVault_L2","Rotunda_L2",.95,PI],
+    [Vector2(-122,37),4,"DispatchBay_L2","Rotunda_L2",1.08,PI],
+    [Vector2(66,-74),4,"SortingVault_L2","Spire_L2",1.22,0.]
 ]
 
 func build(world):

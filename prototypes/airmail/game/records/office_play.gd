@@ -13,9 +13,9 @@ var people = People.new()
 var runner = preload("res://records/office_runner.gd").new()
 var ui = Interface.new()
 var camera = Camera3D.new()
-var focus = Vector2(-3,1.6)
-var yaw = deg_to_rad(13.11)
-var dist = 39.
+var focus = L.START[1]
+var yaw = deg_to_rad(66.)
+var dist = 31.
 var follow = true
 var active = 1
 var all_selected = false
@@ -42,15 +42,17 @@ var closing = false
 func _ready():
     running_test = "--office-test" in OS.get_cmdline_user_args()
     reviewing = "--office-review" in OS.get_cmdline_user_args()
+    world.layout = nav
     add_child(world)
     add_child(people)
     people.setup(nav)
+    runner.setup(world,people,mission)
     add_child(runner)
     people.machine = runner
     add_child(camera)
     camera.current = true
     camera.near = .14
-    camera.far = 850.
+    camera.far = 1400.
     camera.fov = 55.
     ring = make_ring(.46,Color("#5ae4ca"))
     destination = make_ring(.30,Color("#eec16a"))
@@ -138,7 +140,10 @@ func cancel_talk():
     if ui.root.is_inside_tree(): ui.close_talk()
 
 func location(id):
-    return L.ANCHORS.car if id == "car" else people.point(people.nodes[id])
+    if id == "car": return L.ANCHORS.car
+    if id in nav.controls: return nav.controls[id]
+    if id in L.Rooms.DOORS: return L.Rooms.DOORS[id]
+    return people.point(people.nodes[id])
 
 func move_to(p):
     cancel_talk()
@@ -147,7 +152,7 @@ func move_to(p):
     for i in 4:
         if i == active or all_selected:
             var target = p+Vector2((i%2-.5)*1.18,(floori(i/2.)-.5)*1.05) if all_selected else p
-            if people.walk(str(i),target): success = true
+            if people.walk(str(i),target) or (all_selected and people.walk(str(i),p)): success = true
     if success:
         destination.position = people.place(p)+Vector3.UP*.04
         destination.show()
@@ -155,13 +160,20 @@ func move_to(p):
     return success
 
 func approach(id):
-    if id != "car" and not people.nodes.has(id): return
+    if id in L.Rooms.DOORS:
+        var inside = nav.rooms.at_room(location(str(active))) == id
+        var threshold = L.Rooms.OUTSIDE[id] if inside else L.Rooms.INSIDE[id]
+        if move_to(threshold): follow = true
+        return
+    if id != "car" and not people.nodes.has(id) and id not in nav.controls: return
     cancel_talk()
     var who = people.point(people.nodes[str(active)])
     var target = location(id)
     var candidates = [target+(who-target).normalized()*.95]
     for i in 8: candidates.append(target+Vector2.RIGHT.rotated(i*PI*.25)*1.1)
+    var room_id = nav.rooms.at_room(target)
     for p in candidates:
+        if room_id != "" and nav.rooms.at_room(p) != room_id: continue
         if people.walk(str(active),p):
             pending = id
             follow = true
@@ -171,13 +183,14 @@ func approach(id):
 func attempt_talk():
     if pending == "": return
     var at = people.point(people.nodes[str(active)])
-    if at.distance_to(location(pending)) <= 1.8:
+    var room_id = nav.rooms.at_room(location(pending))
+    if at.distance_to(location(pending)) <= 1.8 and (room_id == "" or nav.rooms.at_room(at) == room_id):
         var id = pending
         pending = ""
         people.paths[str(active)] = PackedVector2Array()
         people.aims.erase(str(active))
         people.animate(str(active),"idle")
-        if id != "car": mission.discover(id)
+        if id in L.CAST: mission.discover(id)
         speaker = id
         ui.talk(id)
         save_game()
@@ -188,6 +201,10 @@ func attempt_talk():
 func choose(id,verb):
     if speaker != id or people.point(people.nodes[str(active)]).distance_to(location(id)) > 2.05:
         ui.close_talk()
+        approach(id)
+        return
+    if id in nav.controls and active != 2:
+        select(2,false)
         approach(id)
         return
     if verb == "leave" and location("councillor").distance_to(L.ANCHORS.car) > 2.55:
@@ -225,6 +242,9 @@ func advance(dt):
     var before_note = mission.note
     var before_shift = mission.shift_passed
     mission.advance(dt)
+    runner.advance(dt,people,camera,mission.service_patrol)
+    if mission.phase == "escort":
+        world.streets.observe(nav,mission,location("councillor"))
     sync_goals()
     for id in people.move_actors(dt):
         if mission.targets.has(id):
@@ -241,11 +261,11 @@ func _process(dt):
     if not is_node_ready(): return
     if not running_test: advance(minf(dt,.25))
     people.update_crowd(dt,mission.clock)
-    runner.advance(dt,people,camera)
     world.street_time(mission.clock)
+    for id in world.streets.lamps: world.streets.lamps[id].visible = not mission.held.get(id,false)
     if nav.gate_open:
         world.motor_gate.rotation.z = move_toward(world.motor_gate.rotation.z,1.42,dt*.89)
-        world.official_car.position.z = move_toward(world.official_car.position.z,-9.3,dt*2.3)
+        world.official_car.position.z = move_toward(world.official_car.position.z,-15.65,dt*2.3)
     if mission.route == "dispatch" and mission.phase == "relay" and mission.leg <= 1:
         var carrier = people.nodes.clerk if mission.leg == 0 else people.nodes.porter
         docket.visible = true
@@ -294,14 +314,21 @@ func camera_at(dt):
             subject = Vector2.ZERO
             for i in 4: subject += people.point(people.nodes[str(i)])*.25
         focus = focus.lerp(subject,1.-exp(-dt*4.2))
-    focus = focus.clamp(Vector2(-25,-32),Vector2(25,16))
-    var centre = Vector3(focus.x,2.05,focus.y)
-    var pitch = deg_to_rad(22.05)
-    camera.position = centre+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*dist
+    focus = focus.clamp(Vector2(-94,-54),Vector2(25,16))
     var at = location(str(active))
-    var entering = nav.reading_open and (L.READING_ROOM.has_point(at) or L.VESTIBULE.grow(.75).has_point(at))
+    var room = nav.rooms.at_room(at)
+    var inside = room != "" and (follow or focus.distance_to(at)<4.)
+    var entering = room == "records_door" and inside
+    var centre = Vector3(focus.x,1.07 if inside else 2.05,focus.y)
+    var pitch = deg_to_rad(38. if inside else 22.05)
+    var radius = clampf(dist*.59,7.,17.) if inside else dist
+    camera.position = centre+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*radius
     camera.look_at(centre)
-    camera.rotate_object_local(Vector3.RIGHT,deg_to_rad(2. if entering else lerpf(8.0,15.8,smoothstep(19.,40.,dist))))
+    camera.rotate_object_local(Vector3.RIGHT,deg_to_rad(1. if inside else lerpf(7.5,14.4,smoothstep(19.,40.,dist))))
+    var heads = []
+    for i in 4:
+        if i == active or all_selected: heads.append(people.nodes[str(i)].position+Vector3.UP*1.45)
+    nav.rooms.draw_for(at,camera.position,heads)
     for record in world.occluders:
         var obscures = false
         for i in 4:
@@ -314,6 +341,7 @@ func camera_at(dt):
             if obscures: break
         record[0].visible = not obscures
     world.reading_room.visible = entering
+    world.reading_wicket.visible = not nav.reading_open
     if entering: world.office_shell.hide()
 
 func contact_marker(id):
@@ -324,7 +352,7 @@ func contact_marker(id):
 func pick(pos,include_cell):
     var nearest = ""
     var best = INF
-    for id in people.nodes.keys()+["car"]:
+    for id in people.nodes.keys()+["car"]+nav.controls.keys()+L.Rooms.DOORS.keys():
         if id.is_valid_int() and not include_cell: continue
         if id == "councillor" and mission.phase == "safe": continue
         var world_pos = people.place(contact_marker(id))
@@ -345,6 +373,9 @@ func hover_contact():
     hover.visible = id != ""
     if hover.visible:
         hover.position = people.place(location(id))+Vector3.UP*2.12
+        if id in L.Rooms.DOORS:
+            hover.text = ("Leave " if nav.rooms.at_room(location(str(active))) == id else "Enter ") + L.Rooms.TITLES[id]
+            return
         hover.text = L.CREW[int(id)] if id.is_valid_int() else ("Getaway car" if id=="car" else mission.name_of(id))
 
 func _unhandled_input(e):
@@ -358,8 +389,8 @@ func _unhandled_input(e):
             if id.is_valid_int(): select(int(id),false)
             elif id != "": approach(id)
             else:
-                var hit = Plane(Vector3.UP,0).intersects_ray(camera.project_ray_origin(e.position),camera.project_ray_normal(e.position))
-                if hit != null and not move_to(Vector2(hit.x,hit.z)): feedback("Choose an open pavement or bay.")
+                var hit = nav.hit_floor(camera.project_ray_origin(e.position),camera.project_ray_normal(e.position))
+                if hit != null and not move_to(hit): feedback("Choose an open pavement or bay.")
     elif e is InputEventMouseMotion and dragging:
         follow = false
         focus -= Vector2(e.relative.x,e.relative.y*1.7).rotated(-yaw)*(.0014*dist)
@@ -382,25 +413,26 @@ func snapshot():
     for id in people.aims:
         var at = people.aims[id]
         aims[id] = [at.x,at.y]
-    return {"version":1,"layout":2,"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    return {"version":1,"layout":3,"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow]}
 
 func apply_snapshot(data):
     if typeof(data) != TYPE_DICTIONARY or data.get("version") != 1 or not data.has_all(["story","actors","aims","camera","active","all"]): return false
     mission.restore(data.story)
     sync_access()
-    var old_layout = data.get("layout",1) < 2
+    var previous = int(data.get("layout",1))
+    var old_layout = previous < 3
     if old_layout:
         for id in mission.targets:
-            mission.targets[id] = migrate_point(mission.targets[id])
+            mission.targets[id] = migrate_point(mission.targets[id],previous)
     for id in data.actors:
         if not people.nodes.has(id): continue
         var at = Vector2(data.actors[id][0],data.actors[id][1])
-        people.nodes[id].position = people.place(migrate_point(at) if old_layout else at)
+        people.nodes[id].position = people.place(migrate_point(at,previous) if old_layout else at)
     for id in data.aims:
         if not people.nodes.has(id): continue
         var aim = Vector2(data.aims[id][0],data.aims[id][1])
-        people.walk(id,migrate_point(aim) if old_layout else aim)
+        people.walk(id,migrate_point(aim,previous) if old_layout else aim)
     active = clampi(int(data.active),0,3)
     all_selected = data.all
     yaw = data.camera[0]
@@ -409,9 +441,14 @@ func apply_snapshot(data):
     follow = data.camera[4]
     return true
 
-func migrate_point(at: Vector2) -> Vector2:
+func migrate_point(at: Vector2, version: int) -> Vector2:
     const PREVIOUS = {"clerk":Vector2(-10.1,-8.7),"porter":Vector2(9.6,-12.2),
         "side":Vector2(11.4,-8.0),"late":Vector2(-10.8,-12.2)}
+    const FORECOURT = {"waitress":Vector2(-10.6,4.3),"cafe_call":Vector2(-9.45,4.3),"clerk":Vector2(-14.65,-9.),
+        "porter":Vector2(15.,-19.2),"driver":Vector2(13.7,.8),"car":Vector2(-1.8,9.5),"side":Vector2(14.45,-9.3),"late":Vector2(-14.3,-23.)}
+    for key in FORECOURT:
+        if at.distance_squared_to(FORECOURT[key]) < .012: return L.ANCHORS[key]
+    if version > 1: return nav.restore_point(at)
     for key in PREVIOUS:
         if at.distance_squared_to(PREVIOUS[key]) < .01: return L.ANCHORS[key]
     return nav.restore_point(at)

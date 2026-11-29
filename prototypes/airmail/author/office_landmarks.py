@@ -14,17 +14,32 @@ sources = {
     "TowerGarden": ("Landmarks/DK_RecordsTower_Planting_L3.fbx", 0.52),
     "CornerCafe": (store / "cafe-3d/cafe-3d.glb", 1),
     "AtomFountain": ("Plaza/DK_AtomFountain_Testbed.fbx", 0.18),
+    "FlowerBed": ("Plants/DK_FlowerBed.fbx", 0.12),
+    "ShrubMound": ("Plants/DK_ShrubMound.fbx", 0.12),
+    "FanPalm": ("Plants/DK_FanPalm_Play_L2.fbx", 1),
     "Cypress": ("Plants/DK_Cypress_Play_L1.fbx", 1),
     "TulipTable": ("Furnish/DK_CafeSet_Tulip_Play_L1.fbx", 1),
     "Parasol": ("Furnish/DK_Parasol_Stripe_L1.fbx", 1),
     "PlazaLamp": ("Signals/DK_PlazaSphereLamp_Play_L1.fbx", 1),
     "FlowerTrough": ("Plaza/DK_PlanterRun_2_A_TB_L2.fbx", 1),
+    "CrownTerminal": ("Landmarks/DK_SpaceHQ_Portal_L2.fbx", 1),
+    "CrownMonument": ("Skyport/DK_CircusMonument_L2.fbx", 1),
+    "GateDisc": ("Landmarks/DK_DiscTower_L2.fbx", 1),
+    "Skylon": ("Landmarks/DK_Skylon.fbx", 0.45),
+    "LinerBerth": ("Landmarks/DK_LinerDock@liner-berth_L2.fbx", 1),
+    "OceanLiner": ("Landmarks/DK_OceanLiner_L2.fbx", 1),
+    "Patrol104": ("Robots/DK_PatrolBot104_L1.fbx", 1),
+    "AvenueArch": ("Landmarks/DK_ParabolicArch@crown-avenue_L2.fbx", 1),
+    "CivicCabinet": ("Booths/DK_CivicCabinet_L1.fbx", 1),
+    "PoleCamera": ("Signals/DK_CCTVPole_L1.fbx", 1),
+    "SquareMast": ("Signals/DK_MastCamera_Lamp_L1.fbx", 1),
+    "BoardingShelter": ("Structures/DK_TramCanopy_Play_L2.fbx", 1),
     "CornerTurret": ("Facades/DK_CornerTower_12_L1.fbx", 1),
-    "BalconyBay": ("Facades/DK_BalconyBay_8_L1.fbx", 1),
+    "BalconyBay": ("Facades/DK_BalconyBay_8_L2.fbx", 1),
     "GetawaySedan": ("Vehicles/DK_Sedan_Getaway.fbx", 0.72),
     "OfficialSedan": ("Vehicles/DK_Sedan_Official.fbx", 0.72),
     "HarbourTram": ("Vehicles/DK_Tram_L2.fbx", 1),
-    "PortWindow": ("Facades/DK_PortholeBay_7_L1.fbx", 1),
+    "PortWindow": ("Facades/DK_PortholeBay_7_L2.fbx", 1),
 }
 bpy.ops.wm.read_factory_settings(use_empty=True)
 shared = bpy.data.materials.new("Civic surface atlas")
@@ -111,6 +126,7 @@ for title, (source, ratio) in sources.items():
     else:
         bpy.ops.import_scene.gltf(filepath=str(path))
     imported = set(bpy.context.scene.objects) - before
+    roof = []
     opaque = []
     glass = []
     for ob in sorted(imported, key=lambda x: x.name):
@@ -161,15 +177,18 @@ for title, (source, ratio) in sources.items():
             face.material_index = 0
         mesh.materials.clear()
         mesh.materials.append(shared)
-        (
-            glass
-            if title == "CornerCafe" and all(x[0] == 7 for x in kind_cache)
-            else opaque
-        ).append(ob)
+        if title == "CornerCafe" and ob.name.lower().startswith("roof "):
+            roof.append(ob)
+        elif title == "CornerCafe" and all(x[0] == 7 for x in kind_cache):
+            glass.append(ob)
+        else:
+            opaque.append(ob)
     for ob in imported:
         if ob.type != "MESH":
             bpy.data.objects.remove(ob, do_unlink=True)
     join(opaque, title)
+    if roof:
+        join(roof, title + "Roof")
     if glass:
         join(glass, title + "Glass")
 bpy.ops.object.select_all(action="DESELECT")
