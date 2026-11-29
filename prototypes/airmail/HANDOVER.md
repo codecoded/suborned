@@ -1,5 +1,7 @@
 # The Handover
 
+[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/).
+
 Bring Councillor Uros Popovic and his original file to the cell's car. The public entrance, café arcade and rear dispatch bay form a walkable loop. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
 
 Click the paving to move. Click someone to approach and talk. The wheel zooms, right-drag or the arrows pan, Q and E turn, and F resumes following. Keys 1–4 select an agent and 0 selects the cell. J opens the portrait journal. It records who has met you, what was passed on, and what happened to the paper trail. The game saves locally. The journal's **Play again** starts a fresh shift after confirmation.
