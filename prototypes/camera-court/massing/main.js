@@ -30,7 +30,7 @@ function launch() {
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
     const scene = new T.Scene();
-    buildDistrict(scene);
+    const district = buildDistrict(scene);
     const life = populate(scene, grid, cell),
         cam = new T.PerspectiveCamera(walkLens.fov, 1, walkLens.near, walkLens.far);
     const aim = startingFocus(new T.Vector3()),
@@ -40,7 +40,7 @@ function launch() {
         plane = new T.Plane(new T.Vector3(0, 1, 0)),
         intersection = new T.Vector3(),
         project = new T.Vector3();
-    const view = { ...openingView, level: 0, follow: true, map: false };
+    const view = { ...openingView, level: 0, follow: true, map: false, clay: false };
     const keys = new Set();
     let width = 1,
         height = 1,
@@ -84,6 +84,7 @@ function launch() {
         view.map = on;
         paper.hidden = !on;
         canvas.hidden = on;
+        $("clay").hidden = on;
         $("walk").setAttribute("aria-pressed", !on);
         $("map").setAttribute("aria-pressed", on);
         if (on) map.draw(view.level);
@@ -147,6 +148,13 @@ function launch() {
     };
     $("walk").onclick = () => plan(false);
     $("map").onclick = () => plan(true);
+    function setClay(on) {
+        view.clay = on;
+        district.setClay(on);
+        $("clay").setAttribute("aria-pressed", on);
+    }
+    $("clay").onclick = () => setClay(!view.clay);
+    setClay(new URLSearchParams(location.search).get("clay") === "1");
     $("help").onclick = () => {
         $("keys").hidden = !$("keys").hidden;
         $("help").setAttribute("aria-expanded", !$("keys").hidden);

@@ -22,7 +22,8 @@ test("the occupied Records tower starts at its podium and the registry crown rea
             box = new T.Box3().setFromObject(scene, true);
         expect(box.min.y).toBeCloseTo(site.base || 0, 3);
         expect(box.max.y).toBeCloseTo(site.h, 3);
-        const ray = new T.Raycaster(new T.Vector3(site.x, site.h - 2, site.z + site.d), new T.Vector3(0, 0, -1));
+        const crownX = site === recordsTower ? site.x + site.w * 0.21 : site.x;
+        const ray = new T.Raycaster(new T.Vector3(crownX, site.h - 2, site.z + site.d), new T.Vector3(0, 0, -1));
         expect(ray.intersectObjects(scene.children).length).toBeGreaterThan(0);
     }
 });

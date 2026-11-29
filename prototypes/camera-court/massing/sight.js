@@ -9,7 +9,9 @@ function box(r, low, high) {
 for (const m of masses) {
     if (m.id === "clock_hall") {
         box(m.rect, 0, 22.9);
-        box(m.rect, 25.9, 26.6);
+        const [x, z, w, d] = m.rect;
+        for (const left of [x, x + w * 0.803]) box([left, z, w * 0.197, d], 22.9, m.h + 1.77);
+        box(m.rect, m.h + 0.5, m.h + 0.52 + w * 0.44);
     } else box(m.rect, 0, m.h);
 }
 // A tall neighbour can come between the follow camera and the cell at wide zoom.

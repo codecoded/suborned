@@ -1,5 +1,5 @@
 import { localTowers } from "./tower-sites.js";
-import { office, surfaces, masses, crossings, lifts, stairs, columns, shaft } from "./plan.js";
+import { office, surfaces, masses, crossings, lifts, stairs, columns, shaft, publicPassages } from "./plan.js";
 const ink = "#264344",
     levels = ["#b3c1b6", "#68a496", "#cd906d"];
 const annotations = [
@@ -87,6 +87,7 @@ export function planView(canvas, cell) {
         for (const r of Object.values(office.plots)) rect(r, "#f4f0e2", "#83918a");
         crossings.forEach((r) => rect(r, "#dce1cd"));
         for (const m of masses) rect(m.rect, "#889993", "#647977");
+        for (const porch of Object.values(publicPassages)) rect(porch, "#f4f0e2");
         circle(...office.fountain, 3.6, "#a4bcb4", "#66857e");
         circle(...office.fountain, 0.73, "#637c77");
         for (const l of [1, 2]) {

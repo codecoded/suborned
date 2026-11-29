@@ -32,7 +32,7 @@ export const crossings = civic.crossings
 surfaces[0] = [...surfaces[0], ...crossings];
 export const masses = [
     ...civic.buildings.map((b) => ({ id: b.name, rect: b.rect, h: b.height })),
-    { id: "cafe", rect: [-78.3, -25.4, 4.2, 18.4], h: 4.42 },
+    { id: "cafe", rect: [-78.3, -25.4, 4.2, 18.4], h: 5.63 },
     { id: "cafe_return", rect: [-78.3, -25.4, 10.45, 4.5], h: 4.42 },
     { id: "dispatch", rect: [-18.53, -33.6, 4.95, 8.3], h: 4.05 },
     { id: "records", rect: [-8.5, -24.5, 17, 21], h: 15.8 },
@@ -40,6 +40,12 @@ export const masses = [
     { id: "records_wing", rect: [8.5, -17.1, 3.2, 6.2], h: 38 },
     ...civic.halls.map((b) => ({ id: b.name, rect: [b.rect[0], b.rect[1], b.rect[2], 1.35], h: b.height })),
 ];
+// Clear pedestrian space inside the street wall, including the outer threshold.
+export const publicPassages = {
+    cafe: [-75.77, -18.8, 2.0, 6.0],
+    clock_hall: [-43.75, -35.19, 5.2, 7.74],
+    records: [-2.3, -6.53, 4.6, 3.35],
+};
 export const stairs = [
     { name: "Arcade stair", a: pt(-81, -12), b: pt(-81, 10, 1), width: 2.6 },
     { name: "Quay stair", a: pt(-68, -23, 1), b: pt(-41, -23, 2), width: 2.9 },
@@ -64,6 +70,7 @@ export const sites = [
     { name: "Quay overlook", at: pt(-21, 1, 2) },
     { name: "Clock hall bridge", at: pt(-12, -37, 2) },
     { name: "Clock hall lift", at: pt(-41, -25) },
+    { name: "Clock hall passage", at: pt(-40, -33) },
 ];
 export const start = [pt(-63, -8), pt(-62, -7), pt(-65, -7), pt(-64, -6)];
 export const landingPosts = lifts.flatMap((l) =>
@@ -123,6 +130,7 @@ export function canStand(x, z, level) {
     if (
         masses.some((m) => {
             if (m.h <= heights[level] + 0.15 || !contains(m.rect, x, z, -0.28)) return false;
+            if (level === 0 && publicPassages[m.id] && contains(publicPassages[m.id], x, z)) return false;
             if (level === 2 && m.id === "clock_hall" && x >= -43 && x <= -39) return false;
             return true;
         })

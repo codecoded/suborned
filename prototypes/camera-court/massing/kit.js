@@ -117,6 +117,8 @@ export function batch(scene) {
         put(g, mid.x, mid.y, mid.z, c, opt);
     }
     function finish() {
+        const opaque = [];
+        const clay = new T.MeshStandardMaterial({ color: 0xd8d1c2, roughness: 0.91 });
         for (const { items, type } of bins.values()) {
             const geo = mergeGeometries(items);
             if (!geo) throw Error("Incompatible architectural geometry");
@@ -128,8 +130,12 @@ export function batch(scene) {
             mesh.matrixAutoUpdate = false;
             if (type === "glass") mesh.renderOrder = 2;
             scene.add(mesh);
+            if (type !== "glass") opaque.push([mesh, mesh.material]);
         }
         bins.clear();
+        return (enabled) => {
+            for (const [mesh, original] of opaque) mesh.material = enabled ? clay : original;
+        };
     }
     return { put, block, rod, finish };
 }

@@ -1,106 +1,9 @@
 import * as T from "three";
 import { cyl, paint as p } from "./kit.js";
 
-// A continuous shell for an inhabited tower. Adjacent rings at the same height
-// make actual setback terraces. Each wall has strip UVs measured in metres,
-// so a four-metre floor stays four metres tall on a 100 m or a 400 m building.
-const bevel = [
-    [-0.66, 1],
-    [0.66, 1],
-    [0.89, 0.95],
-    [0.98, 0.81],
-    [1, 0.63],
-    [1, -0.63],
-    [0.98, -0.81],
-    [0.89, -0.95],
-    [0.66, -1],
-    [-0.66, -1],
-    [-0.89, -0.95],
-    [-0.98, -0.81],
-    [-1, -0.63],
-    [-1, 0.63],
-    [-0.98, 0.81],
-    [-0.89, 0.95],
-];
-const rectangle = [
-    [-1, 1],
-    [1, 1],
-    [1, -1],
-    [-1, -1],
-];
-const chamfer = [
-    [-0.7, 1],
-    [0.7, 1],
-    [1, 0.7],
-    [1, -0.7],
-    [0.7, -1],
-    [-0.7, -1],
-    [-1, -0.7],
-    [-1, 0.7],
-];
-const rounded = [
-    [-0.38, 1],
-    [0.38, 1],
-    [0.69, 0.94],
-    [0.91, 0.7],
-    [1, 0.38],
-    [1, -0.38],
-    [0.91, -0.7],
-    [0.69, -0.94],
-    [0.38, -1],
-    [-0.38, -1],
-    [-0.69, -0.94],
-    [-0.91, -0.7],
-    [-1, -0.38],
-    [-1, 0.38],
-    [-0.91, 0.7],
-    [-0.69, 0.94],
-];
-const oval = Array.from({ length: 24 }, (_, i) => [Math.sin((i * Math.PI) / 12), Math.cos((i * Math.PI) / 12)]);
-function shell(outline, rows, storey = 3.75) {
-    const pos = [],
-        uv = [];
-    const emit = (v, u, y) => {
-        pos.push(...v);
-        uv.push(u, y);
-    };
-    const vertex = ([nx, nz], [y, w, d, cx = 0, cz = 0]) => [cx + w * nx * 0.5, y, cz + d * nz * 0.5];
-    for (let j = 1; j < rows.length; j++) {
-        let u = 0;
-        const a = rows[j - 1],
-            b = rows[j],
-            ledge = Math.abs(a[0] - b[0]) < 0.001;
-        for (let i = 0; i < outline.length; i++) {
-            const start = outline[i],
-                end = outline[(i + 1) % outline.length];
-            const v0 = vertex(start, a),
-                v1 = vertex(end, a),
-                v2 = vertex(end, b),
-                v3 = vertex(start, b);
-            const next = u + Math.hypot(v1[0] - v0[0], v1[2] - v0[2]) / 3.05;
-            const low = ledge ? 0.06 : a[0] / storey,
-                high = ledge ? 0.06 : b[0] / storey;
-            emit(v0, u, low);
-            emit(v1, next, low);
-            emit(v2, next, high);
-            emit(v0, u, low);
-            emit(v2, next, high);
-            emit(v3, u, high);
-            u = next;
-        }
-    }
-    const cap = rows.at(-1);
-    for (let i = 0; i < outline.length; i++) {
-        emit([cap[3] || 0, cap[0], cap[4] || 0], 0.5, 0.06);
-        emit(vertex(outline[i], cap), 0.5, 0.06);
-        emit(vertex(outline[(i + 1) % outline.length], cap), 0.5, 0.06);
-    }
-    const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-    g.computeVertexNormals();
-    return g;
-}
+import { bevel, rectangle, chamfer, rounded, oval, shell } from "./sections.js";
+import { precinctTower, precinctKinds } from "./precinct-towers.js";
+
 function taperedFin(k, site, side, profile, color, opt) {
     const s = new T.Shape();
     const { x, z, w, d, h } = site;
@@ -113,6 +16,7 @@ function taperedFin(k, site, side, profile, color, opt) {
 export function tower(k, s, near = false) {
     const opt = near ? { tower: true } : { distant: true },
         cladding = { ...opt, floors: true };
+    if (precinctKinds.has(s.kind)) return precinctTower(k, s, opt);
     const { x, z, w, d, h } = s,
         base = s.base || 0;
     const y = (f) => base + (h - base) * f;
