@@ -248,7 +248,7 @@ func walk_to(point: Vector2) -> bool:
 func update_hint():
     if court:
         caption.text = "Parcel Court    /    Meridian Air Post\n" + (
-            "Click to move   ·   Shift to add   ·   Right-drag to turn   ·   Tab for street"
+            "Click to move   ·   Arrows to pan   ·   Scroll to zoom   ·   Right-drag to turn   ·   Tab for street"
             if iso else "Click to walk or talk   ·   Tab for squad   ·   Right-drag to turn   ·   H to hide"
         )
         return

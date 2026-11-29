@@ -8,6 +8,7 @@ var active = false
 var following = false
 var followed = -1
 var pan = Vector3.ZERO
+var manual_focus = null
 var axis_x = Vector2.ZERO
 var axis_z = Vector2.ZERO
 enum Ring { SELECTED, ALLY, CONTACT, DESTINATION }
@@ -30,6 +31,7 @@ func carrier() -> int:
 
 
 func toggle_follow():
+    manual_focus = null
     if following:
         following = false
     elif carrier() >= 0:
@@ -37,11 +39,32 @@ func toggle_follow():
         following = true
 
 
+func drag_map(pixel: Vector2, delta: Vector2):
+    var ground := Plane(Vector3.UP, city.guide.position.y)
+    var previous = pixel - delta
+    var start = ground.intersects_ray(city.camera.project_ray_origin(previous), city.camera.project_ray_normal(previous))
+    var finish = ground.intersects_ray(city.camera.project_ray_origin(pixel), city.camera.project_ray_normal(pixel))
+    if start == null or finish == null:
+        return
+    var centre: Vector3 = city.guide.position + pan + start - finish
+    var bounds: Rect2i = city.grid.region
+    centre.x = clampf(centre.x, bounds.position.x, bounds.end.x - 1)
+    centre.z = clampf(centre.z, bounds.position.y, bounds.end.y - 1)
+    following = false
+    manual_focus = centre
+    pan = centre - city.guide.position
+    city.update_camera()
+
+
 func advance(street, dt: float):
     city = street
     if not city.iso:
         following = false
+        manual_focus = null
         pan = Vector3.ZERO
+        return
+    if manual_focus != null:
+        pan = manual_focus - city.guide.position
         return
     var target = carrier()
     if city.dialogue.speaker >= 0:
@@ -64,6 +87,7 @@ func update_selection(street):
         city.arcade_light.plan_light(active)
         if not active:
             following = false
+            manual_focus = null
             pan = Vector3.ZERO
     var selected = -1
     if active:

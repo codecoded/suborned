@@ -12,7 +12,7 @@
 <div id="dials">
 <label class="dial" for="pitch"><span>Elevation</span><output id="pitchVal"></output><input type="range" id="pitch" min="12" max="72" step="1"></label>
 <label class="dial" for="yaw"><span>Heading</span><output id="yawVal"></output><input type="range" id="yaw" min="-180" max="180" step="1"></label>
-<label class="dial" for="distance"><span>Distance</span><output id="distanceVal"></output><input type="range" id="distance" min="12" max="64" step=".5"></label>
+<label class="dial" for="distance"><span>Distance</span><output id="distanceVal"></output><input type="range" id="distance" min="8" max="64" step=".5"></label>
 </div>
 <details id="more"><summary>Lens &amp; street life</summary>
 <label class="row">Projection<select id="projection"><option value="perspective">Perspective</option><option value="ortho">Orthographic</option></select></label>
@@ -20,13 +20,13 @@
 <label class="dial"><span>Upward framing</span><output id="liftVal"></output><input type="range" id="lift" min="0" max="18"></label>
 <label class="dial"><span>Residents</span><output id="densityVal"></output><input type="range" id="density" min="24" max="192" step="1"></label>
 <button class="wide" id="pause" aria-pressed="false">Pause city motion</button></details>
-<div class="actions"><button id="lock" aria-pressed="false">Lock angle</button><button id="save">Save view</button><button id="recall" disabled>Recall</button></div>
+<div class="actions"><button id="lock" aria-pressed="true" title="Keep the camera at this tilt while turning">Hold tilt</button><button id="save">Save view</button><button id="recall" disabled>Recall</button></div>
 <div class="actions secondary"><button id="copy">Copy view link</button><button id="center">Centre cell</button></div><input id="fallback" aria-label="Copyable view link" hidden readonly>
 </div></section>
 <div id="metrics" aria-label="Live performance"><b id="fps">— fps</b><span id="p95">— ms p95</span><span id="draws">— draws</span><span id="tris">— tris</span><span id="sight">— in sight</span></div>
 <div class="cellbar"><span class="cell-label">CELL</span><button id="all" aria-label="Select all four operatives" title="Select all · 0">All</button>
 <button aria-label="Select Scout" data-role="scout" data-id="0"><img alt=""><span>Scout</span></button><button aria-label="Select Fixer" data-role="fixer" data-id="1"><img alt=""><span>Fixer</span></button><button aria-label="Select Tech" data-role="tech" data-id="2"><img alt=""><span>Tech</span></button><button aria-label="Select Enforcer" data-role="enforcer" data-id="3"><img alt=""><span>Enforcer</span></button></div>
 <div id="readout" role="status"></div>
-<div class="help"><button id="keys" aria-expanded="false">Controls</button><div id="keycard" hidden>Click pavement to move. Drag to pan. Right-drag or Option-drag to orbit. Scroll to zoom. Two fingers pinch or twist on touchscreens.<br>1–4 select one operative. Shift adds to selection. 0 selects the cell. F centres, L locks the angle, H hides the controls.</div></div>
+<div class="help"><button id="keys" aria-expanded="false">Controls</button><div id="keycard" hidden>Click pavement to move. Drag or use the arrow keys to pan. Scroll or pinch to zoom. Right-drag or Option-drag to turn. Q/E turns 90°. On a touchscreen, drag to pan and twist two fingers to turn.<br>1–4 select an operative. Shift adds to selection. 0 selects the cell. F centres the selection. L toggles Hold tilt. H hides the controls.</div></div>
 </div><button id="restore" hidden>Show controls</button>
 </main><script type="application/json" id="assets">/*ASSETS*/</script><script>/*GAME*/</script><!-- THREE_LICENSE --></body></html>

@@ -69,6 +69,38 @@ func rendered_frame():
     return root.get_texture().get_image()
 
 
+func check_free_pan():
+    var marks = city.plan_marks
+    var start: Vector3 = city.guide.position
+    var zoom: float = city.zoom
+    var yaw: float = city.yaw
+    key(KEY_RIGHT)
+    var anchor: Vector3 = city.guide.position + marks.pan
+    check(anchor.distance_to(start) > .1, "The arrow key did not pan the squad camera.")
+    city.guide.position.x += 1.
+    marks.advance(city, .1)
+    city.update_camera()
+    check(anchor.is_equal_approx(city.guide.position + marks.pan), "A moving operative dragged the panned camera.")
+    var turn = InputEventMouseMotion.new()
+    turn.button_mask = MOUSE_BUTTON_MASK_RIGHT
+    turn.relative = Vector2(35, 12)
+    root.push_input(turn, true)
+    var pinch = InputEventMagnifyGesture.new()
+    pinch.position = root.get_visible_rect().get_center()
+    pinch.factor = 1.2
+    root.push_input(pinch, true)
+    check(city.zoom < zoom and not is_equal_approx(yaw, city.yaw), "Could not zoom and turn after panning.")
+    check(anchor.is_equal_approx(city.guide.position + marks.pan), "Zoom or turn moved the map focus.")
+    city.guide.position = start
+    city.zoom = zoom
+    city.yaw = yaw
+    key(KEY_F)
+    for i in 100:
+        marks.advance(city, .05)
+    check((start + marks.pan).distance_to(city.cell.centre()) < .02, "F did not return to the selection.")
+    city.update_camera()
+
+
 func ink_pixels(spot: Vector2, heading: float, label: String) -> int:
     city.guide.position = Vector3(spot.x, .165, spot.y)
     city.yaw = heading
@@ -111,6 +143,7 @@ func exercise():
     var street_yaw = city.yaw
     key(KEY_TAB)
     check(city.iso and city.camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "Tab did not enter plan.")
+    check_free_pan()
     var architecture = []
     for child in city.court.get_children():
         if child is Node3D and not child is Light3D:

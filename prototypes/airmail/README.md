@@ -24,6 +24,8 @@ The overhead camera looks along the lane. Shops, roofs and the conveyor stay in 
 
 In squad view, click an operative or their portrait, or use **1–4** for Scout, Fixer, Tech and Enforcer. Hold **Shift** to add or remove someone. **0** selects the whole cell. Click pavement to move the selection. Each member takes a walkable route to a separate place around that point. You can send the Scout ahead while the Fixer speaks to Jamie. A solid mint ring marks each selected member. Click a resident to have the Fixer handle the conversation.
 
+Pan independently of the cell with the arrow keys, middle-drag or a trackpad pan gesture. Right-drag or Option-drag to turn. Use the wheel or pinch to zoom. **F** brings the selection back into view between deliveries.
+
 A broken gold ring follows the person carrying your request. Press **F** during a delivery to watch the handoffs and stay with the recipient as the shutter opens. Press **F** again to return to your selection. **H** hides the portraits, rings and text.
 
 Sixty street extras join the original fourteen residents. Thirty-nine walk eight pavement circuits through the court and both sides of the tram avenue. The others meet at shop windows and wait for the tram. The press workers can take Press Cut after the first edition arrives. Jamie, Angela and Gustav remain the people to speak to for the deliveries.

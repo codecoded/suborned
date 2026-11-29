@@ -259,7 +259,7 @@ async function main() {
             rig.pan(p.x - pin.x, p.y - pin.y);
             rig.zoom(pin.d / Math.max(p.d, 1));
             const twist = Math.atan2(Math.sin(p.a - pin.a), Math.cos(p.a - pin.a));
-            if (Math.abs(twist) > 0.001) rig.orbit((-twist * 180) / Math.PI / 0.32, 0);
+            if (Math.abs(twist) > 0.001) rig.orbit((twist * 180) / Math.PI);
             pin = p;
             return;
         }
@@ -269,7 +269,7 @@ async function main() {
         if (Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > 4) gesture.drag = true;
         if (gesture.drag) {
             canvas.classList.add("grab");
-            if (gesture.orbit) rig.orbit(dx, dy);
+            if (gesture.orbit) rig.orbit(-dx * 0.32, dy * 0.21);
             else rig.pan(dx, dy);
         }
         gesture.lastX = e.clientX;
@@ -277,7 +277,7 @@ async function main() {
     });
     function release(e, cancel) {
         if (!pointers.has(e.pointerId)) return;
-        if (!cancel && gesture && !gesture.drag && gesture.button === 0 && pointers.size === 1)
+        if (!cancel && gesture && !gesture.drag && !gesture.orbit && gesture.button === 0 && pointers.size === 1)
             click(e.clientX, e.clientY, e.shiftKey);
         pointers.delete(e.pointerId);
         pin = null;
@@ -293,11 +293,32 @@ async function main() {
     }
     canvas.addEventListener("pointerup", (e) => release(e, false));
     canvas.addEventListener("pointercancel", (e) => release(e, true));
+    // Safari sends a cumulative trackpad gesture. Touchscreens already arrive
+    // as a pair of pointers, and Chromium reports trackpad pinch as Ctrl+wheel.
+    let lastScale = null;
+    canvas.addEventListener("gesturestart", (e) => {
+        e.preventDefault();
+        lastScale = 1;
+    }, { passive: false });
+    canvas.addEventListener("gesturechange", (e) => {
+        e.preventDefault();
+        if (lastScale !== null && e.scale > 0) {
+            if (pointers.size < 2) rig.zoom(lastScale / e.scale);
+            lastScale = e.scale;
+        }
+    }, { passive: false });
+    canvas.addEventListener("gestureend", (e) => {
+        e.preventDefault();
+        lastScale = null;
+    }, { passive: false });
     canvas.addEventListener(
         "wheel",
         (e) => {
             e.preventDefault();
-            rig.zoom(Math.exp(T.MathUtils.clamp(e.deltaY * (e.deltaMode === 1 ? 16 : 1), -160, 160) * 0.0016));
+            if (e.ctrlKey && lastScale !== null) return;
+            const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? canvas.clientHeight : 1;
+            const delta = T.MathUtils.clamp(e.deltaY * unit, -160, 160);
+            rig.zoom(Math.exp(delta * (e.ctrlKey ? 0.01 : 0.0016)));
         },
         { passive: false },
     );
@@ -307,7 +328,9 @@ async function main() {
         if (k >= "0" && k <= "4" && k.length === 1) select(+k - 1, e.shiftKey);
         else if (k === "f") recentre();
         else if (k === "l") rig.lock();
-        else if (k === "h") hud($("#hud").hidden);
+        else if (k === "q" || k === "e") {
+            if (!e.repeat) rig.orbit(k === "q" ? -90 : 90);
+        } else if (k === "h") hud($("#hud").hidden);
         else if (["arrowleft", "arrowright", "arrowup", "arrowdown"].includes(k)) {
             e.preventDefault();
             rig.pan(
