@@ -93,8 +93,11 @@ test("the three-storey café fits its original footprint and clears its door, ga
     const site = build((k) => frontages(k, [cafeMass]));
     const box = new T.Box3().setFromObject(site, true),
         size = box.getSize(new T.Vector3());
-    expect(size.x).toBeCloseTo(11.3, 2);
-    expect(size.z).toBeCloseTo(22, 2);
+    expect(cafeMass.rect[2]).toBeCloseTo(11.3, 2);
+    expect(cafeMass.rect[3]).toBeCloseTo(22, 2);
+    // The striped awning projects 1.05 m outside the ground-floor walls.
+    expect(size.x).toBeCloseTo(cafeMass.rect[2] + 2.1, 1);
+    expect(size.z).toBeCloseTo(cafeMass.rect[3] + 2.1, 1);
     expect(box.max.y).toBeCloseTo(16.8, 3);
     const door = sites.find((s) => s.name === "Café door").at;
     expect(network().route(sites[0].at, door)?.at(-1)).toEqual(door);

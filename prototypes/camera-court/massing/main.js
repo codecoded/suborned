@@ -6,6 +6,7 @@ import { buildDistrict } from "./district.js";
 import { createCell } from "./cell.js";
 import { populate } from "./life.js";
 import { planView } from "./map.js";
+import { streetTops, inRect } from "./terraces.js";
 
 const $ = (id) => document.getElementById(id);
 const RAD = Math.PI / 180;
@@ -196,7 +197,7 @@ function launch() {
             g = view.distance / height,
             sv = Math.max(0.28, Math.sin(view.pitch * RAD));
         aim.x = T.MathUtils.clamp(aim.x - g * (dx * Math.cos(a) + (dy * Math.sin(a)) / sv), -104, 32);
-        aim.z = T.MathUtils.clamp(aim.z + g * (dx * Math.sin(a) - (dy * Math.cos(a)) / sv), -62, 20);
+        aim.z = T.MathUtils.clamp(aim.z + g * (dx * Math.sin(a) - (dy * Math.cos(a)) / sv), -62, 39);
     }
     function zoom(f, u, v) {
         if (view.map) map.zoom(f, u, v);
@@ -240,7 +241,15 @@ function launch() {
             pointer.set((x / width) * 2 - 1, 1 - (y / height) * 2);
             ray.setFromCamera(pointer, cam);
             plane.constant = -heights[view.level];
-            if (ray.ray.intersectPlane(plane, intersection)) p = intersection;
+            if (ray.ray.intersectPlane(plane, intersection)) p = intersection.clone();
+            if (view.level === 0 && ray.ray.direction.y < 0) {
+                for (const top of streetTops) {
+                    if (p && p.y >= top.h) continue;
+                    plane.constant = -top.h;
+                    if (ray.ray.intersectPlane(plane, intersection) && inRect(top.rect, intersection.x, intersection.z))
+                        p = intersection.clone();
+                }
+            }
         }
         order(p ? grid.nearby(p.x, p.z, view.level, 0.85) : null);
     }
@@ -280,16 +289,16 @@ function launch() {
     function frame(now) {
         const dt = Math.min(0.1, Math.max(0, (now - last) * 0.001));
         last = now;
-        cell.tick(dt, keys.has("shift"));
+        cell.tick(dt, keys.has("shift"), life.mayEnter);
         camera(dt);
         liftControls();
+        life.update(dt, view.map ? null : cam);
         if (view.map) {
             if (now - mapLast > 32) {
                 map.draw(view.level);
                 mapLast = now;
             }
         } else {
-            life.update(dt, cam);
             renderer.render(scene, cam);
         }
         if (now > noticeUntil) {

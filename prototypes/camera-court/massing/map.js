@@ -1,22 +1,26 @@
 import { cabinPoint } from "./landings.js";
 import { localTowers } from "./tower-sites.js";
-import { office, surfaces, masses, crossings, lifts, stairs, columns, shaft, publicPassages } from "./plan.js";
+import { office, plots, surfaces, masses, crossings, lifts, stairs, columns, shaft, publicPassages } from "./plan.js";
+import { terraces, marketNeighbours } from "./terraces.js";
+import { tables, patioBeds } from "./cafe-plan.js";
 const ink = "#264344",
     levels = ["#b3c1b6", "#68a496", "#cd906d"];
 const annotations = [
     ["FOUNTAIN COURT", -59, -16],
-    ["CAFÉ", -74, -18],
+    ["CAFÉ", -76.5, -12],
     ["CIVIC RECORDS", 0, -13],
     ["CLOCK HALL", -42, -32],
     ["DISPATCH", -15, -31],
     ["ROCKET LANE", -54, 12],
+    ["ROCKET MARKET", -74, 29],
+    ["TRAMWORKS", -48, 29.5],
 ];
 export function planView(canvas, cell) {
     const g = canvas.getContext("2d");
     let w = 1,
         h = 1,
         dpr = 1;
-    const s = { x: -37, z: -19, span: 132 };
+    const s = { x: -37, z: -7, span: 152 };
     function resize(width, height) {
         w = width;
         h = height;
@@ -84,9 +88,14 @@ export function planView(canvas, cell) {
         for (const { x, z, w, d, base } of localTowers) {
             if (!base) rect([x - w / 2, z - d / 2, w, d], "#aab7af", "#86968d");
         }
+        for (const [, x, z, w, d] of marketNeighbours) rect([x - w / 2, z - d / 2, w, d], "#b9c3b8", "#929e94");
         for (const r of office.roads) path(r.path, "#b9c0ba", r.width);
-        for (const r of Object.values(office.plots)) rect(r, "#f4f0e2", "#83918a");
+        for (const r of plots) rect(r, "#f4f0e2", "#83918a");
         crossings.forEach((r) => rect(r, "#dce1cd"));
+        for (const t of terraces) {
+            rect(t.rect, "#e3d4b9", "#ac997c");
+            for (const step of t.treads) rect(step.rect, "#eddfca", "#ac997c");
+        }
         for (const m of masses) {
             if (!m.polygon) {
                 rect(m.rect, "#889993", "#647977");
@@ -102,6 +111,11 @@ export function planView(canvas, cell) {
             g.stroke();
         }
         for (const porch of Object.values(publicPassages)) rect(porch, "#f4f0e2");
+        for (const t of tables) {
+            for (const c of t.chairs) circle(c.x, c.z, 0.27, "#927d68");
+            circle(t.x, t.z, t.parasol ? 0.78 : 0.52, t.parasol ? "#a97962" : "#dac5a0", "#887962", 0.11);
+        }
+        for (const [x, z, w, d] of patioBeds) rect([x - w / 2, z - d / 2, w, d], "#8da285");
         circle(...office.fountain, 3.6, "#a4bcb4", "#66857e");
         circle(...office.fountain, 0.73, "#637c77");
         for (const l of [1, 2]) {

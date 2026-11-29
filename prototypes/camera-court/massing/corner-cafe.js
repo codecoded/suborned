@@ -1,161 +1,146 @@
-import { shell } from "./sections.js";
-import { cyl, sleeve, paint as p } from "./kit.js";
+import * as T from "three";
+import { cyl, paint as p } from "./kit.js";
 
-// Build the three occupied floors on the original café's curved plan. Sections
-// are measured from its back wall; the street door stays beneath the gallery.
+const coral = 0xd88b79;
+function parallel(points, offset) {
+    const normal = (a, b) => {
+        const x = b[0] - a[0],
+            z = b[1] - a[1],
+            length = Math.hypot(x, z);
+        return [z / length, -x / length];
+    };
+    return points.map((b, i) => {
+        const a = points[(i + points.length - 1) % points.length],
+            c = points[(i + 1) % points.length];
+        const n = normal(a, b),
+            m = normal(b, c),
+            d = 1 + n[0] * m[0] + n[1] * m[1];
+        return [b[0] + (offset * (n[0] + m[0])) / d, b[1] + (offset * (n[1] + m[1])) / d];
+    });
+}
+function ccw(points) {
+    const area = points.reduce((sum, [x, z], i) => {
+        const [a, b] = points[(i + 1) % points.length];
+        return sum + x * b - z * a;
+    }, 0);
+    return area < 0 ? [...points].reverse() : points;
+}
+function body(k, ring, y0, y1, colour, opt) {
+    // ExtrudeGeometry triangulates the re-entrant corner. A triangle fan
+    // would cap the open dining court when viewed from the gallery.
+    const [x, z] = ring[0];
+    const shape = new T.Shape(ring.map(([px, pz]) => new T.Vector2(px - x, z - pz)));
+    const g = new T.ExtrudeGeometry(shape, { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2);
+    k.put(g, x, y0, z, colour, opt);
+}
+function awning(k, outline) {
+    const inner = parallel(outline, 0.05),
+        outer = parallel(outline, 1.05),
+        faces = [[], []];
+    const [cx, cz] = outline[0];
+    let length = 0;
+    for (let i = 0; i < inner.length; i++) {
+        const j = (i + 1) % inner.length,
+            a = inner[i],
+            b = inner[j],
+            c = outer[i],
+            d = outer[j];
+        const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const end = length + span;
+        for (let u = length; u < end - 1e-7; ) {
+            const stripe = Math.floor((u + 1e-7) / 0.51);
+            const v = Math.min(end, (stripe + 1) * 0.51),
+                t = (u - length) / span,
+                s = (v - length) / span;
+            const xyz = (a, b, r, y) => [a[0] + (b[0] - a[0]) * r - cx, y, a[1] + (b[1] - a[1]) * r - cz];
+            const A = xyz(a, b, t, 4.42),
+                B = xyz(a, b, s, 4.42),
+                C = xyz(c, d, s, 4.05),
+                D = xyz(c, d, t, 4.05);
+            const E = xyz(c, d, t, 3.88),
+                F = xyz(c, d, s, 3.88);
+            faces[stripe % 2].push(...A, ...B, ...C, ...A, ...C, ...D, ...E, ...D, ...C, ...E, ...C, ...F);
+            u = v;
+        }
+        length = end;
+    }
+    for (let i = 0; i < 2; i++) {
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.Float32BufferAttribute(faces[i], 3));
+        g.computeVertexNormals();
+        k.put(g, cx, 0, cz, i ? coral : p.cap);
+    }
+}
+function frames(k, ring, y0, y1, spacing, colour) {
+    let carried = spacing / 2;
+    for (let i = 0; i < ring.length; i++) {
+        const [ax, az] = ring[i],
+            [bx, bz] = ring[(i + 1) % ring.length],
+            len = Math.hypot(bx - ax, bz - az);
+        for (; carried < len; carried += spacing) {
+            const t = carried / len;
+            k.block(ax + (bx - ax) * t, (y0 + y1) / 2, az + (bz - az) * t, 0.105, y1 - y0, 0.105, colour);
+        }
+        carried -= len;
+    }
+}
 export function cornerCafe(k, site) {
-    const {
-        cx,
-        cz,
-        front,
-        doorZ,
-        outline,
-        rect: [, , w, d],
-        h,
-    } = site;
-    function storey(y0, y1, width, depth, dx, colour, finish) {
-        k.put(
-            shell(outline, [
-                [y0, width, depth, dx],
-                [y1, width, depth, dx],
-            ]),
-            cx,
-            0,
-            cz,
-            colour,
-            finish,
-        );
+    const ring = ccw(site.outline),
+        ground = ccw(site.polygon),
+        { doorX, doorZ, doorBack, h } = site;
+    const [left, north, w, d] = site.rect;
+    body(k, ground, 0, 0.49, p.stone);
+    body(k, ground, 0.49, 3.58, p.glazing, { window: true });
+    frames(k, parallel(ground, 0.045), 0.49, 3.58, 1.67, p.brass);
+    body(k, ground, 3.58, 4.47, p.plaster);
+    body(k, parallel(ring, 0.1), 4.47, 4.66, p.gallery);
+    body(k, ring, 4.66, 4.84, p.cap);
+    body(k, parallel(ring, -0.15), 4.84, 4.96, p.gallery);
+    awning(k, ring);
+    // Lit returns behind the two windows next to the recessed doors.
+    for (const z of [doorZ - 3.35, doorZ + 3.4]) {
+        k.block(doorX + 0.05, 2.14, z, 0.12, 2.77, 2.6, p.dining);
+        k.block(doorX + 0.15, 0.98, z, 0.28, 0.31, 2.62, p.stone);
+        k.block(doorX + 0.25, 2.16, z, 0.035, 2.8, 2.68, p.glazing, 0, { glass: true });
+        k.block(doorX + 0.28, 2.16, z, 0.075, 2.82, 0.055, p.brass);
     }
-    function perimeter(width, depth, dx) {
-        return outline.map(([x, z]) => [cx + dx + (x * width) / 2, cz + (z * depth) / 2]);
-    }
-    // Space the mullions by real bay width rather than at the polygon corners.
-    function bays(width, depth, dx, spacing, fn) {
-        const pts = perimeter(width, depth, dx),
-            sides = pts.map(([x, z], i) => {
-                const [bx, bz] = pts[(i + 1) % pts.length],
-                    len = Math.hypot(bx - x, bz - z);
-                return { x, z, len, nx: (bx - x) / len, nz: (bz - z) / len };
-            });
-        const length = sides.reduce((total, s) => total + s.len, 0),
-            count = Math.round(length / spacing);
-        let j = 0,
-            start = 0;
-        for (let i = 0; i < count; i++) {
-            const along = ((i + 0.5) * length) / count;
-            while (along > start + sides[j].len) {
-                start += sides[j++].len;
-            }
-            const s = sides[j],
-                t = along - start;
-            fn(s.x + s.nx * t, s.z + s.nz * t, Math.atan2(s.nx, s.nz), i);
-        }
-    }
-    function windows(y0, y1, width, depth, dx, colour) {
-        storey(y0, y1, width, depth, dx, colour, { window: true });
-        bays(width + 0.055, depth + 0.055, dx, 2.08, (x, z, yaw, i) => {
-            k.block(x, (y0 + y1) / 2, z, 0.14, y1 - y0, i % 3 === 0 ? 0.21 : 0.1, p.plaster, 0, { yaw });
-        });
-    }
-    storey(0, 0.12, w, d, 0, p.stone);
-    // Café floor and loggia. Both public leaves are set back a full person
-    // behind the colonnade. The kitchen front wraps around the other end.
-    const groundW = w - 2.78,
-        groundD = d - 1.48,
-        recess = -1.22;
-    storey(0.12, 0.81, groundW, groundD, recess, p.stone);
-    windows(0.81, 4.06, groundW, groundD, recess, p.glazing);
-    storey(4.06, 4.55, groundW, groundD, recess, p.plaster);
-    const doorX = front - 2.55;
-    k.block(doorX, 1.53, doorZ, 0.1, 3.04, 2.4, p.recess);
-    for (const z of [doorZ - 1.19, doorZ, doorZ + 1.19]) k.block(doorX + 0.083, 1.5, z, 0.13, 3.0, 0.105, p.metal);
-    k.block(doorX + 0.16, 3.1, doorZ, 0.32, 0.22, 2.63, p.cap);
-    // The shopfront beside the entrance has a deep sill and a warm interior
-    // return. The glass picks up the sky as the player walks around the court.
-    const shopZ = cz + 0.5;
-    k.block(front - 2.5, 2.29, shopZ, 0.12, 2.87, 4.65, p.dining);
-    k.block(front - 2.35, 1.28, shopZ, 0.32, 0.4, 4.32, p.plaster);
-    k.block(front - 2.1, 2.34, shopZ, 0.04, 2.94, 4.77, p.glazing, 0, { glass: true });
-    for (const z of [-2.39, 0, 2.39])
-        k.block(front - 2.07, 2.34, shopZ + z, 0.1, 2.99, 0.068, p.brass);
-    bays(w - 1.04, d - 1.04, 0, 3.8, (x, z) => {
-        if (x > front - 2.15 && Math.abs(z - doorZ) < 2.68) return;
-        k.put(cyl(0.24, 0.29, 4.48, 12), x, 2.32, z, p.plaster);
-        k.put(cyl(0.48, 0.24, 0.38, 12), x, 4.43, z, p.cap);
-    });
-    // The first dining room curves around both corners under a continuous
-    // eave. Its floor bands and setbacks are architectural depths even in clay.
-    storey(4.53, 4.91, w, d, 0, p.cap);
-    storey(4.91, 5.53, w - 0.12, d - 0.14, -0.025, p.plaster);
-    storey(5.53, 5.78, w - 0.09, d - 0.1, -0.015, p.gallery);
-    windows(5.78, 8.91, w - 3.25, d - 1.0, -1.36, p.glazing);
-    const bowX = front - 3.65,
-        bowR = 3.02;
-    for (const z of [cz - 5.48, cz + 5.48]) {
-        k.put(sleeve(bowR, 3.13, 0, Math.PI), bowX, 7.345, z, p.glazing, { glass: true });
-        k.block(bowX + 0.76, 7.345, z, 0.14, 3.13, 5.35, p.dining);
-        k.block(bowX + 1.02, 6.34, z, 0.47, 1.04, 3.64, p.gallery, 0.12);
-        k.block(bowX + 1.35, 6.04, z, 0.66, 0.29, 3.59, p.stone, 0.12);
-        for (const t of [-1.02, 1.02]) {
-            k.put(cyl(0.07, 0.16, 0.68, 8), bowX + 1.96, 6.12, z + t, p.brass);
-            k.put(cyl(0.45, 0.43, 0.1, 16), bowX + 1.96, 6.5, z + t, p.cap);
-            k.put(cyl(0.032, 0.032, 0.49, 8), bowX + 1.64, 8.68, z + t, p.brass);
-            k.put(cyl(0.31, 0.14, 0.21, 16), bowX + 1.64, 8.35, z + t, p.cap);
-        }
-        for (let i = 0; i < 14; i++) {
-            const a = (i * Math.PI) / 7;
-            k.put(cyl(0.065, 0.07, 3.13, 8), bowX + bowR * Math.cos(a), 7.345, z + bowR * Math.sin(a), p.plaster);
-        }
-    }
-    for (const side of [-1, 1]) {
-        k.block(front - 0.52, 6.25, cz + side * 2.7, 0.12, 0.94, 0.12, p.metal);
-    }
-    k.rod([front - 0.52, 6.73, cz - 2.76], [front - 0.52, 6.73, cz + 2.76], 0.068, p.metal);
-    k.rod([front - 0.52, 6.01, cz - 2.76], [front - 0.52, 6.01, cz + 2.76], 0.044, p.plaster);
-    storey(8.91, 9.12, w - 0.14, d - 0.15, -0.035, p.gallery);
-    storey(9.12, 9.51, w, d, 0, p.cap);
-    // A terrace separates the upper lounge from the public gallery level.
-    // The rail follows the two inhabited bows around to their meeting point.
-    const rail = perimeter(w - 0.34, d - 0.4, -0.03);
-    for (let i = 0; i < rail.length; i++) {
-        const [x, z] = rail[i],
-            [bx, bz] = rail[(i + 1) % rail.length];
-        if (Math.max(x, bx) < cx - 2.6) continue;
-        k.rod([x, 10.53, z], [bx, 10.53, bz], 0.061, p.metal);
-        k.rod([x, 9.77, z], [bx, 9.77, bz], 0.047, p.plaster);
-    }
-    bays(w - 0.34, d - 0.4, -0.03, 2.0, (x, z) => {
-        if (x >= cx - 2.7) k.block(x, 10.02, z, 0.082, 1.02, 0.082, p.metal);
-    });
-    const upperW = w - 2.62,
-        upperD = d - 3.7,
-        back = -0.91;
-    storey(9.5, 10.16, upperW, upperD, back, p.plaster);
-    windows(10.16, 14.39, upperW - 0.18, upperD - 0.2, back - 0.03, p.glazing);
-    storey(14.39, 14.88, upperW + 0.32, upperD + 0.36, back, p.cap);
-    storey(14.88, 15.3, upperW + 0.07, upperD + 0.08, back, p.plaster);
-    windows(15.3, 16.24, upperW - 1.56, upperD - 1.78, back - 0.21, p.gallery);
-    storey(16.24, h, upperW - 0.92, upperD - 1.21, back - 0.2, p.cap);
-
-    // Tables give the terrace a scale cue from the concourse. The public
-    // door and its approach stay free, including beneath the canopy.
-    for (const [x, z, y] of [
-        [front - 1.35, cz + 2.3, 0.12],
-        [front - 1.37, cz + 4.35, 0.12],
-        [front - 1.47, cz, 5.78],
-        [front - 1.32, cz + 0.1, 9.51],
-        [front - 1.52, cz + 3.48, 9.51],
+    k.block(doorBack + 0.04, 1.55, doorZ, 0.08, 3.06, 3.0, p.recess);
+    for (const dz of [-1.49, 0, 1.49]) k.block(doorBack + 0.1, 1.55, doorZ + dz, 0.11, 3.08, 0.085, p.brass);
+    // The upper dining rooms sit on the long wing. From the gallery the
+    // lower roof describes the whole hook and the sky stays open over the tables.
+    const x = left + 2.22,
+        z = north + d * 0.5;
+    for (const [lo, hi, width, depth, shift] of [
+        [4.96, 10.32, 4.16, 20.8, 0],
+        [10.32, 15.86, 3.68, 13.6, -0.9],
     ]) {
-        k.put(cyl(0.11, 0.19, 0.64, 10), x, y + 0.32, z, p.metal);
-        k.put(cyl(0.49, 0.46, 0.095, 16), x, y + 0.69, z, p.cap);
-        if (y === 9.51) {
-            k.put(cyl(0.032, 0.04, 2.0, 8), x, y + 1.54, z, p.metal);
-            k.put(cyl(0.13, 0.94, 0.29, 12), x, y + 2.59, z, p.cap);
-            k.put(cyl(0.94, 0.94, 0.075, 12), x, y + 2.41, z, p.gallery);
-        }
-        for (const side of [-1, 1]) {
-            k.block(x, y + 0.22, z + side * 0.76, 0.42, 0.42, 0.39, p.stone, 0.1);
-            k.block(x, y + 0.6, z + side * 0.92, 0.44, 0.42, 0.095, p.gallery, 0.04);
-        }
+        k.block(x, lo + 0.59, z + shift, width, 1.18, depth, p.plaster, width * 0.49);
+        const sill = lo + 1.18,
+            head = hi - 1.06;
+        k.block(
+            x,
+            (head + sill) / 2,
+            z + shift,
+            width - 0.2,
+            head - sill,
+            depth - 0.3,
+            p.glazing,
+            (width - 0.2) * 0.49,
+            { window: true },
+        );
+        for (let pos = -depth / 2 + 2.1; pos < depth / 2 - 1; pos += 1.86)
+            k.block(x + width / 2 - 0.07, (sill + head) / 2, z + shift + pos, 0.13, head - sill, 0.09, p.metal);
+        k.block(x, hi - 0.6, z + shift, width, 0.92, depth, p.plaster, width * 0.49);
+        k.block(x, hi - 0.42, z + shift, width + 0.1, 0.19, depth + 0.1, p.gallery, width * 0.49);
+        k.block(x, hi - 0.14, z + shift, width + 0.18, 0.31, depth + 0.18, p.cap, width * 0.49);
     }
+    k.block(x, (15.86 + h) / 2, z - 0.9, 3.32, h - 15.86, 13.0, p.plaster, 1.62);
+    for (const end of [z - 9.05, z + 8.55]) {
+        k.block(x, 10.55, end, 2.86, 0.44, 1.38, p.stone, 0.49);
+        for (const offset of [-0.81, 0, 0.81])
+            k.put(new T.IcosahedronGeometry(1, 0).scale(0.62, 0.63, 0.52), x + offset, 10.94, end, 0x79967c);
+    }
+    // Slim rooflights leave the short return visible from above.
+    k.block(left + w * 0.66, 5.13, north + d - 2.2, 4.65, 0.34, 1.06, p.metal, 0.36);
+    k.block(left + w * 0.66, 5.34, north + d - 2.2, 4.45, 0.18, 0.88, p.glazing, 0.35, { window: true });
 }

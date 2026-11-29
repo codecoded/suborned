@@ -1,5 +1,8 @@
 import * as T from "three";
-import { office, civic } from "./plan.js";
+import { office, civic, plots } from "./plan.js";
+import { rocketCrossings } from "./terraces.js";
+import { raisedEntrances, rocketMarket } from "./raised-frontages.js";
+import { streetDining } from "./street-dining.js";
 import { batch, paint as p, cyl } from "./kit.js";
 import { localTowers, parcels, skylineSites } from "./tower-sites.js";
 import { tower } from "./towers.js";
@@ -18,7 +21,7 @@ function streets(k) {
             k.block((x + xx) / 2, -0.28, (z + zz) / 2, road.width, 0.26, len + road.width * 0.5, p.road, 0, { yaw });
         }
     }
-    for (const plot of Object.values(office.plots)) {
+    for (const plot of plots) {
         const [x, z, w, d] = plot;
         k.block(x + w / 2, -0.12, z + d / 2, w, 0.24, d, p.paving, 1.3);
     }
@@ -29,6 +32,11 @@ function streets(k) {
         }
     }
     for (const offset of [-0.718, 0.718]) k.block(-22, -0.115, 9.45 + offset, 178, 0.08, 0.07, p.metal);
+    for (const [left, z, w, d] of rocketCrossings) {
+        for (const x of [left, left + w])
+            for (let along = 1; along < d; along += 1.85)
+                k.put(cyl(0.12, 0.13, 0.045, 10), x, -0.126, z + along, p.brass);
+    }
     const [fx, fz] = office.fountain;
     k.put(cyl(3.61, 3.76, 0.45, 40), fx, 0.2, fz, p.cap);
     k.put(cyl(3.28, 3.28, 0.08, 40), fx, 0.44, fz, p.water);
@@ -82,6 +90,9 @@ function flagships(k) {
 export function buildDistrict(scene) {
     const k = batch(scene);
     streets(k);
+    raisedEntrances(k);
+    rocketMarket(k);
+    streetDining(k);
     frontages(k);
     outerBuildings(k);
     flagships(k);

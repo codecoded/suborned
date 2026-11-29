@@ -1,5 +1,6 @@
 import { paint as p } from "./kit.js";
 import { rounded, shell, section, vault } from "./sections.js";
+import { tramworks, marketNeighbours } from "./terraces.js";
 
 // The near street wall is visible between the cell and the high-rises. Each
 // entry has a use and a public-facing roof profile at the scale of this lot.
@@ -12,16 +13,24 @@ const lots = [
     ["market", 51, 1, 25, 8, 9],
     ["court", -107, -8, 9, 15, 15],
     ["flats", -128, 2, 17, 14, 22],
-    ["market", -75, 25, 18, 10, 11],
-    ["tramworks", -48, 24, 26, 10, 12],
+    [
+        "tramworks",
+        tramworks.rect[0] + tramworks.rect[2] / 2,
+        tramworks.rect[1] + tramworks.rect[3] / 2,
+        tramworks.rect[2],
+        tramworks.rect[3],
+        tramworks.h,
+        -1,
+    ],
     ["court", -12, 25, 24, 10, 16],
     ["flats", 17, 26, 18, 12, 12],
+    ...marketNeighbours,
 ];
 
 export function streetWall(k) {
     const opaque = { tower: true },
         occupied = { ...opaque, floors: true };
-    for (const [use, x, z, w, d, h] of lots) {
+    for (const [use, x, z, w, d, h, front = 1] of lots) {
         const body = (rows, colour) => k.put(shell(rounded, rows), x, 0, z, colour, occupied);
         if (use === "tramworks") {
             const n = Math.max(3, Math.round(w / 7)),
@@ -49,7 +58,7 @@ export function streetWall(k) {
                 k.block(
                     at + pitch * 0.48,
                     spring * 0.52,
-                    z + d * 0.5,
+                    z + front * d * 0.5,
                     pitch * 0.78,
                     spring * 0.72,
                     0.13,

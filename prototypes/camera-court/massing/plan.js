@@ -1,13 +1,15 @@
 // Geometry, plans and walking all use the Godot precinct coordinate system in metres.
 import office from "../../airmail/game/records/office_precinct.json";
 import civic from "../../airmail/game/roadkit/precinct.json";
-import { cafeMass, insideCafe } from "./cafe-plan.js";
+import { cafeMass, insideCafe, patioBlocked } from "./cafe-plan.js";
+import { southPlot, rocketCrossings, marketHall, tramworks, terraceBlocked, streetHeight } from "./terraces.js";
 import { liftSite, shaft, cabinPoint, stairLanding } from "./landings.js";
 import { buildWalkGrid } from "../src/walk-grid.js";
 
 export { office, civic, shaft };
 export const heights = [civic.datum.walk, civic.datum.deck, civic.datum.concourse];
 export const floorNames = ["Street", "Gallery", "Concourse"];
+export const floorHeight = (x, z, level) => (level === 0 ? streetHeight(x, z) : heights[level]);
 export const pt = (x, z, level = 0) => ({ x, z, level });
 export const contains = ([left, top, w, d], x, z, inset = 0) =>
     x >= left + inset && x <= left + w - inset && z >= top + inset && z <= top + d - inset;
@@ -29,14 +31,20 @@ const concourse = [
     [10.45, -39.8, 5, 43.5],
     [-43.55, -0.4, 59, 4.1],
 ];
-export const walkways = [Object.values(office.plots), gallery, concourse];
-export const crossings = civic.crossings
-    .filter((c) => c.road === "orbit-walk")
-    .map((c) => [c.at[0] - c.span / 2 - 1, c.at[1] - c.width / 2, c.span + 2, c.width]);
+export const plots = [...Object.values(office.plots), southPlot];
+export const walkways = [plots, gallery, concourse];
+export const crossings = [
+    ...civic.crossings
+        .filter((c) => c.road === "orbit-walk")
+        .map((c) => [c.at[0] - c.span / 2 - 1, c.at[1] - c.width / 2, c.span + 2, c.width]),
+    ...rocketCrossings,
+];
 
 export const masses = [
     ...civic.buildings.map((b) => ({ id: b.name, rect: b.rect, h: b.height })),
     cafeMass,
+    marketHall,
+    tramworks,
     { id: "dispatch", rect: [-18.53, -33.6, 4.95, 8.3], h: 4.05 },
     { id: "records", rect: [-8.5, -24.5, 17, 21], h: 15.8 },
     { id: "records_wing", rect: [-11.7, -17.1, 3.2, 6.2], h: 38 },
@@ -46,6 +54,7 @@ export const masses = [
 // Clear pedestrian space inside the street wall, including the outer threshold.
 export const publicPassages = {
     cafe: cafeMass.porch,
+    exchange: [-69.92, -29.48, 4.05, 2.13],
     clock_hall: [-43.75, -35.19, 5.2, 7.74],
     records: [-2.3, -6.53, 4.6, 3.35],
 };
@@ -78,6 +87,10 @@ export const sites = [
     { name: "Clock hall bridge", at: pt(-12, -37, 2) },
     { name: "Clock hall lift", at: pt(clockLift.x, clockLift.z) },
     { name: "Clock hall passage", at: pt(-40, -33) },
+    { name: "Café pavement tables", at: pt(-69, -12) },
+    { name: "Exchange terrace", at: pt(-69, -26) },
+    { name: "Rocket Market terrace", at: pt(-74, 27) },
+    { name: "Tramworks walk", at: pt(-49, 21) },
 ];
 export const start = [pt(-63, -8), pt(-62, -7), pt(-65, -7), pt(-64, -6)];
 export const landingPosts = lifts.flatMap((l) =>
@@ -134,6 +147,7 @@ function blockedByFlight(x, z, level) {
 export function canStand(x, z, level) {
     if (!surfaces[level]?.some((r) => contains(r, x, z, level ? 0.36 : 0))) return false;
     if (level === 0 && Math.hypot(x - office.fountain[0], z - office.fountain[1]) < 3.65) return false;
+    if (level === 0 && (terraceBlocked(x, z) || patioBlocked(x, z))) return false;
     if (
         masses.some((m) => {
             if (m.h <= heights[level] + 0.15 || !contains(m.rect, x, z, -0.28)) return false;
@@ -156,5 +170,5 @@ export function canStand(x, z, level) {
     return !blockedByFlight(x, z, level);
 }
 export function network(accept = canStand, connections = links) {
-    return buildWalkGrid({ bounds: [-95, -49, 113, 64], levels: heights, canStand: accept, links: connections });
+    return buildWalkGrid({ bounds: [-95, -49, 113, 83], levels: heights, canStand: accept, links: connections });
 }

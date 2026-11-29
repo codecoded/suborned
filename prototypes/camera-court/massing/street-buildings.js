@@ -3,6 +3,7 @@ import { paint as p, cyl } from "./kit.js";
 import { section, vault, shell, rounded } from "./sections.js";
 import { cornerCafe } from "./corner-cafe.js";
 import { masses } from "./plan.js";
+import { terraces } from "./terraces.js";
 
 // All positions below are relative to the existing parcel. The visible walls
 // can recede within it; the front door always addresses its original pavement.
@@ -90,7 +91,10 @@ function newsroom(k, x, z, w, d, h) {
             z,
             p.cap,
         );
-        k.block(start + span * 0.907, wall + roof * 0.48, z, 0.16, roof * 0.88, d - 0.57, p.glazing, 0, { window: true, roll: -0.08 });
+        k.block(start + span * 0.907, wall + roof * 0.48, z, 0.16, roof * 0.88, d - 0.57, p.glazing, 0, {
+            window: true,
+            roll: -0.08,
+        });
         for (const q of [-0.42, 0, 0.42])
             k.block(start + span * 0.912, wall + roof * 0.48, z + d * q, 0.18, roof * 0.91, 0.13, p.cap, 0, {
                 roll: -0.08,
@@ -106,7 +110,9 @@ function newsroom(k, x, z, w, d, h) {
         k.put(section(pylon, 0.78), start, 0, front - 0.41, p.plaster);
         k.block(start + span * 0.5, 1.96, front - 1.45, span * 0.68, 3.92, 0.17, p.recess, 0.1);
         k.block(start + span * 0.56, 4.28, front - 1.06, span * 0.88, 0.36, 1.08, p.cap, 0.08);
-        k.block(start + span * 0.55, wall * 0.67, front - 1.38, span * 0.64, 1.67, 0.15, p.glazing, 0, { window: true });
+        k.block(start + span * 0.55, wall * 0.67, front - 1.38, span * 0.64, 1.67, 0.15, p.glazing, 0, {
+            window: true,
+        });
     }
 }
 
@@ -235,10 +241,17 @@ export function frontages(k, plots = masses) {
     } of plots) {
         const x = left + w / 2,
             z = top + d / 2;
-        if (id === "exchange") exchange(k, x, z, w, d, h);
-        else if (id === "newsroom") newsroom(k, x, z, w, d, h);
+        if (id === "exchange" || id === "records") {
+            const base = id === "records" ? terraces[0].h : terraces[1].h;
+            k.block(x, (base - 0.03) / 2, z, w + 0.15, base - 0.03, d + 0.15, p.stone, 0.12);
+            const raised = {
+                block: (px, y, pz, ...args) => k.block(px, y + base, pz, ...args),
+                put: (g, px, y, pz, ...args) => k.put(g, px, y + base, pz, ...args),
+            };
+            const build = id === "records" ? records : exchange;
+            build(raised, x, z, w, d, h - base);
+        } else if (id === "newsroom") newsroom(k, x, z, w, d, h);
         else if (id === "clock_hall") clockHall(k, x, z, w, d, h);
-        else if (id === "records") records(k, x, z, w, d, h);
         else if (id === "dispatch") dispatch(k, x, z, w, d, h);
         else if (id === "quay_house") quayHouse(k, x, z, w, d, h);
         else if (id === "records_wing" || id === "records_annex") {

@@ -1,6 +1,7 @@
 // An order crosses floors at the same staircase or working lift pictured on the plan.
-import { heights, lifts, start } from "./plan.js";
+import { heights, lifts, start, floorHeight } from "./plan.js";
 import { cabinPoint } from "./landings.js";
+import { terraces, inRect } from "./terraces.js";
 
 const seats = [
     [-0.51, 0.4],
@@ -144,10 +145,22 @@ export function createCell(grid) {
         if (!p || !grid.walkable(p.x, p.z, p.level)) return false;
         const roster = selected < 0 ? agents : [agents[selected]];
         const taken = new Set();
+        const deck = p.level === 0 && terraces.find((t) => inRect(t.rect, p.x, p.z));
+        const deckSpots = [];
+        if (deck) {
+            for (let z = p.z - 3; z <= p.z + 3; z++)
+                for (let x = p.x - 3; x <= p.x + 3; x++)
+                    if (inRect(deck.rect, x, z) && grid.walkable(x, z, 0)) deckSpots.push({ x, z, level: 0 });
+        }
         return roster
             .map((a, i) => {
                 const f = formation[i];
                 let dest = grid.nearby(p.x + f[0], p.z + f[1], p.level, 2) || p;
+                if (deckSpots.length) {
+                    const cost = (q) => (q.x - p.x - f[0]) ** 2 + (q.z - p.z - f[1]) ** 2;
+                    deckSpots.sort((a, b) => cost(a) - cost(b));
+                    dest = deckSpots.shift();
+                }
                 if (taken.has(dest.x + "/" + dest.z)) {
                     for (const [dx, dz] of [
                         [-1, 0],
@@ -168,7 +181,7 @@ export function createCell(grid) {
             })
             .every(Boolean);
     }
-    function advance(a, dt, speed) {
+    function advance(a, dt, speed, mayEnter) {
         a.walking = false;
         if (a.ride) {
             ride(a, dt);
@@ -179,9 +192,10 @@ export function createCell(grid) {
             a.pending = null;
             plan(a, p);
         }
-        for (let time = dt; time > 1e-6 && a.path.length;) {
+        for (let time = dt; time > 1e-6 && a.path.length; ) {
             const target = a.path[0],
-                dy = heights[target.level] - a.y,
+                street = a.level === 0 && target.level === 0,
+                dy = street ? 0 : floorHeight(target.x, target.z, target.level) - a.y,
                 dx = target.x - a.x,
                 dz = target.z - a.z;
             if (target.level !== a.level && !a.departure) {
@@ -202,9 +216,10 @@ export function createCell(grid) {
                 continue;
             }
             const fraction = Math.min(1, (time * speed) / distance);
+            if (street && mayEnter && !mayEnter(a.x, a.z, a.x + dx * fraction, a.z + dz * fraction, 0)) return;
             a.x += dx * fraction;
-            a.y += dy * fraction;
             a.z += dz * fraction;
+            a.y = street ? floorHeight(a.x, a.z, 0) : a.y + dy * fraction;
             if (Math.hypot(dx, dz) > 0.001) a.heading = Math.atan2(dx, dz);
             a.walking = true;
             time -= (fraction * distance) / speed;
@@ -216,10 +231,10 @@ export function createCell(grid) {
             }
         }
     }
-    function tick(dt, fast = false) {
+    function tick(dt, fast = false, mayEnter) {
         for (const c of cars) tickCar(c, dt);
         for (const a of agents) {
-            advance(a, dt, fast ? 6.2 : 3.45);
+            advance(a, dt, fast ? 6.2 : 3.45, mayEnter);
             if (a.walking) a.phase += dt * (fast ? 10 : 7.9);
         }
     }

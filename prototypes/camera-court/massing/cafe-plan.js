@@ -2,46 +2,88 @@ import { buildings } from "../../../contracts/world/civic-block.json";
 import office from "../../airmail/game/records/office_precinct.json";
 
 const original = buildings.find((b) => b.id === "cafe");
-const entrance = original.entrances.find((e) => e.id === "cafe-entrance");
-// The street door retains its Handover address. The north end sits just
-// clear of the gallery, so the entrance is in the northern dining bay.
-const dx = office.cafeDoor[0] - entrance.at[0],
-    dz = 19.1;
-const plan = original.polygon.map(([x, z]) => [x + dx, z + dz]);
-const xs = plan.map((p) => p[0]),
-    zs = plan.map((p) => p[1]);
-const left = Math.min(...xs),
-    front = Math.max(...xs),
-    north = Math.min(...zs),
-    south = Math.max(...zs);
-const width = front - left,
-    depth = south - north;
-const cx = (left + front) * 0.5,
-    cz = (north + south) * 0.5;
-const corners = plan.filter(([x, z], i) => {
-    const a = plan[(i + plan.length - 1) % plan.length],
-        b = plan[(i + 1) % plan.length];
-    return Math.abs((x - a[0]) * (b[1] - z) - (z - a[1]) * (b[0] - x)) > 0.0001;
-});
-const planes = corners.map(([x, z], i) => {
-    const [bx, bz] = corners[(i + 1) % corners.length],
-        ex = bx - x,
-        ez = bz - z,
-        len = Math.hypot(ex, ez);
-    return [x, z, -ez / len, ex / len];
-});
+const range = (axis) => {
+    const values = original.polygon.map((p) => p[axis]);
+    return Math.max(...values) - Math.min(...values);
+};
+const width = range(0),
+    depth = range(1);
+const [doorX, doorZ] = office.cafeDoor;
+const north = -20.9;
+// The October testbed plan, also used by the playable Handover in office_rooms.gd.
+// Its three arcs form a long counter, an inside corner and a short round-ended wing.
+const world = (u, v) => [doorX + ((2 - v) * width) / 10.4, north + ((9.4 - u) * depth) / 18.4];
+const outline = [world(-9, 6)];
+function arc(u, v, radius, from, to) {
+    for (let i = 0; i <= 14; i++) {
+        const a = ((from + ((to - from) * i) / 14) * Math.PI) / 180;
+        outline.push(world(u + radius * Math.cos(a), v + radius * Math.sin(a)));
+    }
+}
+arc(7.4, 4, 2, 90, -90);
+const entry = outline.length;
+arc(-3.6, 0.6, 1.4, 90, 180);
+arc(-7, -2.4, 2, 0, -180);
+const doorBack = doorX - 2.45;
+const ground = [
+    ...outline.slice(0, entry),
+    [doorX, doorZ - 1.62],
+    [doorBack, doorZ - 1.62],
+    [doorBack, doorZ + 1.62],
+    [doorX, doorZ + 1.62],
+    ...outline.slice(entry),
+];
+const left = world(0, 6)[0];
 export const cafeMass = {
     id: "cafe",
     rect: [left, north, width, depth],
     h: original.height,
-    polygon: corners,
-    cx,
-    cz,
-    front,
-    doorZ: office.cafeDoor[1],
-    outline: corners.map(([x, z]) => [(2 * (x - cx)) / width, (2 * (z - cz)) / depth]).reverse(),
-    porch: [front - 2.22, office.cafeDoor[1] - 2.62, 2.64, 5.24],
+    polygon: ground,
+    outline,
+    doorX,
+    doorZ,
+    doorBack,
+    porch: [doorBack + 0.12, doorZ - 1.53, 2.59, 3.06],
 };
 export function insideCafe(x, z, margin = 0) {
-    return planes.every(([ax, az, nx, nz]) => (x - ax) * nx + (z - az) * nz >= -margin);
+    let inside = false;
+    for (let i = 0, j = ground.length - 1; i < ground.length; j = i++) {
+        const [ax, az] = ground[j],
+            [bx, bz] = ground[i];
+        if (az > z !== bz > z && x < ax + ((z - az) * (bx - ax)) / (bz - az)) inside = !inside;
+        if (margin > 0) {
+            const dx = bx - ax,
+                dz = bz - az;
+            const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+            if ((x - ax - t * dx) ** 2 + (z - az - t * dz) ** 2 < margin * margin) return true;
+        }
+    }
+    return inside;
+}
+
+// Four front tables retain their street addresses. Two pairs turn the corner
+// into the court and along the sunny flank, with an aisle opposite the entrance.
+const positions = [...office.tables.slice(0, 4), [-66.8, -10.55], [-67.2, -19.55], [-72.2, 3.68], [-77.1, 3.5]];
+export const tables = positions.map(([x, z], i) => {
+    const yaw = [0.16, 0.94, -0.14, 0.63, -0.36, 0.88, -0.16, 0.48][i];
+    const chairs = Array.from({ length: i === 3 || i === 7 ? 2 : 3 }, (_, j) => {
+        const a = yaw + (j * 2 * Math.PI) / (i === 3 || i === 7 ? 2 : 3);
+        return { x: x + 0.94 * Math.sin(a), z: z + 0.94 * Math.cos(a), yaw: a + Math.PI };
+    });
+    return { x, z, chairs, parasol: [0, 2, 5, 6].includes(i) };
+});
+export const patioBeds = [
+    [-65.2, -6.9, 0.72, 3.8],
+    [-65.2, -20.85, 0.72, 2.96],
+];
+export function patioBlocked(x, z) {
+    return (
+        tables.some(
+            (t) =>
+                Math.abs(x - t.x) < 1.7 &&
+                Math.abs(z - t.z) < 1.7 &&
+                ((x - t.x) ** 2 + (z - t.z) ** 2 < 0.92 ** 2 ||
+                    t.chairs.some((c) => (x - c.x) ** 2 + (z - c.z) ** 2 < 0.64 ** 2)),
+        ) || patioBeds.some(([bx, bz, w, d]) => Math.abs(x - bx) < w / 2 + 0.29 && Math.abs(z - bz) < d / 2 + 0.29)
+    );
 }
