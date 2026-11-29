@@ -15,8 +15,9 @@ function localBox(d, x, z, w, depth, low, high) {
 localBox(broadcast, -16, -12, 31, 5.4, 12.8, 13.5);
 localBox(tidal, -21, -22, 46, 6, 13.2, 14.1);
 localBox(tidal, 13, -14, 10, 10, 0, 5.8);
-localBox(zephyr, -6, -22, 12, 45, 10.7, 25);
-for (const z of [-11.3, 0, 11.3]) localBox(zephyr, -14, z - 0.8, 28, 1.6, 0, 32.5);
+localBox(zephyr, -7.16, -20.4, 8.02, 38.8, 7.37, 12.96);
+localBox(zephyr, -11.87, 4, 17.44, 14.4, 8.75, 17.0);
+for (const z of [-11.3, 0, 11.3]) localBox(zephyr, -14, z - 0.8, 28, 1.6, 0, 24.5);
 for (const m of masses) {
     if (m.id === "clock_hall") {
         box(m.rect, 0, 22.9);

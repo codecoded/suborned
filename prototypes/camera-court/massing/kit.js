@@ -43,9 +43,10 @@ export const hoop = (r, t, seg = 36) => new T.TorusGeometry(r, t, 6, seg).rotate
 export function sleeve(r, h, start = 0.68, span = Math.PI * 2 - 1.36) {
     return new T.CylinderGeometry(r, r, h, 32, 1, true, start, span);
 }
-export function glass() {
+export function glass(perPaneTint = false) {
     const m = new T.MeshPhongMaterial({
         color: 0xaacdc5,
+        vertexColors: perPaneTint,
         specular: 0xffffff,
         shininess: 75,
         transparent: true,
@@ -55,7 +56,7 @@ export function glass() {
     m.onBeforeCompile = (s) => {
         s.fragmentShader = s.fragmentShader.replace(
             "#include <opaque_fragment>",
-            "float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.1);\nvec3 exterior = inverseTransformDirection(normal, viewMatrix);\nfloat glint = pow(max(0.0, dot(exterior, normalize(vec3(0.62,0.12,0.76)))), 34.0);\noutgoingLight = mix(vec3(.15,.42,.43),vec3(.90,.97,.94), min(1.0,.75*rim+.90*glint));\ndiffuseColor.a *= .15+.43*rim+.27*glint;\n#include <opaque_fragment>",
+            "float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.1);\nvec3 exterior = inverseTransformDirection(normal, viewMatrix);\nfloat glint = pow(max(0.0, dot(exterior, normalize(vec3(0.62,0.12,0.76)))), 34.0);\nfloat smoke = 0.0;\n#ifdef USE_COLOR\nsmoke = 1.0 - vColor.r;\n#endif\nvec3 pane = mix(vec3(.15,.42,.43),vec3(.026,.118,.15),smoke);\noutgoingLight = mix(pane,vec3(.90,.97,.94), min(1.0,.75*rim+.90*glint));\ndiffuseColor.a *= .15+.43*rim+.27*glint+smoke*.40*(1.-rim);\n#include <opaque_fragment>",
         );
     };
     return m;
@@ -87,7 +88,7 @@ export function batch(scene) {
         color = new T.Color(),
         unit = new T.Vector3(1, 1, 1);
     const solid = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });
-    const glazing = glass();
+    const glazing = glass(true);
     const facades = facadeMaterial();
     const materials = {
         glass: glazing,
@@ -141,24 +142,23 @@ export function batch(scene) {
             options.scale || unit,
         );
         geo.applyMatrix4(matrix);
-        if (type !== "glass") {
-            const pos = geo.attributes.position,
-                rgb = new Float32Array(pos.count * 3);
-            color.set(c);
-            if (type === "window") {
-                geo.computeBoundingBox();
-                sill.copy(color).lerp(sillTint, 0.33);
-                head.copy(color).lerp(skyTint, 0.57);
-            }
-            for (let i = 0; i < pos.count; i++) {
-                if (type === "window") {
-                    const { min, max } = geo.boundingBox;
-                    color.lerpColors(sill, head, T.MathUtils.inverseLerp(min.y, max.y, pos.getY(i)));
-                }
-                color.toArray(rgb, i * 3);
-            }
-            geo.setAttribute("color", new T.BufferAttribute(rgb, 3));
+        const pos = geo.attributes.position,
+            rgb = new Float32Array(pos.count * 3);
+        // Clear lift panels and smoked passenger windows can share a batch.
+        color.set(type === "glass" ? (options.glass === "smoked" ? 0x54838b : 0xffffff) : c);
+        if (type === "window") {
+            geo.computeBoundingBox();
+            sill.copy(color).lerp(sillTint, 0.33);
+            head.copy(color).lerp(skyTint, 0.57);
         }
+        for (let i = 0; i < pos.count; i++) {
+            if (type === "window") {
+                const { min, max } = geo.boundingBox;
+                color.lerpColors(sill, head, T.MathUtils.inverseLerp(min.y, max.y, pos.getY(i)));
+            }
+            color.toArray(rgb, i * 3);
+        }
+        geo.setAttribute("color", new T.BufferAttribute(rgb, 3));
         bin.items.push(geo);
     }
     function block(x, y, z, w, h, d, c, r = 0, opt) {

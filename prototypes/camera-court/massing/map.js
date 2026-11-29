@@ -7,6 +7,7 @@ import { tables, patioBeds } from "./cafe-plan.js";
 import { forecourtBeds } from "./skytrain-route.js";
 import { platforms, lines } from "./city-rail.js";
 import { railAtlas } from "./rail-atlas.js";
+import { ferryOutline } from "./atomic-ferry.js";
 import { quarters, tidal, zephyr, pools } from "./three-districts.js";
 import { surveyBounds } from "./survey-camera.js";
 const ink = "#264344",
@@ -136,10 +137,11 @@ export function planView(canvas, cell, showCircuit = false, gardens = false) {
                 circle(ox + 18, oz - 9, 4.86, "#c1d0c0", "#84988d");
             }
             if (q === zephyr) {
-                g.beginPath();
-                g.ellipse(ox, oz, 5.3, 21.5, 0, 0, 2 * Math.PI);
-                g.fillStyle = "#c8d4cf";
-                g.fill();
+                polygon(
+                    ferryOutline.map(([x, z]) => [ox + x, oz + z]),
+                    "#e0c8a6",
+                    "#7c8f88",
+                );
                 for (const z of [-11.3, 0, 11.3])
                     path(
                         [

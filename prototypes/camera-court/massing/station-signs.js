@@ -39,7 +39,7 @@ export function stationSigns(scene) {
     ]) {
         addresses.push({
             name: q.landmark,
-            line: q.name.toUpperCase(),
+            line: q === zephyr ? "ATOMIC ROCKET FERRY  •  TICKETS" : q.name.toUpperCase(),
             color: "#dd9169",
             x: q.origin[0] + x,
             y,
@@ -47,6 +47,16 @@ export function stationSigns(scene) {
             width: wide,
         });
     }
+    addresses.push({
+        name: "The First Zephyr",
+        line: "RETIRED PASSENGER AIRSHIP",
+        color: "#c39864",
+        x: zephyr.origin[0] - 16.46,
+        y: 1.68,
+        z: zephyr.origin[1] + 13,
+        width: 3.55,
+        yaw: Math.PI / 2,
+    });
     for (const [i, s] of addresses.entries()) {
         const x = (i % columns) * tileW,
             y = Math.floor(i / columns) * tileH;
@@ -72,8 +82,9 @@ export function stationSigns(scene) {
                     (x + 1 + uv.getX(j) * (tileW - 2)) / 1024,
                     1 - (y + 1 + (1 - uv.getY(j)) * (tileH - 2)) / 1024,
                 );
-            if (face < 0) mesh.rotateY(Math.PI);
-            mesh.translate(s.x, s.y, s.z + face * 0.02);
+            const yaw = s.yaw || 0;
+            mesh.rotateY(yaw + (face < 0 ? Math.PI : 0));
+            mesh.translate(s.x + face * Math.sin(yaw) * 0.02, s.y, s.z + face * Math.cos(yaw) * 0.02);
             geometries.push(mesh);
         }
     }

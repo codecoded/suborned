@@ -1,5 +1,6 @@
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { saloonLamps } from "./atomic-ferry.js";
 import { paving } from "./quarter-kit.js";
 import { quarters, broadcast, tidal, zephyr, pools } from "./three-districts.js";
 
@@ -105,13 +106,22 @@ export function districtInterests(scene) {
         0,
     );
     jets.forEach((g) => g.dispose());
-    const rotors = [],
-        bladeGeo = new T.SphereGeometry(1, 10, 6).scale(0.21, 0.83, 0.075).translate(0, 0.85, 0);
-    const blades = [0, 2.0944, 4.1888].map((a) => bladeGeo.clone().rotateZ(a)),
-        assembled = mergeGeometries(blades);
-    bladeGeo.dispose();
-    blades.forEach((g) => g.dispose());
-    for (const x of [-4.55, 4.55]) rotors.push(prop(zephyr, assembled, brass, x, 12.4, -5.13));
+    const lamps = new T.InstancedMesh(
+        new T.SphereGeometry(1, 10, 6).scale(0.19, 0.12, 0.65),
+        new T.MeshBasicMaterial({ toneMapped: false }),
+        saloonLamps.length,
+    );
+    lamps.position.set(zephyr.origin[0], 0, zephyr.origin[1]);
+    const dim = new T.Color(0x83715f),
+        lit = new T.Color(0xffe39e),
+        lampColor = new T.Color();
+    saloonLamps.forEach(([x, y, z], i) => {
+        lamps.setMatrixAt(i, new T.Matrix4().makeTranslation(x, y, z));
+        lamps.setColorAt(i, dim);
+    });
+    scene.add(lamps);
+    let saloonLit = false,
+        lampsOn = 0;
     const active = new Map();
     const nearby = (a) =>
         a.ride || a.trainTrip || a.level !== 0
@@ -123,6 +133,10 @@ export function districtInterests(scene) {
     function speak(agent) {
         const q = nearby(agent);
         if (!q) return "";
+        if (q === zephyr) {
+            saloonLit = !saloonLit;
+            return saloonLit ? q.mark.reply : q.mark.dimReply;
+        }
         active.set(q.id, 14);
         return q.mark.reply;
     }
@@ -136,9 +150,26 @@ export function districtInterests(scene) {
         const target = active.has("lido") ? 1 : 0;
         fountain.scale.y = T.MathUtils.damp(fountain.scale.y, target, 5, dt);
         fountain.visible = fountain.scale.y > 0.025;
-        if (active.has("flight")) rotors.forEach((r, i) => (r.rotation.z += (i ? -1 : 1) * dt * 17.8));
+        const rows = saloonLamps.length / 2;
+        const next = T.MathUtils.clamp(lampsOn + (saloonLit ? 1 : -1) * dt * 6, 0, rows);
+        if (next !== lampsOn) {
+            for (let i = 0; i < lamps.count; i++) {
+                const shine = T.MathUtils.clamp(next - Math.floor(i / 2), 0, 1);
+                lamps.setColorAt(i, lampColor.copy(dim).lerp(lit, shine));
+            }
+            lamps.instanceColor.needsUpdate = true;
+            lampsOn = next;
+        }
     }
     fountain.scale.y = 0;
     step(0);
-    return { prompt: (a) => nearby(a)?.mark.verb || "", speak, step, active: () => [...active.keys()] };
+    return {
+        prompt(a) {
+            const d = nearby(a);
+            return d === zephyr && saloonLit ? d.mark.dimVerb : d?.mark.verb || "";
+        },
+        speak,
+        step,
+        active: () => (saloonLit ? [...active.keys(), zephyr.id] : [...active.keys()]),
+    };
 }

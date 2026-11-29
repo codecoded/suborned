@@ -234,6 +234,15 @@ export const tidal = district({
     camera: { focus: [0, 4, -1], yaw: 20, pitch: 38, distance: 51, bias: 6 },
     opening: { yaw: 3, pitch: 25, distance: 13 },
 });
+// Zephyr's gallery meets the saloon across a fixed passenger bridge. The two
+// floor rectangles join the existing level-one walk grid and its rail perimeter.
+export const ferryBerth = {
+    x: -3.15,
+    doorZ: -1.45,
+    doorHalf: 1.55,
+    aisle: [-4.66, -7.0, 3.02, 13.7],
+    bridge: [-2.55, -2.94, 5.55, 2.98],
+};
 export const zephyr = district({
     id: "flight",
     area: "park",
@@ -265,6 +274,8 @@ export const zephyr = district({
         [6.1, -46.3, 8.5, 4.4],
         [10.1, -44.3, 4.5, 48.1],
         [2.4, -3.4, 11.9, 5.5],
+        ferryBerth.bridge,
+        ferryBerth.aisle,
         [13, -14, 7.1, 5.2],
     ],
     flights: [
@@ -272,9 +283,9 @@ export const zephyr = district({
         ["Park gallery stair", [18, -33], [18, -14, 1], 2.7],
     ],
     solids: [
-        ["Mooring mast", -23, 9, 6.3, 8, 89],
+        ["Port beacon", -23, 9, 6.3, 8, 89],
         ["Ticket office", 17, -5.3, 7.4, 9.6, 8.1],
-        ["Ballast shed", -27, -13, 5.3, 10.2, 5.7],
+        ["Parcel office", -27, -13, 5.3, 10.2, 5.7],
     ],
     streetFixtures: [
         [-19.5, -19.2, 1.73],
@@ -282,6 +293,8 @@ export const zephyr = district({
         [-17.4, 22.6, 2.1],
         [20.6, 15.1, 1.77],
         [-23, -7, 0.27],
+        [-8.95, -6, 0.94],
+        [-8.95, 5.55, 0.94],
     ],
     posts: [
         ...[-11.3, 0, 11.3].flatMap((z) => [
@@ -295,8 +308,9 @@ export const zephyr = district({
         ["Wind garden", -17, -17],
         ["Zephyr nave", 0, 1],
         ["Ticket window", 16, 1],
-        ["Gondola balcony", 5, 0, 1],
-        ["Mooring court", -14, 15],
+        ["Ferry boarding gallery", 5, 0, 1],
+        ["Passenger saloon", -3, 3, 1],
+        ["Airship memorial", -14, 13],
     ],
     routes: [
         [
@@ -327,10 +341,12 @@ export const zephyr = district({
     ],
     mark: {
         at: [16, 1],
-        verb: "Ask the crew for a propeller test",
-        reply: "The clerk signals the gondola. Its twin propellers spin up under the arches.",
+        verb: "Ask the clerk to light the saloon",
+        reply: "The clerk calls the steward. Amber reading lamps come on above the ferry seats.",
+        dimVerb: "Ask the clerk to dim the saloon",
+        dimReply: "The steward dims the lamps, starting at the back of the saloon.",
     },
-    camera: { focus: [0, 13, 0], yaw: 119, pitch: 28, distance: 54, bias: 5 },
+    camera: { focus: [-2, 12, -1], yaw: 23, pitch: 15, distance: 43, bias: 5 },
     opening: { yaw: -151, pitch: 21, distance: 23 },
 });
 export const quarters = [broadcast, tidal, zephyr];

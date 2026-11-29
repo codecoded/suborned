@@ -8,7 +8,7 @@ import { quarterFrontages } from "./quarter-frontages.js";
 import { districtInterests } from "./quarter-interests.js";
 import { infrastructure } from "./decks.js";
 import { network, canStand, links, heights } from "./plan.js";
-import { quarters, broadcast, tidal, zephyr } from "./three-districts.js";
+import { quarters, broadcast, tidal, zephyr, ferryBerth } from "./three-districts.js";
 import { outerPrecincts } from "./rail-precincts.js";
 import { positionWalkCamera, walkLens } from "./view.js";
 import { surveyCamera, surveyBounds } from "./survey-camera.js";
@@ -36,7 +36,7 @@ test("both public stairs in each quarter offer an independent route to its upper
     expect(fromTrain.at(-1)).toEqual(gallery.at);
     expect(fromTrain.every((p) => p.level === 1 || p.level === 3)).toBe(true);
 });
-test("the modeled bathing basins, public rotunda and suspended gondola agree with the walking plan", () => {
+test("the modeled bathing basins, public rotunda and rocket ferry agree with the walking plan", () => {
     const scene = new T.Scene(),
         k = batch(scene);
     for (const build of [radiogram, lidoArchitecture, zephyrArchitecture, quarterFrontages, infrastructure]) build(k);
@@ -60,7 +60,22 @@ test("the modeled bathing basins, public rotunda and suspended gondola agree wit
     // Stations and galleries cross the district in height; the nave and doorway must stay open at head height.
     expect(cast(tidal, 18, 1.62, -2, [0, 0, -1], 7)).toHaveLength(0);
     expect(cast(zephyr, 0, 1.62, -16, [0, 0, 1], 28)).toHaveLength(0);
-    expect(cast(zephyr, 0, 1.62, 0, [0, 1, 0], 30).length).toBeGreaterThan(0);
+    const underFerry = cast(zephyr, 0, 1.62, 0, [0, 1, 0], 30)[0].point.y;
+    expect(underFerry).toBeGreaterThan(7);
+    expect(underFerry).toBeLessThan(9);
+    // Board across the real side door. The next window bay is still glazed.
+    for (const y of [0.15, 1.0, 1.85])
+        expect(cast(zephyr, 2.9, heights[1] + y, ferryBerth.doorZ, [-1, 0, 0], 6.05)).toHaveLength(0);
+    expect(cast(zephyr, 2, heights[1] + 1.6, 2.45, [-1, 0, 0], 1.8).length).toBeGreaterThan(0);
+    const saloon = zephyr.places.find((p) => p.name === "Passenger saloon").at;
+    const route = network().route(zephyr.entry, saloon);
+    expect(route?.at(-1)).toEqual(saloon);
+    for (const x of [ferryBerth.x, -0.4, 1.2, 3.4]) {
+        expect(cast(zephyr, x, heights[1] + 0.2, ferryBerth.doorZ, [0, -1, 0], 0.4)[0]?.point.y).toBeCloseTo(
+            heights[1],
+            2,
+        );
+    }
     for (const d of quarters) {
         const p = d.places.find((p) => p.at.level === 1).at;
         const hits = cast(d, p.x - d.origin[0], heights[1] + 0.4, p.z - d.origin[1], [0, -1, 0], 0.6);
@@ -75,7 +90,13 @@ test("the three local displays can be requested again after exploring or waiting
         expect(displays.speak(a)).toBe(d.mark.reply);
         expect(displays.active()).toContain(d.id);
         expect(displays.prompt({ ...a, level: 1 })).toBe("");
-        displays.step(15);
+        displays.step(60);
+        if (d === zephyr) {
+            expect(displays.active()).toContain(d.id);
+            expect(displays.prompt(a)).toBe(d.mark.dimVerb);
+            expect(displays.speak(a)).toBe(d.mark.dimReply);
+            displays.step(2);
+        }
         expect(displays.active()).not.toContain(d.id);
         expect(displays.speak(a)).toBe(d.mark.reply);
     }
