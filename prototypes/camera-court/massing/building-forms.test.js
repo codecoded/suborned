@@ -70,6 +70,10 @@ test("plain clay reuses the same static geometry and restores the original finis
     expect(scene.children.length).toBe(originals.length);
     for (const [mesh, geometry, finish] of originals) {
         expect(mesh.geometry).toBe(geometry);
+        if (finish.transparent) {
+            expect(mesh.material).toBe(finish);
+            continue;
+        }
         expect(mesh.material).not.toBe(finish);
         expect(mesh.material.map).toBeNull();
     }

@@ -1,85 +1,11 @@
 import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
 import { section, vault, shell, rounded } from "./sections.js";
+import { cornerCafe } from "./corner-cafe.js";
 import { masses } from "./plan.js";
 
 // All positions below are relative to the existing parcel. The visible walls
 // can recede within it; the front door always addresses its original pavement.
-function cafe(k, leg, bar) {
-    const [x, z, w, d] = leg.rect,
-        [, , backWidth, backDepth] = bar.rect;
-    // One continuous L. The outside tips are round, the inside elbow sweeps
-    // back to the bar. Insetting the same plan leaves a sheltered booth end.
-    function outline(inset) {
-        const a = inset,
-            b = w - inset,
-            end = d - inset,
-            tip = backWidth - inset,
-            lip = backDepth - inset;
-        const r = (b - a) / 2,
-            nose = (lip - a) / 2;
-        const s = new T.Shape();
-        s.moveTo(a + 0.68, -a);
-        s.lineTo(tip - nose, -a);
-        s.absarc(tip - nose, -a - nose, nose, Math.PI / 2, -Math.PI / 2, true);
-        s.lineTo(b + 1.7, -lip);
-        s.quadraticCurveTo(b, -lip, b, -lip - 1.7);
-        s.lineTo(b, -end + r);
-        s.absarc(a + r, -end + r, r, 0, -Math.PI, true);
-        s.lineTo(a, -a - 0.68);
-        s.quadraticCurveTo(a, -a, a + 0.68, -a);
-        s.closePath();
-        return s;
-    }
-    function slab(inset, bottom, thickness, color, wing = false) {
-        const g = new T.ExtrudeGeometry(outline(inset), {
-            depth: thickness,
-            bevelEnabled: false,
-            curveSegments: 8,
-        }).rotateX(-Math.PI / 2);
-        if (wing) {
-            // The wing lifts at the two rounded tips; its underside follows
-            // the same curve. The high crown is the booth's clerestory.
-            const pos = g.attributes.position;
-            for (let i = 0; i < pos.count; i++) {
-                const end = Math.max(pos.getZ(i) / d, pos.getX(i) / backWidth);
-                pos.setY(i, pos.getY(i) + 0.94 * end * end);
-            }
-            g.computeVertexNormals();
-        }
-        k.put(g, x, bottom, z, color);
-    }
-    slab(0.12, 0, 0.09, p.stone);
-    // A tucked-away kitchen spine faces an open service loggia. The wing
-    // runs from the two-storey rounded dining booth to the street counter.
-    k.block(x + 0.82, 1.5, z + d * 0.49, 1.4, 3.0, d * 0.67, p.stone, 0.42);
-    k.block(x + 1.72, 0.65, z + 7.9, 0.64, 1.22, 4.1, p.cap, 0.22);
-    k.block(x + backWidth * 0.49, 1.42, z + 1.11, backWidth * 0.71, 2.82, 1.75, p.plaster, 0.6);
-    k.block(x + backWidth * 0.75, 0.71, z + 2.12, backWidth * 0.33, 1.37, 1.3, p.stone, 0.53);
-    for (const dz of [4.85, 9.2, 13.2]) {
-        k.rod([x + 1.64, 0.09, z + dz], [x + 1.67, 2.07, z + dz], 0.12, p.cap);
-        k.rod([x + 1.67, 2.07, z + dz], [x + w - 0.38, 3.16 + 0.9 * (dz / d) ** 2, z + dz], 0.1, p.cap);
-    }
-    slab(0.04, 2.99, 0.18, p.stone, true);
-    slab(-0.35, 3.15, 0.22, p.cap, true);
-    const cx = x + w / 2,
-        cz = z + d - 2.68,
-        rad = 1.82;
-    k.put(cyl(rad, rad - 0.18, 0.66, 32), cx, 0.39, cz, p.stone);
-    k.put(cyl(rad - 0.33, rad - 0.33, 2.53, 32), cx, 1.94, cz, p.shade);
-    k.put(cyl(rad + 0.13, rad - 0.03, 0.3, 32), cx, 3.22, cz, p.cap);
-    k.put(cyl(rad - 0.15, rad - 0.15, 1.73, 32), cx, 4.23, cz, p.shade);
-    k.put(cyl(rad + 0.2, rad + 0.28, 0.27, 32), cx, 5.19, cz, p.cap);
-    k.put(cyl(rad * 0.73, rad * 1.08, 0.31, 32), cx, 5.47, cz, p.plaster);
-    for (let i = 0; i < 12; i++) {
-        const a = (i * Math.PI) / 6,
-            dx = Math.sin(a),
-            dz = Math.cos(a);
-        k.put(cyl(0.074, 0.087, 2.53, 8), cx + dx * (rad - 0.1), 1.94, cz + dz * (rad - 0.1), p.cap);
-        k.put(cyl(0.068, 0.073, 1.65, 8), cx + dx * (rad - 0.08), 4.25, cz + dz * (rad - 0.08), p.cap);
-    }
-}
-
 function exchange(k, x, z, w, d, h) {
     const spring = h * 0.67,
         rise = h - spring;
@@ -99,14 +25,14 @@ function exchange(k, x, z, w, d, h) {
     }
     for (const s of [-1, 1]) {
         const front = z + s * (d / 2 - 0.92);
-        k.put(section(lunette, 0.12), x, spring, front, p.recess);
+        k.put(section(lunette, 0.12), x, spring, front, p.glazing, { window: true });
         for (const t of [-0.3, -0.15, 0, 0.15, 0.3]) {
             const top = rise * 0.84 * Math.sqrt(1 - (t / 0.425) ** 2);
             k.block(x + t * w, spring + top / 2, front + s * 0.09, 0.12, top, 0.15, p.plaster);
         }
         k.block(x, spring - 0.17, front, w - 0.68, 0.34, 0.5, p.cap);
     }
-    k.put(vault(w - 0.4, rise - 0.2, 0.25, d - 0.44), x, spring, z, p.stone);
+    k.put(vault(w - 0.4, rise - 0.2, 0.25, d - 0.44), x, spring, z, p.gallery);
     for (const t of [-0.48, -0.17, 0.17, 0.48]) {
         k.put(vault(w, rise, 0.4, 0.27), x, spring, z + d * t, p.cap);
         for (const s of [-1, 1]) k.block(x + s * (w / 2 - 0.23), spring / 2, z + d * t, 0.46, spring, 0.31, p.cap);
@@ -164,7 +90,7 @@ function newsroom(k, x, z, w, d, h) {
             z,
             p.cap,
         );
-        k.block(start + span * 0.907, wall + roof * 0.48, z, 0.16, roof * 0.88, d - 0.57, p.recess, 0, { roll: -0.08 });
+        k.block(start + span * 0.907, wall + roof * 0.48, z, 0.16, roof * 0.88, d - 0.57, p.glazing, 0, { window: true, roll: -0.08 });
         for (const q of [-0.42, 0, 0.42])
             k.block(start + span * 0.912, wall + roof * 0.48, z + d * q, 0.18, roof * 0.91, 0.13, p.cap, 0, {
                 roll: -0.08,
@@ -180,7 +106,7 @@ function newsroom(k, x, z, w, d, h) {
         k.put(section(pylon, 0.78), start, 0, front - 0.41, p.plaster);
         k.block(start + span * 0.5, 1.96, front - 1.45, span * 0.68, 3.92, 0.17, p.recess, 0.1);
         k.block(start + span * 0.56, 4.28, front - 1.06, span * 0.88, 0.36, 1.08, p.cap, 0.08);
-        k.block(start + span * 0.55, wall * 0.67, front - 1.38, span * 0.64, 1.67, 0.15, p.shade);
+        k.block(start + span * 0.55, wall * 0.67, front - 1.38, span * 0.64, 1.67, 0.15, p.glazing, 0, { window: true });
     }
 }
 
@@ -228,8 +154,8 @@ function clockHall(k, x, z, w, d, h) {
         cy = spring + rise - radius - 0.38;
     for (const side of [-1, 1]) {
         const cz = z + side * d * 0.423;
-        k.put(cyl(radius, radius, 0.2, 36).rotateX(Math.PI / 2), x, cy, cz, p.shade);
-        k.put(new T.TorusGeometry(radius, 0.115, 6, 36), x, cy, cz + side * 0.12, p.cap);
+        k.put(cyl(radius, radius, 0.2, 36).rotateX(Math.PI / 2), x, cy, cz, p.gallery);
+        k.put(new T.TorusGeometry(radius, 0.115, 6, 36), x, cy, cz + side * 0.12, p.brass);
         const face = cz + side * 0.147;
         for (let i = 0; i < 12; i++) {
             const a = (i * Math.PI) / 6;
@@ -300,13 +226,8 @@ function quayHouse(k, x, z, w, d, h) {
 }
 
 export function frontages(k, plots = masses) {
-    const leg = plots.find((m) => m.id === "cafe");
-    if (leg)
-        cafe(
-            k,
-            leg,
-            plots.find((m) => m.id === "cafe_return"),
-        );
+    const cafe = plots.find((m) => m.id === "cafe");
+    if (cafe) cornerCafe(k, cafe);
     for (const {
         id,
         rect: [left, top, w, d],

@@ -87,15 +87,15 @@ export function buildDistrict(scene) {
     flagships(k);
     infrastructure(k);
     const setClay = k.finish();
-    scene.background = new T.Color(0xc4d7e0);
-    scene.fog = new T.FogExp2(0xcad8dc, 0.00092);
+    scene.background = new T.Color(0xc9d9e9);
+    scene.fog = new T.FogExp2(0xcbd9e4, 0.00092);
     const skyDome = new T.Mesh(
         new T.SphereGeometry(1, 24, 12),
         new T.ShaderMaterial({
             side: T.BackSide,
             depthWrite: false,
             toneMapped: false,
-            uniforms: { horizon: { value: new T.Color(0xd3dddc) }, zenith: { value: new T.Color(0x91b4d1) } },
+            uniforms: { horizon: { value: new T.Color(0xe0e4e9) }, zenith: { value: new T.Color(0x81a9d1) } },
             vertexShader: `varying vec3 ray;
             void main(){ray=position;vec4 clip=projectionMatrix*vec4(mat3(viewMatrix)*position,1.0);gl_Position=clip.xyww;}`,
             fragmentShader: `uniform vec3 horizon; uniform vec3 zenith; varying vec3 ray;
@@ -108,9 +108,9 @@ export function buildDistrict(scene) {
     skyDome.frustumCulled = false;
     skyDome.renderOrder = 1;
     scene.add(skyDome);
-    const sky = new T.HemisphereLight(0xfff5df, 0x8d9c9c, 1.85);
-    const sun = new T.DirectionalLight(0xffe6bd, 2.5);
-    sun.position.set(-94, 109, 48);
+    const sky = new T.HemisphereLight(0xeaf3ff, 0xd4c0a8, 2.0);
+    const sun = new T.DirectionalLight(0xffe7ca, 2.65);
+    sun.position.set(21, 126, 50);
     sun.target.position.set(-38, 0, -19);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);

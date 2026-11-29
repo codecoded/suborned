@@ -1,3 +1,4 @@
+import { cabinPoint } from "./landings.js";
 import { localTowers } from "./tower-sites.js";
 import { office, surfaces, masses, crossings, lifts, stairs, columns, shaft, publicPassages } from "./plan.js";
 const ink = "#264344",
@@ -86,7 +87,20 @@ export function planView(canvas, cell) {
         for (const r of office.roads) path(r.path, "#b9c0ba", r.width);
         for (const r of Object.values(office.plots)) rect(r, "#f4f0e2", "#83918a");
         crossings.forEach((r) => rect(r, "#dce1cd"));
-        for (const m of masses) rect(m.rect, "#889993", "#647977");
+        for (const m of masses) {
+            if (!m.polygon) {
+                rect(m.rect, "#889993", "#647977");
+                continue;
+            }
+            g.beginPath();
+            m.polygon.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z)));
+            g.closePath();
+            g.fillStyle = "#889993";
+            g.fill();
+            g.strokeStyle = "#647977";
+            g.lineWidth = 0.15;
+            g.stroke();
+        }
         for (const porch of Object.values(publicPassages)) rect(porch, "#f4f0e2");
         circle(...office.fountain, 3.6, "#a4bcb4", "#66857e");
         circle(...office.fountain, 0.73, "#637c77");
@@ -111,6 +125,25 @@ export function planView(canvas, cell) {
             const o = shaft(l);
             circle(o.x, o.z, o.r, "#f2f2da", "#496f67", 0.28);
             circle(o.x, o.z, 0.78, null, "#769e92", 0.18);
+            if (l.stops.includes(level)) {
+                const end = cabinPoint(l, 0, 1.18);
+                path(
+                    [
+                        [l.x, l.z],
+                        [end.x, end.z],
+                    ],
+                    "#f2f2da",
+                    1.5,
+                );
+                path(
+                    [
+                        [l.x, l.z],
+                        [end.x, end.z],
+                    ],
+                    "#617d76",
+                    0.18,
+                );
+            }
         }
         const a = cell.agents[cell.selected < 0 ? 0 : cell.selected];
         if (a.path.length) path([[a.x, a.z], ...a.path.map((q) => [q.x, q.z])], "#9c651f", 0.28, [0.6, 0.45]);

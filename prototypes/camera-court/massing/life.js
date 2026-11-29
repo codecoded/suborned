@@ -78,8 +78,8 @@ function walkers(grid) {
             [-12, -3],
         ],
         [
-            [-85, 1],
-            [-85, -24],
+            [-92, 1],
+            [-92, -24],
             [-41, -24],
             [-41, 1],
         ],
@@ -256,9 +256,9 @@ export function populate(scene, grid, cell) {
         doorR = pool(sleeve(radius + 0.025, 2.22, -0.68, 0.68), glazing, panelCount, 4);
     const doorEdges = pool(cyl(0.026, 0.026, 2.25, 8), plain, panelCount * 2);
     const vehicle = coloured([
-        [roundBlock(1.8, 0.64, 4.2, 0.6), 0, 0.58, 0, 0xdecec0],
-        [roundBlock(1.5, 0.52, 2.15, 0.62), 0, 1.09, -0.15, 0x899c98],
-        [roundBlock(1.26, 0.083, 1.55, 0.5), 0, 1.39, -0.15, 0xe1ded3],
+        [roundBlock(1.8, 0.64, 4.2, 0.6), 0, 0.58, 0, 0xf2e4d3],
+        [roundBlock(1.5, 0.52, 2.15, 0.62), 0, 1.09, -0.15, paint.glazing],
+        [roundBlock(1.26, 0.083, 1.55, 0.5), 0, 1.39, -0.15, paint.cap],
     ]);
     const routes = [
         roundCircuit([
@@ -281,6 +281,8 @@ export function populate(scene, grid, cell) {
         ]),
     ];
     const cars = pool(vehicle, mat, 15);
+    const enamel = [0xccdfda, 0xf9f1de, 0xe8a58e, 0xbdd5db, 0xffedce];
+    for (let i = 0; i < cars.count; i++) cars.setColorAt(i, col.set(enamel[i % enamel.length]));
     const vehicles = Array.from({ length: 15 }, (_, i) => ({
         r: routes[i % 3],
         d: (0.17 + Math.floor(i / 3) / 5) * routes[i % 3].length,
@@ -288,9 +290,10 @@ export function populate(scene, grid, cell) {
     }));
     const tram = pool(
         coloured([
-            [roundBlock(2.2, 1.53, 10.5, 0.95), 0, 1, 0, 0xb8b2a4],
-            [roundBlock(2.12, 0.75, 9.85, 0.92), 0, 2.03, 0, 0x718887],
-            [roundBlock(2.19, 0.28, 10.12, 0.85), 0, 2.47, 0, 0xe4deca],
+            [roundBlock(2.2, 1.53, 10.5, 0.95), 0, 1, 0, paint.cap],
+            [roundBlock(2.22, 0.27, 10.52, 0.95), 0, 0.76, 0, 0xb66e5d],
+            [roundBlock(2.12, 0.75, 9.85, 0.92), 0, 2.03, 0, paint.glazing],
+            [roundBlock(2.19, 0.28, 10.12, 0.85), 0, 2.47, 0, paint.metal],
         ]),
         mat,
         2,
@@ -319,13 +322,13 @@ export function populate(scene, grid, cell) {
             const s = shaft(c.site),
                 y = c.y;
             place(cabinBase, i, s.x, y, s.z);
-            place(cabinWalls, i, s.x, y + 1.19, s.z);
+            place(cabinWalls, i, s.x, y + 1.19, s.z, c.site.yaw);
             const angle = c.door * 0.72;
-            place(doorL, i, s.x, y + 1.18, s.z, +angle);
-            place(doorR, i, s.x, y + 1.18, s.z, -angle);
+            place(doorL, i, s.x, y + 1.18, s.z, c.site.yaw + angle);
+            place(doorR, i, s.x, y + 1.18, s.z, c.site.yaw - angle);
             for (const [j, a] of [
-                [0, angle],
-                [1, -angle],
+                [0, c.site.yaw + angle],
+                [1, c.site.yaw - angle],
             ])
                 place(doorEdges, i * 2 + j, s.x + Math.sin(a) * radius, y + 1.18, s.z + Math.cos(a) * radius);
         });
@@ -337,8 +340,8 @@ export function populate(scene, grid, cell) {
             const angle = (Math.abs(c.y - y) < 0.015 ? c.door : 0) * 0.72,
                 scale = s.r / (radius + 0.025);
             for (const [mesh, a, edge] of [
-                [doorL, angle, 0],
-                [doorR, -angle, 1],
+                [doorL, c.site.yaw + angle, 0],
+                [doorR, c.site.yaw - angle, 1],
             ]) {
                 shape.position.set(s.x, y + 1.26, s.z);
                 shape.rotation.set(0, a, 0);

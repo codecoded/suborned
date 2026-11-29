@@ -1,5 +1,6 @@
 // An order crosses floors at the same staircase or working lift pictured on the plan.
-import { heights, lifts, shaft, start } from "./plan.js";
+import { heights, lifts, start } from "./plan.js";
+import { cabinPoint } from "./landings.js";
 
 const seats = [
     [-0.51, 0.4],
@@ -39,13 +40,12 @@ function depart(car, to) {
 }
 function load(car, agent) {
     const seatIndex = seats.findIndex((_, i) => !car.passengers.some((a) => a.ride.seatIndex === i));
-    const seat = seats[seatIndex],
-        s = shaft(car.site);
+    const seat = seats[seatIndex];
     agent.ride = {
         car,
         seatIndex,
         to: agent.path[0].level,
-        seat: { x: s.x + seat[0], z: s.z + seat[1] },
+        seat: cabinPoint(car.site, ...seat),
         progress: 0,
         exiting: false,
     };
@@ -92,7 +92,7 @@ function ride(a, dt) {
     a.x = mix(c.site.x, r.seat.x, smooth(r.progress));
     a.z = mix(c.site.z, r.seat.z, smooth(r.progress));
     a.y = c.y;
-    a.heading = r.exiting ? 0 : Math.PI;
+    a.heading = c.site.yaw + (r.exiting ? 0 : Math.PI);
     a.walking = r.progress > 0 && r.progress < 1;
     if (r.exiting && r.progress === 0) {
         a.level = c.level;

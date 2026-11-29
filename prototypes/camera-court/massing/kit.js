@@ -3,18 +3,20 @@ import { facadeMaterial } from "./facade.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export const paint = {
-    plaster: 0xe5e0d2,
-    cap: 0xf4eddd,
-    shade: 0xa1a69d,
-    recess: 0x586766,
-    paving: 0xc7c4b9,
-    road: 0x626b6b,
-    water: 0x739998,
-    metal: 0xb4bbab,
-    brass: 0xb99966,
-    gallery: 0x839f97,
-    upper: 0xba9380,
-    stone: 0xcfcfc4,
+    plaster: 0xefdec6,
+    cap: 0xffefda,
+    stone: 0xdeceb9,
+    shade: 0xa89f98,
+    recess: 0x555e65,
+    glazing: 0x5a8090,
+    paving: 0xd1c1b6,
+    road: 0x59616b,
+    water: 0x6da8af,
+    metal: 0xbccbd0,
+    brass: 0xc69a66,
+    gallery: 0x53928e,
+    upper: 0xc18a73,
+    dining: 0xdfa775,
 };
 export function roundBlock(w, h, d, r = 0.7) {
     r = Math.min(r, w / 2 - 0.002, d / 2 - 0.002);
@@ -57,6 +59,21 @@ export function glass() {
     };
     return m;
 }
+// Local street windows reflect a strip of sky as the camera turns. They
+// stay opaque for depth testing and share one finish across the precinct.
+function streetGlazing() {
+    const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.12 });
+    material.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+            vec3 eye = normalize(vViewPosition);
+            vec3 reflected = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
+            float sky = smoothstep(-.22, .38, reflected.y);
+            float edge = pow(1. - clamp(dot(normal, eye), 0., 1.), 3.);
+            outgoingLight += mix(vec3(.027,.035,.037), vec3(.18,.26,.34), sky) * (.20 + .58 * edge);
+            #include <opaque_fragment>`);
+    };
+    return material;
+}
 export function batch(scene) {
     const bins = new Map(),
         v = new T.Vector3(),
@@ -68,8 +85,17 @@ export function batch(scene) {
     const solid = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });
     const glazing = glass();
     const facades = facadeMaterial();
+    const materials = { glass: glazing, solid, window: streetGlazing(), tower: facades, distant: facades };
+    const skyTint = new T.Color(0xb3ccd1),
+        sillTint = new T.Color(0x6e7771),
+        head = new T.Color(),
+        sill = new T.Color();
     function put(g, x, y, z, c, options = {}) {
-        const type = options.glass ? "glass" : options.tower ? "tower" : options.distant ? "distant" : "solid";
+        const type = options.glass ? "glass"
+            : options.window ? "window"
+            : options.tower ? "tower"
+            : options.distant ? "distant"
+            : "solid";
         const sector = type === "distant" ? 320 : type === "tower" ? 96 : 38;
         const id = [type, Math.floor(x / sector), Math.floor(z / sector)].join("/");
         let bin = bins.get(id);
@@ -93,12 +119,20 @@ export function batch(scene) {
         );
         geo.applyMatrix4(matrix);
         if (type !== "glass") {
-            const rgb = new Float32Array(geo.attributes.position.count * 3);
+            const pos = geo.attributes.position,
+                rgb = new Float32Array(pos.count * 3);
             color.set(c);
-            for (let i = 0; i < rgb.length; i += 3) {
-                rgb[i] = color.r;
-                rgb[i + 1] = color.g;
-                rgb[i + 2] = color.b;
+            if (type === "window") {
+                geo.computeBoundingBox();
+                sill.copy(color).lerp(sillTint, 0.33);
+                head.copy(color).lerp(skyTint, 0.57);
+            }
+            for (let i = 0; i < pos.count; i++) {
+                if (type === "window") {
+                    const { min, max } = geo.boundingBox;
+                    color.lerpColors(sill, head, T.MathUtils.inverseLerp(min.y, max.y, pos.getY(i)));
+                }
+                color.toArray(rgb, i * 3);
             }
             geo.setAttribute("color", new T.BufferAttribute(rgb, 3));
         }
@@ -124,8 +158,8 @@ export function batch(scene) {
             if (!geo) throw Error("Incompatible architectural geometry");
             for (const g of items) g.dispose();
             geo.computeBoundingSphere();
-            const mesh = new T.Mesh(geo, type === "glass" ? glazing : type === "solid" ? solid : facades);
-            mesh.castShadow = type === "solid" || type === "tower";
+            const mesh = new T.Mesh(geo, materials[type]);
+            mesh.castShadow = type !== "glass" && type !== "distant";
             mesh.receiveShadow = mesh.castShadow;
             mesh.matrixAutoUpdate = false;
             if (type === "glass") mesh.renderOrder = 2;

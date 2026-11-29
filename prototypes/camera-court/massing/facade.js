@@ -1,7 +1,7 @@
 import * as T from "three";
 
-// One repeating storey in the clay model. Mipmaps average the windows into
-// a facade tone when individual storeys are too small to resolve.
+// A reflected sky band and a shaded window head share the same tiny atlas on
+// every occupied storey. Mipmaps average the glazing at skyline distances.
 export function facadeMaterial() {
     const w = 128,
         h = 64,
@@ -14,10 +14,10 @@ export function facadeMaterial() {
                 g = 255,
                 b = 255;
             if (v > 0.27 && v < 0.76 && u > 0.07 && u < 0.96) {
-                const light = 0.12 * (v - 0.27) + 0.09 * u;
-                r = 140 + light * 115;
-                g = 159 + light * 95;
-                b = 163 + light * 95;
+                const sky = (v - 0.27) / 0.49;
+                r = 91 + 46 * sky + 7 * u;
+                g = 139 + 41 * sky + 8 * u;
+                b = 157 + 40 * sky + 8 * u;
                 if (v > 0.69) {
                     r -= 14;
                     g -= 12;
@@ -42,5 +42,5 @@ export function facadeMaterial() {
     map.minFilter = T.LinearMipmapLinearFilter;
     map.magFilter = T.LinearFilter;
     map.needsUpdate = true;
-    return new T.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.75, metalness: 0.06 });
+    return new T.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.68, metalness: 0.06 });
 }
