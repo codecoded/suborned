@@ -1,5 +1,6 @@
 extends RefCounted
 
+const GLOBE=preload("res://records/planetarium.glb")
 const MODELS=preload("res://records/flagships.glb")
 # Plot and offset are in the same Harbour plan frame as the train and Crown Terminal.
 const SITES={
@@ -23,3 +24,12 @@ func build(w,plan,parent):
         tower.name=site[2]
         tower.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     source.free()
+    var planet=GLOBE.instantiate()
+    var hall=planet.find_child("HarbourPlanetarium",true,false)
+    for site in plan.landmarks:
+        if site.mesh!="Planetarium": continue
+        var size=Vector3.ONE*site.height/hall.mesh.get_aabb().size.y
+        var landmark=w.model(parent,hall.mesh,Vector3(site.at[0],0.,site.at[1]),size,deg_to_rad(site.yaw),material)
+        landmark.name=site.name
+        landmark.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    planet.free()

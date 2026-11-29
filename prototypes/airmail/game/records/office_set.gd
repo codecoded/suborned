@@ -88,7 +88,7 @@ func _ready():
     paint("ivory","#f7e9cc",0.,.76)
     paint("teal","#427d78",.11,.48)
     paint("glass","#447677",.35,.23)
-    paint("foliage","#667951",0.,.94)
+    paint("foliage","#635e42",0.,.94)
     paint("asphalt","#656a66",0.,.95)
     paint("dark","#284644",.22,.64)
     paint("metal","#bbc5bc",.64,.32)
@@ -107,6 +107,9 @@ func _ready():
     office()
     reading_hall()
     layout.rooms.setup(self)
+    var joinery = preload("res://records/street_joinery.gd").new()
+    joinery.awning(layout.rooms)
+    joinery.records(office_shell)
     interiors.records(self,reading_room)
     interiors.dispatch(self,layout.rooms.dispatch_room)
     streets.build(self,layout)
@@ -133,8 +136,8 @@ func lighting():
     env.fog_sky_affect = .0
     env.background_energy_multiplier = .97
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color("#bfd5df")
-    env.ambient_light_energy = .47
+    env.ambient_light_color = Color("#c0d3df")
+    env.ambient_light_energy = .43
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
     env.tonemap_mode = Environment.TONE_MAPPER_ACES
     env.tonemap_exposure = .77
@@ -143,21 +146,23 @@ func lighting():
     world.environment = env
     add_child(world)
     var sun = DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-31,16,0)
-    sun.light_color = Color("#ffe1bc")
-    sun.light_energy = .63
+    sun.rotation_degrees = Vector3(-34,-22,0)
+    sun.light_color = Color("#ffe3c2")
+    sun.light_energy = .67
     sun.shadow_enabled = true
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
     sun.directional_shadow_max_distance = 92.
     sun.directional_shadow_split_1 = .32
     sun.shadow_bias = .065
-    sun.shadow_normal_bias = 1.15
+    sun.shadow_normal_bias = .85
     add_child(sun)
 
 func ground():
-    var near_mat = paint("paving","#ffffff")
-    near_mat.albedo_texture = preload("res://records/civic_paving.jpg")
-    near_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+    var paving = ShaderMaterial.new()
+    paving.shader = preload("res://records/terrace_stone.gdshader")
+    paving.set_shader_parameter("courses",preload("res://records/civic_paving.jpg"))
+    paving.set_shader_parameter("finish",preload("res://records/terrace_finish.png"))
+    finishes.paving = paving
     infrastructure.build(self)
     preload("res://records/office_neighbours.gd").new().build(self)
     var foundry = paint("casting","#ffffff")

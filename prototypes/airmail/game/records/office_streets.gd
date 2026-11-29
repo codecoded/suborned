@@ -25,21 +25,15 @@ func build(w,nav):
         palm.scale = Vector3.ONE*.84
     var outdoor = Build.new(square,w.finishes)
     var beds = []
-    var flowering = []
     for bed in nav.beds:
         plant(outdoor,bed)
         var bounds = Rect2(bed[0],Vector2.ZERO)
         for p in bed: bounds = bounds.expand(p)
-        # Plant clusters follow each curved bed's centre line, inside its edging.
-        var last = Vector2.INF
-        for i in range(0,bed.size(),3):
-            var p = bed[i].lerp(bounds.get_center(),.49)
-            if not Geometry2D.is_point_in_polygon(p,bed) or p.distance_to(last)<.65: continue
-            beds.append(Vector3(p.x,.27,p.y))
-            flowering.append(Vector3(p.x,.58,p.y))
-            last = p
-    w.heritage.row(square,"ShrubMound",beds,0.,Vector3(.39,.52,.38))
-    w.heritage.row(square,"FlowerBed",flowering,.36,Vector3(.32,.40,.32))
+        # Beds are narrow and curved. Follow their edging with mixed clumps, keeping
+        # crowns and flowers inside the kerb and the original collision polygon.
+        plant_clumps(bed,bounds,beds)
+    # Ground contact is baked into the paving. Sub-metre blossoms share one colour pass.
+    w.heritage.instances(square,"TerracePlanting",beds,false)
     for sign_at in [Vector3(-34.25,0,-16.65),Vector3(-18.65,0,-11.32)]:
         outdoor.beam(sign_at,sign_at+Vector3.UP*2.08,.055,"brass")
         outdoor.box(sign_at+Vector3.UP*1.93,Vector3(.11,.36,1.97),"teal")
@@ -66,6 +60,33 @@ func build(w,nav):
         if w.library.has(piece): train.append(w.model(district,w.library[piece],Vector3.ZERO,Vector3.ONE,0,w.finishes.skyline))
     equipment(w,nav,plan)
 
+func plant_clumps(bed, bounds, beds):
+    var row = 0
+    var z = bounds.position.y+.20
+    while z<bounds.end.y:
+        var x = bounds.position.x+.20+.37*(row%2)
+        while x<bounds.end.x:
+            var at = Vector2(x,z)
+            if Geometry2D.is_point_in_polygon(at,bed):
+                var clearance = INF
+                var along = Vector2.RIGHT
+                for i in bed.size():
+                    var edge = bed[i]-bed[i-1]
+                    var gap=at.distance_squared_to(Geometry2D.get_closest_point_to_segment(at,bed[i-1],bed[i]))
+                    if gap < clearance:
+                        clearance=gap
+                        along=edge.normalized()
+                if clearance > .10*.10:
+                    var spread=clampf(sqrt(clearance)*2.3,.48,1.07)
+                    var variation=.5+.5*sin(x*1.7+z*2.27)
+                    var height=.66+.43*variation
+                    var base=Vector3(x,.30,z)
+                    var facing=Basis(Vector3.UP,-along.angle()+.25*sin(x+z))
+                    beds.append(Transform3D(facing.scaled_local(Vector3(spread,height,spread)),base))
+            x += .76
+        z += .65
+        row += 1
+
 func plant(b,poly):
     var top = b.tool("foliage")
     var indices = Geometry2D.triangulate_polygon(poly)
@@ -85,6 +106,7 @@ func plant(b,poly):
 func landmarks(w,nav,plan,parent):
     for item in plan.landmarks:
         var piece = item.mesh
+        if piece=="Planetarium": continue # Placed with the authored flagships.
         var asset = w.heritage.meshes.get(piece,w.library.get(piece))
         var bounds = asset.get_aabb()
         var scale3 = Vector3.ONE*item.height/bounds.size.y

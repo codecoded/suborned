@@ -10,6 +10,7 @@ func _init():
     hardware.set_shader_parameter("surface",preload("res://roadkit/relief.png"))
     hardware.set_shader_parameter("reflections",preload("res://assets/arcade_reflection.jpg"))
     hardware.set_shader_parameter("shops",preload("res://assets/yard_trades_LanternBase.jpg"))
+    hardware.set_shader_parameter("room_atlas",preload("res://records/salon_windows.jpg"))
     hardware.set_shader_parameter("workrooms",preload("res://assets/yard_workrooms.jpg"))
     asphalt.shader = preload("res://roadkit/asphalt.gdshader")
     asphalt.set_shader_parameter("aggregate",preload("res://assets/road.jpg"))

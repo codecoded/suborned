@@ -3,6 +3,8 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D finishes : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D relief : filter_linear_mipmap, repeat_disable;
 uniform sampler2D streets : source_color, filter_linear_mipmap, repeat_enable;
+#include "res://records/window_rooms.gdshaderinc"
+uniform bool occupied_office=false;
 varying vec3 pos;
 varying vec3 facing;
 void vertex() {
@@ -56,13 +58,48 @@ void fragment() {
         if(kind==7){
             albedo=mix(albedo*.54,reflection*vec3(.79,.89,.90),.32+rim*.24);
             albedo*=.84+.16*smoothstep(.08,.5,fract(pos.y/3.15));
+            if(occupied_office && pos.y>4.8 && pos.y<15.1 && abs(n.y)<.15){
+                float along=abs(n.z)>abs(n.x)?-pos.x*sign(n.z):pos.z*sign(n.x);
+                vec2 bay=vec2(along/2.75,(pos.y-.42)/3.18);
+                float glow;
+                vec3 room=room_view(-eye,n,bay,floor(bay),glow);
+                float strength=.63*smoothstep(.06,.68,dot(-eye,n));
+                albedo=mix(albedo,room,strength);
+                EMISSION=room*glow*strength;
+            }
             metal=.36;
         }else{
             albedo=mix(albedo,reflection,kind==15?.42:.34);
-            if(kind==15){metal=.38;}
+            if(kind==15){
+                metal=.21;
+                // The flat surface and the vertical spouts share a finish, but only the basin ripples.
+                if(n.y>.70){
+                    vec2 water=pos.xz-vec2(-57.5,-14.);
+                    float radius=length(water);
+                    float phase=radius*16.-TIME*2.25;
+                    float band=(1.-smoothstep(.45,2.6,fwidth(phase)));
+                    vec2 wave=water/max(radius,.05)*cos(phase)*.046*band;
+                    wave+=vec2(sin(water.y*6.8+TIME*1.3),cos(water.x*5.2-TIME))*.018;
+                    vec3 bent=normalize(n+vec3(wave.x,0.,wave.y));
+                    vec3 rr=reflect(eye,bent);
+                    vec2 uv_r=vec2(atan(rr.z,rr.x)/TAU+.5,acos(clamp(rr.y,-1.,1.))/PI);
+                    vec3 sky=textureLod(streets,uv_r,1.4).rgb;
+                    albedo=mix(albedo*vec3(.68,.95,.86),sky,.20+.36*rim);
+                    albedo+=vec3(.025,.052,.042)*pow(.5+.5*cos(phase),6.)*band;
+                    NORMAL=normalize(mat3(VIEW_MATRIX)*bent);
+                    rough=.16;
+                }
+            }
         }
     }
-    if(kind==13){albedo=mix(albedo,max(albedo,vec3(.064,.103,.039)),.69);}
+    if(kind==13){
+        albedo=mix(albedo,max(albedo,vec3(.064,.103,.039)),.69);
+        if(tint.r>tint.g*1.24){
+            float group=.5+.5*sin(pos.x*1.79+pos.z*.83);
+            vec3 bloom=mix(vec3(.83,.38,.245),vec3(.98,.76,.39),smoothstep(.31,.70,group));
+            albedo=mix(albedo,bloom,.68);
+        }
+    }
     if(kind==12){EMISSION=albedo*.46;}
     ALBEDO=albedo;
     ROUGHNESS=rough;

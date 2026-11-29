@@ -1,10 +1,10 @@
 # The Handover
 
-[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/).
+[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch the same walk in both builds](https://records-office.suborned-controls.pages.dev/daylight.html#compare) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
 
 Bring Councillor Uros Popovic and his original file to the cell's car. The corner café opens onto Fountain Square. Walk around the fountain, cross Orbit Walk at the signal studs and take the public steps or the service entrance to Records. The café and Records doors are 75 metres apart. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
 
-Click a doorway to walk inside. Click it again from indoors to leave, or click a reachable patch of pavement. Click a resident to walk over and speak to them. The wheel zooms, right-drag or the arrows pan, Q and E turn, and F resumes following. Keys 1–4 select an agent and 0 selects the cell. J opens the portrait journal. It records who has met you, what was passed on, and what happened to the paper trail. The game saves locally. The journal's **Play again** starts a fresh shift after confirmation.
+Click a doorway to walk inside. Click it again from indoors to leave, or click a reachable patch of pavement. Click a resident to walk over and speak to them. The wheel zooms. Right-drag orbits, the arrow keys pan, Q and E turn, and F resumes following. Keys 1–4 select an agent and 0 selects the cell. J opens the portrait journal. It records who has met you, what was passed on, and what happened to the paper trail. The game saves locally. The journal's **Play again** starts a fresh shift after confirmation.
 
 | First contact | What happens in the street | What the cell leaves behind |
 | --- | --- | --- |
@@ -52,4 +52,18 @@ The original FBX files are in `unity/Assets/Suborned/Kit/Models`. To regenerate 
 art="$HOME/Projects/the-suborned-store/testbed-art"
 python3 prototypes/airmail/author/office_finishes.py "$art"
 bun run guard blender -b --python-exit-code 1 -P prototypes/airmail/author/office_landmarks.py -- "$art" unity/Assets/Suborned/Kit/Models prototypes/airmail/game/records/civic_landmarks.glb
+```
+
+The terrace finish follows the original paving plan. The garden border reuses the civic shrubs and flowers as a single 236-triangle instance. The planetarium occupies the original Harbour plot. Rebuild these assets from the repository root.
+
+```sh
+python3 prototypes/airmail/author/office_floor.py
+python3 prototypes/airmail/author/roadkit/planetarium.py
+bun run guard blender -b --python-exit-code 1 -P prototypes/airmail/author/office_border.py
+```
+
+To film a staged build, run the same 30-second move order and camera track used for the comparison. The review mode starts a fresh shift and bypasses the player's save.
+
+```sh
+bun run guard godot --path "$work/game" --fixed-fps 30 --audio-driver Dummy --write-movie "$work/street.avi" --script "$PWD/prototypes/airmail/author/office_street_film.gd" -- --office-review
 ```

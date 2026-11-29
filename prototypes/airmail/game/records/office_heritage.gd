@@ -1,6 +1,7 @@
 extends RefCounted
 
 const CIVIC = preload("res://records/civic_landmarks.glb")
+const PLANTING = preload("res://records/terrace_planting.glb")
 const REFLECTION = preload("res://assets/arcade_reflection.jpg")
 var meshes = {}
 var stone = ShaderMaterial.new()
@@ -8,15 +9,18 @@ var records_stone
 var glass = ShaderMaterial.new()
 
 func _init():
-    var source = CIVIC.instantiate()
-    for part in source.find_children("*","MeshInstance3D",true,false):
-        meshes[String(part.name)] = part.mesh
-    source.free()
+    for kit in [CIVIC,PLANTING]:
+        var source = kit.instantiate()
+        for part in source.find_children("*","MeshInstance3D",true,false):
+            meshes[String(part.name)] = part.mesh
+        source.free()
     stone.shader = preload("res://records/civic_finish.gdshader")
     stone.set_shader_parameter("finishes",preload("res://records/civic_finishes.jpg"))
     stone.set_shader_parameter("relief",preload("res://records/civic_relief.jpg"))
     stone.set_shader_parameter("streets",REFLECTION)
+    stone.set_shader_parameter("room_atlas",preload("res://records/salon_windows.jpg"))
     records_stone = stone.duplicate()
+    records_stone.set_shader_parameter("occupied_office",true)
     glass.shader = preload("res://records/cafe_glass.gdshader")
     glass.set_shader_parameter("streets",REFLECTION)
 
@@ -33,17 +37,22 @@ func place(parent, piece, at, heading = 0., scale3 = Vector3.ONE, casts = true):
 
 # Keep the imported mesh's index LODs and share its GPU buffers across the block.
 func row(parent, piece, positions, heading = 0., scale3 = Vector3.ONE):
+    var poses=[]
+    var basis = Basis(Vector3.UP,heading).scaled_local(scale3)
+    for at in positions: poses.append(Transform3D(basis,at))
+    instances(parent,piece,poses)
+
+func instances(parent,piece,poses,casts=true):
     var repeats = MultiMesh.new()
     repeats.transform_format = MultiMesh.TRANSFORM_3D
     repeats.mesh = meshes[piece]
-    repeats.instance_count = positions.size()
-    var basis = Basis(Vector3.UP,heading).scaled_local(scale3)
-    for i in positions.size():
-        repeats.set_instance_transform(i,Transform3D(basis,positions[i]))
+    repeats.instance_count = poses.size()
+    for i in poses.size(): repeats.set_instance_transform(i,poses[i])
     var item = MultiMeshInstance3D.new()
     item.multimesh = repeats
     item.material_override = stone
     item.name = piece
+    if not casts: item.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     parent.add_child(item)
 
 func room_view(open,aim):

@@ -29,6 +29,14 @@ void fragment(){
         colour=mix(colour,vec3(.71,.66,.52),rail*.77);
         glow=vec3(.19,.095,.023)*warm*(1.-rail);
         metal=.22;rough=.31;
+    }else if(finish==8 && UV2.y>.07){
+        colour=vec3(.81,.73,.59);rough=.51;metal=.035;
+    }else if(finish==15){
+        // Porcelain gores and fine tile joints follow the globe. Keep the long glancing highlight.
+        float latitude=UV.y/2.15;
+        float tile=max(bar(latitude,.013),bar(UV.x*144.+.5*mod(floor(latitude),2.),.012));
+        colour=mix(vec3(.80,.727,.596),vec3(.68,.596,.469),tile*.12);
+        rough=.30; metal=.115;
     }else if(finish==11){
         colour=vec3(.90,.64,.28);metal=.51;rough=.30;glow=vec3(.09,.048,.008);
     }else if(finish==1){

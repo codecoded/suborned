@@ -6,6 +6,7 @@ import random
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
+from terrace_finish import finish_stone
 
 game = Path(__file__).resolve().parents[1] / "game"
 plan = json.loads((game / "records/office_precinct.json").read_text())
@@ -106,4 +107,4 @@ for x, z, w, h in [(-8.5, -24.5, 17, 21), (-18.5, -33.6, 4.9, 8.3)]:
     ink.rounded_rectangle([px(x, z), px(x + w, z + h)], radius=11, fill=58)
 ink.ellipse([px(fx - 3.42, fz - 3.42), px(fx + 3.42, fz + 3.42)], fill=70)
 image.paste((76, 70, 56), mask=contact.filter(ImageFilter.GaussianBlur(8)))
-image.save(game / "records/civic_paving.jpg", quality=88, optimize=True)
+finish_stone(image, game, plan, px)
