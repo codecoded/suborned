@@ -1,8 +1,8 @@
 {
-  "date": "2026-11-29",
+  "date": "2026-11-30",
   "godot": "4.7.2.stable.official.ed1daf0bf",
-  "packSha256": "e7583d481b2aef789bc4f0405c720ace6db633fbb5cbc9f433a21f375b15c4eb",
-  "packBytes": 53065836,
+  "packSha256": "1660dde6541a1397bd6fc2e223fb672c9092116c3b8535c9b4b77c2cf53865f9",
+  "packBytes": 56706480,
   "routesPassed": [
     "cafe appointment",
     "late dispatch relay with mid-handoff save",
@@ -10,26 +10,26 @@
   ],
   "nativeStudio": {
     "method": "1280×720 at a 120 fps cap. 360 frame intervals after warm-up on the approach to dispatch. Draws and primitives from Godot rendering monitors.",
-    "drawsMedian": 252,
+    "drawsMedian": 283,
     "frames": 360,
     "gpu": "Apple M5 Max",
-    "meanFps": 120.023484595152,
-    "medianUs": 8333,
-    "p95Us": 9059,
-    "primitivesMedian": 541032,
+    "meanFps": 120.011001008426,
+    "medianUs": 8311,
+    "p95Us": 9069,
+    "primitivesMedian": 614462,
     "resolution": [
       1280,
       720
     ]
   },
   "web": {
-    "method": "Chromium headless with Apple hardware WebGL2, 1280×720, deviceScaleFactor 1. After 60 warm-up frames 360 intervals between browser presentations containing WebGL draw calls. One short run per device.",
+    "method": "Hardware WebGL2 in headless Chromium. One warmed 360-frame approach to dispatch at 1280 × 720 and device scale 1. Only frames containing WebGL draws count. The Air loaded the published build. The Studio served the export on loopback.",
     "m4Air": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
       "frames": 360,
-      "meanFps": 59.50609937518591,
-      "p95Ms": 16.799999999999272,
-      "medianWebGLDraws": 403,
+      "meanFps": 60.0020000666689,
+      "p95Ms": 16.700000000000728,
+      "medianWebGLDraws": 415,
       "drawingBuffer": [
         1280,
         720
@@ -39,33 +39,41 @@
     "m5MaxStudio": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
       "frames": 360,
-      "meanFps": 59.83644704474432,
-      "p95Ms": 16.799999999999272,
-      "medianWebGLDraws": 403,
+      "meanFps": 60.001000016666914,
+      "p95Ms": 16.700000000000728,
+      "medianWebGLDraws": 446,
       "drawingBuffer": [
         1280,
         720
       ],
       "errors": []
     },
-    "release": "https://ba69730c.suborned-controls.pages.dev/"
+    "release": "https://e2b6f426.suborned-controls.pages.dev/"
   },
   "previousRelease": {
-    "packSha256": "8905dd144f0906d7619891c8a8ceca201634827d91079e28d1bcea6085cdddf0",
-    "release": "https://9cce932a.suborned-controls.pages.dev/",
+    "date": "2026-11-29",
+    "packSha256": "e7583d481b2aef789bc4f0405c720ace6db633fbb5cbc9f433a21f375b15c4eb",
+    "release": "https://ba69730c.suborned-controls.pages.dev/",
     "towerHeightMetres": 38,
     "nativeStudio": {
-      "drawsMedian": 191,
-      "primitivesMedian": 417296,
-      "p95Us": 8900
+      "drawsMedian": 252,
+      "primitivesMedian": 541032,
+      "p95Us": 9059
     },
     "webAir": {
-      "meanFps": 59.67081599840868,
-      "p95Ms": 16.700000000000728,
-      "medianWebGLDraws": 318
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "frames": 360,
+      "meanFps": 60.003000150007495,
+      "p95Ms": 16.799999999999272,
+      "medianWebGLDraws": 398,
+      "drawingBuffer": [
+        1280,
+        720
+      ],
+      "errors": []
     }
   },
-  "webCompressedPackBytes": 32447506,
+  "webCompressedPackBytes": 34053335,
   "civicOffice": {
     "towerHeightMetres": 38,
     "wingRoofMetres": 15.5,
@@ -80,12 +88,13 @@
       "Civic Records reception and reading room"
     ],
     "twoPriorSaveLayoutsPassed": true,
-    "squareAndOfficeFlagships": 10
+    "squareAndOfficeFlagships": 10,
+    "planetariumHeightMetres": 188.4
   },
   "nativeAir": {
     "platform": "Apple M4 arm64",
     "signatureVerified": true,
-    "installedPackSha256": "e7583d481b2aef789bc4f0405c720ace6db633fbb5cbc9f433a21f375b15c4eb",
+    "installedPackSha256": "1660dde6541a1397bd6fc2e223fb672c9092116c3b8535c9b4b77c2cf53865f9",
     "threeRouteTest": "pass",
     "rendering": "headless gameplay test",
     "roomAndCircuitChecks": "pass",
@@ -98,13 +107,12 @@
     "Keep the archive wicket locked before the appointment and open it on Inez’s word",
     "Use the Tech call at the cabinet, hold and restore all three camera feeds, reroute the patrol and preserve the controls across a save",
     "Retain all three Handover routes and the late dispatch favour",
-    "Finish the café route with walking crowds and moving machines in the 49.5-second recording",
     "Take all four operatives to Exchange Gallery and transfer to the Quay Concourse, resume mid-lift, redirect a rider during descent and walk under the gallery",
     "Observe shuttle departures and motor traffic yielding at the crossings",
-    "Import and launch the standalone road workshop from the release zip",
-    "Open the journal and run the exported mission in Chromium on the Air and Studio",
-    "Verify the public gallery, study sheets, road kit, films and release asset map against the local build",
-    "Verify the native Studio and Air installs and web export use the identical game pack"
+    "Verify the native Studio and Air installs and web export use the identical game pack",
+    "Film the same cell movement from Fountain Square to the public steps on both builds and reach the target in both.",
+    "Play both 30-second films through the public phone viewer.",
+    "Run all three routes on the signed Air app and the Studio web export. Open the journal and measure rendered frames on both GPUs."
   ],
   "roadKit": {
     "modules": 10,
@@ -157,5 +165,49 @@
       "traction-elevation.jpg",
       "quay-shuttle.jpg"
     ]
+  },
+  "nativeStudioMatchedScene": {
+    "method": "Same staged Godot scene and dispatch approach, 360 frames at a fixed 60 Hz simulation step with vsync off and no presentation cap. Wall time per frame includes driver queuing. These are short native measurements on the Studio.",
+    "beforeCommit": "46538e3b9",
+    "afterCommit": "c33951df6",
+    "before": {
+      "drawsMedian": 301,
+      "frames": 360,
+      "gpu": "Apple M5 Max",
+      "meanFps": 353.381517557663,
+      "medianUs": 2728,
+      "p95Us": 3446,
+      "primitivesMedian": 721411,
+      "resolution": [
+        1280,
+        720
+      ]
+    },
+    "after": {
+      "drawsMedian": 286,
+      "frames": 360,
+      "gpu": "Apple M5 Max",
+      "meanFps": 372.166879628826,
+      "medianUs": 2639,
+      "p95Us": 3135,
+      "primitivesMedian": 607401,
+      "resolution": [
+        1280,
+        720
+      ]
+    }
+  },
+  "walkComparison": {
+    "durationSeconds": 30,
+    "renderSize": [
+      1280,
+      720
+    ],
+    "framesPerSecond": 30,
+    "agentDistanceFromOrderMetres": 0.79,
+    "before": "46538e3b9",
+    "after": "c33951df6",
+    "url": "https://records-office.suborned-controls.pages.dev/daylight.html#compare",
+    "borderTrianglesPerInstance": 236
   }
 }
