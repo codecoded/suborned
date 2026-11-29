@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="color-scheme" content="light"><link rel="icon" href="data:,"><title>Parcel Court · Suborned camera study</title><style>/*STYLE*/</style></head>
+<body>
+<main id="stage"><canvas id="city" tabindex="0" aria-label="Parcel Court. Click a destination to move the selected operatives. Drag to pan."></canvas>
+<div id="loading" role="status">Opening Parcel Court…</div>
+<div id="hud">
+<header class="nameplate"><span class="seal" aria-hidden="true">M</span><div><small>THE SUBORNED</small><h1>Parcel Court</h1></div></header>
+<section class="controls" aria-label="Camera settings"><div class="control-head"><h2>Camera study</h2><button id="fold" aria-label="Collapse camera controls" aria-expanded="true">−</button></div>
+<div id="options">
+<div class="seg presets" aria-label="Camera presets"><button data-preset="squad">Squad</button><button data-preset="street">Three-quarter</button><button data-preset="skyline">Skyline</button></div>
+<label class="row">Stage cell at<select id="site"><option value="court">Post counter</option><option value="crossing">Tram crossing</option><option value="passage">West passage</option><option value="tram">Tram deck · 9 m</option><option value="sky">Sky concourse · 24 m</option></select></label>
+<div id="dials">
+<label class="dial" for="pitch"><span>Elevation</span><output id="pitchVal"></output><input type="range" id="pitch" min="12" max="72" step="1"></label>
+<label class="dial" for="yaw"><span>Heading</span><output id="yawVal"></output><input type="range" id="yaw" min="-180" max="180" step="1"></label>
+<label class="dial" for="distance"><span>Distance</span><output id="distanceVal"></output><input type="range" id="distance" min="12" max="64" step=".5"></label>
+</div>
+<details id="more"><summary>Lens &amp; street life</summary>
+<label class="row">Projection<select id="projection"><option value="perspective">Perspective</option><option value="ortho">Orthographic</option></select></label>
+<label class="dial"><span>Field of view</span><output id="fovVal"></output><input type="range" id="fov" min="30" max="72"></label>
+<label class="dial"><span>Upward framing</span><output id="liftVal"></output><input type="range" id="lift" min="0" max="18"></label>
+<label class="dial"><span>Residents</span><output id="densityVal"></output><input type="range" id="density" min="24" max="192" step="1"></label>
+<button class="wide" id="pause" aria-pressed="false">Pause city motion</button></details>
+<div class="actions"><button id="lock" aria-pressed="false">Lock angle</button><button id="save">Save view</button><button id="recall" disabled>Recall</button></div>
+<div class="actions secondary"><button id="copy">Copy view link</button><button id="center">Centre cell</button></div><input id="fallback" aria-label="Copyable view link" hidden readonly>
+</div></section>
+<div id="metrics" aria-label="Live performance"><b id="fps">— fps</b><span id="p95">— ms p95</span><span id="draws">— draws</span><span id="tris">— tris</span><span id="sight">— in sight</span></div>
+<div class="cellbar"><span class="cell-label">CELL</span><button id="all" aria-label="Select all four operatives" title="Select all · 0">All</button>
+<button aria-label="Select Scout" data-role="scout" data-id="0"><img alt=""><span>Scout</span></button><button aria-label="Select Fixer" data-role="fixer" data-id="1"><img alt=""><span>Fixer</span></button><button aria-label="Select Tech" data-role="tech" data-id="2"><img alt=""><span>Tech</span></button><button aria-label="Select Enforcer" data-role="enforcer" data-id="3"><img alt=""><span>Enforcer</span></button></div>
+<div id="readout" role="status"></div>
+<div class="help"><button id="keys" aria-expanded="false">Controls</button><div id="keycard" hidden>Click pavement to move. Drag to pan. Right-drag or Option-drag to orbit. Scroll to zoom. Two fingers pinch or twist on touchscreens.<br>1–4 select one operative. Shift adds to selection. 0 selects the cell. F centres, L locks the angle, H hides the controls.</div></div>
+</div><button id="restore" hidden>Show controls</button>
+</main><script type="application/json" id="assets">/*ASSETS*/</script><script>/*GAME*/</script><!-- THREE_LICENSE --></body></html>

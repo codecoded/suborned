@@ -1,0 +1,7 @@
+{
+  "name": "suborned-camera-court",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "bun build.ts" },
+  "dependencies": { "three": "0.187.0" }
+}
