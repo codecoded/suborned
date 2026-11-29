@@ -1,8 +1,8 @@
 {
   "date": "2026-11-29",
   "godot": "4.7.2.stable.official.ed1daf0bf",
-  "packSha256": "53ee55ecad55fcbaad489cfcea829e955b08713dcce08515713b69067022dfca",
-  "packBytes": 29845148,
+  "packSha256": "101f593b7bce83c859c6e62b154a488bfe5dbc66a00b6be0a9cd58388881131c",
+  "packBytes": 40295972,
   "routesPassed": [
     "cafe appointment",
     "late dispatch relay with mid-handoff save",
@@ -10,13 +10,13 @@
   ],
   "nativeStudio": {
     "method": "1280×720 at a 120 fps cap. 360 frame intervals after warm-up on the approach to dispatch. Draws and primitives from Godot rendering monitors.",
-    "drawsMedian": 156,
+    "drawsMedian": 162,
     "frames": 360,
     "gpu": "Apple M5 Max",
-    "meanFps": 120.026005634554,
-    "medianUs": 8334,
-    "p95Us": 8460,
-    "primitivesMedian": 171933,
+    "meanFps": 119.999080007053,
+    "medianUs": 8320,
+    "p95Us": 8934,
+    "primitivesMedian": 395780,
     "resolution": [
       1280,
       720
@@ -27,9 +27,9 @@
     "m4Air": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
       "frames": 360,
-      "meanFps": 60.00300015000742,
+      "meanFps": 60.0010000166669,
       "p95Ms": 16.700000000000728,
-      "medianWebGLDraws": 220,
+      "medianWebGLDraws": 242,
       "drawingBuffer": [
         1280,
         720
@@ -39,14 +39,44 @@
     "m5MaxStudio": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
       "frames": 360,
-      "meanFps": 60.00200006666881,
+      "meanFps": 60.0030001500074,
       "p95Ms": 16.799999999999272,
-      "medianWebGLDraws": 220,
+      "medianWebGLDraws": 241,
       "drawingBuffer": [
         1280,
         720
       ],
       "errors": []
+    },
+    "release": "https://a529c26e.suborned-controls.pages.dev/"
+  },
+  "previousRelease": {
+    "packSha256": "53ee55ecad55fcbaad489cfcea829e955b08713dcce08515713b69067022dfca",
+    "towerHeightMetres": 15.2,
+    "nativeStudio": {
+      "drawsMedian": 156,
+      "primitivesMedian": 171933,
+      "p95Us": 8460
+    },
+    "webAir": {
+      "meanFps": 60.00300015000742,
+      "p95Ms": 16.700000000000728,
+      "medianWebGLDraws": 220
     }
+  },
+  "webCompressedPackBytes": 24575904,
+  "civicOffice": {
+    "towerHeightMetres": 38,
+    "wingRoofMetres": 15.5,
+    "publicPortalMetres": 13.6,
+    "landingMetres": 0.75,
+    "previousLayoutSavePassed": true
+  },
+  "nativeAir": {
+    "platform": "Apple M4 arm64",
+    "signatureVerified": true,
+    "installedPackSha256": "101f593b7bce83c859c6e62b154a488bfe5dbc66a00b6be0a9cd58388881131c",
+    "threeRouteTest": "pass",
+    "rendering": "headless gameplay test"
   }
 }
