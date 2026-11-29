@@ -1,8 +1,8 @@
 {
   "date": "2026-11-29",
   "godot": "4.7.2.stable.official.ed1daf0bf",
-  "packSha256": "101f593b7bce83c859c6e62b154a488bfe5dbc66a00b6be0a9cd58388881131c",
-  "packBytes": 40295972,
+  "packSha256": "8905dd144f0906d7619891c8a8ceca201634827d91079e28d1bcea6085cdddf0",
+  "packBytes": 45068168,
   "routesPassed": [
     "cafe appointment",
     "late dispatch relay with mid-handoff save",
@@ -10,13 +10,13 @@
   ],
   "nativeStudio": {
     "method": "1280×720 at a 120 fps cap. 360 frame intervals after warm-up on the approach to dispatch. Draws and primitives from Godot rendering monitors.",
-    "drawsMedian": 162,
+    "drawsMedian": 191,
     "frames": 360,
     "gpu": "Apple M5 Max",
-    "meanFps": 119.999080007053,
-    "medianUs": 8320,
-    "p95Us": 8934,
-    "primitivesMedian": 395780,
+    "meanFps": 120.010440908359,
+    "medianUs": 8319,
+    "p95Us": 8900,
+    "primitivesMedian": 417296,
     "resolution": [
       1280,
       720
@@ -27,9 +27,9 @@
     "m4Air": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
       "frames": 360,
-      "meanFps": 60.0010000166669,
+      "meanFps": 59.67081599840868,
       "p95Ms": 16.700000000000728,
-      "medianWebGLDraws": 242,
+      "medianWebGLDraws": 318,
       "drawingBuffer": [
         1280,
         720
@@ -39,44 +39,64 @@
     "m5MaxStudio": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
       "frames": 360,
-      "meanFps": 60.0030001500074,
+      "meanFps": 60.00200006666885,
       "p95Ms": 16.799999999999272,
-      "medianWebGLDraws": 241,
+      "medianWebGLDraws": 318,
       "drawingBuffer": [
         1280,
         720
       ],
       "errors": []
     },
-    "release": "https://a529c26e.suborned-controls.pages.dev/"
+    "release": "https://9cce932a.suborned-controls.pages.dev/"
   },
   "previousRelease": {
-    "packSha256": "53ee55ecad55fcbaad489cfcea829e955b08713dcce08515713b69067022dfca",
-    "towerHeightMetres": 15.2,
+    "packSha256": "101f593b7bce83c859c6e62b154a488bfe5dbc66a00b6be0a9cd58388881131c",
+    "towerHeightMetres": 38,
     "nativeStudio": {
-      "drawsMedian": 156,
-      "primitivesMedian": 171933,
-      "p95Us": 8460
+      "drawsMedian": 162,
+      "primitivesMedian": 395780,
+      "p95Us": 8934
     },
     "webAir": {
-      "meanFps": 60.00300015000742,
+      "meanFps": 60.0010000166669,
       "p95Ms": 16.700000000000728,
-      "medianWebGLDraws": 220
+      "medianWebGLDraws": 242
     }
   },
-  "webCompressedPackBytes": 24575904,
+  "webCompressedPackBytes": 27390711,
   "civicOffice": {
     "towerHeightMetres": 38,
     "wingRoofMetres": 15.5,
     "publicPortalMetres": 13.6,
     "landingMetres": 0.75,
-    "previousLayoutSavePassed": true
+    "previousLayoutSavePassed": true,
+    "cafeToRecordsDoorsMetres": 75.3,
+    "orbitWalkCarriagewayMetres": 13,
+    "enterable": [
+      "Corner café",
+      "Dispatch sorting office",
+      "Civic Records reception and reading room"
+    ],
+    "twoPriorSaveLayoutsPassed": true,
+    "squareAndOfficeFlagships": 10
   },
   "nativeAir": {
     "platform": "Apple M4 arm64",
     "signatureVerified": true,
-    "installedPackSha256": "101f593b7bce83c859c6e62b154a488bfe5dbc66a00b6be0a9cd58388881131c",
+    "installedPackSha256": "8905dd144f0906d7619891c8a8ceca201634827d91079e28d1bcea6085cdddf0",
     "threeRouteTest": "pass",
-    "rendering": "headless gameplay test"
-  }
+    "rendering": "headless gameplay test",
+    "roomAndCircuitChecks": "pass"
+  },
+  "webPackParts": 2,
+  "checks": [
+    "Walk into and out of each public interior, save and reload indoors",
+    "Send four operatives through the same dispatch doorway and back",
+    "Keep the archive wicket locked before the appointment and open it on Inez’s word",
+    "Use the Tech call at the cabinet, hold and restore all three camera feeds, reroute the patrol and preserve the controls across a save",
+    "Retain all three Handover routes and the late dispatch favour",
+    "Finish the café route with walking crowds and moving machines in the 49.2-second recording",
+    "Load the public deployment and visit Inez through the browser journal"
+  ]
 }
