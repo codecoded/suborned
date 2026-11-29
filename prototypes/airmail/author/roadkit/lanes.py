@@ -37,7 +37,7 @@ def lane_data(roads,config):
         return next(p for p in by_id[a] if p in by_id[b])
     def circuit(names):
         return lane_loop([junction(names[i-1],name) for i,name in enumerate(names)])
-    return {"routes":[{"name":"Fountain circuit","points":circuit(["rocket-lane","orbit-walk","garden-row","starline-street"])},
-                      {"name":"Records circuit","points":circuit(["rocket-lane","apron-road","pylon-row","orbit-walk"])}],
+    return {"routes":[{"name":"Fountain circuit","vehicles":10,"points":circuit(["rocket-lane","orbit-walk","garden-row","starline-street"])},
+                      {"name":"Records circuit","vehicles":8,"points":circuit(["rocket-lane","apron-road","pylon-row","orbit-walk"])}],
             "junctions":[junction("rocket-lane","orbit-walk")],
             "tram":{"x":[-92.5,108.5],"z":config["stop"]["at"][1]+config["stop"]["railOffset"],"stops":[-85.5,config["stop"]["at"][0],101.5]}}

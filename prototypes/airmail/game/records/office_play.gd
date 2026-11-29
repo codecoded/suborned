@@ -14,8 +14,9 @@ var runner = preload("res://records/office_runner.gd").new()
 var ui = Interface.new()
 var camera = Camera3D.new()
 var focus = L.START[1]
-var yaw = deg_to_rad(32.)
-var dist = 31.
+var yaw = deg_to_rad(56.)
+var pitch = deg_to_rad(22.05)
+var dist = 24.5
 var follow = true
 var camera_height = 0.
 var vertical = preload("res://roadkit/operations.gd").new()
@@ -23,7 +24,8 @@ var active = 1
 var all_selected = false
 var pending = ""
 var speaker = ""
-var dragging = false
+var orbit = preload("res://records/office_orbit.gd").new()
+var profiles = preload("res://records/office_profiles.gd").new()
 var ring
 var destination
 var hover = Label3D.new()
@@ -52,11 +54,13 @@ func _ready():
     add_child(runner)
     people.machine = runner
     people.traffic = world.traffic
+    profiles.setup(people)
+    get_window().focus_exited.connect(orbit.reset)
     add_child(camera)
     camera.current = true
     camera.near = .14
     camera.far = 1400.
-    camera.fov = 55.
+    camera.fov = 60.
     ring = make_ring(.46,Color("#5ae4ca"))
     destination = make_ring(.30,Color("#eec16a"))
     destination.hide()
@@ -313,52 +317,8 @@ func feedback(words):
     ui.ticker.text = words
 
 func camera_at(dt):
-    var arrow = Input.get_vector("ui_left","ui_right","ui_up","ui_down")
-    if arrow.length_squared() > .01 and not running_test:
-        follow = false
-        focus += arrow.rotated(-yaw)*dt*dist*.52
-    if follow:
-        var subject = people.point(people.nodes[str(active)])
-        if all_selected:
-            subject = Vector2.ZERO
-            for i in 4: subject += people.point(people.nodes[str(i)])*.25
-        focus = focus.lerp(subject,1.-exp(-dt*4.2))
-    focus = focus.clamp(Vector2(-94,-54),Vector2(25,16))
-    var at = location(str(active))
-    var grounded = people.on_ground(str(active))
-    var room = nav.rooms.at_room(at) if grounded else ""
-    var inside = room != "" and (follow or focus.distance_to(at)<4.)
-    var entering = room == "records_door" and inside
-    if follow:
-        var h=people.nodes[str(active)].position.y
-        if all_selected:
-            h=0.
-            for i in 4: h+=people.nodes[str(i)].position.y*.25
-        camera_height=lerpf(camera_height,h,1.-exp(-dt*5.))
-    var centre = Vector3(focus.x,(1.07 if inside else 2.05)+(0. if inside else camera_height),focus.y)
-    var pitch = deg_to_rad(38. if inside else 22.05)
-    var radius = clampf(dist*.59,7.,17.) if inside else dist
-    camera.position = centre+Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))*radius
-    camera.look_at(centre)
-    camera.rotate_object_local(Vector3.RIGHT,deg_to_rad(1. if inside else lerpf(5.0,9.8,smoothstep(19.,40.,dist))))
-    var heads = []
-    for i in 4:
-        if i == active or all_selected: heads.append(people.nodes[str(i)].position+Vector3.UP*1.45)
-    nav.rooms.draw_for(at if grounded else Vector2.INF,camera.position,heads)
-    for record in world.occluders:
-        var obscures = false
-        for i in 4:
-            if i != active and not all_selected: continue
-            var head = people.nodes[str(i)].position+Vector3.UP*1.45
-            for bounds in record[1]:
-                if bounds.intersects_segment(camera.position,head):
-                    obscures = true
-                    break
-            if obscures: break
-        record[0].visible = not obscures
-    world.reading_room.visible = entering
-    world.reading_wicket.visible = not nav.reading_open
-    if entering: world.office_shell.hide()
+    orbit.update(self,dt)
+    profiles.update(self)
 
 func contact_marker(id):
     if id == "councillor" and mission.route == "front" and mission.phase == "meet" and not world.reading_room.visible:
@@ -373,7 +333,7 @@ func pick(pos,include_cell):
         if id.is_valid_int() and not include_cell: continue
         if id == "councillor" and mission.phase == "safe": continue
         var world_pos = people.nodes[id].position if id in people.nodes and contact_marker(id)==location(id) else people.place(contact_marker(id))
-        if cover!=null and camera.global_position.distance_to(world_pos+Vector3.UP)>cover[2]+1.8: continue
+        if not id.is_valid_int() and cover!=null and camera.global_position.distance_to(world_pos+Vector3.UP)>cover[2]+1.8: continue
         if camera.is_position_behind(world_pos): continue
         var a = camera.unproject_position(world_pos+Vector3.UP*.15)
         var b = camera.unproject_position(world_pos+Vector3.UP*(1.8 if id != "car" else 1.2))
@@ -384,7 +344,7 @@ func pick(pos,include_cell):
     return nearest
 
 func hover_contact():
-    if dragging or ui.dialogue.visible or ui.journal.visible or get_viewport().gui_get_hovered_control() != null:
+    if orbit.dragged or ui.dialogue.visible or ui.journal.visible or get_viewport().gui_get_hovered_control() != null:
         hover.hide()
         return
     var id = pick(get_viewport().get_mouse_position(),true)
@@ -397,21 +357,24 @@ func hover_contact():
             return
         hover.text = L.CREW[int(id)] if id.is_valid_int() else ("Getaway car" if id=="car" else mission.name_of(id))
 
+func click_street(pos):
+    var id=pick(pos,true)
+    if id.is_valid_int(): select(int(id),false)
+    elif id!="": approach(id)
+    elif not vertical.click(self,pos): feedback("Choose a pavement, gallery or lift sign.")
+
+# Finish a drag even when the pointer moves over the journal or a HUD button.
+func _input(e):
+    if e is InputEventMouseButton and not e.pressed and orbit.button==e.button_index:
+        orbit.release(self,e)
+
 func _unhandled_input(e):
-    if e is InputEventMouseButton:
-        if e.button_index == MOUSE_BUTTON_RIGHT: dragging = e.pressed
-        if not e.pressed: return
-        if e.button_index == MOUSE_BUTTON_WHEEL_UP: dist = clampf(dist*.90,11.,85.)
-        elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN: dist = clampf(dist/.90,11.,85.)
-        elif e.button_index == MOUSE_BUTTON_LEFT:
-            var id = pick(e.position,true)
-            if id.is_valid_int(): select(int(id),false)
-            elif id != "": approach(id)
-            else:
-                if not vertical.click(self,e.position): feedback("Choose a pavement, gallery or lift sign.")
-    elif e is InputEventMouseMotion and dragging:
-        follow = false
-        focus -= Vector2(e.relative.x,e.relative.y*1.7).rotated(-yaw)*(.0014*dist)
+    if e is InputEventMouseButton and e.pressed:
+        if e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]: orbit.press(e)
+        elif e.button_index==MOUSE_BUTTON_WHEEL_UP: dist=clampf(dist*.9,11.,85.)
+        elif e.button_index==MOUSE_BUTTON_WHEEL_DOWN: dist=clampf(dist/.9,11.,85.)
+    elif e is InputEventMouseMotion: orbit.motion(self,e)
+    elif e is InputEventMagnifyGesture: dist=clampf(dist/maxf(e.factor,.01),11.,85.)
     elif e is InputEventKey and e.pressed and not e.echo:
         match e.keycode:
             KEY_1,KEY_2,KEY_3,KEY_4: select(e.keycode-KEY_1,false)
@@ -419,8 +382,6 @@ func _unhandled_input(e):
             KEY_J: ui.toggle_journal()
             KEY_ESCAPE: cancel_talk(); ui.journal.hide()
             KEY_F: follow = true
-            KEY_Q: yaw -= PI*.25
-            KEY_E: yaw += PI*.25
 
 func snapshot():
     var positions = {}
@@ -432,7 +393,7 @@ func snapshot():
         var at = people.aims[id]
         aims[id] = [at.x,at.y]
     return {"version":1,"layout":4,"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
-        "camera":[yaw,dist,focus.x,focus.y,follow]}
+        "camera":[yaw,dist,focus.x,focus.y,follow,pitch]}
 
 func apply_snapshot(data):
     if typeof(data) != TYPE_DICTIONARY or data.get("version") != 1 or not data.has_all(["story","actors","aims","camera","active","all"]): return false
@@ -462,6 +423,8 @@ func apply_snapshot(data):
     dist = data.camera[1]
     focus = Vector2(data.camera[2],data.camera[3])
     follow = data.camera[4]
+    pitch = clampf(data.camera[5],deg_to_rad(12.),deg_to_rad(58.)) if data.camera.size()>5 else deg_to_rad(22.05)
+    orbit.reset()
     return true
 
 func migrate_point(at: Vector2, version: int) -> Vector2:

@@ -9,7 +9,8 @@ from mesh import Assembly, Part, write_glb
 from road import build, fill
 from lanes import lane_data, lane_loop
 from arcades import architecture
-from halls import shelter, street_wall, east_overpass
+from halls import shelter, east_overpass
+from cornerwork import block
 import finishes
 
 game=Path(__file__).resolve().parents[2]/"game"
@@ -24,7 +25,7 @@ shape=build(city,roads,cfg["crossings"],(-115,-72,46,34),tram=network["tram"],qu
 fill(city,shape.buffer(2.4).difference(shape).difference(box(*paving)).intersection(box(-148,-90,127,63)),"Sidewalk",0,uv_fn=lambda x,z:(x/7.,z/7.))
 print("Carriageway triangles",write_glb(out/"harbour.glb",list(city.parts.values())))
 print("Architecture triangles",write_glb(out/"arcades.glb",architecture(cfg)+[east_overpass()]+shelter((cfg["stop"]["at"][0],3.45))))
-write_glb(out/"front_bays.glb",[street_wall(False),street_wall(True)])
+write_glb(out/"front_bays.glb",[block(False),block(True)])
 # Every asset has its own local origin; sockets use outward headings measured from +Z.
 def straight(width,axis="z",length=18,ident="local"):
     v=length/2

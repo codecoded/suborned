@@ -84,6 +84,8 @@ func setup(w):
     build.box(Vector3(-13.6,3.33,-29.5),Vector3(.22,.52,8.2),"teal")
     build.finish(["stone","teal"])
     w.letter(dispatch_shell,"D I S P A T C H",Vector3(-13.46,3.33,-29.5),.27,"#ffe4af",PI*.5)
+    w.occluders.append([cafe_shell,[AABB(Vector3(-78.32,0,-25.44),Vector3(10.47,4.42,18.47))]])
+    w.occluders.append([dispatch_shell,[AABB(Vector3(-18.53,0,-33.6),Vector3(4.95,4.05,8.3))]])
     dispatch_room = w.group("Dispatch sorting counter")
     var room = preload("res://court_builder.gd").new(dispatch_room,w.finishes)
     room.box(Vector3(-16.05,.045,-29.45),Vector3(4.90,.09,8.30),"ivory")
@@ -102,18 +104,7 @@ func setup(w):
     room.finish(["teal"])
     w.letter(dispatch_room,"INWARD   /   OUTWARD",Vector3(-16.05,2.53,-33.29),.14,"#fce5b3")
 
-func draw_for(at, camera, actors):
-    var open_cafe = in_cafe(at) or at.distance_to(CAFE_DOOR)<2.65
-    cafe_roof.visible = not open_cafe
-    cafe_glass.visible = not open_cafe
-    var cafe_box = AABB(Vector3(-78.32,0,-25.44),Vector3(10.47,4.42,18.47))
-    cafe_shell.visible = open_cafe or not blocks_view(cafe_box,camera,actors)
-    var open_dispatch = DISPATCH.grow(.35).has_point(at) or at.distance_to(DISPATCH_DOOR)<2.45
-    var dispatch_box = AABB(Vector3(-18.53,0,-33.6),Vector3(4.95,4.05,8.3))
-    dispatch_shell.visible = not open_dispatch and not blocks_view(dispatch_box,camera,actors)
-    dispatch_room.visible = dispatch_shell.visible or open_dispatch
-
-func blocks_view(box, camera, actors):
-    for actor in actors:
-        if box.intersects_segment(camera,actor): return true
-    return false
+func draw_for(room):
+    cafe_roof.visible = room!="cafe_door"
+    cafe_glass.visible = room!="cafe_door"
+    dispatch_shell.visible = room!="dispatch_door"

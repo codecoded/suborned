@@ -12,7 +12,13 @@ const CIRCUIT = [Vector2(-72.6,-14.6),Vector2(-64.9,-12.6),Vector2(-57,-9.4),Vec
     Vector2(-34.3,-14.),Vector2(-18.8,-13.8),Vector2(-13,-20),Vector2(-11.6,-28.2),
     Vector2(4,-27.7),Vector2(14,-23.5),Vector2(14.3,-9.6),Vector2(6,1.4),Vector2(-13,2.1),
     Vector2(-19,1.4),Vector2(-34,1.45),Vector2(-49,1.5),Vector2(-61.9,1.35),Vector2(-71,-1.8)]
-var stops = []
+const QUAY = [Vector2(-69,1.2),Vector2(-53.,1.25),Vector2(-46.,-4.2),Vector2(-48.,-10.5),
+    Vector2(-62.,-10.3),Vector2(-68.,-6.3)]
+const GROUND_COUNT = 64
+const DECK_COUNT = 16
+const STEP = 1./15.
+var circuits = []
+var deck_headings = []
 var nodes = {}
 var paths = {}
 var replan = {}
@@ -51,7 +57,13 @@ func point(n): return Vector2(n.position.x,n.position.z)
 
 func setup(layout):
     nav = layout
-    for p in CIRCUIT: stops.append(nav.restore_point(p))
+    for route in [CIRCUIT,QUAY]:
+        var lanes=[]
+        for lane in 3:
+            var points=PackedVector2Array()
+            for p in route: points.append(nav.restore_point(p+Vector2(lane-1,(lane+1)%3-1)*.51))
+            lanes.append(points)
+        circuits.append(lanes)
     for i in 4:
         create(str(i),CELL[i],L.START[i])
     for i in L.CAST.size():
@@ -183,76 +195,105 @@ func make_crowd():
         mm.transform_format = MultiMesh.TRANSFORM_3D
         mm.use_custom_data = true
         mm.mesh = scene.find_child(OUTFITS[i],true,false).mesh
-        mm.instance_count = 6
-        mm.custom_aabb = AABB(Vector3(-91,-.25,-49),Vector3(109,28.,56))
+        mm.instance_count = (GROUND_COUNT+DECK_COUNT)/OUTFITS.size() as int
+        mm.custom_aabb = AABB(Vector3(-98,-1,-50),Vector3(119,30,65))
         var node = MultiMeshInstance3D.new()
         node.multimesh = mm
         node.material_override = mat
         add_child(node)
         batches.append(mm)
     scene.free()
-    # Actual civic employees. Their work/meal/home leg selects the next local doorway.
-    for i in 40:
-        var person = DATA.data.shift[i*2 % DATA.data.shift.size()]
-        var s = i % stops.size()
-        var dest = (s+1) % stops.size()
-        var lane = Vector2((i%3-1)*.38,((i/3 as int)%3-1)*.36)
-        var start = stops[s].lerp(stops[dest],fposmod(i*.618,.93))+lane
-        start = nav.restore_point(start)
-        walkers.append({"person":person,"at":start,"stop":dest,"lane":lane,"path":nav.route(start,stops[dest]+lane),"blocked":0.,
-            "wait":fmod(i*.41,3.2),"yaw":float(i),"pace":1.05+fmod(i*.183,.44)})
+    for i in GROUND_COUNT:
+        var person=DATA.data.shift[i*2%DATA.data.shift.size()]
+        var circuit=circuits[0 if i<48 else 1][i%3]
+        var index=i%circuit.size()
+        var dest=(index+1)%circuit.size()
+        var start=nav.restore_point(circuit[index].lerp(circuit[dest],fposmod(i*.618,.96)))
+        var path=nav.route(start,circuit[dest])
+        var direction=(circuit[dest]-start).normalized()
+        var yaw=atan2(direction.x,direction.y)
+        walkers.append({"person":person,"circuit":circuit,"at":start,"prev":start,"stop":dest,"path":path,"blocked":0.,
+            "wait":fmod(i*.41,3.2) if i%5==0 else 0.,"yaw":yaw,"facing":yaw,"stride":float(i),"covered":0.,
+            "blend":0.,"pace":1.13+fmod(i*.183,.49)})
+    deck_headings.resize(DECK_COUNT)
+    deck_headings.fill(0.)
+    update_crowd(0.,0.)
+
+func step_walker(w,i,clock):
+    w.prev=w.at
+    w.covered=0.
+    if w.wait>0.:
+        w.wait-=STEP
+        return
+    var path: PackedVector2Array=w.path
+    if path.is_empty():
+        var minute=fposmod(17*60+24+clock*.35,1440.)
+        var task="home"
+        for stop in w.person.stops:
+            if stop["from"]<=minute: task=stop.doing
+        var advance=-1 if task in ["home","meal"] else 1
+        w.stop=posmod(w.stop+advance,w.circuit.size())
+        w.path=nav.route(w.at,w.circuit[w.stop])
+        w.wait=fmod(i*.297+float(w.stop),3.4)
+        return
+    var remaining=w.pace*STEP
+    while remaining>.0001 and not path.is_empty():
+        var aim=path[0]
+        var proposed=w.at.move_toward(aim,remaining)
+        if traffic and not traffic.entering(w.at,proposed): break
+        var safe=clear_machine(w.at,proposed)
+        if safe.distance_squared_to(proposed)>.00001:
+            w.blocked+=STEP
+            if w.blocked>.72 and machine and machine.nearest(proposed)!=null:
+                var detour=nav.detour(w.at,path[-1],machine.bots)
+                if not detour.is_empty(): path=detour
+                w.blocked=0.
+        else: w.blocked=0.
+        var moved=w.at.distance_to(safe)
+        w.covered+=moved
+        w.at=safe
+        remaining-=moved
+        if w.at.distance_squared_to(aim)>.00001: break
+        path.remove_at(0)
+    w.path=path
+    var direction=w.at-w.prev
+    if direction.length_squared()>.00001: w.yaw=atan2(direction.x,direction.y)
+    w.stride+=w.covered/1.35
 
 func update_crowd(dt,clock):
-    accumulator += dt
-    if accumulator < .0666667: return
-    var step = minf(accumulator,.22)
-    accumulator = 0
-    update_clock += step
+    var elapsed=minf(dt,.25)
+    accumulator+=elapsed
+    update_clock+=elapsed
+    while accumulator>=STEP:
+        for i in walkers.size(): step_walker(walkers[i],i,clock)
+        accumulator-=STEP
+    var alpha=accumulator/STEP
+    var turn=1.-exp(-9.*elapsed)
     for i in walkers.size():
-        var w = walkers[i]
-        var path: PackedVector2Array = w.path
-        var walking = false
-        if w.wait > 0:
-            w.wait -= step
-        elif not path.is_empty():
-            var aim = path[0]
-            var dir = aim-w.at
-            if dir.length() > .015: w.yaw = atan2(dir.x,dir.y)
-            var proposed = w.at.move_toward(aim,w.pace*step)
-            var clear = clear_machine(w.at,proposed) if not traffic or traffic.entering(w.at,proposed) else w.at
-            if clear.distance_squared_to(proposed)>.00001:
-                w.blocked += step
-                if w.blocked>.75 and machine and machine.nearest(proposed)!=null:
-                    var alternate = nav.detour(w.at,path[-1],machine.bots)
-                    if not alternate.is_empty(): path = alternate
-                    w.blocked = 0.
-            else: w.blocked = 0.
-            w.at = clear
-            if w.at.distance_to(aim) < .02: path.remove_at(0)
-            walking = true
-        else:
-            var minute = fposmod(17*60+24+clock*.35,1440)
-            var task = "home"
-            for stop in w.person.stops:
-                if stop["from"] <= minute: task = stop.doing
-            var advance = -1 if task in ["home","meal"] else 1
-            w.stop = posmod(w.stop+advance,stops.size())
-            path = nav.route(w.at,stops[w.stop]+w.lane)
-            w.wait = fmod(i*.297+float(w.stop),4.6)
-        w.path = path
-        var mm = batches[i%8]
-        var slot = floori(i/8.)
-        mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,w.yaw),place(w.at)))
-        var frame = fposmod(update_clock*(11. if walking else 4.)+i,16.)+(0. if walking else 16.)
-        mm.set_instance_custom_data(slot,Color(frame/64.,0.,0.,1.))
-    # Porters and commuters use the same outer aisles as the cell. One spare slot per outfit.
-    for i in batches.size():
-        var level = 1 if i<5 else 2
-        var rect = nav.levels.decks[level-1]
-        var span = (rect.size.x if level==1 else rect.size.y)-3.8
-        var t = fposmod(update_clock*(.85+i*.046)+i*7.7,span*2.)
-        var s = pingpong(t,span)+1.9
-        var p = nav.levels.spine(rect.position+(Vector2(s,0) if level==1 else Vector2(0,s)),level)
-        var heading = (PI*.5 if level==1 else 0.)+(PI if t>span else 0.)
-        batches[i].set_instance_transform(5,Transform3D(Basis(Vector3.UP,heading),place(p,level)))
-        batches[i].set_instance_custom_data(5,Color(fposmod(update_clock*10.+i,16.)/64.,0.,0.,1.))
+        var w=walkers[i]
+        var p=w.prev.lerp(w.at,alpha)
+        w.facing=lerp_angle(w.facing,w.yaw,turn)
+        w.blend=move_toward(w.blend,1. if w.covered>.003 else 0.,elapsed*4.6)
+        var mm=batches[i%OUTFITS.size()]
+        var slot=floori(float(i)/OUTFITS.size())
+        mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,w.facing),place(p)))
+        var gait=fposmod(w.stride-(1.-alpha)*w.covered/1.35,1.)*16.
+        var idle=17.+12.*fposmod(update_clock/8.8+i*.618,1.)
+        mm.set_instance_custom_data(slot,Color(gait/64.,idle/64.,w.blend,1.))
+    for i in DECK_COUNT:
+        var level=1 if i%8<5 else 2
+        var rect=nav.levels.decks[level-1]
+        var span=(rect.size.x if level==1 else rect.size.y)-3.8
+        var metres=update_clock*(.97+i*.027)+i*11.76
+        var t=fposmod(metres,span*2.)
+        var s=pingpong(t,span)+1.9
+        var p=nav.levels.spine(rect.position+(Vector2(s,0) if level==1 else Vector2(0,s)),level)
+        # Opposite directions have their own strip of paving on the deck.
+        var side=.49*tanh(sin(PI*t/span)*span*.55)
+        p+=Vector2(0,side) if level==1 else Vector2(side,0)
+        var heading=(PI*.5 if level==1 else 0.)+(PI if t>span else 0.)
+        deck_headings[i]=lerp_angle(deck_headings[i],heading,turn) if dt>0 else heading
+        var mm=batches[i%OUTFITS.size()]
+        var slot=floori(float(GROUND_COUNT+i)/OUTFITS.size())
+        mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,deck_headings[i]),place(p,level)))
+        mm.set_instance_custom_data(slot,Color(fposmod(metres/1.35,1.)*.25,0.,1.,1.))

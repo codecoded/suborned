@@ -14,7 +14,17 @@ float joint(float x) {
     float edge=.5-abs(fract(x)-.5);
     return (1.0-smoothstep(.002,.002+width,edge))*(1.0-smoothstep(.13,.35,width));
 }
+uniform bool interior_open=false;
+uniform vec3 room_aim=vec3(0.);
 void fragment() {
+    if(interior_open && pos.y>.75){
+        vec3 toward=room_aim-CAMERA_POSITION_WORLD;
+        float reach=max(.01,length(toward));
+        vec3 ray=toward/reach;
+        vec3 relative=pos-CAMERA_POSITION_WORLD;
+        float depth=dot(relative,ray);
+        if(depth>0. && depth<reach+1.8 && length(relative-depth*ray)<2.5+.17*depth){discard;}
+    }
     int kind=clamp(int(UV2.x*16.0),0,15);
     vec3 n=normalize(facing);
     vec2 wall=abs(n.z)>abs(n.x)?pos.xy:vec2(pos.z,pos.y);

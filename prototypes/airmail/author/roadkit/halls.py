@@ -59,36 +59,6 @@ def window_ring(p,x,y,z,r):
         p.face([pt(j,r,.0),pt(j+1,r,.0),pt(j+1,r*.85,.11),pt(j,r*.85,.11)],STEEL,outward=(0,0,1))
         p.face([(x,y,z+.06),pt(j,r*.86,.06),pt(j+1,r*.86,.06)],GLASS,outward=(0,0,1))
 
-def street_wall(port):
-    p=Part("WindowBay" if port else "TerraceBay")
-    h=32.7
-    p.box((0,h*.5,-3.92),(5.995,h,7.84),PEARL)
-    p.box((0,1.73,.045),(5.67,3.06,.12),GLASS)
-    display(p,0,1.68,.122,4.89,2.30,5 if port else 3)
-    p.box((0,.41,.15),(5.56,.57,.20),ENAMEL)
-    for x in [-2.8,2.8]:
-        p.box((x,1.72,.19),(.27,3.42,.39),STEEL)
-        p.box((x,h*.5+.10,-7.85),(.18,h,.10),ENAMEL)
-    p.box((0,3.52,.26),(5.99,.3,.92),ENAMEL)
-    p.box((0,3.74,.28),(6.,.12,1.02),STEEL)
-    for i in range(8):
-        y=5.39+3.23*i
-        p.box((0,y,-3.92),(6.012,1.93,7.91),GLASS)
-        for x in [-2.56,0,2.56]:p.box((x,y,.086),(.108,2.1,.17),PEARL)
-        p.box((0,y-.97,-3.87),(6.025,.23,8.26),ENAMEL)
-        p.box((0,y-.79,-3.84),(6.02,.08,8.35),STEEL)
-        if port and i%3==1:
-            p.box((0,y,.13),(5.64,2.10,.22),PEARL)
-            for x in [-1.35,1.35]:window_ring(p,x,y,.26,.77)
-        elif not port and i%2==0:
-            p.box((0,y-.89,.47),(5.55,.16,1.15),PEARL)
-            p.box((0,y-.46,.99),(5.43,.12,.12),ENAMEL)
-            for x in [-2.61,-.85,.85,2.61]:p.box((x,y-.65,.99),(.085,.52,.09),STEEL)
-    for y,dep,ht,slot in [(31.0,8.12,.29,ENAMEL),(32.1,8.40,.27,PEARL),(32.37,8.27,.075,STEEL),(32.83,7.65,.42,ENAMEL)]:
-        p.box((0,y,-3.85),(6.,ht,dep),slot)
-    dome(p,0,33.08,-3.78,3.75,3.45)
-    return p
-
 def shelter(at):
     x,z=at;p=Part("Shelter_frame");roof=Part("Canopy_boarding")
     for sign in [-1,1]:

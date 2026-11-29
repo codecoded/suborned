@@ -198,7 +198,7 @@ func show_entries():
         var line = label(entries,record,13)
         line.custom_minimum_size.x = 277
         line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    var help = label(entries,"Click to move or talk · wheel to zoom\nRight-drag or arrows to pan · Q/E to turn\nF to follow · 1–4 to select · 0 for the cell",12)
+    var help = label(entries,"Click to move or talk · wheel to zoom\nHold Q/E or right-drag to orbit\nDrag the street or use arrows to pan\nF to follow · 1–4 to select · 0 for the cell",12)
     help.add_theme_color_override("font_color",Color("#c5d3c7"))
     action(entries,"Start a fresh shift?" if reset_pending else "Play again",reset)
 

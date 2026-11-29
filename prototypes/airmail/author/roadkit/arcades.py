@@ -3,6 +3,7 @@ import math
 from mesh import Part, PEARL, STEEL, ENAMEL, GUTTER, OPAL, GRATE, BED, GLASS, WARM, BEZEL, RULE, ROSE, WALNUT
 
 from halls import display, dome, public_halls
+from cornerwork import band, cornice
 
 def clock_face(p,x,y,z,r):
     circle=[(x+math.sin(i*math.tau/48)*r,y+math.cos(i*math.tau/48)*r,z) for i in range(48)]
@@ -18,20 +19,16 @@ def clock_face(p,x,y,z,r):
 def facade(b,i):
     p=Part("Front_"+b["name"]);x,z,w,d=b['rect'];cx=x+w/2;cz=z+d/2;h=b['height'];face=z+d
     accent=[ENAMEL,ROSE,ENAMEL,ENAMEL,ROSE][i]
-    p.box((cx,h*.5,cz),(w,h,d),PEARL)
-    # Glazed spandrels wrap the returns. Vertical stone piers continue across the setbacks.
-    floors=int((h-3.25)/3.05)
-    for k in range(floors):
-        y=5.08+k*3.05
-        p.box((cx,y,cz),(w+.025,1.78,d+.03),GLASS)
-        p.box((cx,y-.98,cz),(w+.22,.20,d+.21),accent)
-        p.box((cx,y+.99,cz),(w+.16,.095,d+.14),STEEL)
-    for sign in [-1,1]:
-        px=cx+sign*(w*.5-.28)
-        p.box((px,h*.51,face+.10),(.30,h*.98,.29),PEARL)
-        p.box((px,h*.51,face+.254),(.053,h*.91,.037),STEEL)
+    radius=min(w*.25,d*.26,2.05)
+    band(p,cx,cz,w,d,radius,[(0,-.10,BEZEL),(.43,-.07,GLASS),(3.22,-.07,PEARL),
+        (3.41,0,PEARL),(h,0,PEARL),(h+.14,-.10,PEARL)],True)
+    for k in range(int((h-3.25)/3.05)):
+        y=4.1+k*3.05
+        band(p,cx,cz,w,d,radius,[(y,0,BEZEL),(y+.08,.08,GLASS),(y+1.87,.08,STEEL),
+            (y+1.96,.14,PEARL),(y+2.04,.02,PEARL)])
+        if k%2==0: cornice(p,cx,cz,w,d,radius,y-.48,accent)
     for j in range(max(2,round(w/2))):
-        n=max(2,round(w/2));sx=x+(j+.5)*w/n;wide=w/n-.13
+        n=max(2,round(w/2));front=w-radius*1.7;sx=cx-front*.5+(j+.5)*front/n;wide=front/n-.13
         p.box((sx,1.72,face+.055),(wide,2.86,.11),GLASS)
         p.box((sx,.42,face+.095),(wide,.66,.13),WALNUT)
         p.box((sx,2.94,face+.17),(wide,.10,.14),WARM)
@@ -42,13 +39,9 @@ def facade(b,i):
         display(p,cx+w*.235*k,1.81,face+.20,w*.40,1.84,[3,7,5,3,8][i])
         for sx in [-1,1]:
             p.box((cx+w*.235*k+sx*w*.204,1.81,face+.22),(.087,1.98,.16),ENAMEL)
-    p.box((cx,3.61,face+.48),(w+.28,.48,1.26),accent)
-    p.box((cx,3.88,face+.48),(w+.31,.09,1.31),STEEL)
-    p.box((cx,3.34,face+.50),(w-.18,.042,1.06),WARM)
-    p.box((cx,h+.12,cz),(w+.34,.24,d+.32),STEEL)
-    p.box((cx,h+.33,cz),(w+.18,.22,d+.18),PEARL)
-    p.box((cx,h+.63,cz),(w*.81,.50,d*.77),BEZEL)
-    p.box((cx,h+1.,cz),(w*.72,.38,d*.73),accent)
+    cornice(p,cx,cz,w,d,radius,3.32,accent)
+    cornice(p,cx,cz,w,d,radius,h-.2,ENAMEL)
+    band(p,cx,cz,w*.82,d*.75,radius*.8,[(h+.28,0,BEZEL),(h+.74,0,accent),(h+1.02,-.12,PEARL)],True)
     if i in [0,1,4]:
         dome(p,cx,h+1.20,cz,w*.62,d*.58)
         for k in [-1,1]:

@@ -4,6 +4,7 @@ const CIVIC = preload("res://records/civic_landmarks.glb")
 const REFLECTION = preload("res://assets/arcade_reflection.jpg")
 var meshes = {}
 var stone = ShaderMaterial.new()
+var records_stone
 var glass = ShaderMaterial.new()
 
 func _init():
@@ -15,6 +16,7 @@ func _init():
     stone.set_shader_parameter("finishes",preload("res://records/civic_finishes.jpg"))
     stone.set_shader_parameter("relief",preload("res://records/civic_relief.jpg"))
     stone.set_shader_parameter("streets",REFLECTION)
+    records_stone = stone.duplicate()
     glass.shader = preload("res://records/cafe_glass.gdshader")
     glass.set_shader_parameter("streets",REFLECTION)
 
@@ -24,6 +26,7 @@ func place(parent, piece, at, heading = 0., scale3 = Vector3.ONE, casts = true):
     mesh.mesh = meshes[piece]
     mesh.transform = Transform3D(Basis(Vector3.UP,heading).scaled_local(scale3),at)
     mesh.material_override = glass if piece == "CornerCafeGlass" else stone
+    if piece in ["RecordsTower","TowerGarden","PublicPortal","MotorPortal"]: mesh.material_override=records_stone
     if not casts: mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     parent.add_child(mesh)
     return mesh
@@ -42,3 +45,8 @@ func row(parent, piece, positions, heading = 0., scale3 = Vector3.ONE):
     item.material_override = stone
     item.name = piece
     parent.add_child(item)
+
+func room_view(open,aim):
+    if open or records_stone.get_shader_parameter("interior_open"):
+        records_stone.set_shader_parameter("interior_open",open)
+        if open: records_stone.set_shader_parameter("room_aim",aim)

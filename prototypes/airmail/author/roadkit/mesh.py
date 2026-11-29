@@ -23,7 +23,7 @@ class Part:
         self.indices=[]
         self.lookup={}
 
-    def face(self,points,slot=PEARL,uv=None,outward=None,signal=0):
+    def face(self,points,slot=PEARL,uv=None,outward=None,signal=0,normals=None):
         a,b,c=points[:3]
         ab=[b[i]-a[i] for i in range(3)]; ac=[c[i]-a[i] for i in range(3)]
         normal=unit((ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]))
@@ -33,8 +33,9 @@ class Part:
             axis=max(range(3),key=lambda i:abs(normal[i]))
             uv=[(p[0],p[2]) if axis==1 else ((p[2],-p[1]) if axis==0 else (p[0],-p[1])) for p in points]
         ids=[]
-        for p,st in zip(points,uv):
-            vertex=tuple(round(float(v),5) for v in (*p,*normal,*st,(slot+.5)/16.,(signal+.5)/16.))
+        for i,(p,st) in enumerate(zip(points,uv)):
+            direction=normals[i] if normals else normal
+            vertex=tuple(round(float(v),5) for v in (*p,*direction,*st,(slot+.5)/16.,(signal+.5)/16.))
             if vertex not in self.lookup:
                 self.lookup[vertex]=len(self.vertices)
                 self.vertices.append(vertex)

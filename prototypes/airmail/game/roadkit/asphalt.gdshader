@@ -12,10 +12,14 @@ void fragment(){
     vec2 uv=(metres-vec2(-116.,-69.))/vec2(164.,102.);
     vec3 wear=vec3(0.);
     if(local_wear && all(greaterThan(uv,vec2(0.))) && all(lessThan(uv,vec2(1.)))){wear=texture(use_map,uv).rgb;}
-    vec3 tar=mix(macro,grain,.28)*vec3(.84,.88,.90);
+    float mineral=dot(mix(macro,grain,.24),vec3(.24,.62,.14));
+    // A fine, cool mineral surface with broader, warmer resurfaced strips.
+    vec3 tar=mix(vec3(.070,.110,.131),vec3(.32,.345,.35),smoothstep(.15,.77,mineral));
+    tar=mix(tar,tar*vec3(.88,.88,.86),wear.g);
+    tar+=.026*(macro-grain);
     ALBEDO=tar*(1.-.17*wear.r-.22*wear.g-.30*wear.b);
-    ROUGHNESS=.87-.31*wear.r-.30*wear.b-.12*wear.g;
+    ROUGHNESS=.84-.36*wear.r-.30*wear.b-.09*wear.g;
     NORMAL_MAP=texture(relief,fine).rgb;
-    NORMAL_MAP_DEPTH=.45-wear.r*.18;
+    NORMAL_MAP_DEPTH=.21-wear.r*.075;
     SPECULAR=.47;
 }

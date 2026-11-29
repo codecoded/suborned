@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Flags=preload("res://records/office_flagships.gd")
 var rows = {}
 var palms = []
 
@@ -10,18 +11,17 @@ func add(bay,at,yaw,scale3):
     rows[key].append(Transform3D(Basis(Vector3.UP,yaw).scaled_local(scale3),at))
 
 func run(at, yaw, count, width, height, bay):
-    var side = Vector3.RIGHT.rotated(Vector3.UP,yaw)
-    for i in count:
-        add(bay,at+side*((i-(count-1)*.5)*width),yaw,Vector3(width/6.,height/33.,.83))
+    var depth=Vector3.BACK.rotated(Vector3.UP,yaw)
+    add(bay,at-depth*6.15,yaw,Vector3(count*width/30.,height/19.66,1.))
 
 func build(w,nav,plan,parent):
     # Complete street walls backing the café and turning onto the garden row.
-    run(Vector3(-104,0,6.5),PI*.5,5,6.,19.3,"BalconyBay")
+    run(Vector3(-104,0,6.5),PI*.5,5,6.,15.4,"BalconyBay")
     run(Vector3(-104,0,37.9),PI*.5,5,6.,24.1,"PortWindow")
-    run(Vector3(-119,0,-8.1),PI,5,6.,19.3,"BalconyBay")
-    run(Vector3(-104,0,-33.6),PI*.5,5,6.,22.6,"PortWindow")
+    run(Vector3(-119,0,-8.1),PI,5,6.,15.4,"BalconyBay")
+    run(Vector3(-104,0,-33.6),PI*.5,5,6.,15.9,"PortWindow")
     run(Vector3(-104,0,-68.),PI*.5,5,6.,26.4,"BalconyBay")
-    run(Vector3(-119,0,-19.2),0.,5,6.,22.6,"PortWindow")
+    run(Vector3(-119,0,-19.2),0.,5,6.,15.9,"PortWindow")
     run(Vector3(-60,0,-50.),0.,7,6.2,14.2,"BalconyBay")
     run(Vector3(-9.3,0,-63.),0.,3,6.,18.4,"PortWindow")
     run(Vector3(-74.,0,23.4),PI,6,6.,19.9,"PortWindow")
@@ -53,6 +53,7 @@ func build(w,nav,plan,parent):
         for j in n:
             var p = rect.position+rect.size*(Vector2((j+.5)/n,.46+.16*(j%2)) if along_x else Vector2(.47+.15*(j%2),(j+.5)/n))
             if Rect2(-102,-57,128,76).has_point(p): continue
+            if Flags.SITES.has(plot.id) and p.distance_to(Flags.centre(plot))<38.: continue
             var shape = shapes[(i+j/2 as int)%shapes.size()]
             var mesh = w.library[shape]
             var box = mesh.get_aabb()
@@ -79,4 +80,8 @@ func build(w,nav,plan,parent):
         section.material_override = w.infrastructure.materials.hardware if local_bays.has(name) else w.heritage.stone if civic else skyline
         section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         parent.add_child(section)
-        if key[0] in ["BalconyBay","PortWindow"]: w.occluders.append([section,[multi.get_aabb()]])
+        if local_bays.has(name):
+            section.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+            var bounds=[]
+            for t in instances: bounds.append(t*multi.mesh.get_aabb())
+            w.occluders.append([section,bounds])

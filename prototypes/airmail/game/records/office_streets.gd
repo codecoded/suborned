@@ -48,6 +48,7 @@ func build(w,nav):
     outdoor.finish(["stone"])
     var district = w.group("Harbour skyline and streets")
     landmarks(w,nav,plan,district)
+    preload("res://records/office_flagships.gd").new().build(w,plan,district)
     preload("res://records/office_frontages.gd").new().build(w,nav,plan,district)
     var public_works = Build.new(district,w.finishes)
     for p in plan.rail: sky_line.add_point(nav.place(p,24.))

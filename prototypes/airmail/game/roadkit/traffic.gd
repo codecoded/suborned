@@ -4,6 +4,7 @@ const LANES = preload("res://roadkit/lanes.json")
 const PLAN = preload("res://roadkit/precinct.json")
 const FLEET = preload("res://roadkit/fleet.glb")
 const TYPES = ["Taxi","Micro","Delivery","Wagon"]
+const LACQUERS = [Color(0,0,0),Color("#397d82"),Color("#c87962"),Color("#83a695"),Color("#afb9bd"),Color("#b89454")]
 var routes = []
 var fleet = []
 var assets = {}
@@ -21,11 +22,12 @@ var tram_speed = 0.
 var stopped = 0
 var departures = 0
 
-func body(host,mesh,at,heading):
+func body(host,mesh,at,heading,livery=0):
     var result=MeshInstance3D.new()
     result.mesh=mesh
     result.position=at
     result.rotation.y=heading
+    result.set_meta("livery",livery)
     dress(result,false)
     host.add_child(result)
     return result
@@ -33,7 +35,7 @@ func body(host,mesh,at,heading):
 func dress(node,braking):
     for i in node.mesh.get_surface_count():
         var material=node.mesh.surface_get_material(i)
-        node.set_surface_override_material(i,glass if material and "glazing" in String(material.resource_name).to_lower() else paints[int(braking)])
+        node.set_surface_override_material(i,glass if material and "glazing" in String(material.resource_name).to_lower() else paints[node.get_meta("livery",0)*2+int(braking)])
 
 func setup(host,network=LANES.data,stops=PLAN.data.crossings):
     glass.shader=preload("res://roadkit/coach_glass.gdshader")
@@ -41,12 +43,14 @@ func setup(host,network=LANES.data,stops=PLAN.data.crossings):
     var collection = FLEET.instantiate()
     for m in collection.find_children("*","MeshInstance3D",true,false): assets[String(m.name)]=m.mesh
     collection.free()
-    for braking in [false,true]:
-        var mat = ShaderMaterial.new()
-        mat.shader = preload("res://roadkit/coachwork.gdshader")
-        mat.set_shader_parameter("brakes",braking)
-        mat.set_shader_parameter("harbour",preload("res://assets/arcade_reflection.jpg"))
-        paints.append(mat)
+    for colour in LACQUERS:
+        for braking in [false,true]:
+            var mat = ShaderMaterial.new()
+            mat.shader = preload("res://roadkit/coachwork.gdshader")
+            mat.set_shader_parameter("brakes",braking)
+            mat.set_shader_parameter("lacquer",Vector4(colour.r,colour.g,colour.b,1.))
+            mat.set_shader_parameter("harbour",preload("res://assets/arcade_reflection.jpg"))
+            paints.append(mat)
     for data in network.routes:
         var curve = Curve2D.new()
         curve.bake_interval=.55
@@ -59,10 +63,10 @@ func setup(host,network=LANES.data,stops=PLAN.data.crossings):
         crossings.append({"at":p,"phase":int(record.phase),"half":record.span*.5,"width":record.width*.5})
     for lane in routes.size():
         var curve = routes[lane]
-        var count = 6 if lane==0 else 5
+        var count = int(network.routes[lane].get("vehicles",6))
         for i in count:
             var type = TYPES[(lane*2+i)%TYPES.size()]
-            var model = body(host,assets[type+"Far"],Vector3.ZERO,0.)
+            var model = body(host,assets[type+"Far"],Vector3.ZERO,0.,1+(i+lane*2)%(LACQUERS.size()-1))
             var distance = fposmod((i+.37+lane*.26)*curve.get_baked_length()/count,curve.get_baked_length())
             var gates = []
             for c in crossings:
@@ -92,7 +96,7 @@ func position_car(car,cam):
 
 func occupied(c,points):
     for p in points:
-        if absf(p.x-c.at.x)<c.half+.36 and absf(p.y-c.at.y)<c.width+.35: return true
+        if absf(p.x-c.at.x)<c.half-.20 and absf(p.y-c.at.y)<c.width+.16: return true
     return false
 
 func entering(a,b):
