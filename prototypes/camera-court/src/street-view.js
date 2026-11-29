@@ -9,10 +9,10 @@ export function streetView(canvas, world, buildings) {
         pointer.set((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2);
         command.setFromCamera(pointer, camera);
     }
-    function clear(raycaster, distance) {
+    function clear(raycaster, distance, physical = false) {
         raycaster.far = Math.max(0, distance - 0.10);
         hits.length = 0;
-        const blocked = buildings.blocksRay(raycaster) ||
+        const blocked = buildings.blocksRay(raycaster, physical) ||
             raycaster.intersectObjects(world.streetProps, false, hits).length > 0;
         raycaster.far = Infinity;
         return !blocked;
@@ -33,5 +33,13 @@ export function streetView(canvas, world, buildings) {
         if (!first || !clear(command, first.distance)) return null;
         return { point: first.point, level: first.object.userData.level };
     }
-    return { point, readable, movePoint, command };
+    const worldRay = new T.Raycaster(), end = new T.Vector3();
+    function line(a, b) {
+        worldRay.ray.origin.set(a.x, a.y + 1.23, a.z);
+        end.set(b.x, b.y + 1.0, b.z).sub(worldRay.ray.origin);
+        const length = end.length();
+        worldRay.ray.direction.copy(end).normalize();
+        return clear(worldRay, length, true);
+    }
+    return { point, readable, movePoint, command, line };
 }

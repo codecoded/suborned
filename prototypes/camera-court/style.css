@@ -457,3 +457,8 @@ details[open] summary {
         bottom: 93px;
     }
 }
+
+#draw { border-left: 1px solid #8c8973; font-weight: 700; }
+#firecue { position: absolute; pointer-events: none; z-index: 2; transform: translate(-50%, -100%); text-align: center; color: #fff5db; font-size: 11px; white-space: nowrap; }
+#firecue i { display: block; margin: 0 auto 4px; width: 22px; height: 22px; border-radius: 50%; background: conic-gradient(#fff0b7 var(--charge,0%), #273735aa 0); mask: radial-gradient(transparent 53%,black 57%); }
+#firecue b { background: #24322fea; padding: 3px 7px; }

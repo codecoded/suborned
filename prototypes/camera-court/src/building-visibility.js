@@ -109,8 +109,8 @@ export function buildingVisibility() {
         for (let i = 0; i < n; i++) if (hitBuilding(b, probes[i])) return true;
         return false;
     }
-    function blocksRay(probe) {
-        return buildings.some(b => !b.hidden && hitBuilding(b, probe));
+    function blocksRay(probe, includeHidden = false) {
+        return buildings.some(b => (includeHidden || !b.hidden) && hitBuilding(b, probe));
     }
     function carries(b, a) {
         return b.deckHeight !== null && Math.abs(a.y - b.deckHeight) < 0.25 &&

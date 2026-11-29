@@ -40,14 +40,16 @@ async function asset(bytes: Uint8Array, ext: string) {
     await Bun.write(join(files, name), bytes);
     return (cdn ? "/files/" : "/parcel-court-camera.html/files/") + name;
 }
-const full: { models: Record<string, string>; images: Record<string, string> } = JSON.parse(assets);
-const manifest = { models: {} as Record<string, string>, images: {} as Record<string, string> };
+const full: { models: Record<string, string>; images: Record<string, string>; audio: Record<string, string>; tuning: Record<string, number> } = JSON.parse(assets);
+const manifest = { models: {} as Record<string, string>, images: {} as Record<string, string>, audio: {} as Record<string, string>, tuning: full.tuning };
 for (const [key, value] of Object.entries(full.models))
     manifest.models[key] = await asset(Buffer.from(value, "base64"), "bin");
 for (const [key, value] of Object.entries(full.images)) {
     const [kind, data] = value.split(",");
     manifest.images[key] = await asset(Buffer.from(data, "base64"), kind.includes("png") ? "png" : "jpg");
 }
+for (const [key, value] of Object.entries(full.audio))
+    manifest.audio[key] = await asset(Buffer.from(value.split(",")[1], "base64"), "wav");
 const script = await asset(Buffer.from(bundle), "js");
 if (!cdn) await Bun.write(join(files, script.split("/").pop() + ".gz"), Bun.gzipSync(bundle));
 const hosted = shell

@@ -52,5 +52,5 @@ export async function loadLibrary() {
         models[name].scene.traverse((obj) => {
             if (obj.isMesh) meshes[obj.name.replace(/_L1$/, "")] = obj.geometry;
         });
-    return { models, images, meshes };
+    return { models, images, meshes, audio: data.audio, tuning: data.tuning };
 }

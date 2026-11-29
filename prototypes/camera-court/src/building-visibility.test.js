@@ -52,3 +52,16 @@ test("an intact landing carries an operative while a street-level obstruction cl
     city.update(cam, [ground, upper], 100);
     expect(deck.hidden).toBe(false);
 });
+
+test("a building hidden from the camera still blocks the physical line between two people", () => {
+    const city = buildingVisibility(), cam = camera();
+    const wall = city.create("shop");
+    city.part(wall, new T.BoxGeometry(4, 6, 2), new T.Matrix4().makeTranslation(0, 3, 6), true);
+    city.update(cam, [{x:0, y:0, z:0}], 0);
+    const ray = new T.Raycaster(new T.Vector3(0,1,11), new T.Vector3(0,0,-1), 0, 10);
+    expect(wall.hidden).toBe(true);
+    expect(city.blocksRay(ray)).toBe(false);
+    expect(city.blocksRay(ray, true)).toBe(true);
+    ray.far = 3;
+    expect(city.blocksRay(ray, true)).toBe(false);
+});

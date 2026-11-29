@@ -257,7 +257,7 @@ export function population(scene, lib) {
         [10, -3],
     ];
     function request() {
-        if (stage >= 0) return false;
+        if (stage >= 0 || people.slice(0,3).some(a => a.down)) return false;
         for (let i = 0; i < 3; i++) {
             people[i].x = posts[i][0];
             people[i].z = posts[i][1];
@@ -295,8 +295,13 @@ export function population(scene, lib) {
         for (let i = 0; i < density; i++) {
             const a = people[i];
             let moving = true;
-            if (i >= 3) followCircuit(a, t);
-            else {
+            if (a.down || a.kind === "rival") moving = false;
+            else if (i >= 3) {
+                const startled = t < a.fleeUntil;
+                if (t < a.freezeUntil) { a.clockOffset = (a.clockOffset || 0) - dt; moving = false; }
+                else if (startled) a.clockOffset = (a.clockOffset || 0) + dt * 1.6;
+                followCircuit(a, t + (a.clockOffset || 0));
+            } else {
                 moving = walk(a, dt, 1.65);
                 if (stage === i && !a.path.length && dt > 0) {
                     if (++stage === 3) {
@@ -304,6 +309,10 @@ export function population(scene, lib) {
                         message = "Gustav reached the tram stop.";
                     } else next();
                 }
+            }
+            if (stage === i && a.down) {
+                stage = -1;
+                message = "The message stopped here.";
             }
             center.set(a.x, a.y + 0.9, a.z);
             let seen = true;
@@ -318,6 +327,7 @@ export function population(scene, lib) {
             visible++;
             scratch.position.set(a.x, a.y + 0.055, a.z);
             scratch.rotation.set(0, a.yaw, 0);
+            if (a.down) scratch.rotateX(-Math.PI * 0.49);
             scratch.scale.setScalar(a.size);
             scratch.updateMatrix();
             b.setMatrixAt(k, scratch.matrix);
@@ -340,6 +350,20 @@ export function population(scene, lib) {
     }
     return {
         people,
+        startle(origin, radius, time, delay) {
+            for (let i = 5; i < density; i++) {
+                const p = people[i];
+                if (!p.down && !(time < p.fleeUntil) && Math.hypot(p.x-origin.x,p.y-origin.y,p.z-origin.z) < radius) {
+                    p.freezeUntil = time + delay;
+                    p.fleeUntil = p.freezeUntil + 4;
+                }
+            }
+        },
+        resetFight() {
+            for (const p of people) {
+                p.down = false; p.clockOffset = 0; p.freezeUntil = p.fleeUntil = -Infinity;
+            }
+        },
         update,
         request,
         get visible() {
@@ -428,7 +452,7 @@ export function squad(scene, lib) {
         const group = (selected & (selected - 1)) !== 0,
             claim = new Set();
         for (let i = 0; i < 4; i++)
-            if (selected & (1 << i)) {
+            if ((selected & (1 << i)) && !agents[i].down) {
                 const [dx, dz] = group ? formation[i] : [0, 0];
                 let candidate = nearby(goal.x + dx, goal.z + dz, goal.level);
                 if (!candidate) return false;
@@ -453,12 +477,12 @@ export function squad(scene, lib) {
                 jobs.push([i, path]);
             }
         for (const [i, path] of jobs) agents[i].path = path;
-        return true;
+        return jobs.length > 0;
     }
     function step(dt) {
         for (let i = 0; i < 4; i++) {
             const a = agents[i],
-                m = walk(a, dt, 3.4);
+                m = !a.down && walk(a, dt, 3.4);
             if (m !== a.moving && dt > 0) {
                 const next = m ? a.move : a.idle,
                     old = m ? a.idle : a.move;
@@ -468,7 +492,8 @@ export function squad(scene, lib) {
             }
             a.mixer.update(dt);
             a.body.position.set(a.x, a.y + 0.06, a.z);
-            a.body.rotation.y = a.yaw;
+            a.body.rotation.set(0, a.yaw, 0, "YXZ");
+            if (a.down) a.body.rotateX(-Math.PI * 0.49);
             a.ring.position.set(a.x, a.y + 0.096, a.z);
             a.ring.visible = !!(selected & (1 << i));
         }

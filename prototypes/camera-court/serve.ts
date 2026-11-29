@@ -1,7 +1,7 @@
 // Expose only the built playground and its content-addressed assets on loopback.
 import { resolve, join } from "node:path";
 const web = resolve(import.meta.dir, "../../out/build/review/Parcel Court/Camera playground/web");
-const types = { js: "application/javascript", bin: "application/octet-stream", jpg: "image/jpeg", png: "image/png" };
+const types = { js: "application/javascript", bin: "application/octet-stream", jpg: "image/jpeg", png: "image/png", wav: "audio/wav" };
 Bun.serve({
     hostname: "127.0.0.1",
     port: Number(process.env.CAMERA_PORT || 5192),
@@ -15,7 +15,7 @@ Bun.serve({
             headers.set("Content-Type", "text/html; charset=utf-8");
             headers.set("Cache-Control", "no-cache");
         } else {
-            const m = pathname.match(/^\/files\/([0-9a-f]{16})\.(js|bin|jpg|png)$/);
+            const m = pathname.match(/^\/files\/([0-9a-f]{16})\.(js|bin|jpg|png|wav)$/);
             if (!m) return new Response("Not found", { status: 404 });
             const ext = m[2] as keyof typeof types;
             path = join(web, "files", m[1] + "." + ext);

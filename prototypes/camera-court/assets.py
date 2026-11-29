@@ -123,7 +123,17 @@ def build():
     for role in ["scout", "fixer", "tech", "enforcer"]:
         images[role] = "data:image/png;base64," + enc((SOURCE / (role + "_cameo.png")).read_bytes())
     images["poses"] = "data:image/png;base64," + enc((SOURCE / "street_poses.png").read_bytes())
-    Path(sys.argv[1]).write_text(json.dumps({"models": data, "images": images}, separators=(",",":")))
+    root = Path(__file__).resolve().parents[2]
+    rulebook = json.loads((root / "contracts/rules/rulebook.json").read_text())
+    keys = ("aim-scout aim-fixer aim-tech aim-enforcer aim-rival health-op health-enforcer health-rival health-civilian "
+            "draw-ticks holster-ticks aim-new-ticks point-blank-m sheet-range-point sheet-range-long sheet-walk "
+            "sheet-min sheet-max sheet-intake-ticks sheet-streak-misses sheet-streak-floor auto-holster-s line-lapse-s "
+            "crowd-scatter-m crowd-startle-ticks gunfire-trail gunfire-alert").split()
+    keys += [f"{weapon}-{field}" for weapon in ("pistol","carbine") for field in ("max-m","eff-m","damage","every-ticks")]
+    tuning = {k:rulebook["values"][k]["v"] for k in keys}
+    audio = {k:"data:audio/wav;base64," + enc((root / "unity/Assets/Suborned/Resources/Audio/087" / ("fire_" + k + ".wav")).read_bytes())
+             for k in ("pistol","carbine","rival")}
+    Path(sys.argv[1]).write_text(json.dumps({"models":data,"images":images,"audio":audio,"tuning":tuning},separators=(",",":")))
 
 
 if __name__ == "__main__":

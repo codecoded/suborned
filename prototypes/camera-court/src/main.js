@@ -5,6 +5,7 @@ import { population, squad } from "./life.js";
 import { levels, walkable } from "./streets.js";
 import { cameraRig } from "./camera.js";
 import { buildingVisibility } from "./building-visibility.js";
+import { streetFight } from "./fight.js";
 import { streetView } from "./street-view.js";
 
 const $ = (s) => document.querySelector(s),
@@ -66,6 +67,7 @@ async function main() {
         team = squad(scene, lib),
         crowd = population(scene, lib);
     const sight = streetView(canvas, world, buildings);
+    const fight = streetFight(scene, team, crowd, sight, lib, notice);
     const goalMark = new T.Mesh(
         new T.RingGeometry(0.52, 0.59, 36),
         new T.MeshBasicMaterial({ color: 0x375e54, side: T.DoubleSide }),
@@ -77,6 +79,7 @@ async function main() {
         team,
         (id) => {
             team.stage(id);
+            fight.stage(id);
             team.step(0);
             goalMark.visible = false;
         },
@@ -108,6 +111,14 @@ async function main() {
         refreshSelection();
     }
     refreshSelection();
+    const draw = $("#draw"), cue = $("#firecue");
+    $("#reset-fight").onclick = () => {
+        team.stage(rig.s.site);
+        fight.reset();
+        goalMark.visible = false;
+        notice("Encounter ready. Hold on a violet-ringed rival to fire.");
+    };
+    draw.onclick = () => { fight.unlock(); fight.toggle(); };
     $("#all").onclick = () => select(-1);
     $("#center").onclick = rig.frame;
     document.querySelectorAll("[data-id]").forEach((b) => {
@@ -176,7 +187,7 @@ async function main() {
         }
         const l = surface.level,
             p = surface.point;
-        if (!walkable(p.x, p.z, l) || !team.order({ x: p.x, z: p.z, level: l })) {
+        if (!walkable(p.x, p.z, l) || !orderMove({ x: p.x, z: p.z, level: l })) {
             notice("No clear route to that point.");
             return;
         }
@@ -189,6 +200,13 @@ async function main() {
                   ? "Cell moving."
                   : "Order received.",
         );
+    }
+    function orderMove(goal) {
+        if (!team.order(goal)) return false;
+        // The movement order replaces combat walk-in. Preserve the newly assigned route.
+        for (const [i,a] of team.agents.entries()) if (team.selected & (1<<i)) a.combatWalk = false;
+        fight.cancel();
+        return true;
     }
     const pointers = new Map();
     let gesture = null,
@@ -206,6 +224,7 @@ async function main() {
     canvas.oncontextmenu = (e) => e.preventDefault();
     canvas.addEventListener("pointerdown", (e) => {
         canvas.focus({ preventScroll: true });
+        if (e.button === 2 || e.pointerType === "touch") fight.unlock();
         canvas.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size === 1)
@@ -218,7 +237,11 @@ async function main() {
                 orbit: e.button === 2 || e.altKey,
                 button: e.button,
             };
-        else if (pointers.size === 2) {
+        if (pointers.size === 1 && !e.altKey && (e.button === 2 || e.pointerType === "touch")) {
+            const target = fight.pick(rig.camera,e.clientX,e.clientY);
+            if (target) fight.charge = { target, at:performance.now(), touch:e.pointerType === "touch" };
+        } else if (pointers.size === 2) {
+            fight.charge = null;
             pin = pair();
             pairStart = pin;
             if (gesture) gesture.drag = true;
@@ -248,6 +271,7 @@ async function main() {
             dy = e.clientY - gesture.lastY;
         if (Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) > 4) gesture.drag = true;
         if (gesture.drag) {
+            fight.charge = null;
             canvas.classList.add("grab");
             if (gesture.orbit) rig.orbit(-dx * 0.32, dy * 0.21);
             else rig.pan(dx, dy);
@@ -257,7 +281,17 @@ async function main() {
     });
     function release(e, cancel) {
         if (!pointers.has(e.pointerId)) return;
-        if (!cancel && gesture && !gesture.drag && !gesture.afterPinch && !gesture.orbit && gesture.button === 0 && pointers.size === 1)
+        const charge = fight.charge;
+        fight.charge = null;
+        let used = false;
+        if (!cancel && charge && gesture && !gesture.drag && pointers.size === 1) {
+            const age = performance.now() - charge.at;
+            if (age >= 400 || (!charge.touch && age < 200 && fight.live && charge.target.kind === "rival")) {
+                fight.order(charge.target);
+                used = true;
+            } else if (!charge.touch) notice("Hold on a person, then release to fire.");
+        }
+        if (!used && !cancel && gesture && !gesture.drag && !gesture.afterPinch && !gesture.orbit && gesture.button === 0 && pointers.size === 1)
             click(e.clientX, e.clientY, e.shiftKey);
         pointers.delete(e.pointerId);
         pin = null;
@@ -308,7 +342,10 @@ async function main() {
         const k = e.key.toLowerCase();
         const digit = /^[0-4]$/.test(k) ? k : /^Digit([0-4])$/.exec(e.code)?.[1];
         if (digit !== undefined) select(+digit - 1, e.shiftKey);
-        else if (k === "f") rig.frame();
+        else if (k === "f" && !e.repeat) { fight.unlock(); fight.toggle(); }
+        else if (k === "home") { e.preventDefault(); rig.frame(); }
+        else if (k === "escape") fight.charge = null;
+        else if (k === "x" && !e.repeat) { fight.cancel(); notice("Fire order cancelled."); }
         else if (k === "c" && !e.repeat) rig.cycleFollow();
         else if (k === "l") rig.lock();
         else if (k === "q" || k === "e") {
@@ -383,6 +420,23 @@ async function main() {
         rig.follow(Math.min(interval * 0.001, 0.1));
         world.update(simTime);
         crowd.update(simTime, dt, rig.camera, team.agents);
+        fight.update(simTime, dt);
+        const armed = team.agents.some((a,i) => (team.selected & (1<<i)) && a.hp > 0) &&
+            team.agents.every((a,i) => !(team.selected & (1<<i)) || a.hp <= 0 || a.armed);
+        if (draw.getAttribute("aria-pressed") !== String(armed)) {
+            draw.setAttribute("aria-pressed", armed);
+            draw.textContent = armed ? "Holster" : "Draw";
+        }
+        const charge = fight.charge;
+        cue.hidden = !charge || now - charge.at < 160;
+        if (!cue.hidden) {
+            const a = charge.target, age = now - charge.at;
+            projected.set(a.x,a.y+1.9,a.z).project(rig.camera);
+            cue.style.left = (projected.x+1)*canvas.clientWidth/2+"px";
+            cue.style.top = (1-projected.y)*canvas.clientHeight/2+"px";
+            cue.style.setProperty("--charge",Math.min(100,Math.max(0,(age-200)/2))+"%");
+            cue.lastElementChild.textContent = (age >= 400 ? "Release to fire · " : "Hold · ") + (a.name || "Resident");
+        }
         if (buildings.update(rig.camera, team.agents, now)) renderer.shadowMap.needsUpdate = true;
         if (crowd.message !== seenRelay) {
             seenRelay = crowd.message;
@@ -407,6 +461,7 @@ async function main() {
             })),
             selection: team.selected,
             hiddenBuildings: buildings.count,
+            fight: fight.snapshot(rig.camera),
             time: simTime,
             paused,
             residents: crowd.density,
@@ -422,6 +477,7 @@ async function main() {
     animate(performance.now());
     renderer.setAnimationLoop(animate);
     $("#loading").hidden = true;
+    notice("Hold on a violet-ringed rival, then release to fire.");
     canvas.addEventListener("webglcontextlost", (e) => {
         e.preventDefault();
         $("#loading").textContent = "The graphics context was lost. Reload to reopen Parcel Court.";
