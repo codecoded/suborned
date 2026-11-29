@@ -3,14 +3,23 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { footprint, levels, lifts, tramDeck, skyDeck, bakeWalks } from "./streets.js";
 
 const TAU = Math.PI * 2;
-export function district(scene, library) {
+export function district(scene, library, visibility) {
     const { meshes, images } = library,
         bins = new Map(),
         picks = [],
-        boxes = [],
+        streetProps = [],
         traffic = [];
     const transform = new T.Object3D(),
-        cube = new T.BoxGeometry(1, 1, 1);
+        cube = new T.BoxGeometry(1, 1, 1),
+        paving = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    let owner = null;
+    function building(name, draw, deckHeight = null) {
+        const previous = owner;
+        owner = visibility.create(name, deckHeight);
+        const result = draw();
+        owner = previous;
+        return result;
+    }
     const rod = new T.CylinderGeometry(0.5, 0.5, 1, 10),
         sphere = new T.SphereGeometry(0.5, 12, 8);
     const paint = new T.MeshLambertMaterial({ vertexColors: true });
@@ -77,6 +86,7 @@ export function district(scene, library) {
         transform.scale.set(sx, sy, sz);
         transform.updateMatrix();
         geom.applyMatrix4(transform.matrix);
+        visibility.part(owner, geo, transform.matrix, geo === cube && yaw === 0 && rz === 0);
         if (tint !== 0xffffff) {
             const c = new T.Color(tint),
                 colors = geom.attributes.color;
@@ -85,14 +95,24 @@ export function district(scene, library) {
         }
         const size = mat === farMat ? 64 : 28,
             key = mat.uuid + "/" + Math.floor(x / size) + "/" + Math.floor(z / size);
-        if (!bins.has(key)) bins.set(key, { mat, geos: [] });
+        if (!bins.has(key)) bins.set(key, { mat, geos: [], owners: [] });
         bins.get(key).geos.push(geom);
+        bins.get(key).owners.push(owner);
+        return geom;
     }
     const box = (x, y, z, w, h, d, c, angle = 0) => part(cube, paint, x, y, z, w, h, d, angle, c);
     const post = (x, y, z, w, h, c) => part(rod, paint, x, y, z, w, h, w, 0, c);
     function mass(x, z, w, d, h) {
         footprint(x, z, w, d, h);
-        boxes.push(new T.Box3(new T.Vector3(x - w / 2, 0, z - d / 2), new T.Vector3(x + w / 2, h, z + d / 2)));
+    }
+    function baseFootprint(geometry) {
+        const base = new T.Box3(), p = new T.Vector3(), vertices = geometry.attributes.position;
+        for (let i = 0; i < vertices.count; i++) {
+            if (vertices.getY(i) <= 2) base.expandByPoint(p.fromBufferAttribute(vertices, i));
+        }
+        if (base.isEmpty()) return;
+        const centre = base.getCenter(p);
+        mass(centre.x, centre.z, base.max.x - base.min.x, base.max.z - base.min.z, base.max.y);
     }
     function floorPlane(x, y, z, w, d, color, level) {
         const plane = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshLambertMaterial({ color }));
@@ -100,8 +120,11 @@ export function district(scene, library) {
         plane.position.set(x, y, z);
         plane.receiveShadow = true;
         plane.userData.level = level;
-        scene.add(plane);
         picks.push(plane);
+        if (level > 0) {
+            part(paving, paint, x, y, z, w, 1, d, 0, color);
+            visibility.standalone(owner, plane, false);
+        } else scene.add(plane);
         return plane;
     }
     const ground = floorPlane(0, -0.015, -1, 230, 190, 0xd2c2a5, 0);
@@ -148,16 +171,16 @@ export function district(scene, library) {
         box(x, 0.019, 12, 0.075, 0.028, 9.8, bronze);
     }
     function bay(id, x, z, angle = 0, h = 1) {
-        part(meshes[id], ceramic, x, 0, z, 1, h, 1, angle);
+        building(id, () => part(meshes[id], ceramic, x, 0, z, 1, h, 1, angle));
         const off = new T.Vector3(0, 0, -3.6).applyAxisAngle(new T.Vector3(0, 1, 0), angle);
         const turned = Math.abs(Math.sin(angle)) > 0.8;
         mass(x + off.x, z + off.z, turned ? 7.4 : 5.85, turned ? 5.85 : 7.4, 9 * h);
     }
     for (const [i, x] of [-46, -40, -34, -28, -22, -16, 3, 9, 27, 33, 39, 45].entries())
         bay(["DispatchBay", "RibbonBay", "SortingVault", "BookingVault"][i % 4], x, -7);
-    part(meshes.ClockTower, ceramic, -7, 0, -10, 1, 1, 1);
+    building("Clock tower", () => part(meshes.ClockTower, ceramic, -7, 0, -10, 1, 1, 1));
     mass(-7, -10, 6.4, 6.4, 29);
-    part(meshes.Rotunda, ceramic, 11, 0, -23, 1.32, 1.35, 1.32);
+    building("Rotunda", () => part(meshes.Rotunda, ceramic, 11, 0, -23, 1.32, 1.35, 1.32));
     mass(11, -23, 7, 7, 12);
     for (const x of [-45, -39, -33, -17, -11, 28, 34, 40])
         bay("RibbonBay", x, 21, Math.PI, 0.63 + (x > 20 ? 0.28 : 0));
@@ -170,7 +193,7 @@ export function district(scene, library) {
         [29, 19],
         [-32, -6],
     ])
-        part(meshes.FloristBay, shop, x, 0.05, z, 1, 0.88, 1, Math.PI);
+        building("Florist", () => baseFootprint(part(meshes.FloristBay, shop, x, 0.05, z, 1, 0.88, 1, Math.PI)));
     for (const [x, z] of [
         [-6, 15.7],
         [8.9, 13.9],
@@ -222,7 +245,7 @@ export function district(scene, library) {
         lamp(x, 5.25);
         lamp(x - 4, -4.9);
     }
-    function walkway(rect, level, alongX) {
+    function walkwaySpan(rect, level, alongX) {
         const y = levels[level],
             { x, z, w, d } = rect;
         box(x, y - 0.4, z, w, 0.75, d, teal);
@@ -238,6 +261,15 @@ export function district(scene, library) {
                 box(xx, y + h, zz, alongX ? length : 0.065, 0.055, alongX ? 0.065 : length, h > 0.5 ? bronze : teal);
             for (let k = -length * 0.5 + 0.45; k < length * 0.5; k += 2.45)
                 box(xx + (alongX ? k : 0), y + 0.51, zz + (alongX ? 0 : k), 0.085, 0.98, 0.085, teal);
+        }
+    }
+    function walkway(rect, level, alongX) {
+        const length = alongX ? rect.w : rect.d;
+        const count = Math.round(length / 8), span = length / count;
+        for (let i = 0; i < count; i++) {
+            const offset = (i + 0.5) * span - length * 0.5;
+            const bay = alongX ? { ...rect, x: rect.x + offset, w: span } : { ...rect, z: rect.z + offset, d: span };
+            building("Elevated walk", () => walkwaySpan(bay, level, alongX), levels[level]);
         }
     }
     walkway(tramDeck, 1, false);
@@ -280,6 +312,8 @@ export function district(scene, library) {
         m.position.set(x, y, z);
         m.rotation.y = angle;
         scene.add(m);
+        const facade = visibility.closest(m.position, 4);
+        if (facade) visibility.standalone(facade, m);
     }
     sign("MERIDIAN  AIR  POST", -1.3, 4.45, -5.75, 0, 8);
     sign("FLOWER  EXCHANGE", -12, 3.75, 20.31, Math.PI, 5);
@@ -307,7 +341,10 @@ export function district(scene, library) {
         const w = (i % 5 === 0 ? 15 : 8) + ((i * 11) % 8),
             h = 17 + ((i * 13) % 39) + Math.floor(i / 24) * 6;
         const f = w / Math.max(size.x, size.z);
-        part(geo, farMat, x, (-bb.min.y * h) / size.y, z, f, h / size.y, f, (i % 7) * 0.23, 0xffffff);
+        const tower = building("Skyline tower", () =>
+            part(geo, farMat, x, (-bb.min.y * h) / size.y, z, f, h / size.y, f, (i % 7) * 0.23, 0xffffff));
+        // The inner skyline meets the walkable fringe. Use its base footprint, below the projecting crowns.
+        baseFootprint(tower);
     }
     // Backstreet blocks fill the space between the far towers and near façades.
     for (let z = -65; z <= 61; z += 14)
@@ -316,9 +353,12 @@ export function district(scene, library) {
             const h = 6 + Math.floor(rnd() * 10),
                 w = 7 + rnd() * 4,
                 d = 7 + rnd() * 3;
-            part(cube, farMat, x, h / 2, z, w, h, d, 0, 0xd5cbb4);
-            for (let y = 2; y < h - 1; y += 3) part(cube, farMat, x, y, z, w + 0.045, 0.68, d + 0.045, 0, 0x729995);
-            part(cube, farMat, x, h + 0.3, z, w * 0.64, 0.6, d * 0.74, 0, cream);
+            building("Backstreet block", () => {
+                part(cube, farMat, x, h / 2, z, w, h, d, 0, 0xd5cbb4);
+                for (let y = 2; y < h - 1; y += 3) part(cube, farMat, x, y, z, w + 0.045, 0.68, d + 0.045, 0, 0x729995);
+                part(cube, farMat, x, h + 0.3, z, w * 0.64, 0.6, d * 0.74, 0, cream);
+            });
+            mass(x, z, w, d, h);
         }
     // A working elevated rail behind the clock gives moving reference points at two depths.
     box(0, 14.2, -35, 129, 0.55, 2.55, 0xa3b9a9);
@@ -326,7 +366,7 @@ export function district(scene, library) {
         box(x, 7, -35, 1, 14, 1.05, 0xc9bd9c);
         box(x, 13.8, -35, 2, 0.75, 2.8, teal);
     }
-    for (const { mat, geos } of bins.values()) {
+    for (const { mat, geos, owners } of bins.values()) {
         const joined = mergeGeometries(geos, false);
         if (!joined) throw new Error("Could not batch city meshes");
         const mesh = new T.Mesh(joined, mat);
@@ -334,17 +374,10 @@ export function district(scene, library) {
         mesh.receiveShadow = mat !== farMat;
         mesh.matrixAutoUpdate = false;
         scene.add(mesh);
+        visibility.batch(mesh, geos, owners);
+        if (mat === produce) streetProps.push(mesh);
         geos.forEach((q) => q.dispose());
     }
-    const pickBox = new T.BoxGeometry(1, 1, 1),
-        hiddenMat = new T.MeshBasicMaterial();
-    const blockers = boxes.map((bounds) => {
-        const m = new T.Mesh(pickBox, hiddenMat);
-        bounds.getCenter(m.position);
-        bounds.getSize(m.scale);
-        m.updateMatrixWorld();
-        return m;
-    });
     // Vehicles retain a single body mesh each. The sky train and tram follow separate tracks.
     function vehicle(name, scale, x, y, z, color, type) {
         const mesh = new T.Mesh(meshes[name], new T.MeshLambertMaterial({ vertexColors: true, color }));
@@ -386,8 +419,7 @@ export function district(scene, library) {
     bakeWalks();
     return {
         picks,
-        blockers,
-        boxes,
+        streetProps,
         traffic,
         update(t) {
             for (const v of traffic) {

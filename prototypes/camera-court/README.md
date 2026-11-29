@@ -8,7 +8,9 @@ The camera starts following the **Whole cell**. Choose **Active agent** to follo
 
 Click pavement or an elevated walk to move. The portraits and keys 1–4 select individuals, Shift adds or removes a member, and 0 selects everyone. At the three lift landings a route can change floors. The untimed message at the flower market lets you watch a resident carry an order while the cell splits up.
 
-The frame counter reports wall-clock animation intervals over the latest 300 foreground frames. The sight count tests the centre of each operative against the building footprints and upper walks. It is a browser greybox with its own layout and rendering workload.
+When a building blocks an on-screen operative, its roof, walls and attached signs leave the view together. The building returns a moment after the last operative clears it. An elevated walk opens one span at a time, keeping the landing beneath anyone standing on it. You can select the cell and click the exposed street at your chosen angle. Buildings continue to occupy their ground on the route map.
+
+The frame counter reports wall-clock animation intervals over the latest 300 foreground frames. The sight count tests the operatives against the architecture currently drawn.
 
 ## Build
 

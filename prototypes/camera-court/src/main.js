@@ -4,6 +4,8 @@ import { district } from "./district.js";
 import { population, squad } from "./life.js";
 import { levels, walkable } from "./streets.js";
 import { cameraRig } from "./camera.js";
+import { buildingVisibility } from "./building-visibility.js";
+import { streetView } from "./street-view.js";
 
 const $ = (s) => document.querySelector(s),
     canvas = $("#city"),
@@ -59,9 +61,11 @@ async function main() {
     sun.shadow.normalBias = 0.026;
     scene.add(sun, sun.target);
     const lib = await loadLibrary(),
-        world = district(scene, lib),
+        buildings = buildingVisibility(),
+        world = district(scene, lib, buildings),
         team = squad(scene, lib),
         crowd = population(scene, lib);
+    const sight = streetView(canvas, world, buildings);
     const goalMark = new T.Mesh(
         new T.RingGeometry(0.52, 0.59, 36),
         new T.MeshBasicMaterial({ color: 0x375e54, side: T.DoubleSide }),
@@ -127,15 +131,7 @@ async function main() {
     relayButton.onclick = () => {
         if (crowd.request()) notice("Jamie is finding Angela at the flower barrow.");
     };
-    const pointer = new T.Vector2(),
-        ray = new T.Raycaster(),
-        chest = new T.Vector3(),
-        hit = new T.Vector3(),
-        origin = new T.Vector3(),
-        direction = new T.Vector3(),
-        projected = new T.Vector3(),
-        occRay = new T.Ray();
-    const upperFloors = world.picks.slice(1);
+    const chest = new T.Vector3(), projected = new T.Vector3();
     const metrics = {
         fps: 0,
         p95: 0,
@@ -149,45 +145,16 @@ async function main() {
         width: 0,
         height: 0,
     };
-    function visible(actor, cam) {
-        chest.set(actor.x, actor.y + 1.1, actor.z);
-        projected.copy(chest).project(cam);
-        if (Math.abs(projected.x) > 1 || Math.abs(projected.y) > 1 || projected.z < -1 || projected.z > 1)
-            return false;
-        origin.copy(cam.position);
-        if (cam.isOrthographicCamera) {
-            direction.set(0, 0, -1).applyQuaternion(cam.quaternion);
-            origin.copy(chest).addScaledVector(direction, -120);
-        } else direction.subVectors(chest, origin).normalize();
-        const reach = origin.distanceTo(chest) - 0.22;
-        occRay.set(origin, direction);
-        for (const b of world.boxes) if (occRay.intersectBox(b, hit) && origin.distanceTo(hit) < reach) return false;
-        for (const m of upperFloors) {
-            if (Math.abs(direction.y) < 0.001) continue;
-            const d = (m.position.y - origin.y) / direction.y;
-            if (d <= 0.05 || d >= reach) continue;
-            occRay.at(d, hit);
-            const p = m.geometry.parameters;
-            if (Math.abs(hit.x - m.position.x) < p.width / 2 && Math.abs(hit.z - m.position.z) < p.height / 2)
-                return false;
-        }
-        return true;
-    }
-    function setRay(x, y) {
-        const r = canvas.getBoundingClientRect();
-        pointer.set(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2);
-        ray.setFromCamera(pointer, rig.camera);
-    }
     function click(x, y, add) {
-        setRay(x, y);
+        sight.point(x, y, rig.camera);
+        const ray = sight.command.ray;
         let best = -1,
             score = Infinity;
         for (let i = 0; i < 4; i++) {
             const a = team.agents[i];
-            if (!visible(a, rig.camera)) continue;
             chest.set(a.x, a.y + 0.95, a.z);
-            const d = ray.ray.distanceToPoint(chest);
-            if (d < 0.48 && d < score) {
+            const d = ray.distanceToPoint(chest);
+            if (d < 0.48 && d < score && sight.readable(a, rig.camera)) {
                 score = d;
                 best = i;
             }
@@ -198,17 +165,16 @@ async function main() {
         }
         const jamie = crowd.people[0];
         chest.set(jamie.x, jamie.y + 1.05, jamie.z);
-        if (team.selected & 2 && ray.ray.distanceToPoint(chest) < 0.5 && visible(jamie, rig.camera)) {
+        if (team.selected & 2 && ray.distanceToPoint(chest) < 0.5 && sight.readable(jamie, rig.camera)) {
             if (crowd.request()) notice("Jamie is finding Angela.");
             return;
         }
-        const surface = ray.intersectObjects(world.picks, false)[0],
-            wall = ray.intersectObjects(world.blockers, false)[0];
-        if (!surface || (wall && wall.distance < surface.distance - 0.08)) {
+        const surface = sight.movePoint();
+        if (!surface) {
             notice("Choose an open pavement or landing.");
             return;
         }
-        const l = surface.object.userData.level,
+        const l = surface.level,
             p = surface.point;
         if (!walkable(p.x, p.z, l) || !team.order({ x: p.x, z: p.z, level: l })) {
             notice("No clear route to that point.");
@@ -374,7 +340,7 @@ async function main() {
         metrics.calls = renderer.info.render.calls;
         metrics.triangles = renderer.info.render.triangles;
         metrics.visiblePeople = crowd.visible;
-        metrics.visibleCell = team.agents.reduce((v, a) => v + Number(visible(a, rig.camera)), 0);
+        metrics.visibleCell = team.agents.reduce((v, a) => v + Number(sight.readable(a, rig.camera)), 0);
         metrics.geometries = renderer.info.memory.geometries;
         metrics.textures = renderer.info.memory.textures;
         metrics.programs = renderer.info.programs.length;
@@ -417,6 +383,7 @@ async function main() {
         rig.follow(Math.min(interval * 0.001, 0.1));
         world.update(simTime);
         crowd.update(simTime, dt, rig.camera, team.agents);
+        if (buildings.update(rig.camera, team.agents, now)) renderer.shadowMap.needsUpdate = true;
         if (crowd.message !== seenRelay) {
             seenRelay = crowd.message;
             if (seenRelay) notice(seenRelay);
@@ -439,6 +406,7 @@ async function main() {
                 route: a.path.length,
             })),
             selection: team.selected,
+            hiddenBuildings: buildings.count,
             time: simTime,
             paused,
             residents: crowd.density,
