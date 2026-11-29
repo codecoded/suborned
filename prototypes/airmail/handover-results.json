@@ -1,0 +1,52 @@
+{
+  "date": "2026-11-29",
+  "godot": "4.7.2.stable.official.ed1daf0bf",
+  "packSha256": "53ee55ecad55fcbaad489cfcea829e955b08713dcce08515713b69067022dfca",
+  "packBytes": 29845148,
+  "routesPassed": [
+    "cafe appointment",
+    "late dispatch relay with mid-handoff save",
+    "direct fare and corrected carbon"
+  ],
+  "nativeStudio": {
+    "method": "1280×720 at a 120 fps cap. 360 frame intervals after warm-up on the approach to dispatch. Draws and primitives from Godot rendering monitors.",
+    "drawsMedian": 156,
+    "frames": 360,
+    "gpu": "Apple M5 Max",
+    "meanFps": 120.026005634554,
+    "medianUs": 8334,
+    "p95Us": 8460,
+    "primitivesMedian": 171933,
+    "resolution": [
+      1280,
+      720
+    ]
+  },
+  "web": {
+    "method": "Chromium headless with Apple hardware WebGL2, 1280×720, deviceScaleFactor 1. After 60 warm-up frames 360 intervals between browser presentations containing WebGL draw calls. One short run per device.",
+    "m4Air": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "frames": 360,
+      "meanFps": 60.00300015000742,
+      "p95Ms": 16.700000000000728,
+      "medianWebGLDraws": 220,
+      "drawingBuffer": [
+        1280,
+        720
+      ],
+      "errors": []
+    },
+    "m5MaxStudio": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
+      "frames": 360,
+      "meanFps": 60.00200006666881,
+      "p95Ms": 16.799999999999272,
+      "medianWebGLDraws": 220,
+      "drawingBuffer": [
+        1280,
+        720
+      ],
+      "errors": []
+    }
+  }
+}

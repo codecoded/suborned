@@ -1,0 +1,106 @@
+"""Stage the independent Records Office player while leaving the Parcel Court entry point available."""
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import struct
+
+cli = argparse.ArgumentParser(description=__doc__)
+cli.add_argument("work", type=Path)
+cli.add_argument("--web-template", type=Path)
+args = cli.parse_args()
+source = Path(__file__).resolve().parents[1] / "game"
+project = args.work.resolve()
+if project == source or project.is_relative_to(source):
+    raise SystemExit("Stage the player outside the source project")
+project.mkdir(parents=True, exist_ok=True)
+(project/"project.godot").write_text('''config_version=5
+[application]
+config/name="The Suborned - The Handover"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="Suborned Civic Records"
+run/main_scene="res://records/office.tscn"
+config/features=PackedStringArray("4.7","GL Compatibility")
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/dpi/allow_hidpi=false
+[rendering]
+renderer/rendering_method="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true
+textures/vram_compression/import_s3tc_bptc=true
+lights_and_shadows/directional_shadow/size=2048
+''')
+# GDScript preloads inside scripts need explicit selection in a scenes-only export.
+# Collect the transitive art/script dependencies so the separate Parcel Court assets stay out of the player.
+needed = set()
+def collect(name):
+    if name in needed:
+        return
+    path = source / name
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    needed.add(name)
+    if path.suffix in (".tscn", ".gd", ".gdshader", ".gdshaderinc"):
+        for ref in re.findall(r'"res://([^"]+)"',path.read_text()):
+            collect(ref)
+    elif path.suffix == ".glb":
+        with path.open("rb") as stream:
+            header = stream.read(20)
+            data = json.loads(stream.read(struct.unpack_from("<I",header,12)[0]))
+        for img in data.get("images",[]):
+            if "uri" in img:
+                collect(str(Path(name).parent / img["uri"]))
+collect("records/office.tscn")
+for name in needed:
+    dest = project / name
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    for suffix in ("", ".import", ".uid"):
+        original = source / (name + suffix)
+        if original.is_file():
+            shutil.copy2(original, project / (name + suffix))
+# Apple's GL compatibility driver does not sample BC7. Reimport these source
+# maps in the staged player so they stay compressed in GPU memory on the Air.
+for name in needed:
+    importer = project / (name + ".import")
+    if importer.exists() and importer.suffixes[-2] in (".png", ".jpg"):
+        settings = importer.read_text()
+        if "compress/high_quality=true" in settings:
+            importer.write_text(settings.replace("compress/high_quality=true", "compress/high_quality=false"))
+preset = '''[preset.0]
+name="macOS"
+platform="macOS"
+runnable=true
+export_filter="resources"
+export_files=RESOURCES
+include_filter="records/civic_shift.json"
+exclude_filter=""
+[preset.0.options]
+binary_format/architecture="universal"
+application/name="The Handover"
+application/bundle_identifier="games.suborned.records"
+application/short_version="1.0"
+application/version="1.0"
+codesign/codesign=1
+[preset.1]
+name="Web"
+platform="Web"
+runnable=true
+export_filter="resources"
+export_files=RESOURCES
+include_filter="records/civic_shift.json"
+exclude_filter=""
+[preset.1.options]
+variant/extensions_support=false
+variant/thread_support=false
+vram_texture_compression/for_desktop=true
+vram_texture_compression/for_mobile=false
+html/canvas_resize_policy=2
+progressive_web_app/enabled=false
+'''
+preset = preset.replace("RESOURCES","PackedStringArray(" + ", ".join(json.dumps("res://"+n) for n in sorted(needed)) + ")")
+if args.web_template:
+    preset += 'custom_template/release=' + json.dumps(str(args.web_template.resolve())) + '\n'
+(project/"export_presets.cfg").write_text(preset)

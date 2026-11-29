@@ -1,5 +1,7 @@
 # Meridian Air Post
 
+The District Records Office and Handover now have a separate playable Godot scene. It uses the same street kit, crowd assets and camera. [Play and test The Handover](HANDOVER.md)
+
 A playable street and rendering study for The Suborned. The Fixer starts at the Evening Post in Parcel Court, the working yard behind Meridian's tram avenue. A flower seller, a print shop and a fruit receiving dock share two narrow lanes. The exits lead back to the original postal concourse and tram stop.
 
 ## Play
