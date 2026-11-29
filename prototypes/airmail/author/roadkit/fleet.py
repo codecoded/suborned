@@ -1,11 +1,15 @@
 """Blender background script. Bake the original Harbour fleet to single-surface near and far meshes."""
 import math
+import sys
 from pathlib import Path
 import bpy
 import bmesh
 from mathutils import Vector
 
 root = Path(__file__).resolve().parents[2]
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from atomic.traction import add_to_fleet
+
 store = Path.home() / "Projects/the-suborned-store/testbed-art/mobility"
 models = {
     "Taxi": "Ground/RFM_CivilianStreamlineTaxiV1", "Micro": "Ground/RFM_CivilianBubbleMicroV1",
@@ -34,6 +38,23 @@ for name, asset in models.items():
         bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=.00006)
         bmesh.ops.dissolve_limit(bm,angle_limit=math.radians(.8),verts=list(bm.verts),edges=list(bm.edges),use_dissolve_boundaries=False)
         bmesh.ops.triangulate(bm,faces=list(bm.faces))
+        if name=="Tram" and not any(word in item.data.materials[0].name.lower() for word in ["cream ceramic","signature color"]):
+            # Connected running-gear islands only: the original shell, belt, glazing
+            # and seats are registered to the original vehicle origin on both LODs.
+            mark=bm.faces.layers.int.new("archived_running_gear")
+            remaining=set(bm.verts)
+            while remaining:
+                start=remaining.pop();component=[start];queue=[start]
+                while queue:
+                    v=queue.pop()
+                    for edge in v.link_edges:
+                        other=edge.other_vert(v)
+                        if other in remaining:
+                            remaining.remove(other);component.append(other);queue.append(other)
+                heights=[(item.matrix_world@v.co).z for v in component]
+                if max(heights)<.97 and min(heights)<.83:
+                    for vert in component:
+                        for face in vert.link_faces:face[mark]=1
         bm.to_mesh(item.data)
         bm.free()
         item.data.update()
@@ -61,7 +82,9 @@ for name, asset in models.items():
             for cell,(acc,count) in clusters.items():
                 ids[cell]=len(coords);coords.append(tuple(acc/count))
             seen=set()
+            archived=mesh.attributes.get("archived_running_gear") if name=="Tram" else None
             for face in mesh.polygons:
+                if archived and archived.data[face.index].value: continue
                 tri=[ids[remap[i]] for i in face.vertices]
                 fingerprint=tuple(sorted(tri))
                 if len(set(tri))<3 or fingerprint in seen:continue
@@ -69,7 +92,10 @@ for name, asset in models.items():
                 faces.append(tri)
                 rgb,slot=kinds[face.material_index]
                 colours.append(rgb);slots.append(slot)
+        # Keep the existing datum even where an original contact face is replaced.
         bottom = min(v[2] for v in coords)
+        if name=="Tram":
+            add_to_fleet(lod,coords,faces,colours,slots,bottom)
         data = bpy.data.meshes.new(name+lod)
         data.from_pydata([(x,y,z-bottom) for x,y,z in coords], [], faces)
         data.materials.append(finish)

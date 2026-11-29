@@ -23,6 +23,7 @@ func _initialize():
     shots=[
         ["stud-crossing",Vector3(-34.1,2.51,-7.65),Vector3(-22.0,1.21,-19.8),58.],
         ["quay-shuttle",Vector3(-82,3.,14.7),Vector3(-69.2,1.62,9.45),55.],
+        ["traction-at-platform",Vector3(-69.55,1.25,19.18),Vector3(-70.5,.85,9.45),59.],
         ["ticket-arcade",Vector3(-43.6,2.23,3.07),Vector3(-50.8,1.50,-4.33),62.],
         ["street-gallery",Vector3(-65.5,2.50,-20.8),Vector3(-41.6,5.56,-26.6),61.],
         ["exchange-gallery",Vector3(-65.0,12.13,-18.94),Vector3(-43.2,10.34,-24.4),57.],
