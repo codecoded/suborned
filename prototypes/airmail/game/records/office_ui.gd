@@ -123,7 +123,7 @@ func redraw():
     time.text = "%02d:%02d" % [floori(minutes/60.)%24,minutes%60]
     for i in buttons.size():
         buttons[i].modulate = Color("#ffe6b0") if game.all_selected or i == game.active else Color("#b3c5b8")
-    ticker.text = game.mission.note if not game.mission.note.is_empty() else "Click a door to enter, a person to talk, or the paving to move."
+    ticker.text = game.mission.note if not game.mission.note.is_empty() else "Click paving or a gallery to move. Click a lift sign to ride, a door to enter, or a person to talk."
     ticker.visible = not dialogue.visible
     if journal.visible and seen_revision != str(game.mission.history)+str(game.mission.met): show_entries()
 

@@ -26,6 +26,7 @@ func talk(who,verb):
 func reset():
     g.mission = g.Mission.new()
     g.last_goals.clear()
+    g.vertical.restore_state(g.people,{})
     g.nav.open_motor_gate(false)
     g.nav.open_reading_room(false)
     g.cancel_talk()
@@ -99,6 +100,8 @@ func run(city):
     forecourt.actors.waitress = [-10.6,4.3]
     forecourt.actors.clerk = [-14.65,-9.]
     expect(g.apply_snapshot(forecourt) and g.location("waitress")==g.L.ANCHORS.waitress and g.location("clerk")==g.L.ANCHORS.clerk,"Previous café and dispatch residents")
+    reset()
+    preload("res://roadkit/route_test.gd").new().run(self)
     reset()
     doors_and_panels()
     for lane in ["front","relay","direct"]:

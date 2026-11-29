@@ -18,7 +18,7 @@ func build(world):
     var street = ShaderMaterial.new()
     street.shader = preload("res://records/district_ground.gdshader")
     street.set_shader_parameter("pavers",preload("res://assets/pavement.jpg"))
-    world.model(district,plane,Vector3(0,-.035,0),Vector3.ONE,0.,street).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    world.model(district,plane,Vector3(0,-.23,0),Vector3.ONE,0.,street).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     for address in BLOCKS:
         var frontage = SurfaceTool.new()
         frontage.begin(Mesh.PRIMITIVE_TRIANGLES)

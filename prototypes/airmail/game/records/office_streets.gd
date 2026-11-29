@@ -13,13 +13,12 @@ func build(w,nav):
     w.heritage.row(square,"TulipTable",tables,PI*.5)
     w.heritage.row(square,"Parasol",tables)
     for pair in [["PlazaLamp","lamps"],["Cypress","cypress"],["FlowerTrough","troughs"]]:
-        w.heritage.row(square,pair[0],plan[pair[1]].map(func(p): return nav.place(p)))
-    w.heritage.place(square,"BoardingShelter",Vector3(-64.,0,3.25),PI)
+        w.heritage.row(square,pair[0],(nav.lamps if pair[1]=="lamps" else nav.troughs if pair[1]=="troughs" else plan[pair[1]]).map(func(p): return nav.place(p)))
     for x in [-5.56,5.57]:
         w.model(square,w.library["Bench_L1"],Vector3(x,0,-1.98))
     w.model(square,w.library["LetterBox_L1"],Vector3(-12.6,0,-26.8),Vector3.ONE*.88,PI*.5)
     w.model(square,w.library["ParcelTrolley_L1"],Vector3(-12.36,0,-32.81),Vector3.ONE*.83,PI*.34)
-    for at in [Vector3(-81.9,0,2.9),Vector3(-82.7,0,-32.5),Vector3(-68,0,-31.5),Vector3(-40.2,0,-30.1)]:
+    for at in [Vector3(-81.9,0,2.9),Vector3(-82.7,0,-32.5),Vector3(-69.5,0,-26.7),Vector3(-56.3,0,-26.7)]:
         var palm = w.PALM.instantiate()
         square.add_child(palm)
         palm.position = at
@@ -51,12 +50,6 @@ func build(w,nav):
     landmarks(w,nav,plan,district)
     preload("res://records/office_frontages.gd").new().build(w,nav,plan,district)
     var public_works = Build.new(district,w.finishes)
-    for road in plan.roads:
-        for i in range(1,road.path.size()):
-            var a = nav.place(road.path[i-1],-.017)
-            var b = nav.place(road.path[i],-.017)
-            var delta = b-a
-            public_works.box((a+b)*.5,Vector3(road.width,.012,delta.length()+road.width*.12),"asphalt",atan2(delta.x,delta.z))
     for p in plan.rail: sky_line.add_point(nav.place(p,24.))
     for i in range(1,sky_line.point_count):
         var a = sky_line.get_point_position(i-1)

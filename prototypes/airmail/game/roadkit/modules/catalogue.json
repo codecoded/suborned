@@ -1,0 +1,277 @@
+{
+  "straight_12": {
+    "sockets": [
+      {
+        "at": [
+          0,
+          -0.15,
+          -6.0
+        ],
+        "heading": 180,
+        "width": 12
+      },
+      {
+        "at": [
+          0,
+          -0.15,
+          6.0
+        ],
+        "heading": 0,
+        "width": 12
+      }
+    ],
+    "triangles": 504
+  },
+  "straight_13": {
+    "sockets": [
+      {
+        "at": [
+          0,
+          -0.15,
+          -6.0
+        ],
+        "heading": 180,
+        "width": 13
+      },
+      {
+        "at": [
+          0,
+          -0.15,
+          6.0
+        ],
+        "heading": 0,
+        "width": 13
+      }
+    ],
+    "triangles": 504
+  },
+  "junction_t": {
+    "sockets": [
+      {
+        "at": [
+          0,
+          -0.15,
+          -15.0
+        ],
+        "heading": 180,
+        "width": 13
+      },
+      {
+        "at": [
+          0,
+          -0.15,
+          15.0
+        ],
+        "heading": 0,
+        "width": 13
+      },
+      {
+        "at": [
+          -15,
+          -0.15,
+          0
+        ],
+        "heading": -90,
+        "width": 12
+      }
+    ],
+    "triangles": 1218
+  },
+  "junction_four": {
+    "sockets": [
+      {
+        "at": [
+          0,
+          -0.15,
+          -15.0
+        ],
+        "heading": 180,
+        "width": 13
+      },
+      {
+        "at": [
+          0,
+          -0.15,
+          15.0
+        ],
+        "heading": 0,
+        "width": 13
+      },
+      {
+        "at": [
+          -15.0,
+          -0.15,
+          0
+        ],
+        "heading": -90,
+        "width": 12
+      },
+      {
+        "at": [
+          15.0,
+          -0.15,
+          0
+        ],
+        "heading": 90,
+        "width": 12
+      }
+    ],
+    "triangles": 1388
+  },
+  "corner_return": {
+    "sockets": [
+      {
+        "at": [
+          -15,
+          -0.15,
+          0
+        ],
+        "heading": -90,
+        "width": 12
+      },
+      {
+        "at": [
+          0,
+          -0.15,
+          15
+        ],
+        "heading": 0,
+        "width": 12
+      }
+    ],
+    "triangles": 1219
+  },
+  "stud_crossing": {
+    "sockets": [
+      {
+        "at": [
+          0,
+          -0.15,
+          -15.0
+        ],
+        "heading": 180,
+        "width": 13
+      },
+      {
+        "at": [
+          0,
+          -0.15,
+          15.0
+        ],
+        "heading": 0,
+        "width": 13
+      }
+    ],
+    "triangles": 5348
+  },
+  "tram_stop": {
+    "sockets": [
+      {
+        "at": [
+          -12.0,
+          -0.15,
+          0
+        ],
+        "heading": -90,
+        "width": 12
+      },
+      {
+        "at": [
+          12.0,
+          -0.15,
+          0
+        ],
+        "heading": 90,
+        "width": 12
+      }
+    ],
+    "triangles": 1320
+  },
+  "tram_track": {
+    "sockets": [
+      {
+        "at": [
+          -6.0,
+          -0.15,
+          0
+        ],
+        "heading": -90,
+        "width": 12
+      },
+      {
+        "at": [
+          6.0,
+          -0.15,
+          0
+        ],
+        "heading": 90,
+        "width": 12
+      }
+    ],
+    "triangles": 524
+  },
+  "tram_junction": {
+    "sockets": [
+      {
+        "at": [
+          0,
+          -0.15,
+          -15.0
+        ],
+        "heading": 180,
+        "width": 13
+      },
+      {
+        "at": [
+          0,
+          -0.15,
+          15.0
+        ],
+        "heading": 0,
+        "width": 13
+      },
+      {
+        "at": [
+          -15.0,
+          -0.15,
+          0
+        ],
+        "heading": -90,
+        "width": 12
+      },
+      {
+        "at": [
+          15.0,
+          -0.15,
+          0
+        ],
+        "heading": 90,
+        "width": 12
+      }
+    ],
+    "triangles": 1438
+  },
+  "boarding_bay": {
+    "sockets": [
+      {
+        "at": [
+          -15.0,
+          -0.15,
+          0
+        ],
+        "heading": -90,
+        "width": 12
+      },
+      {
+        "at": [
+          15.0,
+          -0.15,
+          0
+        ],
+        "heading": 90,
+        "width": 12
+      }
+    ],
+    "triangles": 1192
+  }
+}

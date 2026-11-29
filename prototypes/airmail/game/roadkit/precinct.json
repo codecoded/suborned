@@ -1,0 +1,29 @@
+{
+  "datum": {"walk":0,"carriageway":-0.15,"deck":9.43,"concourse":24,"cornerRadius":4,"gauge":1.435},
+  "crossings": [
+    {"road":"orbit-walk","at":[-26.5,-14],"span":13,"width":4,"axis":"x","phase":0},
+    {"road":"orbit-walk","at":[-26.5,1.25],"span":13,"width":2.7,"axis":"x","phase":0},
+    {"road":"starline-street","at":[-96,-23],"span":12,"width":4,"axis":"x","phase":1}
+  ],
+  "stop":{"name":"Fountain Quay","at":[-70.5,12],"railOffset":-2.55,"terminal":"Records shuttle"},
+  "publicBay":[-55.5,4.2],
+  "decks":[[-66,-27.6,53.2,5.6],[-43.55,-27.6,5.5,30.4]],
+  "lifts":[
+    {"name":"Exchange","at":[-63,-24.8],"levels":[0,1]},
+    {"name":"Clock hall","at":[-40.8,-24.8],"levels":[0,1,2]},
+    {"name":"Records gallery","at":[-15.4,-24.8],"levels":[0,1]},
+    {"name":"Quay","at":[-40.8,-0.45],"levels":[0,2]}
+  ],
+  "buildings":[
+    {"name":"exchange","rect":[-74,-34.85,12.2,7.05],"height":12.85},
+    {"name":"newsroom","rect":[-60.35,-34.85,12.15,7.05],"height":13.7},
+    {"name":"clock_hall","rect":[-46.6,-34.85,10.9,7.05],"height":26.3},
+    {"name":"quay_house","rect":[-38.0,-6.1,4.15,8.75],"height":21.3},
+    {"name":"records_annex","rect":[-19.45,-22.0,4.1,8.45],"height":13.6}
+  ],
+  "halls":[
+    {"name":"tickets","title":"MERIDIAN TICKETS","rect":[-54.1,-5.45,9.2,4.2],"height":3.7},
+    {"name":"filing","title":"PUBLIC ENQUIRIES","rect":[-18.8,-6.9,6.8,3.95],"height":3.55}
+  ],
+  "piers":[[-64.8,-26.75],[-52.5,-26.75],[-41.95,-26.75],[-34.05,-25.9],[-18.9,-25.9],[-14.1,-26.6],[-42.75,-13.3],[-42.75,1.8]]
+}

@@ -13,7 +13,8 @@ var heritage = preload("res://records/office_heritage.gd").new()
 var layout
 var interiors = preload("res://records/office_interiors.gd").new()
 var streets = preload("res://records/office_streets.gd").new()
-var traffic = []
+var traffic = preload("res://roadkit/traffic.gd").new()
+var infrastructure = preload("res://roadkit/infrastructure.gd").new()
 var car
 var official_car
 var motor_gate
@@ -153,10 +154,7 @@ func ground():
     var near_mat = paint("paving","#ffffff")
     near_mat.albedo_texture = preload("res://records/civic_paving.jpg")
     near_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-    var slab = PlaneMesh.new()
-    slab.size = Vector2(136,85)
-    var paving = model(self,slab,Vector3(-36,0,-18.5),Vector3.ONE,0,near_mat)
-    paving.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    infrastructure.build(self)
     preload("res://records/office_neighbours.gd").new().build(self)
     var foundry = paint("casting","#ffffff")
     foundry.albedo_texture = preload("res://assets/paving_cast.jpg")
@@ -235,7 +233,7 @@ func reading_hall():
 
 func street():
     var plan = layout.PLAN.data
-    car = heritage.place(self,"GetawaySedan",layout.place(plan.getaway),PI*.5)
+    car = heritage.place(self,"GetawaySedan",layout.place(plan.getaway,-.15),PI*.5)
     official_car = heritage.place(self,"OfficialSedan",layout.place(plan.official),0.)
     motor_gate = group("Motor pool barrier")
     var gate = Build.new(motor_gate,finishes)
@@ -243,14 +241,9 @@ func street():
     gate.beam(Vector3(0,.88,0),Vector3(7.65,.88,0),.036,"rose")
     gate.finish()
     motor_gate.position = Vector3(8.08,0,-5.7)
-    for i in 5:
-        var piece = ["HarbourTram","OfficialSedan","GetawaySedan"][i%3]
-        traffic.append(heritage.place(self,piece,Vector3.ZERO,PI*.5,Vector3.ONE,false))
+    traffic.setup(self)
 
 func street_time(t):
     streets.advance(t)
-    for i in traffic.size():
-        var forward = i%2 == 0
-        var x = fposmod(t*(2.6+i*.44)+i*43.,210.)-96.
-        traffic[i].position = Vector3(x if forward else 20.-x,.014,10.45 if forward else 14.7)
-        traffic[i].rotation.y = PI*.5 if forward else -PI*.5
+    infrastructure.update()
+    infrastructure.materials.hardware.set_shader_parameter("crossing_walk",traffic.walk_signal)

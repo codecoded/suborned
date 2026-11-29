@@ -25,12 +25,15 @@ const FOUNTAIN = Vector2(-57.5,-14.)
 const GRID = Rect2i(-180,-94,213,107)
 var nav = AStarGrid2D.new()
 var rooms = Rooms.new()
+var levels = preload("res://roadkit/levels.gd").new()
 var gate_open = false
 var reading_open = false
 var furniture = []
 var beds = []
 var plots = []
 var tables = []
+var lamps = []
+var troughs = []
 var crossing = [Rect2(-34,-16.25,15,4.5),Rect2(-34,-.25,15,3.0)]
 var controls = {}
 
@@ -40,22 +43,50 @@ static func place(v,y=0.): return Vector3(v[0],y,v[1])
 static func floor_height(at: Vector2) -> float:
     if READING_ROOM.has_point(at) or VESTIBULE.has_point(at): return .75
     if Rooms.DISPATCH.has_point(at): return .09
+    for gate in preload("res://roadkit/precinct.json").data.crossings:
+        var x = absf(at.x-gate.at[0])-gate.span*.5
+        if x<1.68 and absf(at.y-gate.at[1])<gate.width*.5+.12:
+            return -.15 if x<=0. else lerpf(-.137,0.,clampf(x/1.65,0.,1.))
     if absf(at.x)>2.3 or at.y<=-3.5 or at.y>=-.20: return 0.
     return clampi(6-floori((at.y+2.)/.36),1,6)*.125
 
 func _init():
     var plan = PLAN.data
     for v in plan.plots.values(): plots.append(rect(v).grow(.12))
+    for building in levels.PRECINCT.data.buildings: furniture.append(rect(building.rect))
+    for hall in levels.PRECINCT.data.halls:
+        var f = rect(hall.rect)
+        furniture.append(Rect2(f.position,Vector2(f.size.x,1.37)))
+        for side in [-1,1]:
+            var leg=Vector2(f.get_center().x+side*(f.size.x*.5-.21),f.end.y-.24)
+            furniture.append(Rect2(leg-Vector2(.13,.13),Vector2(.26,.26)))
+    for pier in levels.PRECINCT.data.piers: furniture.append(Rect2(point(pier)-Vector2(.32,.32),Vector2(.64,.64)))
+    for c in levels.PRECINCT.data.crossings:
+        for side in [-1,1]:
+            var pole = point(c.at)+Vector2(side*(c.span*.5+.88),side*(c.width*.5+.88))
+            furniture.append(Rect2(pole-Vector2(.20,.20),Vector2(.40,.40)))
     for v in plan.tables:
         var table = point(v)
         if table.x > -74. and table.y > -12.: table.x += 5.2
         tables.append(table)
         furniture.append(Rect2(table-Vector2(.81,.64),Vector2(1.62,1.28)))
-    for v in [[-64,3.23],[-34.25,-16.65],[-18.65,-11.32]]:
+    for v in [[-34.25,-16.65],[-18.65,-11.32]]:
         furniture.append(Rect2(point(v)-Vector2(.14,.14),Vector2(.28,.28)))
+    var stop_x = levels.PRECINCT.data.stop.at[0]
+    furniture.append(Rect2(stop_x-3.,3.30-.40,6.,.88))
+    furniture.append(Rect2(stop_x-3.80,2.49,7.6,.34))
     for v in plan.troughs:
-        furniture.append(Rect2(point(v)-Vector2(1.3,.43),Vector2(2.6,.86)))
-    for v in plan.lamps+plan.cypress+[plan.squareMast,plan.cameras.entrance.at,plan.cameras.pickup.at]:
+        var tub=point(v)
+        if tub.distance_to(Vector2(-71.5,5.5))<.1: tub=Vector2(-77.6,4.8)
+        if tub.distance_to(Vector2(-75.5,5.5))<.1: tub=Vector2(-81.3,4.8)
+        troughs.append([tub.x,tub.y])
+        furniture.append(Rect2(tub-Vector2(1.3,.43),Vector2(2.6,.86)))
+    for v in plan.lamps:
+        var post=point(v)
+        if post.distance_to(Vector2(-49.2,-3.))<.1: post=Vector2(-54.9,-1.1)
+        if post.distance_to(Vector2(-67.7,-28.4))<.1: post=Vector2(-67.7,-26.5)
+        lamps.append([post.x,post.y])
+    for v in lamps+plan.cypress+[plan.squareMast,plan.cameras.entrance.at,plan.cameras.pickup.at]:
         furniture.append(Rect2(point(v)-Vector2(.25,.25),Vector2(.50,.50)))
     furniture.append(Rect2(point(plan.cabinet)-Vector2(.40,.70),Vector2(.8,1.4)))
     for polygon in plan.beds:

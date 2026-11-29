@@ -1,4 +1,4 @@
-"""Bake the Harbour plan's pavements, kerbs, transit rails and flush crossing studs."""
+"""Bake the Harbour plan's pedestrian stone courses, fountain inlays and doorstep wear."""
 
 import json
 import math
@@ -96,47 +96,6 @@ for offset in [-1, 1]:
         )
     for radius in [2.72, 2.91]:
         arc(0, -3.5, radius, 25, 155, (73, 115, 98, 195), 0.1)
-for road in plan["roads"]:
-    for a, b in zip(road["path"], road["path"][1:]):
-        if (
-            max(a[0], b[0]) < -124
-            or min(a[0], b[0]) > 52
-            or max(a[1], b[1]) < -81
-            or min(a[1], b[1]) > 44
-        ):
-            continue
-        line([a, b], (136, 137, 121, 255), road["width"] + 0.28)
-        line([a, b], (83, 88, 86, 255), road["width"])
-for x in range(-100, 34, 6):
-    line([(x, 12), (x + 1.85, 12)], (204, 193, 157, 187), 0.10)
-for x in [-26.5, 22]:
-    for z in range(-64, 10, 6):
-        if abs(z + 14) > 3 and abs(z - 1.25) > 2:
-            line([(x, z), (x, z + 1.8)], (198, 193, 162, 174), 0.10)
-for z in [9.78, 11.12]:
-    line([(-96, z), (32, z)], (45, 53, 51, 255), 0.16)
-    line([(-96, z - 0.035), (32, z - 0.035)], (186, 190, 177, 215), 0.055)
-for crossing, half in [(-14, 2.02), (1.25, 1.33)]:
-    for sign in [-1, 1]:
-        line(
-            [(-33.1, crossing + half * sign), (-20, crossing + half * sign)],
-            (122, 126, 111, 185),
-            0.15,
-        )
-        for i in range(12):
-            x = -32.77 + i * 1.13
-            ellipse(x, crossing + half * sign, 0.103, (60, 73, 70, 255))
-            ellipse(x, crossing + half * sign, 0.067, (241, 220, 149, 255))
-# Oil at the actual tram joint and wear concentrated at the motor bay.
-for i in range(7900):
-    x, z = rng.uniform(-104, 32), rng.uniform(-61, 24)
-    if not ((-33 < x < -20) or 6 < z < 18 or 10.7 < x < 16 and -25 < z < -6):
-        continue
-    line(
-        [(x, z), (x + rng.uniform(0.03, 0.13), z + 0.02)],
-        rng.choice([(47, 49, 44, 66), (218, 207, 167, 69)]),
-        0.039,
-    )
 for r in [2.1, 3.2]:
     arc(10.8, -9, r, 0, 83, (88, 77, 67, 65), 0.16)
 for x, z in [(-13.56, -29.5), (-74.3, -15)]:

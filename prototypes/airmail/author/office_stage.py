@@ -44,7 +44,7 @@ def collect(name):
     if not path.is_file():
         raise FileNotFoundError(path)
     needed.add(name)
-    if path.suffix in (".tscn", ".gd", ".gdshader", ".gdshaderinc"):
+    if path.suffix in (".tres", ".tscn", ".gd", ".gdshader", ".gdshaderinc"):
         for ref in re.findall(r'"res://([^"]+)"',path.read_text()):
             collect(ref)
     elif path.suffix == ".glb":
@@ -81,7 +81,7 @@ platform="macOS"
 runnable=true
 export_filter="resources"
 export_files=RESOURCES
-include_filter="records/*.json"
+include_filter="records/*.json,roadkit/*.json"
 exclude_filter=""
 [preset.0.options]
 binary_format/architecture="universal"
@@ -96,7 +96,7 @@ platform="Web"
 runnable=true
 export_filter="resources"
 export_files=RESOURCES
-include_filter="records/*.json"
+include_filter="records/*.json,roadkit/*.json"
 exclude_filter=""
 [preset.1.options]
 variant/extensions_support=false

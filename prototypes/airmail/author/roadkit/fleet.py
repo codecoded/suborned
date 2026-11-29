@@ -1,0 +1,92 @@
+"""Blender background script. Bake the original Harbour fleet to single-surface near and far meshes."""
+import math
+from pathlib import Path
+import bpy
+import bmesh
+from mathutils import Vector
+
+root = Path(__file__).resolve().parents[2]
+store = Path.home() / "Projects/the-suborned-store/testbed-art/mobility"
+models = {
+    "Taxi": "Ground/RFM_CivilianStreamlineTaxiV1", "Micro": "Ground/RFM_CivilianBubbleMicroV1",
+    "Wagon": "Ground/RFM_CivilianFamilyWagonV1", "Delivery": "Ground/RFM_ServiceDeliveryVanV1",
+    "Tram": "Rail/RFK_RailStreetTramV1",
+}
+bpy.ops.wm.read_factory_settings(use_empty=True)
+finish = bpy.data.materials.new("Harbour fleet enamel and glass")
+finish.use_nodes = True
+shader = finish.node_tree.nodes.get("Principled BSDF")
+colour = finish.node_tree.nodes.new("ShaderNodeVertexColor")
+colour.layer_name = "Coachwork"
+finish.node_tree.links.new(colour.outputs["Color"], shader.inputs["Base Color"])
+
+glass=finish.copy()
+glass.name="Harbour glazing"
+
+for name, asset in models.items():
+    bpy.ops.import_scene.gltf(filepath=str(store / (asset + ".glb")))
+    source = [obj for obj in bpy.context.selected_objects if obj.type == "MESH"]
+    # The archived glTF has split normals and UV seams. Weld the geometric shell
+    # before collapsing edges, otherwise each side of a window or body panel can vanish.
+    for item in source:
+        bm=bmesh.new()
+        bm.from_mesh(item.data)
+        bmesh.ops.remove_doubles(bm,verts=list(bm.verts),dist=.00006)
+        bmesh.ops.dissolve_limit(bm,angle_limit=math.radians(.8),verts=list(bm.verts),edges=list(bm.edges),use_dissolve_boundaries=False)
+        bmesh.ops.triangulate(bm,faces=list(bm.faces))
+        bm.to_mesh(item.data)
+        bm.free()
+        item.data.update()
+    bpy.ops.object.select_all(action="DESELECT")
+    for lod in ["Near","Far"]:
+        # A metric error bound preserves the longitudinal body shell. A percentage
+        # decimator gives a broad windscreen the same budget as a tiny wiper bracket.
+        grid = (.085 if lod=="Near" else .255) if name=="Tram" else (.059 if lod=="Near" else .158)
+        coords, faces, colours, slots = [], [], [], []
+        for obj in source:
+            mesh=obj.data
+            kinds=[]
+            for mat in mesh.materials:
+                key=mat.name.lower()
+                bsdf=next((n for n in mat.node_tree.nodes if n.type=="BSDF_PRINCIPLED"),None)
+                rgb=list(bsdf.inputs["Base Color"].default_value)[:3] if bsdf else list(mat.diffuse_color)[:3]
+                slot=1 if "glass" in key or "glazing" in key else 2 if any(k in key for k in ["chrome","metal","steel"]) else 3 if "red" in key and "lamp" in key else 4 if any(k in key for k in ["lamp","emiss","light"]) else 5 if "enamel" in key else 0
+                kinds.append((rgb,slot))
+            clusters={}; remap=[]; ids={}
+            for vertex in mesh.vertices:
+                v=obj.matrix_world@vertex.co
+                cell=tuple(round(c/grid) for c in v)
+                if cell not in clusters:clusters[cell]=[Vector(),0]
+                clusters[cell][0]+=v;clusters[cell][1]+=1;remap.append(cell)
+            for cell,(acc,count) in clusters.items():
+                ids[cell]=len(coords);coords.append(tuple(acc/count))
+            seen=set()
+            for face in mesh.polygons:
+                tri=[ids[remap[i]] for i in face.vertices]
+                fingerprint=tuple(sorted(tri))
+                if len(set(tri))<3 or fingerprint in seen:continue
+                seen.add(fingerprint)
+                faces.append(tri)
+                rgb,slot=kinds[face.material_index]
+                colours.append(rgb);slots.append(slot)
+        bottom = min(v[2] for v in coords)
+        data = bpy.data.meshes.new(name+lod)
+        data.from_pydata([(x,y,z-bottom) for x,y,z in coords], [], faces)
+        data.materials.append(finish)
+        if lod=="Near": data.materials.append(glass)
+        for face,slot in zip(data.polygons,slots):
+            face.use_smooth=True
+            if lod=="Near" and slot==1:face.material_index=1
+        data.set_sharp_from_angle(angle=math.radians(38))
+        col = data.color_attributes.new(name="Coachwork",type="BYTE_COLOR",domain="CORNER")
+        uv = data.uv_layers.new(name="Finish")
+        for face, rgb, slot in zip(data.polygons,colours,slots):
+            for idx in face.loop_indices:
+                col.data[idx].color = (*rgb,1.)
+                uv.data[idx].uv = ((slot+.5)/8.,.5)
+        obj = bpy.data.objects.new(name+lod, data)
+        bpy.context.collection.objects.link(obj)
+        print("FLEET",name,lod,len(faces),flush=True)
+    for obj in source: bpy.data.objects.remove(obj,do_unlink=True)
+bpy.ops.export_scene.gltf(filepath=str(root/"game/roadkit/fleet.glb"), export_format="GLB",export_yup=True,
+    export_all_vertex_colors=True,export_animations=False)

@@ -61,19 +61,22 @@ func build(w,nav,plan,parent):
             var sz = minf(rect.size.y*(.65 if along_x else .84/n),27.)/box.size.z
             add(shape,Vector3(p.x,-box.position.y*h/box.size.y,p.y),0.,Vector3(sx,h/box.size.y,sz))
     for p in palms: add("FanPalm",p,fposmod(p.x*.47,TAU),Vector3.ONE*(1.05+fposmod(p.z*.143,.52)))
+    var bays=preload("res://roadkit/front_bays.glb").instantiate()
+    var local_bays={"BalconyBay":bays.find_child("TerraceBay",true,false).mesh,"PortWindow":bays.find_child("WindowBay",true,false).mesh}
+    bays.free()
     for key in rows:
         var name = key[0]
         var civic = w.heritage.meshes.has(name)
         var multi = MultiMesh.new()
         multi.transform_format = MultiMesh.TRANSFORM_3D
-        multi.mesh = w.heritage.meshes[name] if civic else w.library[name]
+        multi.mesh = local_bays[name] if local_bays.has(name) else w.heritage.meshes[name] if civic else w.library[name]
         var instances = rows[key]
         multi.instance_count = instances.size()
         for i in instances.size(): multi.set_instance_transform(i,instances[i])
         var section = MultiMeshInstance3D.new()
         section.name = name
         section.multimesh = multi
-        section.material_override = w.heritage.stone if civic else skyline
+        section.material_override = w.infrastructure.materials.hardware if local_bays.has(name) else w.heritage.stone if civic else skyline
         section.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         parent.add_child(section)
         if key[0] in ["BalconyBay","PortWindow"]: w.occluders.append([section,[multi.get_aabb()]])

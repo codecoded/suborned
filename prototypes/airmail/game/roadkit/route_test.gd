@@ -1,0 +1,39 @@
+extends RefCounted
+
+func run(t):
+    var g=t.g
+    var levels=g.nav.levels
+    g.select(-1,false)
+    t.expect(g.move_to(Vector2(-56.,-23.1),1,0),"Board the Exchange lift as a cell")
+    t.until(func(): return g.people.trips.has("1") and g.people.trips["1"].stage=="riding" and g.people.nodes["1"].position.y>3.,"A real moving gallery lift")
+    var held_y=g.people.nodes["1"].position.y
+    var saved=JSON.parse_string(JSON.stringify(g.snapshot()))
+    t.expect(g.apply_snapshot(saved) and absf(g.people.nodes["1"].position.y-held_y)<.04,"Resume aboard the lift")
+    t.until(func(): return g.people.aims.is_empty(),"Cell arrives at Exchange Gallery")
+    for i in 4:
+        t.expect(g.people.layers[str(i)]==1 and absf(g.people.nodes[str(i)].position.y-9.455)<.06,"Squad on the physical gallery "+str(i))
+    t.expect(g.move_to(Vector2(-39.7,-8.0),2,1),"Transfer at Clock Hall")
+    t.until(func(): return g.people.aims.is_empty(),"Sky concourse reachable")
+    for i in 4:t.expect(g.people.layers[str(i)]==2,"Cell reached the concourse "+str(i))
+    g.camera_at(2.)
+    t.expect(g.camera_height>22.,"Follow the squad to the sky concourse")
+    var scene_hit=g.world.infrastructure.hit(Vector3(-39.3,52,-8.),Vector3.DOWN)
+    t.expect(scene_hit!=null and scene_hit[1]==2,"Pick the high walking surface")
+    g.select(1,false)
+    t.expect(g.move_to(g.nav.levels.sill(3,0),0,3),"Descend at Quay")
+    t.until(func(): return g.people.trips.has("1") and g.people.trips["1"].stage=="riding" and g.people.nodes["1"].position.y<20.,"Quay lift in descent")
+    t.expect(g.move_to(g.L.ANCHORS.well),"Change destination during a lift ride")
+    t.until(func(): return not g.people.aims.has("1"),"Leave Quay lift toward the fountain")
+    t.expect(g.people.on_ground("1") and g.location("1").distance_to(g.L.ANCHORS.well)<.1,"Street after a cross-precinct upper loop")
+    var under=Vector2(-55.,-24.)
+    t.expect(g.move_to(under),"Street route underneath Exchange Gallery")
+    t.until(func(): return not g.people.aims.has("1"),"Reaching street below viaduct")
+    t.expect(absf(g.people.nodes["1"].position.y)<.1,"Ground remains independent of deck")
+    t.expect(g.world.traffic.departures>1 and g.world.traffic.stopped>0,"Live shuttle and yielding motor traffic")
+    for car in g.world.traffic.fleet:
+        t.expect(car.body.position.y<0. and car.body.mesh!=null,"Traffic sits on the recessed road")
+    # Put all members back onto the street before the independent mission runs.
+    g.select(-1,false)
+    g.move_to(g.L.START[1])
+    t.until(func(): return g.people.aims.is_empty(),"Return all operatives to the street")
+    print("OFFICE GALLERY AND TRAFFIC CHECKS ",t.errors)
