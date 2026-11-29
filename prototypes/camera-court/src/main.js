@@ -224,7 +224,8 @@ async function main() {
     canvas.oncontextmenu = (e) => e.preventDefault();
     canvas.addEventListener("pointerdown", (e) => {
         canvas.focus({ preventScroll: true });
-        if (e.button === 2 || e.pointerType === "touch") fight.unlock();
+        const secondary = e.button === 2 || (e.button === 0 && e.ctrlKey);
+        if (secondary || e.pointerType === "touch") fight.unlock();
         canvas.setPointerCapture(e.pointerId);
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size === 1)
@@ -234,10 +235,10 @@ async function main() {
                 lastX: e.clientX,
                 lastY: e.clientY,
                 drag: false,
-                orbit: e.button === 2 || e.altKey,
-                button: e.button,
+                orbit: secondary || e.altKey,
+                button: secondary ? 2 : e.button,
             };
-        if (pointers.size === 1 && !e.altKey && (e.button === 2 || e.pointerType === "touch")) {
+        if (pointers.size === 1 && !e.altKey && (secondary || e.pointerType === "touch")) {
             const target = fight.pick(rig.camera,e.clientX,e.clientY);
             if (target) fight.charge = { target, at:performance.now(), touch:e.pointerType === "touch" };
         } else if (pointers.size === 2) {
