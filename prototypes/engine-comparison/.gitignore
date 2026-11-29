@@ -1,0 +1,15 @@
+/godot/.godot/
+/godot/city.bytes
+/unity/Assets/Resources/city.bytes
+/unity/Assets/Resources/Bench*.asset*
+/unity/Assets/Resources/Bench*.mat*
+/unity/Assets/Bench.unity*
+/unity/Library/
+/unity/Temp/
+/unity/Logs/
+/unity/UserSettings/
+/unity/obj/
+/unity/Assets/DefaultVolumeProfile.asset*
+/unity/Assets/UniversalRenderPipelineGlobalSettings.asset*
+/unity/ProjectSettings/*
+!/unity/ProjectSettings/ProjectVersion.txt
