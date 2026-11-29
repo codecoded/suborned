@@ -1,0 +1,276 @@
+{
+  "date": "2026-11-29",
+  "platform": "macOS ARM64 release players, headless",
+  "method": "One process per engine/device. Elapsed time around Game.Step only. Loading, disk save and reconstruction timed separately.",
+  "simSha256": "a2ad3a017b479587f84a7df9edcd0f882f9873ec70c29f3e3113106256a5c270",
+  "runs": {
+    "air-unity": {
+      "inputLoadUs": 1578253,
+      "inputs": "af4e04fa5f1e9d2b",
+      "engine": "suborned.sim/0.64.0",
+      "mvid": "afd276f2-0bb6-41e4-a9c6-25434a1f12a1",
+      "hz": 10,
+      "firstDistrictOpenUs": 994107,
+      "district": {
+        "digest": "f6f7de1a8ba1657fd2020edf3160cdf9e639f5ad03e2e9ac7235687e7817cb9c",
+        "residents": 739,
+        "roaming": 697,
+        "streets": 19,
+        "cars": 139,
+        "trams": 13,
+        "robots": 67
+      },
+      "quiet": {
+        "ticks": 1200,
+        "p50Us": 1246,
+        "p95Us": 3740,
+        "p99Us": 8739,
+        "maxUs": 35884,
+        "ticksOverOne60HzFrame": 3,
+        "finalHash": "7e075ae048936f94",
+        "checkpoints": 12
+      },
+      "relay": {
+        "chain": [
+          "Claudine Dupont",
+          "Olivier Dupont",
+          "Kelly Dupont"
+        ],
+        "orderUs": [
+          11619,
+          106,
+          665
+        ],
+        "saveAtTick": 341,
+        "saveUs": 7106,
+        "resumeUs": 562851,
+        "saveHash": "84b3f17836517069",
+        "roadHeldTicks": 750,
+        "actorKnowsCell": false,
+        "ticks": 3405,
+        "p50Us": 797,
+        "p95Us": 1819,
+        "p99Us": 3193,
+        "maxUs": 17240,
+        "ticksOverOne60HzFrame": 1,
+        "finalHash": "b957e360100728ef",
+        "checkpoints": 35
+      },
+      "witness": {
+        "alert": 3,
+        "civilianReportersLanded": 2,
+        "recognisedFaces": 1,
+        "responseUnits": 6,
+        "ticks": 2830,
+        "p50Us": 62,
+        "p95Us": 124,
+        "p99Us": 185,
+        "maxUs": 2763,
+        "ticksOverOne60HzFrame": 0,
+        "finalHash": "b591e0369781a295",
+        "checkpoints": 29
+      }
+    },
+    "air-godot": {
+      "inputLoadUs": 419122,
+      "inputs": "af4e04fa5f1e9d2b",
+      "engine": "suborned.sim/0.64.0",
+      "mvid": "afd276f2-0bb6-41e4-a9c6-25434a1f12a1",
+      "hz": 10,
+      "firstDistrictOpenUs": 363982,
+      "district": {
+        "digest": "f6f7de1a8ba1657fd2020edf3160cdf9e639f5ad03e2e9ac7235687e7817cb9c",
+        "residents": 739,
+        "roaming": 697,
+        "streets": 19,
+        "cars": 139,
+        "trams": 13,
+        "robots": 67
+      },
+      "quiet": {
+        "ticks": 1200,
+        "p50Us": 634,
+        "p95Us": 887,
+        "p99Us": 1218,
+        "maxUs": 15299,
+        "ticksOverOne60HzFrame": 0,
+        "finalHash": "7e075ae048936f94",
+        "checkpoints": 12
+      },
+      "relay": {
+        "chain": [
+          "Claudine Dupont",
+          "Olivier Dupont",
+          "Kelly Dupont"
+        ],
+        "orderUs": [
+          3716,
+          120,
+          431
+        ],
+        "saveAtTick": 341,
+        "saveUs": 4154,
+        "resumeUs": 239163,
+        "saveHash": "84b3f17836517069",
+        "roadHeldTicks": 750,
+        "actorKnowsCell": false,
+        "ticks": 3405,
+        "p50Us": 226,
+        "p95Us": 656,
+        "p99Us": 852,
+        "maxUs": 2427,
+        "ticksOverOne60HzFrame": 0,
+        "finalHash": "b957e360100728ef",
+        "checkpoints": 35
+      },
+      "witness": {
+        "alert": 3,
+        "civilianReportersLanded": 2,
+        "recognisedFaces": 1,
+        "responseUnits": 6,
+        "ticks": 2830,
+        "p50Us": 11,
+        "p95Us": 38,
+        "p99Us": 55,
+        "maxUs": 1262,
+        "ticksOverOne60HzFrame": 0,
+        "finalHash": "b591e0369781a295",
+        "checkpoints": 29
+      }
+    },
+    "studio-unity": {
+      "inputLoadUs": 649033,
+      "inputs": "af4e04fa5f1e9d2b",
+      "engine": "suborned.sim/0.64.0",
+      "mvid": "afd276f2-0bb6-41e4-a9c6-25434a1f12a1",
+      "hz": 10,
+      "firstDistrictOpenUs": 377477,
+      "district": {
+        "digest": "f6f7de1a8ba1657fd2020edf3160cdf9e639f5ad03e2e9ac7235687e7817cb9c",
+        "residents": 739,
+        "roaming": 697,
+        "streets": 19,
+        "cars": 139,
+        "trams": 13,
+        "robots": 67
+      },
+      "quiet": {
+        "ticks": 1200,
+        "p50Us": 530,
+        "p95Us": 738,
+        "p99Us": 904,
+        "maxUs": 14160,
+        "ticksOverOne60HzFrame": 0,
+        "finalHash": "7e075ae048936f94",
+        "checkpoints": 12
+      },
+      "relay": {
+        "chain": [
+          "Claudine Dupont",
+          "Olivier Dupont",
+          "Kelly Dupont"
+        ],
+        "orderUs": [
+          5094,
+          98,
+          473
+        ],
+        "saveAtTick": 341,
+        "saveUs": 5400,
+        "resumeUs": 211860,
+        "saveHash": "84b3f17836517069",
+        "roadHeldTicks": 750,
+        "actorKnowsCell": false,
+        "ticks": 3405,
+        "p50Us": 544,
+        "p95Us": 731,
+        "p99Us": 905,
+        "maxUs": 3476,
+        "ticksOverOne60HzFrame": 0,
+        "finalHash": "b957e360100728ef",
+        "checkpoints": 35
+      },
+      "witness": {
+        "alert": 3,
+        "civilianReportersLanded": 2,
+        "recognisedFaces": 1,
+        "responseUnits": 6,
+        "ticks": 2830,
+        "p50Us": 49,
+        "p95Us": 102,
+        "p99Us": 146,
+        "maxUs": 3217,
+        "ticksOverOne60HzFrame": 0,
+        "finalHash": "b591e0369781a295",
+        "checkpoints": 29
+      }
+    },
+    "studio-godot": {
+      "inputLoadUs": 430586,
+      "inputs": "af4e04fa5f1e9d2b",
+      "engine": "suborned.sim/0.64.0",
+      "mvid": "afd276f2-0bb6-41e4-a9c6-25434a1f12a1",
+      "hz": 10,
+      "firstDistrictOpenUs": 290418,
+      "district": {
+        "digest": "f6f7de1a8ba1657fd2020edf3160cdf9e639f5ad03e2e9ac7235687e7817cb9c",
+        "residents": 739,
+        "roaming": 697,
+        "streets": 19,
+        "cars": 139,
+        "trams": 13,
+        "robots": 67
+      },
+      "quiet": {
+        "ticks": 1200,
+        "p50Us": 737,
+        "p95Us": 1140,
+        "p99Us": 2016,
+        "maxUs": 15517,
+        "ticksOverOne60HzFrame": 0,
+        "finalHash": "7e075ae048936f94",
+        "checkpoints": 12
+      },
+      "relay": {
+        "chain": [
+          "Claudine Dupont",
+          "Olivier Dupont",
+          "Kelly Dupont"
+        ],
+        "orderUs": [
+          4240,
+          191,
+          424
+        ],
+        "saveAtTick": 341,
+        "saveUs": 3724,
+        "resumeUs": 96857,
+        "saveHash": "84b3f17836517069",
+        "roadHeldTicks": 750,
+        "actorKnowsCell": false,
+        "ticks": 3405,
+        "p50Us": 247,
+        "p95Us": 402,
+        "p99Us": 564,
+        "maxUs": 6038,
+        "ticksOverOne60HzFrame": 0,
+        "finalHash": "b957e360100728ef",
+        "checkpoints": 35
+      },
+      "witness": {
+        "alert": 3,
+        "civilianReportersLanded": 2,
+        "recognisedFaces": 1,
+        "responseUnits": 6,
+        "ticks": 2830,
+        "p50Us": 13,
+        "p95Us": 34,
+        "p99Us": 54,
+        "maxUs": 1788,
+        "ticksOverOne60HzFrame": 0,
+        "finalHash": "b591e0369781a295",
+        "checkpoints": 29
+      }
+    }
+  }
+}
