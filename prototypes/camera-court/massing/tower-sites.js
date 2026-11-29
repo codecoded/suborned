@@ -1,0 +1,66 @@
+// Dimensions are metres. Near sites share the Handover street coordinates.
+// The four distant skyline groups sit beyond the playable block.
+export const recordsTower = {
+    name: "Records tower",
+    kind: "spire",
+    x: 0,
+    z: -14,
+    w: 16.5,
+    d: 19.7,
+    h: 118,
+    base: 15.83,
+};
+export const localTowers = [
+    recordsTower,
+    { name: "Garden Row", kind: "terrace", x: -44, z: -83, w: 21.5, d: 26, h: 142 },
+    { name: "Starline House", kind: "terrace", x: -121, z: -48, w: 30, d: 28, h: 126 },
+    { name: "Pylon Row", kind: "spire", x: 1, z: -84, w: 26, d: 33, h: 168 },
+    { name: "Lamplight House", kind: "terrace", x: -141, z: -97, w: 32, d: 30, h: 98 },
+    { name: "Rocket Lane", kind: "terrace", x: -55, z: 47, w: 31, d: 26, h: 106 },
+    { name: "South Arcade", kind: "spire", x: 2, z: 52, w: 29, d: 32, h: 134 },
+];
+// Outer precinct lots keep their original street addresses. Their occupied
+// volumes and setbacks establish scale through an orbit from either level.
+export const parcelHeights = {
+    "boulevard-west": 72,
+    "west-wall-n": 170,
+    "east-wall-s": 81,
+    "east-wall": 128,
+    "east-wall-n": 156,
+    "lamplight-west": 108,
+    "terrace-s": 96,
+    "west-terraces": 113,
+    n1: 123,
+    n2: 94,
+    ss2: 150,
+    ss3: 87,
+    ss4: 118,
+    "lantern-court": 124,
+    "lantern-west": 89,
+    "lantern-south": 117,
+    "west-row-w1": 114,
+    "west-row-e1": 145,
+    "west-row-w2": 83,
+    "west-row-e2": 110,
+    "west-row-w3": 154,
+    "west-row-e3": 85,
+    "west-row-w4": 96,
+    "west-row-e4": 129,
+    "west-row-w5": 116,
+    "west-row-e5": 88,
+};
+export const skylineSites = [
+    { name: "Tide Exchange", kind: "tidal", x: -392, z: -854, w: 137, d: 69, h: 405 },
+    { name: "Meridian Observatory", kind: "disc", x: -192, z: -574, w: 73, d: 68, h: 214 },
+    { name: "Central Registry", kind: "spire", x: -578, z: -970, w: 108, d: 99, h: 464 },
+    { name: "North skyport", kind: "arch", x: -683, z: -588, w: 107, d: 58, h: 271 },
+    { name: "Tide offices", kind: "terrace", x: -512, z: -754, w: 74, d: 67, h: 227 },
+    { name: "Lamplight needle", kind: "spire", x: -863, z: -343, w: 80, d: 72, h: 348 },
+    { name: "West exchange", kind: "terrace", x: -706, z: 148, w: 89, d: 65, h: 273 },
+    { name: "South skyport", kind: "arch", x: -305, z: 624, w: 118, d: 84, h: 238 },
+    { name: "Rocket terminal", kind: "spire", x: 72, z: 916, w: 94, d: 90, h: 386 },
+    { name: "Lantern radio", kind: "disc", x: 491, z: 316, w: 73, d: 68, h: 202 },
+    { name: "Harbour exchange", kind: "terrace", x: 581, z: -88, w: 76, d: 57, h: 212 },
+    { name: "East registry", kind: "spire", x: 530, z: -607, w: 93, d: 83, h: 336 },
+    { name: "Crown Gardens", kind: "terrace", x: 271, z: -770, w: 68, d: 75, h: 254 },
+];

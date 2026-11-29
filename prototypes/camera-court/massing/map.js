@@ -1,3 +1,4 @@
+import { localTowers } from "./tower-sites.js";
 import { office, surfaces, masses, crossings, lifts, stairs, columns, shaft } from "./plan.js";
 const ink = "#264344",
     levels = ["#b3c1b6", "#68a496", "#cd906d"];
@@ -79,6 +80,9 @@ export function planView(canvas, cell) {
             }
         }
         for (const b of office.neighbourhood) rect([b.b[0], b.b[1], b.a[0] - b.b[0], b.a[1] - b.b[1]], "#d7d8cd");
+        for (const { x, z, w, d, base } of localTowers) {
+            if (!base) rect([x - w / 2, z - d / 2, w, d], "#aab7af", "#86968d");
+        }
         for (const r of office.roads) path(r.path, "#b9c0ba", r.width);
         for (const r of Object.values(office.plots)) rect(r, "#f4f0e2", "#83918a");
         crossings.forEach((r) => rect(r, "#dce1cd"));

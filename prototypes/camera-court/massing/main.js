@@ -1,3 +1,4 @@
+import { openingView, positionWalkCamera, startingFocus, walkLens } from "./view.js";
 import { bindControls } from "./controls.js";
 import * as T from "three";
 import { pt, heights, sites, floorNames, network, lifts } from "./plan.js";
@@ -31,15 +32,15 @@ function launch() {
     const scene = new T.Scene();
     buildDistrict(scene);
     const life = populate(scene, grid, cell),
-        cam = new T.PerspectiveCamera(59, 1, 0.16, 1350);
-    const aim = new T.Vector3(-63.5, 1.15, -7),
+        cam = new T.PerspectiveCamera(walkLens.fov, 1, walkLens.near, walkLens.far);
+    const aim = startingFocus(new T.Vector3()),
         target = new T.Vector3(),
         ray = new T.Raycaster(),
         pointer = new T.Vector2(),
         plane = new T.Plane(new T.Vector3(0, 1, 0)),
         intersection = new T.Vector3(),
         project = new T.Vector3();
-    const view = { pitch: 22.05, yaw: 19, distance: 16.5, level: 0, follow: true, map: false };
+    const view = { ...openingView, level: 0, follow: true, map: false };
     const keys = new Set();
     let width = 1,
         height = 1,
@@ -203,19 +204,7 @@ function launch() {
             focus();
             aim.lerp(target, 1 - Math.exp(-6.5 * dt));
         }
-        const pitch = view.pitch * RAD,
-            yaw = view.yaw * RAD,
-            r = view.distance * Math.cos(pitch);
-        cam.position.set(aim.x + Math.sin(yaw) * r, aim.y + Math.sin(pitch) * view.distance, aim.z + Math.cos(yaw) * r);
-        const elevate = Math.min(18, view.pitch * 0.82) * RAD;
-        const look = pitch - elevate;
-        target.set(
-            cam.position.x - Math.sin(yaw) * Math.cos(look),
-            cam.position.y - Math.sin(look),
-            cam.position.z - Math.cos(yaw) * Math.cos(look),
-        );
-        cam.lookAt(target);
-        cam.updateMatrixWorld();
+        positionWalkCamera(cam, aim, view);
     }
     function click(x, y) {
         if (!view.map) {

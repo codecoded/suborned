@@ -1,6 +1,7 @@
 // Only test the few opaque masses that a cell member can actually disappear behind.
 // The depth buffer clips the coloured profile to the precise silhouette of the rendered wall.
 import { masses, surfaces, heights, columns } from "./plan.js";
+import { localTowers } from "./tower-sites.js";
 const boxes = [];
 function box(r, low, high) {
     boxes.push([r[0], low, r[1], r[0] + r[2], high, r[1] + r[3]]);
@@ -11,6 +12,9 @@ for (const m of masses) {
         box(m.rect, 25.9, 26.6);
     } else box(m.rect, 0, m.h);
 }
+// A tall neighbour can come between the follow camera and the cell at wide zoom.
+// The depth test limits each profile to geometry actually drawn in this box.
+for (const { x, z, w, d, h, base = 0 } of localTowers) box([x - w / 2, z - d / 2, w, d], base, h);
 for (const l of [1, 2]) for (const r of surfaces[l]) box(r, heights[l] - 0.6, heights[l]);
 for (const p of columns) box([p.x - 0.46, p.z - 0.46, 0.92, 0.92], 0, p.h);
 function hits(b, x, y, z, dx, dy, dz) {

@@ -1,10 +1,12 @@
 import * as T from "three";
 import { office, civic, masses } from "./plan.js";
 import { batch, paint as p, cyl, hoop } from "./kit.js";
+import { localTowers, parcelHeights, skylineSites } from "./tower-sites.js";
+import { tower } from "./towers.js";
 import { infrastructure } from "./decks.js";
 
 function streets(k) {
-    k.block(-140, -0.79, -100, 1250, 0.6, 1150, p.shade, 0, { distant: true });
+    k.block(-140, -0.79, -100, 2850, 0.6, 2750, p.shade, 0, { distant: true });
     for (const road of office.roads) {
         for (let i = 1; i < road.path.length; i++) {
             const [x, z] = road.path[i - 1],
@@ -77,24 +79,21 @@ function frontages(k) {
     }
 }
 function outerBuildings(k) {
-    // The south approach is deliberately low. Looking north-west past the café reveals the Exchange.
+    // Keep the tram frontages below the overhead line. Occupied towers rise
+    // from the next row of lots, with a view north-west through Fountain Court.
     const near = [
-        [-73, -56, 31, 12, 13],
-        [-46, -56, 17, 14, 17],
+        [-73, -55, 31, 10, 13],
+        [-46, -55, 17, 10, 17],
         [-76, -78, 19, 23, 21],
-        [-50, -80, 22, 22, 37],
-        [2, -70, 22, 14, 26],
         [43, -31, 16, 32, 29],
         [64, -59, 22, 20, 43],
         [51, 1, 25, 8, 9],
-        [-102, -8, 9, 15, 12],
-        [-112, -31, 17, 18, 23],
-        [-107, -71, 12, 20, 31],
-        [-130, 2, 22, 14, 20],
-        [-81, 29, 18, 15, 9],
-        [-49, 32, 26, 16, 11],
-        [-14, 35, 25, 18, 19],
-        [16, 31, 18, 12, 11],
+        [-107, -8, 9, 15, 15],
+        [-128, 2, 17, 14, 22],
+        [-75, 25, 18, 10, 11],
+        [-48, 24, 26, 10, 12],
+        [-12, 25, 24, 10, 16],
+        [17, 26, 18, 12, 12],
     ];
     function terraced(x, z, w, d, h, opt) {
         const r = Math.min(w, d) * 0.18;
@@ -105,60 +104,32 @@ function outerBuildings(k) {
         k.block(x, h * 0.96, z, w * 0.57, h * 0.08, d * 0.65, p.shade, r * 0.65, opt);
     }
     near.forEach((row) => terraced(...row));
-    // Site neighbours from the existing district plan. Leave a view corridor toward Crown Terminal.
+    for (const site of localTowers) tower(k, site, true);
     for (const zone of office.neighbourhood) {
-        const x = (zone.a[0] + zone.b[0]) / 2,
-            z = (zone.a[1] + zone.b[1]) / 2;
-        if (["open", "park", "square", "civic"].includes(zone.use) || Math.hypot(x + 40, z + 17) < 110) continue;
-        const w = Math.min(35, Math.abs(zone.a[0] - zone.b[0]) * 0.5),
-            d = Math.min(32, Math.abs(zone.a[1] - zone.b[1]) * 0.47);
-        const h = 18 + (Math.abs(Math.round(x * 3 - z * 7)) % 39);
-        terraced(x, z, w, d, h, { distant: true });
+        const h = parcelHeights[zone.id];
+        if (!h) continue;
+        const [xx, zz] = zone.a,
+            [x0, z0] = zone.b;
+        const w = Math.min(45, (xx - x0) * 0.68),
+            d = Math.min(40, (zz - z0) * 0.62);
+        const kind = zone.use === "commercial" ? "spire" : "terrace";
+        tower(k, { x: (xx + x0) / 2, z: (zz + z0) / 2, w, d, h, kind });
     }
 }
 function flagships(k) {
     const far = { distant: true };
-    function disc(x, z, h, size) {
-        k.put(cyl(size * 0.3, size * 0.62, h * 0.81, 20), x, h * 0.405, z, p.plaster, far);
-        k.put(cyl(size * 0.87, size * 0.31, h * 0.075, 32), x, h * 0.8425, z, p.shade, far);
-        k.put(cyl(size, size * 0.89, h * 0.025, 40), x, h * 0.8925, z, p.cap, far);
-        k.put(cyl(size * 0.84, size * 0.88, h * 0.045, 32), x, h * 0.9275, z, p.recess, far);
-        k.put(cyl(size * 0.47, size * 0.93, h * 0.035, 40), x, h * 0.9675, z, p.cap, far);
-        k.put(cyl(0.16, 0.6, h * 0.045, 10), x, h * 1.004, z, p.metal, far);
-    }
-    // Paired tapered buttresses leave a real aperture around a suspended tide globe.
-    const x = -198,
-        z = -361,
-        h = 154;
-    for (const side of [-1, 1]) {
-        const s = new T.Shape();
-        s.moveTo(side * 8, 0);
-        s.bezierCurveTo(side * 13, 37, side * 15, 88, side * 13, 119);
-        s.quadraticCurveTo(side * 12, 138, side * 19, h);
-        s.lineTo(side * 26, 74);
-        s.quadraticCurveTo(side * 28, 29, side * 35, 0);
-        s.closePath();
-        const geo = new T.ExtrudeGeometry(s, { depth: 14, bevelEnabled: false, curveSegments: 7 }).translate(0, 0, -7);
-        k.put(geo, x, 0, z, p.plaster, far);
-    }
-    k.put(new T.TorusGeometry(12.5, 1.04, 8, 48), x, 105, z, p.brass, far);
-    k.put(new T.SphereGeometry(6.6, 28, 16), x, 105, z, p.metal, far);
-    k.block(x, 14, z, 77, 28, 27, p.stone, 5, far);
-    disc(-189, -97, 88, 15);
-    disc(102, -172, 108, 15);
+    for (const site of skylineSites) tower(k, site);
+    tower(k, { kind: "disc", x: -189, z: -97, w: 29, d: 28, h: 107 });
+    tower(k, { kind: "disc", x: 102, z: -168, w: 36, d: 35, h: 136 });
     for (const m of office.landmarks) {
         const [x, z] = m.at,
             h = m.height;
         if (m.mesh === "GateDisc" || m.mesh === "Skyport") {
-            disc(x, z, h, 20);
+            tower(k, { kind: "disc", x, z, w: 42, d: 42, h });
             continue;
         }
         if (m.mesh === "CrownTerminal") {
-            for (let i = 0; i < 5; i++) {
-                const ht = h * (0.37 + 0.14 * i);
-                k.block(x + i * 4 - 8, ht / 2, z, 39 - i * 6, ht, 45 - i * 7, p.plaster, 3, far);
-            }
-            k.put(cyl(0.4, 3.5, h * 0.07, 12), x + 8, h * 0.965, z, p.metal, far);
+            tower(k, { kind: "spire", x, z, w: 91, d: 77, h: 360 });
         } else if (m.mesh === "Planetarium") {
             k.put(cyl(8, 23, h * 0.7, 20), x, h * 0.35, z, p.stone, far);
             k.put(new T.SphereGeometry(h * 0.18, 24, 12), x, h * 0.82, z, p.plaster, far);
@@ -175,8 +146,27 @@ export function buildDistrict(scene) {
     flagships(k);
     infrastructure(k);
     k.finish();
-    scene.background = new T.Color(0xcbdada);
-    scene.fog = new T.FogExp2(0xc7d5d3, 0.00265);
+    scene.background = new T.Color(0xc4d7e0);
+    scene.fog = new T.FogExp2(0xcad8dc, 0.00092);
+    const skyDome = new T.Mesh(
+        new T.SphereGeometry(1, 24, 12),
+        new T.ShaderMaterial({
+            side: T.BackSide,
+            depthWrite: false,
+            toneMapped: false,
+            uniforms: { horizon: { value: new T.Color(0xd3dddc) }, zenith: { value: new T.Color(0x91b4d1) } },
+            vertexShader: `varying vec3 ray;
+            void main(){ray=position;vec4 clip=projectionMatrix*vec4(mat3(viewMatrix)*position,1.0);gl_Position=clip.xyww;}`,
+            fragmentShader: `uniform vec3 horizon; uniform vec3 zenith; varying vec3 ray;
+            void main(){
+                gl_FragColor=vec4(mix(horizon,zenith,smoothstep(-.04,.66,normalize(ray).y)),1.);
+                #include <colorspace_fragment>
+            }`,
+        }),
+    );
+    skyDome.frustumCulled = false;
+    skyDome.renderOrder = 1;
+    scene.add(skyDome);
     const sky = new T.HemisphereLight(0xfff5df, 0x8d9c9c, 1.85);
     const sun = new T.DirectionalLight(0xffe6bd, 2.5);
     sun.position.set(-94, 109, 48);

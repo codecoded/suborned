@@ -1,4 +1,5 @@
 import * as T from "three";
+import { facadeMaterial } from "./facade.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export const paint = {
@@ -66,9 +67,10 @@ export function batch(scene) {
         unit = new T.Vector3(1, 1, 1);
     const solid = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });
     const glazing = glass();
+    const facades = facadeMaterial();
     function put(g, x, y, z, c, options = {}) {
-        const type = options.glass ? "glass" : options.distant ? "distant" : "solid";
-        const sector = type === "distant" ? 180 : 38;
+        const type = options.glass ? "glass" : options.tower ? "tower" : options.distant ? "distant" : "solid";
+        const sector = type === "distant" ? 320 : type === "tower" ? 96 : 38;
         const id = [type, Math.floor(x / sector), Math.floor(z / sector)].join("/");
         let bin = bins.get(id);
         if (!bin) {
@@ -77,7 +79,13 @@ export function batch(scene) {
         }
         const geo = g.index ? g.toNonIndexed() : g;
         if (geo !== g) g.dispose();
-        geo.deleteAttribute("uv");
+        if (type === "tower" || type === "distant") {
+            if (!options.floors) {
+                const uv = new Float32Array(geo.attributes.position.count * 2);
+                uv.fill(0.06);
+                geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
+            }
+        } else geo.deleteAttribute("uv");
         matrix.compose(
             v.set(x, y, z),
             quat.setFromEuler(euler.set(options.pitch || 0, options.yaw || 0, options.roll || 0)),
@@ -114,9 +122,9 @@ export function batch(scene) {
             if (!geo) throw Error("Incompatible architectural geometry");
             for (const g of items) g.dispose();
             geo.computeBoundingSphere();
-            const mesh = new T.Mesh(geo, type === "glass" ? glazing : solid);
-            mesh.castShadow = type === "solid";
-            mesh.receiveShadow = type === "solid";
+            const mesh = new T.Mesh(geo, type === "glass" ? glazing : type === "solid" ? solid : facades);
+            mesh.castShadow = type === "solid" || type === "tower";
+            mesh.receiveShadow = mesh.castShadow;
             mesh.matrixAutoUpdate = false;
             if (type === "glass") mesh.renderOrder = 2;
             scene.add(mesh);
