@@ -404,11 +404,16 @@ export function squad(scene, lib) {
         };
         agents.push(a);
     }
-    let selected = 15;
+    let selected = 15, activeIndex = 1;
     function select(i, add = false) {
-        if (i < 0) selected = 15;
-        else if (add) selected = selected ^ (1 << i) || selected;
-        else selected = 1 << i;
+        if (i < 0) {
+            selected = 15;
+            return;
+        }
+        const bit = 1 << i;
+        selected = add ? (selected ^ bit) || selected : bit;
+        if (selected & bit) activeIndex = i;
+        else if (!(selected & (1 << activeIndex))) activeIndex = agents.findIndex((_, j) => selected & (1 << j));
     }
     function stage(site) {
         const p = sites[site];
@@ -476,6 +481,14 @@ export function squad(scene, lib) {
         stage,
         order,
         step,
+        get activeIndex() {
+            return activeIndex;
+        },
+        restoreSelection(i, mask) {
+            const valid = Number.isInteger(mask) && mask > 0 && mask <= 15 && (mask & (1 << i));
+            selected = valid ? mask : 1 << i;
+            activeIndex = i;
+        },
         get selected() {
             return selected;
         },

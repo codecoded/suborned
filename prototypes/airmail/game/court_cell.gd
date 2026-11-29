@@ -14,7 +14,9 @@ var members = []
 var routes = []
 var walking = [false, false, false, false]
 var selection = 1 << FIXER
+var active_index = FIXER
 var strip = HBoxContainer.new()
+var camera_choice = OptionButton.new()
 var faces = []
 var rules = []
 
@@ -49,11 +51,11 @@ func solo() -> int:
     return -1
 
 
-func centre() -> Vector3:
+func centre(whole_cell = false) -> Vector3:
     var point = Vector3.ZERO
     var count = 0
     for i in members.size():
-        if has_member(i):
+        if whole_cell or has_member(i):
             point += members[i].position
             count += 1
     return point / count
@@ -71,6 +73,13 @@ func select_member(i: int, add = false):
     if mask == 0:
         return
     selection = mask
+    if i >= 0 and has_member(i):
+        active_index = i
+    elif not has_member(active_index):
+        for j in members.size():
+            if has_member(j):
+                active_index = j
+                break
     city.plan_marks.following = false
     if not has_member(FIXER) and (city.dialogue.speaker >= 0 or city.dialogue.approach >= 0):
         city.dialogue.close()
@@ -78,6 +87,7 @@ func select_member(i: int, add = false):
 
 
 func refresh():
+    camera_choice.set_item_text(2, "Follow " + ROLES[active_index])
     for i in members.size():
         var selected = has_member(i)
         faces[i].modulate = Color.WHITE if selected else Color(.76, .76, .76)
@@ -231,4 +241,12 @@ func make_strip():
     all.add_theme_color_override("font_outline_color", Color("#203032"))
     all.add_theme_constant_override("outline_size", 4)
     all.pressed.connect(select_member.bind(-1))
+    strip.add_child(camera_choice)
+    camera_choice.add_item("Free pan")
+    camera_choice.add_item("Follow cell")
+    camera_choice.add_item("Follow agent")
+    camera_choice.select(2)
+    camera_choice.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    camera_choice.tooltip_text = "Camera follow target   ·   C to cycle"
+    camera_choice.item_selected.connect(func(index): city.plan_marks.set_subject(index))
     strip.hide()

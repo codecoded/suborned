@@ -70,7 +70,7 @@ async function main() {
     goalMark.visible = false;
     scene.add(goalMark);
     const rig = cameraRig(
-        canvas,
+        team,
         (id) => {
             team.stage(id);
             team.step(0);
@@ -79,6 +79,7 @@ async function main() {
         (n) => {
             crowd.density = n;
         },
+        refreshSelection,
         notice,
     );
     const resize = () => {
@@ -92,22 +93,26 @@ async function main() {
     let paused = false,
         simTime = 0,
         seenRelay = "";
-    function select(id, add = false) {
-        team.select(id, add);
+    function refreshSelection() {
         for (const b of document.querySelectorAll("[data-id]"))
             b.setAttribute("aria-pressed", !!(team.selected & (1 << +b.dataset.id)));
         $("#all").setAttribute("aria-pressed", team.selected === 15);
+        $("#follow-agent").textContent = "Active agent · " + team.agents[team.activeIndex].name;
     }
-    select(-1);
-    function recentre() {
-        const chosen = team.agents.filter((_, i) => team.selected & (1 << i));
-        rig.frame(chosen);
+    function select(id, add = false) {
+        team.select(id, add);
+        refreshSelection();
     }
+    refreshSelection();
     $("#all").onclick = () => select(-1);
-    $("#center").onclick = recentre;
+    $("#center").onclick = rig.frame;
     document.querySelectorAll("[data-id]").forEach((b) => {
         b.onclick = (e) => select(+b.dataset.id, e.shiftKey);
-        b.ondblclick = recentre;
+        b.ondblclick = () => {
+            select(+b.dataset.id);
+            rig.setFollow("agent");
+            rig.frame();
+        };
     });
     $("#pause").onclick = () => {
         paused = !paused;
@@ -221,7 +226,8 @@ async function main() {
     }
     const pointers = new Map();
     let gesture = null,
-        pin = null;
+        pin = null,
+        pairStart = null;
     function pair() {
         const [a, b] = [...pointers.values()];
         return {
@@ -248,6 +254,7 @@ async function main() {
             };
         else if (pointers.size === 2) {
             pin = pair();
+            pairStart = pin;
             if (gesture) gesture.drag = true;
         }
     });
@@ -256,7 +263,14 @@ async function main() {
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size === 2 && pin) {
             const p = pair();
-            rig.pan(p.x - pin.x, p.y - pin.y);
+            if (rig.s.follow === "free") rig.pan(p.x - pin.x, p.y - pin.y);
+            else {
+                // Moving a single finger of a pinch shifts the midpoint as well.
+                const shiftX = p.x - pairStart.x, shiftY = p.y - pairStart.y;
+                const stretch = (p.d - pairStart.d) / 2;
+                const arc = Math.sin((p.a - pairStart.a) / 2) * pairStart.d;
+                if (Math.hypot(shiftX, shiftY) > Math.max(8, 1.7 * Math.hypot(stretch, arc))) rig.pan(shiftX, shiftY);
+            }
             rig.zoom(pin.d / Math.max(p.d, 1));
             const twist = Math.atan2(Math.sin(p.a - pin.a), Math.cos(p.a - pin.a));
             if (Math.abs(twist) > 0.001) rig.orbit((twist * 180) / Math.PI);
@@ -277,15 +291,16 @@ async function main() {
     });
     function release(e, cancel) {
         if (!pointers.has(e.pointerId)) return;
-        if (!cancel && gesture && !gesture.drag && !gesture.orbit && gesture.button === 0 && pointers.size === 1)
+        if (!cancel && gesture && !gesture.drag && !gesture.afterPinch && !gesture.orbit && gesture.button === 0 && pointers.size === 1)
             click(e.clientX, e.clientY, e.shiftKey);
         pointers.delete(e.pointerId);
         pin = null;
         if (pointers.size === 1 && gesture) {
             const a = pointers.values().next().value;
-            gesture.lastX = a.x;
-            gesture.lastY = a.y;
-            gesture.drag = true;
+            gesture.x = gesture.lastX = a.x;
+            gesture.y = gesture.lastY = a.y;
+            gesture.drag = false;
+            gesture.afterPinch = true;
         } else if (!pointers.size) {
             gesture = null;
             canvas.classList.remove("grab");
@@ -325,8 +340,10 @@ async function main() {
     window.addEventListener("keydown", (e) => {
         if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches("input,select,textarea")) return;
         const k = e.key.toLowerCase();
-        if (k >= "0" && k <= "4" && k.length === 1) select(+k - 1, e.shiftKey);
-        else if (k === "f") recentre();
+        const digit = /^[0-4]$/.test(k) ? k : /^Digit([0-4])$/.exec(e.code)?.[1];
+        if (digit !== undefined) select(+digit - 1, e.shiftKey);
+        else if (k === "f") rig.frame();
+        else if (k === "c" && !e.repeat) rig.cycleFollow();
         else if (k === "l") rig.lock();
         else if (k === "q" || k === "e") {
             if (!e.repeat) rig.orbit(k === "q" ? -90 : 90);
@@ -397,6 +414,7 @@ async function main() {
         const dt = paused ? 0 : Math.min(interval * 0.001, 0.09);
         simTime += dt;
         team.step(dt);
+        rig.follow(Math.min(interval * 0.001, 0.1));
         world.update(simTime);
         crowd.update(simTime, dt, rig.camera, team.agents);
         if (crowd.message !== seenRelay) {

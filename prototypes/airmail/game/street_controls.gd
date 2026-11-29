@@ -37,6 +37,9 @@ static func handle(city, event):
                 dialogue.choose(key - KEY_1)
                 return
         if city.iso and city.cell and (not dialogue or dialogue.speaker < 0):
+            if key == KEY_C:
+                city.plan_marks.cycle_subject()
+                return
             if key == KEY_F:
                 city.plan_marks.toggle_follow()
                 return

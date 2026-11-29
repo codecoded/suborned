@@ -17,11 +17,13 @@ const limits = {
     density: [24, 192],
 };
 const $ = (s) => document.querySelector(s);
-export function cameraRig(canvas, onStage, onDensity, notice) {
+const followModes = ["free", "cell", "agent"];
+export function cameraRig(team, onStage, onDensity, onSelection, notice) {
     const perspective = new T.PerspectiveCamera(52, 1, 0.15, 320),
         ortho = new T.OrthographicCamera(-20, 20, 20, -20, 0.1, 400);
-    const s = { ...presets.street, yaw: 22, site: "court", density: 112, locked: true },
+    const s = { ...presets.street, yaw: 22, site: "court", density: 112, locked: true, follow: "cell" },
         aim = new T.Vector3(),
+        subject = new T.Vector3(),
         target = new T.Vector3(),
         axis = new T.Vector3(),
         eye = new T.Vector3();
@@ -72,13 +74,45 @@ export function cameraRig(canvas, onStage, onDensity, notice) {
         onStage(id);
         apply();
     }
-    function frame(agents) {
-        aim.set(0, 0, 0);
-        for (const a of agents) aim.add(target.set(a.x, a.y + 1.05, a.z));
-        aim.divideScalar(agents.length);
+    function focusPoint() {
+        const mask = s.follow === "cell" ? 15 : s.follow === "agent" ? 1 << team.activeIndex : team.selected;
+        subject.set(0, 0, 0);
+        let count = 0;
+        for (let i = 0; i < team.agents.length; i++) {
+            if (!(mask & (1 << i))) continue;
+            const a = team.agents[i];
+            subject.x += a.x;
+            subject.y += a.y;
+            subject.z += a.z;
+            count++;
+        }
+        subject.divideScalar(count);
+        subject.y += 1.05;
+        return subject;
+    }
+    function frame() {
+        aim.copy(focusPoint());
         apply();
     }
+    function follow(dt) {
+        if (s.follow === "free" || dt <= 0) return;
+        const delta = focusPoint().sub(aim);
+        if (delta.lengthSq() < 1e-10) return;
+        delta.multiplyScalar(-Math.expm1(-8 * dt));
+        aim.add(delta);
+        active.position.add(delta);
+        active.updateMatrixWorld();
+    }
+    function setFollow(mode) {
+        s.follow = mode;
+        $("#follow").value = mode;
+    }
+    function cycleFollow() {
+        setFollow(followModes[(followModes.indexOf(s.follow) + 1) % followModes.length]);
+    }
     function pan(dx, dy) {
+        if (!dx && !dy) return;
+        if (s.follow !== "free") setFollow("free");
         const a = s.yaw * DEG,
             m = (s.distance / h) * (s.projection === "ortho" ? 0.82 : 1.04);
         aim.x -= dx * Math.cos(a) * m + (dy * Math.sin(a) * m) / Math.max(0.3, Math.sin(s.pitch * DEG));
@@ -103,7 +137,12 @@ export function cameraRig(canvas, onStage, onDensity, notice) {
         sync();
     }
     function snapshot() {
-        return { ...s, px: +aim.x.toFixed(2), py: +aim.y.toFixed(2), pz: +aim.z.toFixed(2) };
+        const view = { ...s, px: +aim.x.toFixed(2), py: +aim.y.toFixed(2), pz: +aim.z.toFixed(2) };
+        if (s.follow === "agent") {
+            view.agent = team.agents[team.activeIndex].name;
+            view.selection = team.selected;
+        }
+        return view;
     }
     function restore(obj) {
         if (!obj || typeof obj !== "object") return false;
@@ -114,6 +153,14 @@ export function cameraRig(canvas, onStage, onDensity, notice) {
         s.density = Math.round(s.density);
         s.projection = obj.projection === "ortho" ? "ortho" : "perspective";
         s.locked = obj.locked === true || obj.locked === "1";
+        setFollow(followModes.includes(obj.follow) ? obj.follow : "free");
+        if (s.follow === "agent") {
+            const i = team.agents.findIndex((a) => a.name.toLowerCase() === String(obj.agent).toLowerCase());
+            if (i >= 0) {
+                team.restoreSelection(i, Number(obj.selection));
+                onSelection();
+            }
+        }
         stage(sites[obj.site] ? obj.site : "court");
         onDensity(s.density);
         for (const [field, property, min, max] of [
@@ -178,6 +225,7 @@ export function cameraRig(canvas, onStage, onDensity, notice) {
         stage(e.target.value);
         sync();
     };
+    $("#follow").onchange = (e) => setFollow(e.target.value);
     $("#lock").onclick = lock;
     $("#save").onclick = () => {
         remembered = snapshot();
@@ -219,6 +267,8 @@ export function cameraRig(canvas, onStage, onDensity, notice) {
     window.addEventListener("hashchange", openViewLink);
     if (!openViewLink()) {
         stage("court");
+        setFollow("cell");
+        frame();
         sync();
     }
     return {
@@ -229,6 +279,9 @@ export function cameraRig(canvas, onStage, onDensity, notice) {
         aim,
         apply,
         frame,
+        follow,
+        setFollow,
+        cycleFollow,
         resize,
         pan,
         orbit,

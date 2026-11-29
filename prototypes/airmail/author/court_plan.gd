@@ -101,6 +101,36 @@ func check_free_pan():
     city.update_camera()
 
 
+func check_follow_targets():
+    var marks = city.plan_marks
+    var cell = city.cell
+    var start: Vector3 = cell.members[2].position
+    key(KEY_C)
+    key(KEY_C)
+    key(KEY_3)
+    cell.members[2].position += Vector3(8., 0., 5.)
+    for i in 35:
+        marks.advance(city, .05)
+    var at: Vector3 = city.guide.position + marks.pan
+    check(at.distance_to(cell.centre(true)) < .02, "Whole cell follow lost the centre of the split cell.")
+    key(KEY_C)
+    for i in 35:
+        marks.advance(city, .05)
+    at = city.guide.position + marks.pan
+    check(at.distance_to(cell.members[2].position) < .02, "Active agent follow missed the Tech.")
+    cell.select_member(0, true)
+    check(cell.active_index == 0 and cell.selection == 5, "Adding the Scout lost the Tech or camera target.")
+    cell.select_member(0, true)
+    check(cell.active_index == 2, "Removing the camera target failed to hand off.")
+    key(KEY_0)
+    check(cell.active_index == 2, "Selecting the whole cell changed the active agent.")
+    cell.members[2].position = start
+    key(KEY_2)
+    for i in 35:
+        marks.advance(city, .05)
+    city.update_camera()
+
+
 func ink_pixels(spot: Vector2, heading: float, label: String) -> int:
     city.guide.position = Vector3(spot.x, .165, spot.y)
     city.yaw = heading
@@ -144,6 +174,7 @@ func exercise():
     key(KEY_TAB)
     check(city.iso and city.camera.projection == Camera3D.PROJECTION_ORTHOGONAL, "Tab did not enter plan.")
     check_free_pan()
+    check_follow_targets()
     var architecture = []
     for child in city.court.get_children():
         if child is Node3D and not child is Light3D:

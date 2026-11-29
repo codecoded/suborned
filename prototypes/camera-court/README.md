@@ -4,7 +4,9 @@
 
 The camera starts over the post counter at a 22.05° downward tilt, 14.5 m from the cell. **Hold tilt** keeps that slope while you turn, pan and zoom from 8 to 64 m. Switch it off to change elevation by dragging vertically during a turn. The presets and elevation dial can set a new tilt at any time. **Stage cell at** puts the agents at a repeatable location. **Save view** stores one view in this browser. **Copy view link** includes the lens, heading, position, location and crowd setting. Previously shared locked views now hold the tilt.
 
-Click pavement or an elevated walk to move. Drag or use the arrow keys to pan. Right-drag or Option-drag to turn freely, or use Q/E for a quarter turn. Scroll or pinch to zoom. The portraits and keys 1–4 select individuals, Shift adds a member, and 0 selects everyone. F centres the selected agents at the current zoom and heading. At the three lift landings a route can change floors. The untimed message at the flower market lets you watch a resident carry an order while the cell splits up.
+The camera starts following the **Whole cell**. Choose **Active agent** to follow the last operative you selected, or double-click their portrait. Press **C** to cycle free pan, whole cell and active agent. Drag or use the arrow keys to return to free pan. Right-drag or Option-drag to turn, Q/E to turn a quarter, and scroll or pinch to zoom while following. **F** centres the current subject, or the selected operatives in free pan. Saved views and shared links remember the follow mode. Earlier links open at their saved position in free pan.
+
+Click pavement or an elevated walk to move. The portraits and keys 1–4 select individuals, Shift adds or removes a member, and 0 selects everyone. At the three lift landings a route can change floors. The untimed message at the flower market lets you watch a resident carry an order while the cell splits up.
 
 The frame counter reports wall-clock animation intervals over the latest 300 foreground frames. The sight count tests the centre of each operative against the building footprints and upper walks. It is a browser greybox with its own layout and rendering workload.
 

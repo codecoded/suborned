@@ -7,8 +7,10 @@ var focus = -1
 var active = false
 var following = false
 var followed = -1
+enum Subject { FREE, CELL, AGENT }
+var subject = Subject.AGENT
 var pan = Vector3.ZERO
-var manual_focus = null
+var focus_point = null
 var axis_x = Vector2.ZERO
 var axis_z = Vector2.ZERO
 enum Ring { SELECTED, ALLY, CONTACT, DESTINATION }
@@ -30,8 +32,20 @@ func carrier() -> int:
     return city.orders.chain[city.orders.heard]
 
 
+func set_subject(mode: Subject):
+    subject = mode
+    following = false
+    focus_point = city.guide.position + pan
+    city.cell.camera_choice.select(mode)
+
+
+func cycle_subject():
+    set_subject((subject + 1) % Subject.size() as Subject)
+
+
 func toggle_follow():
-    manual_focus = null
+    if subject == Subject.FREE:
+        set_subject(Subject.CELL if city.cell.selection == city.cell.ALL else Subject.AGENT)
     if following:
         following = false
     elif carrier() >= 0:
@@ -50,8 +64,9 @@ func drag_map(pixel: Vector2, delta: Vector2):
     var bounds: Rect2i = city.grid.region
     centre.x = clampf(centre.x, bounds.position.x, bounds.end.x - 1)
     centre.z = clampf(centre.z, bounds.position.y, bounds.end.y - 1)
-    following = false
-    manual_focus = centre
+    if subject != Subject.FREE or following:
+        set_subject(Subject.FREE)
+    focus_point = centre
     pan = centre - city.guide.position
     city.update_camera()
 
@@ -60,20 +75,25 @@ func advance(street, dt: float):
     city = street
     if not city.iso:
         following = false
-        manual_focus = null
+        focus_point = null
         pan = Vector3.ZERO
         return
-    if manual_focus != null:
-        pan = manual_focus - city.guide.position
-        return
+    if focus_point == null:
+        focus_point = city.guide.position + pan
     var target = carrier()
     if city.dialogue.speaker >= 0:
         following = false
     if following and target >= 0:
         followed = target
-    var target_position = city.orders.person(followed).position if following else city.cell.centre()
-    var offset = target_position - city.guide.position
-    pan = pan.lerp(offset, 1. - exp(-minf(dt, .1) * 5.8))
+    var target_position: Vector3 = focus_point
+    if following:
+        target_position = city.orders.person(followed).position
+    elif subject == Subject.CELL:
+        target_position = city.cell.centre(true)
+    elif subject == Subject.AGENT:
+        target_position = city.cell.members[city.cell.active_index].position
+    focus_point = focus_point.lerp(target_position, 1. - exp(-minf(dt, .1) * 8.))
+    pan = focus_point - city.guide.position
 
 
 func update_selection(street):
@@ -87,7 +107,7 @@ func update_selection(street):
         city.arcade_light.plan_light(active)
         if not active:
             following = false
-            manual_focus = null
+            focus_point = null
             pan = Vector3.ZERO
     var selected = -1
     if active:
