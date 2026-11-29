@@ -1,0 +1,35 @@
+import { quarters } from "./three-districts.js";
+import { regionAt } from "./rail-precincts.js";
+import { sphereLine, sunsetLine } from "./city-rail.js";
+import { stations } from "./skytrain-route.js";
+const outlooks = [
+    { name: "Fountain Court", camera: { focus: [-60, 4, -11], yaw: 18, pitch: 22, distance: 30 } },
+    { name: "Orbit Gardens", camera: { focus: [49, 5, -16], yaw: -68, pitch: 28, distance: 47 } },
+    { name: "Crown Circus", camera: { focus: [-276, 10, -160], yaw: -146, pitch: 23, distance: 44 } },
+    ...quarters.map((d) => ({ name: d.landmark, camera: d.camera })),
+];
+export function landmarkPicker(select, look) {
+    select.append(...outlooks.map((d, i) => new Option(d.name, i)));
+    select.onchange = () => {
+        if (select.value === "") return;
+        const place = outlooks[+select.value];
+        select.value = "";
+        look(place);
+    };
+}
+export function areaTitle(el, point) {
+    const region = regionAt(point.x, point.z);
+    const title = region?.quarter?.name ?? (region?.id === "crown" ? "Crown Circus" : "Civic Records");
+    if (el.textContent !== title) el.textContent = title;
+}
+export function startStation(entry) {
+    return entry === "skytrain"
+        ? stations[1]
+        : entry === "network" || entry === "interchange"
+          ? sphereLine.stops.at(-1)
+          : entry === "sphere"
+            ? sphereLine.stops[0]
+            : entry === "sunset"
+              ? sunsetLine.stops[0]
+              : null;
+}

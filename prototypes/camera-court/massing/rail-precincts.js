@@ -1,5 +1,6 @@
 // The downtown changes of level and the compact public station precincts outside it.
 import { sphereLine, sunsetLine, expressHeight } from "./city-rail.js";
+import { quarters, zephyr } from "./three-districts.js";
 const at = (x, z, level) => ({ x, z, level });
 export const transferStairs = [
     { name: "Clock Hall transfer", a: at(-36, -37, 2), b: at(-14, -37, 3), width: 2.35 },
@@ -33,6 +34,17 @@ export const outerPrecincts = [
     precinct(sunsetLine.stops[1], "Sunset promenade"),
     precinct(sunsetLine.stops[2], "Western Park gate", -1),
 ];
+for (const q of quarters) {
+    const r = outerPrecincts.find((r) => r.id === q.area),
+        [ax, az, aw, ad] = r.bounds,
+        [bx, bz, bw, bd] = q.bounds;
+    const x = Math.min(ax, bx - 2),
+        z = Math.min(az, bz - 2);
+    r.bounds = [x, z, Math.max(ax + aw, bx + bw + 3) - x, Math.max(az + ad, bz + bd + 3) - z];
+    r.quarter = q;
+    r.places = q.places;
+    if (q === zephyr) r.lift.levels = [0, 1, 3];
+}
 const crown = outerPrecincts.find((r) => r.id === "crown");
 crown.bounds = [-314, -212, 97, 89];
 crown.places = [{ name: "Circus clock", at: at(-278, -158, 0) }];

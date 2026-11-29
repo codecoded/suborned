@@ -7,6 +7,8 @@ import { tables, patioBeds } from "./cafe-plan.js";
 import { forecourtBeds } from "./skytrain-route.js";
 import { platforms, lines } from "./city-rail.js";
 import { railAtlas } from "./rail-atlas.js";
+import { quarters, tidal, zephyr, pools } from "./three-districts.js";
+import { surveyBounds } from "./survey-camera.js";
 const ink = "#264344",
     levels = ["#b3c1b6", "#68a496", "#cd906d", "#729f9a"];
 const annotations = [
@@ -41,9 +43,14 @@ export function planView(canvas, cell, showCircuit = false, gardens = false) {
     const scale = () => Math.min(w / s.span, h / (s.span * 0.57));
     const at = (x, z) => [(x - s.x) * scale() + w / 2, (z - s.z) * scale() + h / 2];
     const world = (u, v) => ({ x: (u - w / 2) / scale() + s.x, z: (v - h / 2) / scale() + s.z });
+    function bound() {
+        s.x = Math.max(surveyBounds[0], Math.min(surveyBounds[2], s.x));
+        s.z = Math.max(surveyBounds[1], Math.min(surveyBounds[3], s.z));
+    }
     function pan(dx, dy) {
         s.x -= dx / scale();
         s.z -= dy / scale();
+        bound();
     }
     function zoom(f, u = w / 2, v = h / 2) {
         const before = world(u, v);
@@ -51,6 +58,7 @@ export function planView(canvas, cell, showCircuit = false, gardens = false) {
         const after = world(u, v);
         s.x += before.x - after.x;
         s.z += before.z - after.z;
+        bound();
     }
     function draw(level, rail = false) {
         if (rail) {
@@ -105,6 +113,44 @@ export function planView(canvas, cell, showCircuit = false, gardens = false) {
         for (const [, x, z, w, d] of marketNeighbours) rect([x - w / 2, z - d / 2, w, d], "#b9c3b8", "#929e94");
         for (const r of office.roads) path(r.path, "#b9c0ba", r.width);
         for (const r of plots) rect(r, "#f4f0e2", "#83918a");
+        function polygon(points, fill, stroke) {
+            g.beginPath();
+            points.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z)));
+            g.closePath();
+            g.fillStyle = fill;
+            g.fill();
+            g.strokeStyle = stroke;
+            g.lineWidth = 0.17;
+            g.stroke();
+        }
+        for (const q of quarters) {
+            polygon(q.walk, "#f3eddb", "#819185");
+            const [ox, oz] = q.origin;
+            if (q === tidal) {
+                for (const pool of pools)
+                    polygon(
+                        pool.map(([x, z]) => [x + ox, z + oz]),
+                        "#8cbfb9",
+                        "#638e89",
+                    );
+                circle(ox + 18, oz - 9, 4.86, "#c1d0c0", "#84988d");
+            }
+            if (q === zephyr) {
+                g.beginPath();
+                g.ellipse(ox, oz, 5.3, 21.5, 0, 0, 2 * Math.PI);
+                g.fillStyle = "#c8d4cf";
+                g.fill();
+                for (const z of [-11.3, 0, 11.3])
+                    path(
+                        [
+                            [ox - 13, oz + z],
+                            [ox + 13, oz + z],
+                        ],
+                        "#8fa49b",
+                        0.65,
+                    );
+            }
+        }
         crossings.forEach((r) => rect(r, "#dce1cd"));
         for (const t of terraces) {
             rect(t.rect, "#e3d4b9", "#ac997c");
@@ -215,7 +261,15 @@ export function planView(canvas, cell, showCircuit = false, gardens = false) {
         g.restore();
         g.textAlign = "center";
         g.textBaseline = "middle";
-        for (const [name, x, z] of annotations) {
+        const districtNames = quarters.flatMap((q) => {
+            const names = [[q.landmark.toUpperCase(), q.origin[0], q.origin[1] + (q === zephyr ? 26 : -34)]];
+            if (k > 4)
+                for (const site of q.places.filter((p) => p.at.level === level)) {
+                    names.push([site.name, site.at.x, site.at.z]);
+                }
+            return names;
+        });
+        for (const [name, x, z] of [...annotations, ...districtNames]) {
             const v = at(x, z);
             g.font = "600 " + Math.min(13, Math.max(9, k * 0.93)) + "px system-ui";
             g.lineWidth = 3;

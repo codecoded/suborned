@@ -8,31 +8,25 @@ import { populate } from "./life.js";
 import { planView } from "./map.js";
 import { streetTops, inRect } from "./terraces.js";
 import { gardensEntry } from "./orbit-plan.js";
-import { stations } from "./skytrain-route.js";
-import { platforms, sphereLine, sunsetLine, lineOf } from "./city-rail.js";
+import { platforms, lineOf } from "./city-rail.js";
 import { regionAt, civicArea } from "./rail-precincts.js";
 import { stationSigns } from "./station-signs.js";
 import { trainControls } from "./rail-controls.js";
 
 const $ = (id) => document.getElementById(id);
-const RAD = Math.PI / 180;
+import { quarters } from "./three-districts.js";
+import { landmarkPicker, areaTitle, startStation } from "./landmark-views.js";
+import { surveyCamera } from "./survey-camera.js";
+import { districtInterests } from "./quarter-interests.js";
 function launch() {
     const entry = new URLSearchParams(location.search).get("start");
-    const stationStart =
-        entry === "skytrain"
-            ? stations[1]
-            : entry === "network" || entry === "interchange"
-              ? sphereLine.stops.at(-1)
-              : entry === "sphere"
-                ? sphereLine.stops[0]
-                : entry === "sunset"
-                  ? sunsetLine.stops[0]
-                  : null;
+    const quarter = quarters.find((d) => d.id === entry);
+    const stationStart = startStation(entry);
     const gardenStart = entry === "gardens";
     const canvas = $("city"),
         paper = $("plan"),
         grid = network(),
-        cell = createCell(grid, stationStart, gardenStart ? gardensEntry : null),
+        cell = createCell(grid, stationStart, quarter?.entry || (gardenStart ? gardensEntry : null)),
         map = planView(paper, cell, Boolean(stationStart), gardenStart);
     const renderer = new T.WebGLRenderer({
         canvas,
@@ -51,6 +45,7 @@ function launch() {
     const scene = new T.Scene();
     const district = buildDistrict(scene);
     stationSigns(scene);
+    const interests = districtInterests(scene);
     const life = populate(scene, grid, cell),
         cam = new T.PerspectiveCamera(walkLens.fov, 1, walkLens.near, walkLens.far);
     const aim = startingFocus(new T.Vector3()),
@@ -61,7 +56,8 @@ function launch() {
         intersection = new T.Vector3(),
         project = new T.Vector3();
     const view = { ...openingView, level: 0, follow: true, map: false, atlas: false, clay: false };
-    let skylineBias = stationStart ? 8 : 18;
+    let skylineBias = stationStart ? 8 : 18,
+        surveyBias = null;
     if (stationStart) {
         aim.set(stationStart.at.x, heights[stationStart.at.level] + 1.12, stationStart.at.z + 0.75);
         Object.assign(view, { yaw: 32, pitch: 27, distance: 28 });
@@ -74,6 +70,11 @@ function launch() {
         aim.set(gardensEntry.x, 1.12, gardensEntry.z + 0.75);
         Object.assign(view, { yaw: -82, pitch: 24, distance: 19.5 });
     }
+    if (quarter) {
+        aim.set(quarter.entry.x, 1.12, quarter.entry.z);
+        Object.assign(view, quarter.opening);
+        Object.assign(map.state, { x: quarter.entry.x, z: quarter.entry.z, span: 94 });
+    }
     const keys = new Set();
     let width = 1,
         height = 1,
@@ -83,6 +84,19 @@ function launch() {
         last = performance.now(),
         sampleAt = last,
         frames = 0;
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const survey = surveyCamera(cam, view, aim, map, follow, () => ({
+        width,
+        height,
+        floor: view.follow ? aim.y - 1.12 : heights[view.level],
+        reducedMotion: reducedMotion.matches,
+    }));
+    landmarkPicker($("lookout"), (landmark) => {
+        if (view.map) plan(false);
+        surveyBias = landmark.camera.bias ?? 5;
+        survey.look(landmark.camera);
+        notice(landmark.name + " · F returns to the cell", 3800);
+    });
     const placeName = () =>
         visibleSites.find((s) => {
             const a = cell.agents[Math.max(0, cell.selected)];
@@ -106,6 +120,10 @@ function launch() {
     }
     function follow(on) {
         view.follow = on;
+        if (on) {
+            survey.resume();
+            surveyBias = null;
+        }
         $("follow").setAttribute("aria-pressed", on);
     }
     function select(i) {
@@ -114,14 +132,17 @@ function launch() {
         if (i >= 0) setFloor(cell.agents[i].level);
     }
     function plan(on, atlas = false) {
+        if (view.map && !view.atlas && !on && !view.follow)
+            aim.set(map.state.x, heights[view.level] + 1.12, map.state.z);
+        survey.cancel();
         view.map = on;
         view.atlas = on && atlas;
         $("floorbar").hidden = view.atlas;
         $("rail-map").setAttribute("aria-pressed", view.atlas);
-        if (on && !atlas && view.follow) {
+        if (on && !atlas) {
             focus();
-            map.state.x = target.x;
-            map.state.z = target.z;
+            map.state.x = view.follow ? target.x : aim.x;
+            map.state.z = view.follow ? target.z : aim.z;
         }
         paper.hidden = !on;
         canvas.hidden = on;
@@ -172,13 +193,13 @@ function launch() {
     const speak = $("speak");
     const speaker = () => cell.agents[Math.max(0, cell.selected)];
     function gardenControls() {
-        const line = life.errand.prompt(speaker());
+        const line = interests.prompt(speaker()) || life.errand.prompt(speaker());
         if (speak.textContent === line) return;
         speak.textContent = line;
         speak.hidden = !line;
     }
     speak.onclick = () => {
-        const line = life.errand.speak(speaker());
+        const line = interests.speak(speaker()) || life.errand.speak(speaker());
         if (line) notice(line, 6500);
     };
     function walkTo(i) {
@@ -262,33 +283,20 @@ function launch() {
         target.y += 1.12;
     }
     function orbit(turn, tilt) {
+        if (!turn && !tilt) return;
+        survey.cancel();
         view.yaw = ((view.yaw + turn + 540) % 360) - 180;
         view.pitch = T.MathUtils.clamp(view.pitch + tilt, 11, 70);
     }
-    function pan(dx, dy) {
-        if ((!dx && !dy) || view.atlas) return;
-        follow(false);
-        if (view.map) {
-            map.pan(dx, dy);
-            return;
-        }
-        const a = view.yaw * RAD,
-            g = view.distance / height,
-            sv = Math.max(0.28, Math.sin(view.pitch * RAD));
-        aim.x = T.MathUtils.clamp(aim.x - g * (dx * Math.cos(a) + (dy * Math.sin(a)) / sv), -364, 148);
-        aim.z = T.MathUtils.clamp(aim.z + g * (dx * Math.sin(a) - (dy * Math.cos(a)) / sv), -218, 196);
-    }
     function zoom(f, u, v) {
         if (view.atlas) return;
+        survey.cancel();
         if (view.map) map.zoom(f, u, v);
-        else view.distance = T.MathUtils.clamp(view.distance * f, 10, 82);
+        else view.distance = T.MathUtils.clamp(view.distance * f, 10, 125);
     }
     function camera(dt) {
         if (!view.map) orbit(((keys.has("e") ? 1 : 0) - (keys.has("q") ? 1 : 0)) * dt * 85, 0);
-        pan(
-            ((keys.has("arrowleft") ? 1 : 0) - (keys.has("arrowright") ? 1 : 0)) * dt * 395,
-            ((keys.has("arrowup") ? 1 : 0) - (keys.has("arrowdown") ? 1 : 0)) * dt * 395,
-        );
+        survey.step(dt, keys);
         if (view.follow) {
             focus();
             aim.lerp(target, 1 - Math.exp(-6.5 * dt));
@@ -298,7 +306,7 @@ function launch() {
             agent.trainTrip ||
             (agent.level >= 2 &&
                 platforms.some((s) => s.at.level === agent.level && inRect(s.platform, agent.x, agent.z)));
-        skylineBias += ((atRail ? 8 : 18) - skylineBias) * (1 - Math.exp(-4 * dt));
+        skylineBias += ((surveyBias ?? (atRail ? 8 : 18)) - skylineBias) * (1 - Math.exp(-4 * dt));
         positionWalkCamera(cam, aim, view, skylineBias);
     }
     function click(x, y) {
@@ -348,7 +356,7 @@ function launch() {
         elements: [canvas, paper],
         keys,
         view,
-        pan,
+        pan: survey.pan,
         orbit,
         zoom,
         click,
@@ -358,7 +366,8 @@ function launch() {
     });
     function snapshot() {
         return {
-            camera: { ...view },
+            camera: { ...view, focus: aim.toArray() },
+            localActivity: interests.active(),
             plan: { ...map.state },
             people: life.citizens,
             garden: {
@@ -400,7 +409,7 @@ function launch() {
         // Waiting advances the same streets, lifts, commuters and rail services.
         // Normal time resumes as soon as the selected party begins to board.
         if (rail.fastWaiting())
-            for (let rest = dt * 11; rest > 0 && rail.fastWaiting();) {
+            for (let rest = dt * 11; rest > 0 && rail.fastWaiting(); ) {
                 const step = Math.min(0.075, rest);
                 cell.tick(step, keys.has("shift"), life.mayEnter);
                 life.step(step);
@@ -412,6 +421,8 @@ function launch() {
         rail.update();
         places();
         gardenControls();
+        interests.step(dt);
+        areaTitle($("area-title"), view.map ? map.state : aim);
         life.step(dt);
         if (!view.map) life.draw(cam);
         if (view.map) {

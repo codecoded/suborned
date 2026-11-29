@@ -1,4 +1,5 @@
 import * as T from "three";
+import { promenadeFinish, brushedAlloy } from "./quarter-materials.js";
 import { facadeMaterial } from "./facade.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -64,13 +65,16 @@ export function glass() {
 function streetGlazing() {
     const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.12 });
     material.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+        shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            `
             vec3 eye = normalize(vViewPosition);
             vec3 reflected = inverseTransformDirection(reflect(-eye, normal), viewMatrix);
             float sky = smoothstep(-.22, .38, reflected.y);
             float edge = pow(1. - clamp(dot(normal, eye), 0., 1.), 3.);
             outgoingLight += mix(vec3(.027,.035,.037), vec3(.18,.26,.34), sky) * (.20 + .58 * edge);
-            #include <opaque_fragment>`);
+            #include <opaque_fragment>`,
+        );
     };
     return material;
 }
@@ -85,18 +89,36 @@ export function batch(scene) {
     const solid = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.72, metalness: 0.08 });
     const glazing = glass();
     const facades = facadeMaterial();
-    const materials = { glass: glazing, solid, viaduct: solid, window: streetGlazing(), tower: facades, distant: facades };
+    const materials = {
+        glass: glazing,
+        solid,
+        viaduct: solid,
+        pavers: promenadeFinish(),
+        alloy: brushedAlloy(),
+        window: streetGlazing(),
+        tower: facades,
+        distant: facades,
+    };
     const skyTint = new T.Color(0xb3ccd1),
         sillTint = new T.Color(0x6e7771),
         head = new T.Color(),
         sill = new T.Color();
     function put(g, x, y, z, c, options = {}) {
-        const type = options.glass ? "glass"
-            : options.window ? "window"
-            : options.tower ? "tower"
-            : options.viaduct ? "viaduct"
-            : options.distant ? "distant"
-            : "solid";
+        const type = options.glass
+            ? "glass"
+            : options.alloy
+              ? "alloy"
+              : options.pavers
+                ? "pavers"
+                : options.window
+                  ? "window"
+                  : options.tower
+                    ? "tower"
+                    : options.viaduct
+                      ? "viaduct"
+                      : options.distant
+                        ? "distant"
+                        : "solid";
         const sector = type === "distant" ? 320 : type === "viaduct" ? 112 : type === "tower" ? 96 : 38;
         const id = [type, Math.floor(x / sector), Math.floor(z / sector)].join("/");
         let bin = bins.get(id);

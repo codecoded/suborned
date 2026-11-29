@@ -248,3 +248,6 @@ button[aria-pressed="true"] {
 #change-line, #wait-train { border:1px solid #9caa99; border-radius:3px; }
 #wait-train {margin-bottom:6px;}
 @media(max-width:650px){nav button{padding:3px 7px}#floorbar button{padding:3px 6px}}
+
+#lookout {pointer-events:auto;display:block;color:#eadabe;background:#233c3b;border:0;border-bottom:1px solid #86968a;font-size:12px;margin-top:6px;max-width:100%}
+@media(max-width:650px){.mast{max-width:45vw}.mast h1{font-size:18px}#lookout{font-size:11px;max-width:125px;margin-top:3px}}

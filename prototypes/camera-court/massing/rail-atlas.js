@@ -1,5 +1,6 @@
 import { lines, connections, interchange, lineOf } from "./city-rail.js";
 import { office } from "./plan.js";
+import { quarters } from "./three-districts.js";
 const ink = "#28433f",
     paper = "#f1ebd9";
 export function railAtlas(canvas, cell) {
@@ -76,7 +77,15 @@ export function railAtlas(canvas, cell) {
             ctx.strokeText(name, lx, ly);
             ctx.fillStyle = ink;
             ctx.fillText(name, lx, ly);
-            stops.push({ s, x, z, lx, ly, half: ctx.measureText(name).width / 2 });
+            const half = ctx.measureText(name).width / 2,
+                quarter = quarters.find((d) => d.area === s.area);
+            if (quarter) {
+                const textY = ly + (south ? 1 : -1) * (mobile ? 12 : 15);
+                ctx.font = (mobile ? "10" : "12") + "px Georgia,serif";
+                ctx.strokeText(quarter.landmark, lx, textY);
+                ctx.fillText(quarter.landmark, lx, textY);
+            }
+            stops.push({ s, x, z, lx, ly, half, quarter });
         }
         for (const t of cell.trains) {
             const [x, y] = uv(t.x, t.z);
@@ -125,7 +134,13 @@ export function railAtlas(canvas, cell) {
         );
         if (!m) return null;
         const link = interchange(m.s);
-        return m.s.name + " · " + lineOf(m.s).name + (link ? " and " + lineOf(link).name + " interchange" : " Line");
+        return (
+            m.s.name +
+            " · " +
+            lineOf(m.s).name +
+            (link ? " and " + lineOf(link).name + " interchange" : " Line") +
+            (m.quarter ? " · " + m.quarter.landmark : "")
+        );
     }
     return { draw, stationAt };
 }

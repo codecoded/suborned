@@ -1,0 +1,126 @@
+import { expect, test } from "bun:test";
+import * as T from "three";
+import { batch } from "./kit.js";
+import { radiogram } from "./broadcast-quarter.js";
+import { lidoArchitecture } from "./tidal-quarter.js";
+import { zephyrArchitecture } from "./zephyr-hall.js";
+import { quarterFrontages } from "./quarter-frontages.js";
+import { districtInterests } from "./quarter-interests.js";
+import { infrastructure } from "./decks.js";
+import { network, canStand, links, heights } from "./plan.js";
+import { quarters, broadcast, tidal, zephyr } from "./three-districts.js";
+import { outerPrecincts } from "./rail-precincts.js";
+import { positionWalkCamera, walkLens } from "./view.js";
+import { surveyCamera, surveyBounds } from "./survey-camera.js";
+
+test("both public stairs in each quarter offer an independent route to its upper address", () => {
+    for (const d of quarters) {
+        const upper = d.places.find((p) => p.at.level === 1).at;
+        for (const stair of d.stairs) {
+            const grid = network(
+                canStand,
+                links.filter(
+                    (l) =>
+                        !outerPrecincts.some((r) => r.lift.name === l.name) && (!d.stairs.includes(l) || l === stair),
+                ),
+            );
+            const walk = grid.route(d.entry, upper);
+            expect(walk?.at(-1)).toEqual(upper);
+            expect(walk).toContainEqual(stair.b);
+        }
+    }
+    const grid = network(),
+        r = outerPrecincts.find((r) => r.quarter === zephyr);
+    const gallery = zephyr.places.find((p) => p.at.level === 1);
+    const fromTrain = grid.route(r.stop.at, gallery.at);
+    expect(fromTrain.at(-1)).toEqual(gallery.at);
+    expect(fromTrain.every((p) => p.level === 1 || p.level === 3)).toBe(true);
+});
+test("the modeled bathing basins, public rotunda and suspended gondola agree with the walking plan", () => {
+    const scene = new T.Scene(),
+        k = batch(scene);
+    for (const build of [radiogram, lidoArchitecture, zephyrArchitecture, quarterFrontages, infrastructure]) build(k);
+    k.finish();
+    districtInterests(scene);
+    scene.updateMatrixWorld(true);
+    const cast = (d, x, y, z, dir, far) => {
+        const at = d.where([x, z]);
+        return new T.Raycaster(new T.Vector3(at.x, y, at.z), new T.Vector3(...dir), 0, far).intersectObjects(
+            scene.children,
+        );
+    };
+    for (const [x, z] of [
+        [-5, -1],
+        [8, 15.2],
+    ]) {
+        const at = tidal.where([x, z]);
+        expect(canStand(at.x, at.z, 0)).toBe(false);
+        expect(cast(tidal, x, 1, z, [0, -1, 0], 2)[0].point.y).toBeCloseTo(-0.17, 2);
+    }
+    // Stations and galleries cross the district in height; the nave and doorway must stay open at head height.
+    expect(cast(tidal, 18, 1.62, -2, [0, 0, -1], 7)).toHaveLength(0);
+    expect(cast(zephyr, 0, 1.62, -16, [0, 0, 1], 28)).toHaveLength(0);
+    expect(cast(zephyr, 0, 1.62, 0, [0, 1, 0], 30).length).toBeGreaterThan(0);
+    for (const d of quarters) {
+        const p = d.places.find((p) => p.at.level === 1).at;
+        const hits = cast(d, p.x - d.origin[0], heights[1] + 0.4, p.z - d.origin[1], [0, -1, 0], 0.6);
+        expect(hits[0]?.point.y).toBeCloseTo(heights[1], 2);
+    }
+});
+test("the three local displays can be requested again after exploring or waiting", () => {
+    const displays = districtInterests(new T.Scene());
+    for (const d of quarters) {
+        const a = d.where(d.mark.at);
+        expect(displays.prompt(a)).toBe(d.mark.verb);
+        expect(displays.speak(a)).toBe(d.mark.reply);
+        expect(displays.active()).toContain(d.id);
+        expect(displays.prompt({ ...a, level: 1 })).toBe("");
+        displays.step(15);
+        expect(displays.active()).not.toContain(d.id);
+        expect(displays.speak(a)).toBe(d.mark.reply);
+    }
+    expect(displays.speak({ x: 0, z: 0, level: 0 })).toBe("");
+});
+test("panning pins the grabbed pavement to the cursor and a landmark visit can return to the original play lens", () => {
+    const camera = new T.PerspectiveCamera(walkLens.fov, 1.5, 0.16, 1350),
+        aim = new T.Vector3(-52, 1.12, -200);
+    const view = { yaw: 37, pitch: 30, distance: 24, follow: true, map: false, atlas: false },
+        map = { pan: () => {} };
+    const controls = surveyCamera(
+        camera,
+        view,
+        aim,
+        map,
+        (b) => (view.follow = b),
+        () => ({ width: 900, height: 600, floor: 0 }),
+    );
+    positionWalkCamera(camera, aim, view);
+    const ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(0, -0.66), camera);
+    const grabbed = ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0)), new T.Vector3());
+    controls.pan(44, -29, 494, 469);
+    positionWalkCamera(camera, aim, view);
+    const screen = grabbed.project(camera);
+    expect((screen.x + 1) * 450).toBeCloseTo(494, 4);
+    expect((1 - screen.y) * 300).toBeCloseTo(469, 4);
+    expect(view.follow).toBe(false);
+    controls.look(broadcast.camera);
+    const tick = (sec, keys = new Set()) => {
+        for (let t = 0; t < sec; t += 1 / 60) controls.step(1 / 60, keys);
+    };
+    tick(2);
+    expect(aim.distanceTo(new T.Vector3(...broadcast.camera.focus))).toBeLessThan(0.001);
+    controls.look(zephyr.camera);
+    tick(0.15);
+    controls.pan(3, 5);
+    const interrupted = aim.clone();
+    tick(2);
+    expect(aim.distanceTo(interrupted)).toBe(0);
+    view.follow = true;
+    controls.resume();
+    tick(2);
+    expect([view.yaw, view.pitch, view.distance]).toEqual([37, 30, 24]);
+    tick(15, new Set(["a"]));
+    expect(aim.x).toBeGreaterThanOrEqual(surveyBounds[0]);
+    expect(aim.z).toBeLessThanOrEqual(surveyBounds[3]);
+});

@@ -10,7 +10,12 @@ export function bindControls({ elements, keys, view, pan, orbit, zoom, click, se
             contacts.set(e.pointerId, { x: e.clientX, y: e.clientY });
             if (contacts.size === 2) {
                 const [a, b] = [...contacts.values()];
-                pinch = { len: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+                pinch = {
+                    angle: Math.atan2(b.y - a.y, b.x - a.x),
+                    len: Math.hypot(a.x - b.x, a.y - b.y),
+                    cx: (a.x + b.x) / 2,
+                    cy: (a.y + b.y) / 2,
+                };
                 drag = null;
                 return;
             }
@@ -33,9 +38,14 @@ export function bindControls({ elements, keys, view, pan, orbit, zoom, click, se
                     cx = (a.x + b.x) / 2,
                     cy = (a.y + b.y) / 2;
                 zoom(pinch.len / len, cx, cy);
-                if (view.map) pan(cx - pinch.cx, cy - pinch.cy);
-                else orbit((pinch.cx - cx) * 0.31, (cy - pinch.cy) * 0.14);
-                pinch = { len, cx, cy };
+                pan(cx - pinch.cx, cy - pinch.cy, cx, cy);
+                const angle = Math.atan2(b.y - a.y, b.x - a.x);
+                if (!view.map && pinch.angle !== undefined)
+                    orbit(
+                        (Math.atan2(Math.sin(pinch.angle - angle), Math.cos(pinch.angle - angle)) * 180) / Math.PI,
+                        0,
+                    );
+                pinch = { len, cx, cy, angle };
                 return;
             }
             if (!drag || drag.id !== e.pointerId) return;
@@ -44,7 +54,7 @@ export function bindControls({ elements, keys, view, pan, orbit, zoom, click, se
                 const dx = e.clientX - drag.x,
                     dy = e.clientY - drag.y;
                 if (drag.turn && !view.map) orbit(-dx * 0.37, dy * 0.23);
-                else pan(dx, dy);
+                else pan(dx, dy, e.clientX, e.clientY);
                 drag.x = e.clientX;
                 drag.y = e.clientY;
             }
@@ -64,6 +74,11 @@ export function bindControls({ elements, keys, view, pan, orbit, zoom, click, se
             "wheel",
             (e) => {
                 e.preventDefault();
+                if (!e.ctrlKey && (e.shiftKey || Math.abs(e.deltaX) > Math.max(3, Math.abs(e.deltaY) * 0.48))) {
+                    const unit = e.deltaMode === 1 ? 16 : 1;
+                    pan(-(e.deltaX || e.deltaY) * unit, e.shiftKey ? 0 : -e.deltaY * unit, e.clientX, e.clientY);
+                    return;
+                }
                 zoom(
                     Math.exp(T.MathUtils.clamp(e.deltaY * (e.deltaMode === 1 ? 0.019 : 0.0014), -0.48, 0.48)),
                     e.clientX,
@@ -85,6 +100,10 @@ export function bindControls({ elements, keys, view, pan, orbit, zoom, click, se
         const k = e.key.toLowerCase();
         if (
             [
+                "a",
+                "s",
+                "d",
+                "w",
                 "q",
                 "e",
                 "m",

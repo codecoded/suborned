@@ -4,10 +4,19 @@ import { nave } from "./orbit-plan.js";
 import { masses, surfaces, heights, columns } from "./plan.js";
 import { localTowers } from "./tower-sites.js";
 import { lines } from "./city-rail.js";
+import { broadcast, tidal, zephyr } from "./three-districts.js";
 const boxes = [];
 function box(r, low, high) {
     boxes.push([r[0], low, r[1], r[0] + r[2], high, r[1] + r[3]]);
 }
+function localBox(d, x, z, w, depth, low, high) {
+    box([d.origin[0] + x, d.origin[1] + z, w, depth], low, high);
+}
+localBox(broadcast, -16, -12, 31, 5.4, 12.8, 13.5);
+localBox(tidal, -21, -22, 46, 6, 13.2, 14.1);
+localBox(tidal, 13, -14, 10, 10, 0, 5.8);
+localBox(zephyr, -6, -22, 12, 45, 10.7, 25);
+for (const z of [-11.3, 0, 11.3]) localBox(zephyr, -14, z - 0.8, 28, 1.6, 0, 32.5);
 for (const m of masses) {
     if (m.id === "clock_hall") {
         box(m.rect, 0, 22.9);

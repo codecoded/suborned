@@ -4,9 +4,12 @@ import { gardenErrand, gardenProps } from "./garden-life.js";
 import { screened } from "./sight.js";
 import { heights, shaft, floorHeight } from "./plan.js";
 import { roundBlock, cyl, hoop, sleeve, glass, paint } from "./kit.js";
+import { attendants } from "./quarter-interests.js";
+import { quarters } from "./three-districts.js";
 import { stationPromenades } from "./rail-precincts.js";
 import { skytrainCars } from "./skytrain-model.js";
 import { crossingKeeper } from "./crossing.js";
+import { circuit, roundCircuit } from "./circuits.js";
 
 function coloured(parts) {
     const items = parts.map(([shape, x, y, z, col]) => {
@@ -28,35 +31,8 @@ function coloured(parts) {
     items.forEach((g) => g.dispose());
     return all;
 }
-function circuit(points) {
-    const edges = [];
-    let length = 0;
-    for (let i = 0; i < points.length; i++) {
-        const a = points[i],
-            b = points[(i + 1) % points.length],
-            d = Math.hypot(b.x - a.x, b.z - a.z);
-        if (d < 0.01) continue;
-        edges.push({ a, b, dx: (b.x - a.x) / d, dz: (b.z - a.z) / d, start: length });
-        length += d;
-    }
-    function sample(distance, out) {
-        const progress = distance % length;
-        let lo = 0,
-            hi = edges.length;
-        while (lo + 1 < hi) {
-            const m = (lo + hi) >> 1;
-            if (edges[m].start <= progress) lo = m;
-            else hi = m;
-        }
-        const edge = edges[lo],
-            t = progress - edge.start;
-        out.x = edge.a.x + edge.dx * t;
-        out.z = edge.a.z + edge.dz * t;
-        out.heading = Math.atan2(edge.dx, edge.dz);
-    }
-    return { sample, length };
-}
 function walkers(grid) {
+    const promenades = [...stationPromenades, ...quarters.flatMap((d) => d.loops)];
     const loops = [
         [
             [-70, -16],
@@ -173,10 +149,10 @@ function walkers(grid) {
             [13, -8],
             [13, -31],
         ],
-        ...stationPromenades.map((r) => r.path),
+        ...promenades.map((r) => r.path),
     ];
-    const levels = [0, 0, 0, 1, 1, 2, 0, 2, 1, 0, 0, 1, 2, ...stationPromenades.map(() => 0)];
-    const counts = [14, 13, 12, 10, 6, 12, 8, 8, 3, 8, 7, 5, 4, ...stationPromenades.map((r) => r.count)];
+    const levels = [0, 0, 0, 1, 1, 2, 0, 2, 1, 0, 0, 1, 2, ...promenades.map((r) => r.level || 0)];
+    const counts = [14, 13, 12, 10, 6, 12, 8, 8, 3, 8, 7, 5, 4, ...promenades.map((r) => r.count)];
     const residents = [];
     loops.forEach((points, i) => {
         const level = levels[i],
@@ -202,20 +178,7 @@ function walkers(grid) {
                 z: 0,
             });
     });
-    return residents;
-}
-function roundCircuit(points) {
-    const pts = points.map(([x, z]) => new T.Vector3(x, 0, z)),
-        curved = [];
-    for (let i = 0; i < pts.length; i++) {
-        const a = pts[(i + pts.length - 1) % pts.length],
-            b = pts[i],
-            c = pts[(i + 1) % pts.length];
-        const entry = b.clone().add(a.clone().sub(b).normalize().multiplyScalar(3.1));
-        const exit = b.clone().add(c.clone().sub(b).normalize().multiplyScalar(3.1));
-        curved.push(...new T.QuadraticBezierCurve3(entry, b, exit).getPoints(6));
-    }
-    return circuit(curved);
+    return residents.concat(attendants.map((a) => ({ ...a })));
 }
 export function populate(scene, grid, cell) {
     const errand = gardenErrand(grid);
@@ -390,7 +353,7 @@ export function populate(scene, grid, cell) {
         for (const a of citizens) {
             const d = a.d + dt * a.speed;
             a.route.sample(d, next);
-            const moving = crossings.mayEnter(a.x, a.z, next.x, next.z, a.level);
+            const moving = a.speed > 0 && crossings.mayEnter(a.x, a.z, next.x, next.z, a.level);
             if (moving) {
                 a.d = d;
                 a.phase += dt * a.speed * 6.5;

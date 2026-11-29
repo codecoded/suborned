@@ -37,6 +37,7 @@ import {
     transferStairs,
     upperLinks,
 } from "./rail-precincts.js";
+import { quarters, zephyr, insidePolygon, quarterObstructs } from "./three-districts.js";
 export { office, civic, shaft };
 export const heights = [civic.datum.walk, civic.datum.deck, civic.datum.concourse, expressHeight];
 export const floorNames = ["Street", "Gallery", "Concourse", "City rail"];
@@ -55,6 +56,7 @@ const gallery = [
     [-43.55, -27.6, 5.05, 40.2],
     ...marketGallery,
     ...gardenGallery,
+    ...quarters.flatMap((d) => d.gallery),
 ];
 // The rear walk enters the clock hall through its public upper floor. Its open bay is built into the mass.
 const concourse = [
@@ -73,9 +75,10 @@ export const plots = [
     gardensPlot,
     ...outerPrecincts.map((r) => r.plot),
     ...circusWalks,
+    [zephyr.origin[0] - 17.5, zephyr.origin[1] - 50, 32, 5.8],
 ];
 export const walkways = [
-    plots,
+    [...plots, ...quarters.map((d) => d.bounds)],
     gallery,
     concourse,
     [...platforms.filter((s) => s.at.level === 3).map((s) => s.platform), ...upperLinks],
@@ -91,6 +94,7 @@ export const crossings = [
 export const masses = [
     ...civic.buildings.map((b) => ({ id: b.name, rect: b.rect, h: b.height })),
     ...gardenMasses,
+    ...quarters.flatMap((d) => d.masses),
     cafeMass,
     marketHall,
     tramworks,
@@ -113,6 +117,7 @@ export const stairs = [
     { name: "Market stair", a: pt(-58, 19), b: pt(-36, 19, 1), width: 2.7 },
     { name: "Palm stair", a: pt(90, 4), b: pt(90, -16, 1), width: 2.55 },
     ...transferStairs,
+    ...quarters.flatMap((d) => d.stairs),
     { name: "Postal stair", a: pt(70, -6, 1), b: pt(47, -6, 2), width: 2.65 },
 ];
 export const lifts = [
@@ -215,6 +220,13 @@ function blockedByFlight(x, z, level) {
 for (const [x, z, l] of [...bridgePiers, ...gardenPiers]) placePiers([[x, z]], heights[l]);
 export function canStand(x, z, level) {
     if (!surfaces[level]?.some((r) => contains(r, x, z, level ? 0.36 : 0))) return false;
+    const q = quarters.find((d) => contains(d.bounds, x, z));
+    if (
+        q &&
+        ((level === 0 && !insidePolygon(q.walk, x, z) && !plots.some((r) => contains(r, x, z))) ||
+            quarterObstructs(q, x, z, level))
+    )
+        return false;
     if (stationObstructs(x, z, level)) return false;
     if (
         level === 3 &&

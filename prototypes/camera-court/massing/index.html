@@ -10,7 +10,7 @@
 <main id="study">
 <canvas id="city" aria-label="Civic Records district in three dimensions"></canvas>
 <canvas id="plan" aria-label="Interactive north-up district plan" hidden></canvas>
-<header><div class="mast"><small>THE SUBORNED</small><h1>Civic Records</h1></div>
+<header><div class="mast"><small>THE SUBORNED</small><h1 id="area-title">Civic Records</h1><select id="lookout" aria-label="Look at a city landmark"><option value="">Look at a landmark…</option></select></div>
 <nav aria-label="View"><button id="walk" aria-pressed="true">Walk</button><button id="map" aria-pressed="false" title="District plan (M)">Plan</button><button id="rail-map" aria-pressed="false">Rail map</button><button id="clay" aria-pressed="false" title="Inspect buildings in plain clay">Clay</button></nav></header>
 <div id="floorbar" role="group" aria-label="Order destination level"><button data-level="0" aria-pressed="true">Street</button><button data-level="1" aria-pressed="false">Gallery <span>9 m</span></button><button data-level="2" aria-pressed="false">Concourse <span>24 m</span></button><button data-level="3" aria-pressed="false">City rail <span>36 m</span></button></div>
 <div id="tools">
@@ -25,7 +25,7 @@
  <button id="follow" title="Follow selected agent or whole cell (F)" aria-pressed="true">Follow</button>
  <button id="help" aria-label="Controls" aria-expanded="false">?</button>
  </div>
- <div id="keys" hidden>Click a walkable surface to move. Choose a level to order through an overlapping deck. Hold Q or E, or right-drag to orbit. Drag to pan. Scroll or pinch to zoom. M opens the plan. F follows the selection. 1–4 select an agent. 0 selects everyone.</div>
+ <div id="keys" hidden>Click a walkable surface to move. Choose a level to order through an overlapping deck. Hold Q or E, or right-drag to orbit. Drag the pavement, use WASD or the arrows to pan. Shift-scroll pans sideways. Scroll or pinch to zoom. Use two fingers to pan and twist. M opens the plan. F follows the selection. 1–4 select an agent. 0 selects everyone.</div>
 </div>
 <div id="load" role="alert">Opening district…</div>
 </main>

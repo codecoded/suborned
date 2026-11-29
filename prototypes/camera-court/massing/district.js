@@ -15,6 +15,13 @@ import { skytrainWorks } from "./skytrain-works.js";
 import { crownSquare } from "./crown-square.js";
 import { infrastructure } from "./decks.js";
 
+import { radiogram } from "./broadcast-quarter.js";
+import { lidoArchitecture } from "./tidal-quarter.js";
+import { zephyrArchitecture } from "./zephyr-hall.js";
+
+import { quarterEdges } from "./quarter-edges.js";
+import { quarterFrontages } from "./quarter-frontages.js";
+
 function streets(k) {
     k.block(-140, -0.79, -100, 2850, 0.6, 2750, p.shade, 0, { distant: true });
     for (const road of office.roads) {
@@ -92,6 +99,11 @@ function flagships(k) {
 export function cityBuildings(k) {
     outerBuildings(k);
     flagships(k);
+    radiogram(k);
+    lidoArchitecture(k);
+    zephyrArchitecture(k);
+    quarterFrontages(k);
+    quarterEdges(k);
 }
 export function buildDistrict(scene) {
     const k = batch(scene);
