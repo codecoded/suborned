@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#233c3b"><meta name="robots" content="noindex">
+<title>Civic Records · The Suborned</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<main id="study">
+<canvas id="city" aria-label="Civic Records district in three dimensions"></canvas>
+<canvas id="plan" aria-label="Interactive north-up district plan" hidden></canvas>
+<header><div class="mast"><small>THE SUBORNED</small><h1>Civic Records</h1></div>
+<nav aria-label="View"><button id="walk" aria-pressed="true">Walk</button><button id="map" aria-pressed="false" title="District plan (M)">Plan</button></nav></header>
+<div id="floorbar" role="group" aria-label="Order destination level"><button data-level="0" aria-pressed="true">Street</button><button data-level="1" aria-pressed="false">Gallery <span>9 m</span></button><button data-level="2" aria-pressed="false">Concourse <span>24 m</span></button></div>
+<div id="tools">
+ <div class="status" id="status" role="status">Fountain Court</div>
+ <div id="lift-stops" hidden></div>
+ <div class="commands">
+ <label class="select"><span>Command</span><select id="team"><option value="-1">Whole cell</option><option value="0">Scout</option><option value="1">Fixer</option><option value="2">Tech</option><option value="3">Enforcer</option></select></label>
+ <label class="select"><span>Walk to</span><select id="places"><option value="">Choose place…</option></select></label>
+ <button id="follow" title="Follow selected agent or whole cell (F)" aria-pressed="true">Follow</button>
+ <button id="help" aria-label="Controls" aria-expanded="false">?</button>
+ </div>
+ <div id="keys" hidden>Click a walkable surface to move. Choose a level to order through an overlapping deck. Hold Q or E, or right-drag to orbit. Drag to pan. Scroll or pinch to zoom. M opens the plan. F follows the selection. 1–4 select an agent. 0 selects everyone.</div>
+</div>
+<div id="load" role="alert">Opening district…</div>
+</main>
+<!-- Bundled Three.js license: THREE_LICENSE -->
+<script>/*GAME*/</script>
+</body>
+</html>

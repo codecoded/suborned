@@ -1,0 +1,144 @@
+// Geometry, plans and walking all use the Godot precinct coordinate system in metres.
+import office from "../../airmail/game/records/office_precinct.json";
+import civic from "../../airmail/game/roadkit/precinct.json";
+import { buildWalkGrid } from "../src/walk-grid.js";
+
+export { office, civic };
+export const heights = [civic.datum.walk, civic.datum.deck, civic.datum.concourse];
+export const floorNames = ["Street", "Gallery", "Concourse"];
+export const pt = (x, z, level = 0) => ({ x, z, level });
+export const contains = ([left, top, w, d], x, z, inset = 0) =>
+    x >= left + inset && x <= left + w - inset && z >= top + inset && z <= top + d - inset;
+
+const gallery = [
+    civic.decks[0],
+    [-87, -27.6, 22, 5.6],
+    [-87, -27.6, 4.8, 40.2],
+    [-87, 8, 48.5, 4.6],
+    [-43.55, -27.6, 5.05, 40.2],
+];
+// The rear walk enters the clock hall through its public upper floor. Its open bay is built into the mass.
+const concourse = [
+    civic.decks[1],
+    [-43.55, -39.8, 5.5, 14.8],
+    [-43.55, -39.8, 59, 5.2],
+    [10.45, -39.8, 5, 43.5],
+    [-43.55, -0.4, 59, 4.1],
+];
+export const surfaces = [Object.values(office.plots), gallery, concourse];
+export const crossings = civic.crossings
+    .filter((c) => c.road === "orbit-walk")
+    .map((c) => [c.at[0] - c.span / 2 - 1, c.at[1] - c.width / 2, c.span + 2, c.width]);
+surfaces[0] = [...surfaces[0], ...crossings];
+export const masses = [
+    ...civic.buildings.map((b) => ({ id: b.name, rect: b.rect, h: b.height })),
+    { id: "cafe", rect: [-78.3, -25.4, 4.2, 18.4], h: 4.42 },
+    { id: "cafe_return", rect: [-78.3, -25.4, 10.45, 4.5], h: 4.42 },
+    { id: "dispatch", rect: [-18.53, -33.6, 4.95, 8.3], h: 4.05 },
+    { id: "records", rect: [-8.5, -24.5, 17, 21], h: 15.8 },
+    { id: "records_wing", rect: [-11.7, -17.1, 3.2, 6.2], h: 38 },
+    { id: "records_wing", rect: [8.5, -17.1, 3.2, 6.2], h: 38 },
+    ...civic.halls.map((b) => ({ id: b.name, rect: [b.rect[0], b.rect[1], b.rect[2], 1.35], h: b.height })),
+];
+export const stairs = [
+    { name: "Arcade stair", a: pt(-81, -12), b: pt(-81, 10, 1), width: 2.6 },
+    { name: "Quay stair", a: pt(-68, -23, 1), b: pt(-41, -23, 2), width: 2.9 },
+];
+export const lifts = [
+    ...civic.lifts.map((l) => ({ name: l.name, x: Math.round(l.at[0]), z: Math.round(l.at[1]), stops: l.levels })),
+    { name: "East landing", x: 13, z: 2, stops: [0, 2] },
+];
+export const shaft = (l) => ({ x: l.x, z: l.z - 1.95, r: 1.58 });
+export const links = [...stairs];
+for (const { x, z, stops, name } of lifts) {
+    for (let i = 0; i < stops.length; i++)
+        for (const to of stops.slice(i + 1)) links.push({ name, a: pt(x, z, stops[i]), b: pt(x, z, to) });
+}
+export const sites = [
+    { name: "Fountain Court", at: pt(-63, -8) },
+    { name: "Café door", at: pt(-73, -15) },
+    { name: "Records steps", at: pt(0, -1) },
+    { name: "Dispatch door", at: pt(-12, -30) },
+    { name: "West gallery", at: pt(-85, -12, 1) },
+    { name: "Exchange balcony", at: pt(-60, -24, 1) },
+    { name: "Quay overlook", at: pt(-21, 1, 2) },
+    { name: "Clock hall bridge", at: pt(-12, -37, 2) },
+    { name: "Clock hall lift", at: pt(-41, -25) },
+];
+export const start = [pt(-63, -8), pt(-62, -7), pt(-65, -7), pt(-64, -6)];
+export const landingPosts = lifts.flatMap((l) =>
+    [-1, 1].map((side) => ({ x: l.x + side * 1.48, z: l.z - 1.05, h: heights[l.stops.at(-1)] + 2.3 })),
+);
+// Supports stay at deck edges and behind the clear spine. Repeated locations share a column.
+export const columns = [];
+const placePiers = (list, h) =>
+    list.forEach(([x, z]) => {
+        const existing = columns.find((p) => p.x === x && p.z === z);
+        if (existing) existing.h = Math.max(existing.h, h);
+        else columns.push({ x, z, h });
+    });
+placePiers(
+    [
+        [-85.95, -22.4],
+        [-85.95, -8.5],
+        [-83.3, 5.0],
+        [-71, 5.0],
+        [-50.5, 5.0],
+        [-41.7, 5.0],
+        [-65, -26.9],
+        [-52, -26.9],
+        [-34.6, -26.9],
+        [-14, -26.9],
+    ],
+    heights[1],
+);
+placePiers(
+    [
+        [-42.8, -38.9],
+        [-42.8, -26.9],
+        [-42.8, -12.5],
+        [-42.8, 2.95],
+        [-14, 2.95],
+        [9.8, 2.95],
+        [14.6, -13.8],
+        [14.6, -32.8],
+        [-12.8, -38.9],
+    ],
+    heights[2],
+);
+function blockedByFlight(x, z, level) {
+    return stairs.some(({ a, b, width }) => {
+        if (a.level !== level) return false;
+        const dx = b.x - a.x,
+            dz = b.z - a.z,
+            run = Math.hypot(dx, dz);
+        const along = ((x - a.x) * dx + (z - a.z) * dz) / run;
+        const across = Math.abs((x - a.x) * dz - (z - a.z) * dx) / run;
+        return along > 0.65 && along < (2.5 * run) / (heights[b.level] - heights[a.level]) && across < width / 2 + 0.18;
+    });
+}
+export function canStand(x, z, level) {
+    if (!surfaces[level]?.some((r) => contains(r, x, z, level ? 0.36 : 0))) return false;
+    if (level === 0 && Math.hypot(x - office.fountain[0], z - office.fountain[1]) < 3.65) return false;
+    if (
+        masses.some((m) => {
+            if (m.h <= heights[level] + 0.15 || !contains(m.rect, x, z, -0.28)) return false;
+            if (level === 2 && m.id === "clock_hall" && x >= -43 && x <= -39) return false;
+            return true;
+        })
+    )
+        return false;
+    if (columns.some((p) => p.h > heights[level] + 0.1 && Math.hypot(x - p.x, z - p.z) < 0.76)) return false;
+    if (
+        lifts.some((l) => {
+            const s = shaft(l);
+            return l.stops.at(-1) >= level && Math.hypot(x - s.x, z - s.z) < s.r + 0.14;
+        })
+    )
+        return false;
+    if (landingPosts.some((p) => p.h > heights[level] && Math.hypot(x - p.x, z - p.z) < 0.52)) return false;
+    return !blockedByFlight(x, z, level);
+}
+export function network(accept = canStand, connections = links) {
+    return buildWalkGrid({ bounds: [-91, -49, 109, 64], levels: heights, canStand: accept, links: connections });
+}

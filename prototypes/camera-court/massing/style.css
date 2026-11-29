@@ -1,0 +1,235 @@
+* {
+    box-sizing: border-box;
+}
+html,
+body,
+#study {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+body {
+    background: #cbdada;
+    color: #f6f0dc;
+    font:
+        14px/1.35 "Avenir Next",
+        Avenir,
+        system-ui,
+        sans-serif;
+}
+button,
+select {
+    font: inherit;
+}
+canvas {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    inset: 0;
+    touch-action: none;
+    outline: none;
+}
+header {
+    position: absolute;
+    top: 19px;
+    left: 20px;
+    right: 20px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    pointer-events: none;
+}
+.mast,
+nav,
+#floorbar,
+#tools {
+    border: 1px solid #acb0a0;
+    background: #233c3bf5;
+    box-shadow: 0 2px 9px #24332e23;
+}
+.mast {
+    border-top: 2px solid #c4ab7a;
+    padding: 9px 20px 10px;
+}
+.mast small {
+    display: block;
+    font-size: 9px;
+    letter-spacing: 0.23em;
+    color: #ded1ac;
+    font-weight: 650;
+}
+.mast h1 {
+    font:
+        normal 28px/1.05 Georgia,
+        serif;
+    margin: 3px 0 0;
+}
+nav {
+    display: flex;
+    pointer-events: auto;
+    padding: 3px;
+}
+button {
+    background: transparent;
+    color: inherit;
+    border: 0;
+    cursor: pointer;
+    min-height: 31px;
+    padding: 5px 14px;
+}
+button:hover {
+    background: #ffffff16;
+}
+button:focus-visible,
+select:focus-visible {
+    outline: 2px solid #f2cc82;
+    outline-offset: 1px;
+}
+button[aria-pressed="true"] {
+    background: #ede8d8;
+    color: #24403d;
+}
+#floorbar {
+    position: absolute;
+    right: 20px;
+    top: 66px;
+    display: flex;
+    padding: 3px;
+}
+#floorbar button {
+    font-size: 12px;
+    padding: 4px 9px;
+}
+#floorbar span {
+    font-size: 10px;
+    opacity: 0.7;
+}
+#tools {
+    position: absolute;
+    left: 20px;
+    bottom: 19px;
+    max-width: calc(100% - 40px);
+    padding: 8px 13px 10px;
+}
+.status {
+    font:
+        normal 17px Georgia,
+        serif;
+    color: #f6efdc;
+    margin: 0 0 6px;
+}
+.commands {
+    display: flex;
+    align-items: end;
+    gap: 12px;
+}
+.select span {
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 9px;
+    color: #cecdbb;
+    margin-bottom: 1px;
+}
+.select select {
+    color: #f5f0dc;
+    background: #2c4543;
+    border: 0;
+    border-bottom: 1px solid #90a397;
+    font-size: 12px;
+    padding: 3px 3px 3px 0;
+    max-width: 158px;
+}
+.commands button {
+    border: 1px solid #849b8d;
+    min-height: 26px;
+    padding: 3px 9px;
+    font-size: 12px;
+}
+.commands #help {
+    border-radius: 50%;
+    height: 25px;
+    width: 25px;
+    padding: 0;
+}
+.commands #follow[aria-pressed="true"] {
+    background: #49675e;
+    color: #fbf4de;
+}
+#keys {
+    max-width: 410px;
+    margin-top: 9px;
+    color: #dedecd;
+    font-size: 12px;
+    line-height: 1.55;
+}
+#load {
+    position: absolute;
+    inset: 40% auto auto 50%;
+    transform: translateX(-50%);
+    background: #243c3b;
+    color: #f6f0dc;
+    padding: 12px 19px;
+    max-width: 90vw;
+}
+[hidden] {
+    display: none !important;
+}
+@media (max-width: 650px) {
+    header {
+        left: 9px;
+        right: 9px;
+        top: 9px;
+    }
+    .mast {
+        padding: 6px 11px;
+    }
+    .mast h1 {
+        font-size: 22px;
+    }
+    .mast small {
+        font-size: 8px;
+    }
+    #floorbar {
+        top: 52px;
+        right: 9px;
+    }
+    #floorbar span {
+        display: none;
+    }
+    #tools {
+        left: 9px;
+        bottom: 10px;
+        max-width: calc(100% - 18px);
+        padding: 7px 9px;
+    }
+    .commands {
+        gap: 7px;
+    }
+    .commands select {
+        max-width: 122px;
+    }
+    .status {
+        font-size: 15px;
+    }
+    nav button {
+        padding: 3px 13px;
+    }
+}
+
+#lift-stops {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #627770;
+    font-size: 12px;
+}
+#lift-stops button {
+    font-size: 11px;
+    min-height: 24px;
+    padding: 2px 7px;
+    border: 1px solid #90a397;
+}

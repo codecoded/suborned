@@ -27,3 +27,13 @@ bun run build
 ```
 
 The build writes a self-contained `Parcel Court Camera.html` and a hosted version under `out/build/review/Parcel Court/Camera playground/`. The standalone file opens from disk. [Download the offline copy](https://parcel-court-camera.suborned-controls.pages.dev/offline.zip). To prepare a CDN build with origin-relative assets, supply an output directory followed by `--cdn` and publish its `web/` subdirectory. The Cloudflare Pages preview branch is `parcel-court-camera` in the `suborned-controls` project.
+
+## Civic Records architecture study
+
+[Walk the greybox](https://civic-massing.suborned-controls.pages.dev/) · [Glass lift concept](https://civic-massing.suborned-controls.pages.dev/glass-lift-concept.jpg) · [Watch a lift ride](https://civic-massing.suborned-controls.pages.dev/lift-walk.mp4)
+
+The study uses the Handover site's plots, streets, crossings, four original lift sites and floor heights. The gallery loops over the tram stop at 9.43 m. The 24 m concourse connects the Records side to Clock hall. There are five working glass lifts and two stair flights. The concept was generated before modelling the scene and is recorded in the paid-assets ledger under `373-civic-massing`.
+
+In **Walk to**, choose **Clock hall lift**. When the group reaches the doors, choose **Concourse**. Hold Q or E or right-drag to orbit during the ride. **Plan** opens a north-up, zoomable view. Choose a level and click to send the cell to that floor. The online build and the [single-file offline copy](https://civic-massing.suborned-controls.pages.dev/offline.zip) use the same simulation.
+
+From `prototypes/camera-court`, run `bun install --frozen-lockfile`, then `bun massing/build.ts`. The default output is `out/build/review/Civic Records Massing` at the repo root. Run `bun test massing/massing.test.js src/streets.test.js` to check the connected paths, alternate routes and lift transfers. The massing changes live in `massing/plan.js`. The playable [Godot Handover](https://records-office.suborned-controls.pages.dev/) has its own build.

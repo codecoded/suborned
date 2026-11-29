@@ -1,0 +1,236 @@
+// An order crosses floors at the same staircase or working lift pictured on the plan.
+import { heights, lifts, shaft, start } from "./plan.js";
+
+const seats = [
+    [-0.51, 0.4],
+    [0.51, 0.4],
+    [-0.51, -0.5],
+    [0.51, -0.5],
+];
+const formation = [
+    [0, 0],
+    [1, 1],
+    [-1, 1],
+    [0, 2],
+];
+const smooth = (t) => t * t * (3 - 2 * t);
+const mix = (a, b, t) => a + (b - a) * t;
+const names = ["Scout", "Fixer", "Tech", "Enforcer"];
+
+function makeCar(site) {
+    return {
+        site,
+        level: site.stops[0],
+        y: heights[site.stops[0]],
+        door: 1,
+        state: "open",
+        passengers: [],
+        queue: [],
+        timer: 0,
+        elapsed: 0,
+    };
+}
+function depart(car, to) {
+    car.from = car.y;
+    car.to = to;
+    car.elapsed = 0;
+    car.duration = 0.65 + Math.abs(car.from - heights[to]) / 5.7;
+    car.state = "closing";
+}
+function load(car, agent) {
+    const seatIndex = seats.findIndex((_, i) => !car.passengers.some((a) => a.ride.seatIndex === i));
+    const seat = seats[seatIndex],
+        s = shaft(car.site);
+    agent.ride = {
+        car,
+        seatIndex,
+        to: agent.path[0].level,
+        seat: { x: s.x + seat[0], z: s.z + seat[1] },
+        progress: 0,
+        exiting: false,
+    };
+    car.passengers.push(agent);
+    car.timer = 0.9;
+}
+function tickCar(car, dt) {
+    if (car.state === "riding") {
+        car.elapsed += dt;
+        const t = Math.min(1, car.elapsed / car.duration);
+        car.y = mix(car.from, heights[car.to], smooth(t));
+        if (t === 1) {
+            car.level = car.to;
+            car.state = "opening";
+        }
+    } else if (car.state === "closing") {
+        car.door = Math.max(0, car.door - dt * 2.8);
+        if (car.door === 0) car.state = "riding";
+    } else if (car.state === "opening") {
+        car.door = Math.min(1, car.door + dt * 2.8);
+        if (car.door === 1) {
+            car.state = "open";
+            for (const a of car.passengers) if (a.ride.to === car.level) a.ride.exiting = true;
+            car.timer = 0.42;
+        }
+    } else {
+        if (car.passengers.some((a) => a.ride.exiting)) return;
+        for (const a of car.queue.filter((a) => a.level === car.level)) {
+            if (car.passengers.length === 4) break;
+            car.queue.splice(car.queue.indexOf(a), 1);
+            load(car, a);
+        }
+        car.timer -= dt;
+        if (car.timer <= 0) {
+            const next = car.passengers[0]?.ride.to ?? car.queue[0]?.level;
+            if (next !== undefined && next !== car.level) depart(car, next);
+        }
+    }
+}
+function ride(a, dt) {
+    const r = a.ride,
+        c = r.car;
+    r.progress = Math.min(1, Math.max(0, r.progress + (r.exiting ? -1 : 1) * dt * 1.65));
+    a.x = mix(c.site.x, r.seat.x, smooth(r.progress));
+    a.z = mix(c.site.z, r.seat.z, smooth(r.progress));
+    a.y = c.y;
+    a.heading = r.exiting ? 0 : Math.PI;
+    a.walking = r.progress > 0 && r.progress < 1;
+    if (r.exiting && r.progress === 0) {
+        a.level = c.level;
+        a.path.shift();
+        c.passengers.splice(c.passengers.indexOf(a), 1);
+        a.ride = null;
+    }
+}
+function shortPath(path) {
+    if (path.length < 3) return path;
+    return path.filter((p, i) => {
+        if (!i || i === path.length - 1) return true;
+        const a = path[i - 1],
+            b = path[i + 1];
+        return p.level !== a.level || p.level !== b.level || p.x - a.x !== b.x - p.x || p.z - a.z !== b.z - p.z;
+    });
+}
+export function createCell(grid) {
+    const agents = start.map((p, i) => ({
+        ...p,
+        y: heights[p.level],
+        name: names[i],
+        heading: -0.9,
+        walking: false,
+        path: [],
+        phase: i,
+        ride: null,
+        departure: null,
+        pending: null,
+    }));
+    const cars = lifts.map(makeCar);
+    let selected = -1;
+    function choose(i) {
+        selected = i >= 0 && i < 4 ? i : -1;
+    }
+    function plan(a, p) {
+        if (a.ride || a.departure) {
+            a.pending = p;
+            return true;
+        }
+        const route = grid.route(a, p);
+        if (!route) return false;
+        for (const car of cars) car.queue = car.queue.filter((b) => a !== b);
+        const origin = grid.nearby(a.x, a.z, a.level);
+        a.path = shortPath([origin, ...route]);
+        return true;
+    }
+    function order(p) {
+        if (!p || !grid.walkable(p.x, p.z, p.level)) return false;
+        const roster = selected < 0 ? agents : [agents[selected]];
+        const taken = new Set();
+        return roster
+            .map((a, i) => {
+                const f = formation[i];
+                let dest = grid.nearby(p.x + f[0], p.z + f[1], p.level, 2) || p;
+                if (taken.has(dest.x + "/" + dest.z)) {
+                    for (const [dx, dz] of [
+                        [-1, 0],
+                        [1, 0],
+                        [0, -1],
+                        [-1, -1],
+                        [0, 1],
+                    ]) {
+                        const q = grid.nearby(p.x + dx, p.z + dz, p.level, 0);
+                        if (q && !taken.has(q.x + "/" + q.z)) {
+                            dest = q;
+                            break;
+                        }
+                    }
+                }
+                taken.add(dest.x + "/" + dest.z);
+                return plan(a, dest);
+            })
+            .every(Boolean);
+    }
+    function advance(a, dt, speed) {
+        a.walking = false;
+        if (a.ride) {
+            ride(a, dt);
+            return;
+        }
+        if (a.pending && !a.departure) {
+            const p = a.pending;
+            a.pending = null;
+            plan(a, p);
+        }
+        for (let time = dt; time > 1e-6 && a.path.length;) {
+            const target = a.path[0],
+                dy = heights[target.level] - a.y,
+                dx = target.x - a.x,
+                dz = target.z - a.z;
+            if (target.level !== a.level && !a.departure) {
+                const car = cars.find(
+                    (c) => c.site.x === target.x && c.site.z === target.z && Math.hypot(dx, dz) < 0.01,
+                );
+                if (car) {
+                    if (!car.queue.includes(a)) car.queue.push(a);
+                    return;
+                }
+                a.departure = { x: a.x, z: a.z };
+            }
+            const distance = Math.hypot(dx, dy, dz);
+            if (distance < 0.001) {
+                a.level = target.level;
+                a.departure = null;
+                a.path.shift();
+                continue;
+            }
+            const fraction = Math.min(1, (time * speed) / distance);
+            a.x += dx * fraction;
+            a.y += dy * fraction;
+            a.z += dz * fraction;
+            if (Math.hypot(dx, dz) > 0.001) a.heading = Math.atan2(dx, dz);
+            a.walking = true;
+            time -= (fraction * distance) / speed;
+            if (fraction === 1) {
+                a.level = target.level;
+                a.departure = null;
+                a.path.shift();
+                if (a.pending) return;
+            }
+        }
+    }
+    function tick(dt, fast = false) {
+        for (const c of cars) tickCar(c, dt);
+        for (const a of agents) {
+            advance(a, dt, fast ? 6.2 : 3.45);
+            if (a.walking) a.phase += dt * (fast ? 10 : 7.9);
+        }
+    }
+    return {
+        agents,
+        cars,
+        choose,
+        order,
+        tick,
+        get selected() {
+            return selected;
+        },
+    };
+}

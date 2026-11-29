@@ -1,3 +1,5 @@
+import { buildWalkGrid } from "./walk-grid.js";
+
 // All dimensions are metres. The same footprints drive street furniture placement,
 // command routing and the study's opaque-building sightline test.
 export const levels = [0, 9.43, 24];
@@ -22,125 +24,22 @@ export function footprint(x, z, w, d, h) {
 export function inside(r, x, z, pad = 0) {
     return Math.abs(x - r.x) <= r.w / 2 + pad && Math.abs(z - r.z) <= r.d / 2 + pad;
 }
-const W = 109,
-    H = 77,
-    MIN_X = -54,
-    MIN_Z = -39,
-    PLANE = W * H;
-let floor;
-const ix = (x, z, l) => (z - MIN_Z) * W + x - MIN_X + l * PLANE;
-const decode = (i) => ({ x: (i % W) + MIN_X, z: Math.floor((i % PLANE) / W) + MIN_Z, level: Math.floor(i / PLANE) });
+let grid;
 export function bakeWalks() {
-    floor = new Uint8Array(PLANE * 3);
-    for (let z = MIN_Z; z < MIN_Z + H; z++)
-        for (let x = MIN_X; x < MIN_X + W; x++) {
-            floor[ix(x, z, 0)] = !solids.some((s) => inside(s, x, z, 0.32));
-            floor[ix(x, z, 1)] = inside(tramDeck, x, z, -0.42);
-            floor[ix(x, z, 2)] = inside(skyDeck, x, z, -0.42);
-        }
-    for (const lift of lifts) for (const l of lift.stops) floor[ix(lift.x, lift.z, l)] = 1;
+    const links = lifts.flatMap(({ x, z, stops }) =>
+        stops.flatMap((level, i) => stops.slice(i + 1).map((to) => ({ a: { x, z, level }, b: { x, z, level: to } }))),
+    );
+    grid = buildWalkGrid({
+        levels,
+        links,
+        bounds: [-54, -39, 109, 77],
+        canStand(x, z, l) {
+            if (lifts.some((lift) => x === lift.x && z === lift.z && lift.stops.includes(l))) return true;
+            if (l === 0) return !solids.some((s) => inside(s, x, z, 0.32));
+            return inside(l === 1 ? tramDeck : skyDeck, x, z, -0.42);
+        },
+    });
 }
-export function walkable(x, z, l = 0) {
-    const a = Math.round(x),
-        b = Math.round(z);
-    return a >= MIN_X && b >= MIN_Z && a < MIN_X + W && b < MIN_Z + H && !!floor[ix(a, b, l)];
-}
-export function nearby(x, z, level, limit = 3) {
-    const xx = Math.round(x),
-        zz = Math.round(z);
-    for (let radius = 0; radius <= limit; radius++) {
-        let best = null,
-            dist = Infinity;
-        for (let j = -radius; j <= radius; j++)
-            for (let i = -radius; i <= radius; i++) {
-                if (Math.max(Math.abs(i), Math.abs(j)) !== radius || !walkable(xx + i, zz + j, level)) continue;
-                const d = (xx + i - x) ** 2 + (zz + j - z) ** 2;
-                if (d < dist) {
-                    dist = d;
-                    best = { x: xx + i, z: zz + j, level };
-                }
-            }
-        if (best) return best;
-    }
-    return null;
-}
-const dirs = [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-    [1, 1],
-    [1, -1],
-    [-1, 1],
-    [-1, -1],
-];
-// A small A* grid connects the three walks only at their physical lift landings.
-export function route(from, to) {
-    const start = nearby(from.x, from.z, from.level),
-        end = nearby(to.x, to.z, to.level);
-    if (!start || !end) return null;
-    const a = ix(start.x, start.z, start.level),
-        b = ix(end.x, end.z, end.level);
-    if (a === b) return [end];
-    const prev = new Int32Array(floor.length).fill(-1),
-        cost = new Float32Array(floor.length).fill(Infinity);
-    const heap = [];
-    function push(item) {
-        let i = heap.length;
-        heap.push(item);
-        while (i > 0) {
-            const p = (i - 1) >> 1;
-            if (heap[p][0] <= item[0]) break;
-            heap[i] = heap[p];
-            i = p;
-        }
-        heap[i] = item;
-    }
-    function pop() {
-        const first = heap[0],
-            last = heap.pop();
-        if (heap.length) {
-            let i = 0;
-            while (2 * i + 1 < heap.length) {
-                let c = 2 * i + 1;
-                if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++;
-                if (heap[c][0] >= last[0]) break;
-                heap[i] = heap[c];
-                i = c;
-            }
-            heap[i] = last;
-        }
-        return first;
-    }
-    cost[a] = 0;
-    push([0, a]);
-    while (heap.length) {
-        const [, cur] = pop();
-        if (cur === b) break;
-        const q = decode(cur);
-        function advance(x, z, l, step) {
-            const dest = ix(x, z, l),
-                g = cost[cur] + step;
-            if (g + 0.0001 >= cost[dest]) return;
-            prev[dest] = cur;
-            cost[dest] = g;
-            push([g + Math.hypot(x - end.x, z - end.z) + Math.abs(levels[l] - levels[end.level]), dest]);
-        }
-        for (const [dx, dz] of dirs) {
-            const x = q.x + dx,
-                z = q.z + dz;
-            if (!walkable(x, z, q.level) || (dx && dz && (!walkable(x, q.z, q.level) || !walkable(q.x, z, q.level))))
-                continue;
-            advance(x, z, q.level, dx && dz ? Math.SQRT2 : 1);
-        }
-        for (const lift of lifts)
-            if (q.x === lift.x && q.z === lift.z && lift.stops.includes(q.level))
-                for (const l of lift.stops)
-                    if (l !== q.level) advance(q.x, q.z, l, Math.abs(levels[l] - levels[q.level]) + 2);
-    }
-    if (prev[b] < 0) return null;
-    const path = [];
-    for (let i = b; i !== a; i = prev[i]) path.push(decode(i));
-    path.reverse();
-    return path;
-}
+export const walkable = (x, z, l = 0) => grid.walkable(x, z, l);
+export const nearby = (x, z, l, limit) => grid.nearby(x, z, l, limit);
+export const route = (from, to) => grid.route(from, to);

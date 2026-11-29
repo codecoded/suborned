@@ -1,0 +1,146 @@
+import { office, surfaces, masses, crossings, lifts, stairs, columns, shaft } from "./plan.js";
+const ink = "#264344",
+    levels = ["#b3c1b6", "#68a496", "#cd906d"];
+const annotations = [
+    ["FOUNTAIN COURT", -59, -16],
+    ["CAFÉ", -74, -18],
+    ["CIVIC RECORDS", 0, -13],
+    ["CLOCK HALL", -42, -32],
+    ["DISPATCH", -15, -31],
+    ["ROCKET LANE", -54, 12],
+];
+export function planView(canvas, cell) {
+    const g = canvas.getContext("2d");
+    let w = 1,
+        h = 1,
+        dpr = 1;
+    const s = { x: -37, z: -19, span: 132 };
+    function resize(width, height) {
+        w = width;
+        h = height;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+    }
+    const scale = () => Math.min(w / s.span, h / (s.span * 0.57));
+    const at = (x, z) => [(x - s.x) * scale() + w / 2, (z - s.z) * scale() + h / 2];
+    const world = (u, v) => ({ x: (u - w / 2) / scale() + s.x, z: (v - h / 2) / scale() + s.z });
+    function pan(dx, dy) {
+        s.x -= dx / scale();
+        s.z -= dy / scale();
+    }
+    function zoom(f, u = w / 2, v = h / 2) {
+        const before = world(u, v);
+        s.span = Math.max(35, Math.min(216, s.span * f));
+        const after = world(u, v);
+        s.x += before.x - after.x;
+        s.z += before.z - after.z;
+    }
+    function draw(level) {
+        const k = scale();
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.fillStyle = "#e6e5d9";
+        g.fillRect(0, 0, w, h);
+        g.save();
+        g.translate(w / 2 - s.x * k, h / 2 - s.z * k);
+        g.scale(k, k);
+        function rect(r, fill, stroke) {
+            if (fill) {
+                g.fillStyle = fill;
+                g.fillRect(...r);
+            }
+            if (stroke) {
+                g.strokeStyle = stroke;
+                g.lineWidth = 0.15;
+                g.strokeRect(...r);
+            }
+        }
+        function path(points, color, width, dash = []) {
+            g.strokeStyle = color;
+            g.lineWidth = width;
+            g.lineJoin = "round";
+            g.setLineDash(dash);
+            g.beginPath();
+            points.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z)));
+            g.stroke();
+            g.setLineDash([]);
+        }
+        function circle(x, z, r, fill, stroke, width = 0.2) {
+            g.beginPath();
+            g.arc(x, z, r, 0, 2 * Math.PI);
+            if (fill) {
+                g.fillStyle = fill;
+                g.fill();
+            }
+            if (stroke) {
+                g.lineWidth = width;
+                g.strokeStyle = stroke;
+                g.stroke();
+            }
+        }
+        for (const b of office.neighbourhood) rect([b.b[0], b.b[1], b.a[0] - b.b[0], b.a[1] - b.b[1]], "#d7d8cd");
+        for (const r of office.roads) path(r.path, "#b9c0ba", r.width);
+        for (const r of Object.values(office.plots)) rect(r, "#f4f0e2", "#83918a");
+        crossings.forEach((r) => rect(r, "#dce1cd"));
+        for (const m of masses) rect(m.rect, "#889993", "#647977");
+        circle(...office.fountain, 3.6, "#a4bcb4", "#66857e");
+        circle(...office.fountain, 0.73, "#637c77");
+        for (const l of [1, 2]) {
+            g.globalAlpha = l === level ? 0.81 : 0.19;
+            g.fillStyle = levels[l];
+            g.beginPath();
+            for (const r of surfaces[l]) g.rect(...r);
+            g.fill();
+            g.globalAlpha = 1;
+        }
+        for (const p of columns) circle(p.x, p.z, 0.3, "#59716b");
+        for (const f of stairs) {
+            const points = [
+                [f.a.x, f.a.z],
+                [f.b.x, f.b.z],
+            ];
+            path(points, "#ece9db", f.width);
+            path(points, "#7c8980", f.width, [0.16, 0.63]);
+        }
+        for (const l of lifts) {
+            const o = shaft(l);
+            circle(o.x, o.z, o.r, "#f2f2da", "#496f67", 0.28);
+            circle(o.x, o.z, 0.78, null, "#769e92", 0.18);
+        }
+        const a = cell.agents[cell.selected < 0 ? 0 : cell.selected];
+        if (a.path.length) path([[a.x, a.z], ...a.path.map((q) => [q.x, q.z])], "#9c651f", 0.28, [0.6, 0.45]);
+        cell.agents.forEach((a, i) => {
+            const focus = cell.selected < 0 || cell.selected === i;
+            circle(a.x, a.z, Math.max(0.45, 4.5 / k), focus ? "#ffc663" : "#b3cdc0", "#2f514a", 0.23);
+        });
+        g.restore();
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        for (const [name, x, z] of annotations) {
+            const v = at(x, z);
+            g.font = "600 " + Math.min(13, Math.max(9, k * 0.93)) + "px system-ui";
+            g.lineWidth = 3;
+            g.strokeStyle = "#edede0";
+            g.strokeText(name, ...v);
+            g.fillStyle = ink;
+            g.fillText(name, ...v);
+        }
+        const length = 10 * k,
+            x = w - 42 - length,
+            y = h - (w < 700 ? 145 : 100);
+        g.strokeStyle = ink;
+        g.lineWidth = 1.5;
+        g.beginPath();
+        g.moveTo(x, y - 4);
+        g.lineTo(x, y);
+        g.lineTo(x + length, y);
+        g.lineTo(x + length, y - 4);
+        g.stroke();
+        g.font = "11px system-ui";
+        g.textAlign = "center";
+        g.fillStyle = ink;
+        g.fillText("10 m", x + length / 2, y - 10);
+        g.fillText("↑  N", x + length / 2, y - 28);
+    }
+    return { state: s, resize, world, pan, zoom, draw };
+}
