@@ -13,7 +13,7 @@ export function startingFocus(out) {
     return out;
 }
 
-export function positionWalkCamera(camera, focus, view) {
+export function positionWalkCamera(camera, focus, view, skylineBias = 18) {
     const pitch = view.pitch * radians,
         yaw = view.yaw * radians,
         r = view.distance * Math.cos(pitch);
@@ -21,7 +21,7 @@ export function positionWalkCamera(camera, focus, view) {
         y = focus.y + Math.sin(pitch) * view.distance,
         z = focus.z + Math.cos(yaw) * r;
     camera.position.set(x, y, z);
-    const look = pitch - Math.min(18, view.pitch * 0.82) * radians;
+    const look = pitch - Math.min(skylineBias, view.pitch * 0.82) * radians;
     camera.lookAt(x - Math.sin(yaw) * Math.cos(look), y - Math.sin(look), z - Math.cos(yaw) * Math.cos(look));
     camera.updateMatrixWorld();
 }

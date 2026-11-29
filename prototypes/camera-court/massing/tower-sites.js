@@ -16,7 +16,8 @@ export const localTowers = [
     { name: "Starline House", kind: "skybridge", x: -121, z: -48, w: 30, d: 28, h: 126 },
     { name: "Pylon Row", kind: "beacon", x: -1.5, z: -84, w: 30, d: 33, h: 168 },
     { name: "Lamplight House", kind: "lantern", x: -141, z: -97, w: 32, d: 30, h: 98 },
-    { name: "Rocket Lane", kind: "prow", x: -57, z: 47, w: 43, d: 26, h: 106 },
+    // Leave a station forecourt between the 24 m platform and the prow's street wall.
+    { name: "Rocket Lane", kind: "prow", x: -48, z: 62.5, w: 43, d: 26, h: 106 },
     { name: "South Arcade", kind: "viaduct", x: 2, z: 52, w: 40, d: 32, h: 134 },
 ];
 // Outer precinct lots keep their original street addresses. Their occupied

@@ -3,6 +3,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { screened } from "./sight.js";
 import { heights, shaft, floorHeight } from "./plan.js";
 import { roundBlock, cyl, hoop, sleeve, glass, paint } from "./kit.js";
+import { skytrainCars } from "./skytrain-model.js";
 import { crossingKeeper } from "./crossing.js";
 
 function coloured(parts) {
@@ -102,12 +103,35 @@ function walkers(grid) {
             [-79, 27],
             [-66, 26],
             [-48, 21],
+            [-62, 26],
+            [-62, 35],
+            [-53, 39],
+            [-34, 38],
+            [-34, 23],
             [-42, 19],
             [-42, 2],
         ],
+        [
+            [-85, -37],
+            [-28, -41],
+            [-19, -44],
+            [-42, -37],
+            [-40, 25],
+            [-53, 28],
+            [-83, 25],
+            [-85, 6],
+        ],
+        [
+            [-74, 10],
+            [-74, 23],
+            [-66, 25],
+            [-33, 25],
+            [-33, 10],
+            [-45, 10],
+        ],
     ];
-    const levels = [0, 0, 0, 1, 1, 2, 0],
-        counts = [14, 13, 12, 10, 6, 15, 8];
+    const levels = [0, 0, 0, 1, 1, 2, 0, 2, 1],
+        counts = [14, 13, 12, 10, 6, 12, 8, 8, 3];
     const residents = [];
     loops.forEach((points, i) => {
         const level = levels[i],
@@ -150,7 +174,7 @@ function roundCircuit(points) {
 }
 export function populate(scene, grid, cell) {
     const citizens = walkers(grid),
-        count = citizens.length + 4;
+        count = citizens.length + cell.commuters.length + 4;
     const mat = new T.MeshLambertMaterial({ vertexColors: true });
     const plain = new T.MeshStandardMaterial({ color: 0xb6b7a8, roughness: 0.36, metalness: 0.36 });
     const glazing = glass();
@@ -308,25 +332,18 @@ export function populate(scene, grid, cell) {
         mat,
         2,
     );
-    const transit = pool(
-        coloured([
-            [roundBlock(2.8, 1.5, 8, 1.3), 0, 0, 0, 0xdddfd6],
-            [roundBlock(2.84, 0.6, 7.8, 1.1), 0, 0.32, 0, 0x829d97],
-            [cyl(0.32, 0.45, 1.0, 12), 0, 1.13, 0, 0xacae9f],
-        ]),
-        mat,
-        1,
-    );
+    const updateTrains = skytrainCars(cell.trains, { pool, place, mat, coloured });
     const crossings = crossingKeeper(),
         next = {};
     for (const a of citizens) a.route.sample(a.d, a);
     for (const v of vehicles) v.r.sample(v.d, v);
     const tramCentre = (time) => 0.29 + 84 * Math.sin(0.059 * time - 0.92);
-    let t = 0,
-        tramTime = 0;
+    let tramTime = 0;
     function update(dt, camera) {
-        if (camera) cell.agents.forEach((a, i) => (mask[i] = screened(camera.position, a)));
-        t += dt;
+        if (camera)
+            cell.agents.forEach(
+                (a, i) => (mask[i] = (a.trainTrip && a.trainTrip.phase !== "waiting") || screened(camera.position, a)),
+            );
         for (let i = 0; i < 4; i++) person(i, cell.agents[i], 1, cell.agents[i].walking);
         citizens.forEach((a, i) => {
             const d = a.d + dt * a.speed;
@@ -342,6 +359,7 @@ export function populate(scene, grid, cell) {
             a.y = floorHeight(a.x, a.z, a.level);
             person(i + 4, a, a.scale, moving);
         });
+        cell.commuters.forEach((a, i) => person(citizens.length + 4 + i, a, a.scale, a.walking));
         cell.cars.forEach((c, i) => {
             const s = shaft(c.site),
                 y = c.y;
@@ -397,7 +415,7 @@ export function populate(scene, grid, cell) {
         const centre = tramCentre(tramTime);
         for (let i = 0; i < 2; i++) place(tram, i, centre + (i - 0.5) * 10.58, -0.14, 9.45, Math.PI / 2);
         crossings.vehicles(vehicles, centre);
-        place(transit, 0, -21 + 129 * Math.sin(t * 0.051 - 0.45), 30.77, -58, Math.PI / 2);
+        updateTrains();
         for (const m of [
             bodies,
             legs,
@@ -412,11 +430,15 @@ export function populate(scene, grid, cell) {
             doorEdges,
             cars,
             tram,
-            transit,
         ])
             m.instanceMatrix.needsUpdate = true;
         rings.instanceColor.needsUpdate = true;
     }
     update(0);
-    return { update, mayEnter: crossings.mayEnter, citizens: citizens.length, roadCars: vehicles.length };
+    return {
+        update,
+        mayEnter: crossings.mayEnter,
+        citizens: citizens.length + cell.commuters.length,
+        roadCars: vehicles.length,
+    };
 }

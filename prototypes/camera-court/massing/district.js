@@ -8,6 +8,7 @@ import { localTowers, parcels, skylineSites } from "./tower-sites.js";
 import { tower } from "./towers.js";
 import { frontages } from "./street-buildings.js";
 import { streetWall } from "./neighbour-buildings.js";
+import { skytrainWorks } from "./skytrain-works.js";
 import { infrastructure } from "./decks.js";
 
 function streets(k) {
@@ -43,14 +44,6 @@ function streets(k) {
     k.put(cyl(0.38, 0.92, 1.35), fx, 1.07, fz, p.shade);
     k.put(new T.SphereGeometry(0.58, 16, 10), fx, 2.2, fz, p.brass);
     k.put(new T.TorusGeometry(1.28, 0.083, 6, 40), fx, 2.15, fz, p.metal, { pitch: 0.42, roll: -0.52 });
-    // The light rail sits behind the north street wall, with gaps under the piers.
-    k.block(-22, 33, -58, 285, 1.05, 2.7, p.plaster);
-    k.block(-22, 32.31, -58, 285, 0.42, 1.0, p.recess);
-    for (const x of [-146, -105, -65, -24, 17, 57, 100]) {
-        k.put(cyl(0.67, 1.17, 30, 12), x, 15, -58, p.stone);
-        k.rod([x, 28, -58], [x - 4, 32.35, -58], 0.63, p.stone);
-        k.rod([x, 28, -58], [x + 4, 32.35, -58], 0.63, p.stone);
-    }
 }
 function outerBuildings(k) {
     streetWall(k);
@@ -97,6 +90,7 @@ export function buildDistrict(scene) {
     outerBuildings(k);
     flagships(k);
     infrastructure(k);
+    skytrainWorks(k);
     const setClay = k.finish();
     scene.background = new T.Color(0xc9d9e9);
     scene.fog = new T.FogExp2(0xcbd9e4, 0.00092);

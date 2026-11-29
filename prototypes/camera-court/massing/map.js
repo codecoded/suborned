@@ -3,6 +3,7 @@ import { localTowers } from "./tower-sites.js";
 import { office, plots, surfaces, masses, crossings, lifts, stairs, columns, shaft, publicPassages } from "./plan.js";
 import { terraces, marketNeighbours } from "./terraces.js";
 import { tables, patioBeds } from "./cafe-plan.js";
+import { stations, railOutline, forecourtBeds } from "./skytrain-route.js";
 const ink = "#264344",
     levels = ["#b3c1b6", "#68a496", "#cd906d"];
 const annotations = [
@@ -15,12 +16,12 @@ const annotations = [
     ["ROCKET MARKET", -74, 29],
     ["TRAMWORKS", -48, 29.5],
 ];
-export function planView(canvas, cell) {
+export function planView(canvas, cell, showCircuit = false) {
     const g = canvas.getContext("2d");
     let w = 1,
         h = 1,
         dpr = 1;
-    const s = { x: -37, z: -7, span: 152 };
+    const s = showCircuit ? { x: -23.5, z: -8, span: 204 } : { x: -37, z: -7, span: 152 };
     function resize(width, height) {
         w = width;
         h = height;
@@ -115,7 +116,8 @@ export function planView(canvas, cell) {
             for (const c of t.chairs) circle(c.x, c.z, 0.27, "#927d68");
             circle(t.x, t.z, t.parasol ? 0.78 : 0.52, t.parasol ? "#a97962" : "#dac5a0", "#887962", 0.11);
         }
-        for (const [x, z, w, d] of patioBeds) rect([x - w / 2, z - d / 2, w, d], "#8da285");
+        for (const beds of [patioBeds, forecourtBeds])
+            for (const [x, z, w, d] of beds) rect([x - w / 2, z - d / 2, w, d], "#8da285");
         circle(...office.fountain, 3.6, "#a4bcb4", "#66857e");
         circle(...office.fountain, 0.73, "#637c77");
         for (const l of [1, 2]) {
@@ -125,6 +127,33 @@ export function planView(canvas, cell) {
             for (const r of surfaces[l]) g.rect(...r);
             g.fill();
             g.globalAlpha = 1;
+        }
+        g.globalAlpha = level === 2 ? 1 : 0.52;
+        path(railOutline, "#f5eee1", 1.65);
+        path(railOutline, "#876450", 0.58);
+        for (const s of stations) {
+            const r = s.platform;
+            rect(r, level === 2 ? "#d3af87" : null, "#9f785e");
+            path(
+                [
+                    [r[0], s.edge],
+                    [r[0] + r[2], s.edge],
+                ],
+                "#a46949",
+                0.34,
+            );
+        }
+        g.globalAlpha = 1;
+        for (const t of cell.trains) {
+            path(
+                [
+                    [t.x - t.dx * 3.6, t.z - t.dz * 3.6],
+                    [t.x + t.dx * 3.6, t.z + t.dz * 3.6],
+                ],
+                "#934834",
+                1.62,
+            );
+            circle(t.x + t.dx * 3.6, t.z + t.dz * 3.6, 0.68, "#faf1d0", "#834c3f", 0.18);
         }
         for (const p of columns) circle(p.x, p.z, 0.3, "#59716b");
         for (const f of stairs) {
@@ -177,6 +206,16 @@ export function planView(canvas, cell) {
             g.fillStyle = ink;
             g.fillText(name, ...v);
         }
+        if (level === 2)
+            for (const s of stations) {
+                const v = at(s.x, s.at.z);
+                g.font = "600 " + Math.min(13, Math.max(9, k * 0.93)) + "px system-ui";
+                g.lineWidth = 3;
+                g.strokeStyle = "#f4ece1";
+                g.strokeText(s.name + " station", ...v);
+                g.fillStyle = ink;
+                g.fillText(s.name + " station", ...v);
+            }
         const length = 10 * k,
             x = w - 42 - length,
             y = h - (w < 700 ? 145 : 100);

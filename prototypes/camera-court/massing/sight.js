@@ -2,6 +2,7 @@
 // The depth buffer clips the coloured profile to the precise silhouette of the rendered wall.
 import { masses, surfaces, heights, columns } from "./plan.js";
 import { localTowers } from "./tower-sites.js";
+import { railOutline, stations, platformHeight as platform } from "./skytrain-route.js";
 const boxes = [];
 function box(r, low, high) {
     boxes.push([r[0], low, r[1], r[0] + r[2], high, r[1] + r[3]]);
@@ -19,6 +20,17 @@ for (const m of masses) {
 for (const { x, z, w, d, h, base = 0 } of localTowers) box([x - w / 2, z - d / 2, w, d], base, h);
 for (const l of [1, 2]) for (const r of surfaces[l]) box(r, heights[l] - 0.6, heights[l]);
 for (const p of columns) box([p.x - 0.46, p.z - 0.46, 0.92, 0.92], 0, p.h);
+// The depth buffer still supplies the silhouette. These coarse ranges also
+// cover a passing carriage when it moves between the street camera and the cell.
+for (let i = 0; i < railOutline.length - 1; i += 4) {
+    const points = railOutline.slice(i, i + 5),
+        xs = points.map((p) => p[0]),
+        zs = points.map((p) => p[1]);
+    const x = Math.min(...xs) - 1.7,
+        z = Math.min(...zs) - 1.7;
+    box([x, z, Math.max(...xs) + 1.7 - x, Math.max(...zs) + 1.7 - z], platform - 2.5, platform + 2.8);
+}
+for (const s of stations) box(s.platform, platform + 3.6, platform + 4.6);
 function hits(b, x, y, z, dx, dy, dz) {
     let lo = 0,
         hi = 0.975;

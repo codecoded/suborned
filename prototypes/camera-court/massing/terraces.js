@@ -2,7 +2,7 @@ import { structures } from "../../../contracts/world/civic-block.json";
 
 const originalSteps = structures.find((s) => s.id === "office-public-steps");
 const originalLanding = structures.find((s) => s.id === originalSteps.landing);
-export const southPlot = [-90, 18, 57, 15.3];
+export const southPlot = [-90, 18, 57, 25.5];
 export const rocketCrossings = [-70, -42].map((x) => [x - 2.15, 5.7, 4.3, 12.6]);
 export const marketHall = { id: "rocket_market", rect: [-84.4, 29, 19.8, 4.05], h: 9.7 };
 export const tramworks = { id: "rocket_tramworks", rect: [-60.6, 26.7, 25.6, 6.35], h: 12 };
@@ -11,8 +11,8 @@ export const marketColumns = [-83.7, -77.5, -70.9, -64.9].map((x) => ({ x, z: 25
 export const marketNeighbours = [
     ["court", -100.2, 36, 19.4, 10.8, 14.6],
     ["flats", -104, 53.8, 23.2, 13.8, 32.4],
-    ["flats", -81.4, 73, 32.6, 17, 25.8],
-    ["court", -26.5, 76.4, 28.9, 13.8, 19.5],
+    ["flats", -88, 73, 32.6, 17, 25.8],
+    ["court", -26.5, 84, 28.9, 13.8, 19.5],
 ];
 
 export const inRect = ([x, z, w, d], px, pz) => px >= x && px <= x + w && pz >= z && pz <= z + d;

@@ -5,6 +5,15 @@ import { cafeMass, insideCafe, patioBlocked } from "./cafe-plan.js";
 import { southPlot, rocketCrossings, marketHall, tramworks, terraceBlocked, streetHeight } from "./terraces.js";
 import { liftSite, shaft, cabinPoint, stairLanding } from "./landings.js";
 import { buildWalkGrid } from "../src/walk-grid.js";
+import {
+    upperWalk,
+    marketGallery,
+    stations,
+    bridgePiers,
+    railPiers,
+    stationFurniture,
+    forecourtBeds,
+} from "./skytrain-route.js";
 
 export { office, civic, shaft };
 export const heights = [civic.datum.walk, civic.datum.deck, civic.datum.concourse];
@@ -22,6 +31,7 @@ const gallery = [
     [west, gz, 4.8, 40.2],
     [west, 8, -38.5 - west, 4.6],
     [-43.55, -27.6, 5.05, 40.2],
+    ...marketGallery,
 ];
 // The rear walk enters the clock hall through its public upper floor. Its open bay is built into the mass.
 const concourse = [
@@ -30,6 +40,8 @@ const concourse = [
     [-43.55, -39.8, 59, 5.2],
     [10.45, -39.8, 5, 43.5],
     [-43.55, -0.4, 59, 4.1],
+    ...upperWalk,
+    ...stations.map((s) => s.platform),
 ];
 export const plots = [...Object.values(office.plots), southPlot];
 export const walkways = [plots, gallery, concourse];
@@ -61,8 +73,13 @@ export const publicPassages = {
 export const stairs = [
     { name: "Arcade stair", a: pt(-88, -15), b: pt(-88, 7, 1), width: 2.6 },
     { name: "Quay stair", a: pt(-68, -23, 1), b: pt(-44, -23, 2), width: 2.9 },
+    { name: "Market stair", a: pt(-58, 19), b: pt(-36, 19, 1), width: 2.7 },
 ];
-export const lifts = [...civic.lifts, { name: "East landing", levels: [0, 2] }].map(liftSite);
+export const lifts = [
+    ...civic.lifts,
+    { name: "East landing", levels: [0, 2] },
+    { name: "Rocket Market", levels: [0, 1, 2] },
+].map(liftSite);
 const clockLift = lifts.find((l) => l.name === "Clock hall");
 export const landings = heights.map((_, level) => [
     ...lifts.filter((l) => level > 0 && l.stops.includes(level)).map((l) => l.landing),
@@ -91,6 +108,11 @@ export const sites = [
     { name: "Exchange terrace", at: pt(-69, -26) },
     { name: "Rocket Market terrace", at: pt(-74, 27) },
     { name: "Tramworks walk", at: pt(-49, 21) },
+    ...stations.map((s) => ({ name: s.name + " station", at: s.at })),
+    { name: "Market footbridge", at: pt(-74, 17, 1) },
+    { name: "Starline skywalk", at: pt(-86, -5, 2) },
+    { name: "Café overlook", at: pt(-81, -8, 2) },
+    { name: "Station forecourt", at: pt(-53, 39) },
 ];
 export const start = [pt(-63, -8), pt(-62, -7), pt(-65, -7), pt(-64, -6)];
 export const landingPosts = lifts.flatMap((l) =>
@@ -144,10 +166,22 @@ function blockedByFlight(x, z, level) {
         return along > 0.65 && along < (2.5 * run) / (heights[b.level] - heights[a.level]) && across < width / 2 + 0.18;
     });
 }
+for (const [x, z, l] of bridgePiers) placePiers([[x, z]], heights[l]);
 export function canStand(x, z, level) {
     if (!surfaces[level]?.some((r) => contains(r, x, z, level ? 0.36 : 0))) return false;
     if (level === 0 && Math.hypot(x - office.fountain[0], z - office.fountain[1]) < 3.65) return false;
     if (level === 0 && (terraceBlocked(x, z) || patioBlocked(x, z))) return false;
+    if (
+        level === 0 &&
+        forecourtBeds.some(([cx, cz, w, d]) => Math.abs(x - cx) < w / 2 + 0.3 && Math.abs(z - cz) < d / 2 + 0.3)
+    )
+        return false;
+    if (level < 2 && railPiers.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.16 ** 2)) return false;
+    if (
+        level === 2 &&
+        stationFurniture.some((p) => Math.abs(x - p.x) < (p.bench ? 1.72 : 0.57) && Math.abs(z - p.z) < 0.66)
+    )
+        return false;
     if (
         masses.some((m) => {
             if (m.h <= heights[level] + 0.15 || !contains(m.rect, x, z, -0.28)) return false;
@@ -170,5 +204,5 @@ export function canStand(x, z, level) {
     return !blockedByFlight(x, z, level);
 }
 export function network(accept = canStand, connections = links) {
-    return buildWalkGrid({ bounds: [-95, -49, 113, 83], levels: heights, canStand: accept, links: connections });
+    return buildWalkGrid({ bounds: [-95, -49, 113, 94], levels: heights, canStand: accept, links: connections });
 }

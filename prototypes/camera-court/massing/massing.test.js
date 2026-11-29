@@ -25,7 +25,8 @@ test("every public destination connects, and a change of level uses one of the d
 test("both upper walks have a second route round the block on their own floor", () => {
     for (const [l, cut, start, goal] of [
         [1, [-59, -28, 2, 7], pt(-70, -24, 1), pt(-47, -24, 1)],
-        [2, [-15, -41, 3, 7], pt(-24, -37, 2), pt(1, -37, 2)],
+        // Clock Hall's new platform runs alongside the rear concourse; close both at this section.
+        [2, [-15, -48, 3, 14], pt(-24, -37, 2), pt(1, -37, 2)],
     ]) {
         const [x, z, w, d] = cut;
         const bypass = network(

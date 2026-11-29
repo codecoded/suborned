@@ -7,15 +7,17 @@ import { createCell } from "./cell.js";
 import { populate } from "./life.js";
 import { planView } from "./map.js";
 import { streetTops, inRect } from "./terraces.js";
+import { stations, railBounds } from "./skytrain-route.js";
 
 const $ = (id) => document.getElementById(id);
 const RAD = Math.PI / 180;
 function launch() {
+    const stationStart = new URLSearchParams(location.search).get("start") === "skytrain" ? stations[1] : null;
     const canvas = $("city"),
         paper = $("plan"),
         grid = network(),
-        cell = createCell(grid),
-        map = planView(paper, cell);
+        cell = createCell(grid, stationStart),
+        map = planView(paper, cell, Boolean(stationStart));
     const renderer = new T.WebGLRenderer({
         canvas,
         antialias: true,
@@ -42,6 +44,12 @@ function launch() {
         intersection = new T.Vector3(),
         project = new T.Vector3();
     const view = { ...openingView, level: 0, follow: true, map: false, clay: false };
+    let skylineBias = stationStart ? 8 : 18;
+    if (stationStart) {
+        aim.set(stationStart.at.x, heights[2] + 1.12, stationStart.at.z + 0.75);
+        Object.assign(view, { yaw: 32, pitch: 27, distance: 28 });
+        setFloor(2);
+    }
     const keys = new Set();
     let width = 1,
         height = 1,
@@ -106,6 +114,7 @@ function launch() {
         const a = cell.agents[Math.max(0, cell.selected)];
         const l =
             !a.ride &&
+            !a.trainTrip &&
             !a.path.length &&
             lifts.find((l) => l.stops.includes(a.level) && Math.hypot(l.x - a.x, l.z - a.z) < 4.2);
         const key = l ? l.name + "/" + a.level : "";
@@ -127,6 +136,21 @@ function launch() {
             liftButtons.append(b);
         }
     }
+    const railButton = $("ride-train");
+    function railControls() {
+        const here = cell.trainOffer();
+        const to = here && stations.find((s) => s !== here);
+        if (railButton.dataset.to === (to?.name || "")) return;
+        railButton.dataset.to = to?.name || "";
+        railButton.hidden = !to;
+        if (to) railButton.textContent = "Ride to " + to.name;
+    }
+    railButton.onclick = () => {
+        if (cell.bookTrain()) {
+            setFloor(2);
+            notice("Waiting on the platform");
+        }
+    };
     function walkTo(i) {
         const site = sites[i];
         if (site) order(site.at, site.name);
@@ -196,8 +220,16 @@ function launch() {
         const a = view.yaw * RAD,
             g = view.distance / height,
             sv = Math.max(0.28, Math.sin(view.pitch * RAD));
-        aim.x = T.MathUtils.clamp(aim.x - g * (dx * Math.cos(a) + (dy * Math.sin(a)) / sv), -104, 32);
-        aim.z = T.MathUtils.clamp(aim.z + g * (dx * Math.sin(a) - (dy * Math.cos(a)) / sv), -62, 39);
+        aim.x = T.MathUtils.clamp(
+            aim.x - g * (dx * Math.cos(a) + (dy * Math.sin(a)) / sv),
+            railBounds.west - 12,
+            railBounds.east + 12,
+        );
+        aim.z = T.MathUtils.clamp(
+            aim.z + g * (dx * Math.sin(a) - (dy * Math.cos(a)) / sv),
+            railBounds.north - 14,
+            railBounds.south + 23,
+        );
     }
     function zoom(f, u, v) {
         if (view.map) map.zoom(f, u, v);
@@ -213,7 +245,11 @@ function launch() {
             focus();
             aim.lerp(target, 1 - Math.exp(-6.5 * dt));
         }
-        positionWalkCamera(cam, aim, view);
+        const agent = cell.agents[Math.max(0, cell.selected)];
+        const atRail =
+            agent.trainTrip || (agent.level === 2 && stations.some((s) => inRect(s.platform, agent.x, agent.z)));
+        skylineBias += ((atRail ? 8 : 18) - skylineBias) * (1 - Math.exp(-4 * dt));
+        positionWalkCamera(cam, aim, view, skylineBias);
     }
     function click(x, y) {
         if (!view.map) {
@@ -271,6 +307,14 @@ function launch() {
             plan: { ...map.state },
             people: life.citizens,
             vehicles: life.roadCars,
+            trains: cell.trains.map((t) => ({
+                x: t.x,
+                z: t.z,
+                distance: t.distance,
+                heading: t.heading,
+                doors: t.door,
+                station: t.stop?.name,
+            })),
             agents: cell.agents.map((a) => ({
                 name: a.name,
                 x: a.x,
@@ -280,6 +324,8 @@ function launch() {
                 walking: a.walking,
                 remaining: a.path.length,
                 lift: a.ride?.car.site.name,
+                train: a.trainTrip?.phase,
+                trainDestination: a.trainTrip?.to.name,
             })),
             lifts: cell.cars.map((c) => ({ name: c.site.name, y: c.y, door: c.door, state: c.state })),
             perf: window.__THREE_PERF,
@@ -292,6 +338,7 @@ function launch() {
         cell.tick(dt, keys.has("shift"), life.mayEnter);
         camera(dt);
         liftControls();
+        railControls();
         life.update(dt, view.map ? null : cam);
         if (view.map) {
             if (now - mapLast > 32) {
@@ -305,11 +352,20 @@ function launch() {
             const a = cell.agents[Math.max(0, cell.selected)],
                 who = cell.selected < 0 ? "Whole cell" : a.name;
             status(
-                a.ride
-                    ? a.ride.car.site.name + " lift · " + who
-                    : a.path.length && destination
-                      ? "Walking to " + destination
-                      : (placeName() || floorNames[a.level]) + " · " + who,
+                a.trainTrip
+                    ? (a.trainTrip.phase === "waiting"
+                          ? "Waiting for "
+                          : a.trainTrip.phase === "leaving"
+                            ? "Arriving at "
+                            : "Skytrain to ") +
+                          a.trainTrip.to.name +
+                          " · " +
+                          who
+                    : a.ride
+                      ? a.ride.car.site.name + " lift · " + who
+                      : a.path.length && destination
+                        ? "Walking to " + destination
+                        : (placeName() || floorNames[a.level]) + " · " + who,
             );
         }
         frames++;

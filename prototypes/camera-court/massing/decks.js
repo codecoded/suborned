@@ -1,6 +1,7 @@
 import { surfaces, heights, contains, lifts, shaft, stairs, columns, landings } from "./plan.js";
 import { cabinPoint } from "./landings.js";
 import { paint as p, cyl, sleeve, hoop } from "./kit.js";
+import { stations } from "./skytrain-route.js";
 
 function sorted(values) {
     return [...new Set(values.map((v) => +v.toFixed(3)))].sort((a, b) => a - b);
@@ -10,6 +11,7 @@ function makeDeck(k, level) {
         h = heights[level],
         trim = level === 1 ? p.gallery : p.upper;
     const gates = landings[level].map((l) => l.gate);
+    if (level === 2) gates.push(...stations.flatMap((s) => s.gates));
     const xs = sorted([
         ...rects.flatMap((r) => [r[0], r[0] + r[2]]),
         ...gates.filter((g) => g.alongX).flatMap((g) => [g.x - g.halfWidth, g.x + g.halfWidth]),

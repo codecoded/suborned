@@ -2,6 +2,9 @@
 import { heights, lifts, start, floorHeight } from "./plan.js";
 import { cabinPoint } from "./landings.js";
 import { terraces, inRect } from "./terraces.js";
+import { stations } from "./skytrain-route.js";
+import { createSkytrain } from "./skytrain-service.js";
+import { stationPassengers } from "./skytrain-passengers.js";
 
 const seats = [
     [-0.51, 0.4],
@@ -111,9 +114,13 @@ function shortPath(path) {
         return p.level !== a.level || p.level !== b.level || p.x - a.x !== b.x - p.x || p.z - a.z !== b.z - p.z;
     });
 }
-export function createCell(grid) {
-    const agents = start.map((p, i) => ({
+export function createCell(grid, stationStart = null) {
+    const arrival = stationStart
+        ? formation.map(([x, z]) => ({ x: stationStart.at.x + x, z: stationStart.at.z + (z === 2 ? -1 : z), level: 2 }))
+        : start;
+    const agents = arrival.map((p, i) => ({
         ...p,
+        index: i,
         y: heights[p.level],
         name: names[i],
         heading: -0.9,
@@ -123,19 +130,23 @@ export function createCell(grid) {
         ride: null,
         departure: null,
         pending: null,
+        trainTrip: null,
     }));
     const cars = lifts.map(makeCar);
+    const railway = createSkytrain(stationStart === stations[1]);
+    const commuters = stationPassengers(grid, railway);
     let selected = -1;
     function choose(i) {
         selected = i >= 0 && i < 4 ? i : -1;
     }
     function plan(a, p) {
-        if (a.ride || a.departure) {
+        if (a.ride || a.departure || (a.trainTrip && a.trainTrip.phase !== "waiting")) {
             a.pending = p;
             return true;
         }
         const route = grid.route(a, p);
         if (!route) return false;
+        a.trainTrip = null;
         for (const car of cars) car.queue = car.queue.filter((b) => a !== b);
         const origin = grid.nearby(a.x, a.z, a.level);
         a.path = shortPath([origin, ...route]);
@@ -183,6 +194,7 @@ export function createCell(grid) {
     }
     function advance(a, dt, speed, mayEnter) {
         a.walking = false;
+        if (railway.movePassenger(a, dt)) return;
         if (a.ride) {
             ride(a, dt);
             return;
@@ -232,15 +244,22 @@ export function createCell(grid) {
         }
     }
     function tick(dt, fast = false, mayEnter) {
+        railway.tick(dt);
         for (const c of cars) tickCar(c, dt);
         for (const a of agents) {
             advance(a, dt, fast ? 6.2 : 3.45, mayEnter);
             if (a.walking) a.phase += dt * (fast ? 10 : 7.9);
         }
+        railway.board(agents);
+        commuters.tick(dt);
     }
     return {
         agents,
         cars,
+        trains: railway.trains,
+        commuters: commuters.people,
+        trainOffer: () => railway.offer(selected < 0 ? agents : [agents[selected]]),
+        bookTrain: () => railway.book(selected < 0 ? [...agents] : [agents[selected]], plan),
         choose,
         order,
         tick,
