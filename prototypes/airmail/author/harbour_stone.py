@@ -10,12 +10,16 @@ PERIOD = 7.2
 # Albedo lots are intentionally related. Quartz content and the block's quarry face
 # can change within a course without alternating individual tiles like a checkerboard.
 LOTS = {
-    "field": ([(192, 171, 150), (199, 181, 161), (186, 159, 143), (195, 172, 152), (202, 182, 160)], 0.53),
-    "jade": ([(135, 155, 141), (142, 159, 145), (133, 150, 139), (137, 154, 142)], 0.35),
-    "rim": ([(197, 178, 148), (208, 191, 162), (188, 169, 146), (194, 176, 156)], 0.48),
+    "field": ([(192, 171, 150), (199, 181, 161), (186, 159, 143), (195, 172, 152), (202, 182, 160)], 0.42),
+    "jade": ([(108, 158, 147), (120, 166, 151), (112, 159, 148), (116, 163, 150)], 0.36),
+    "rim": ([(197, 178, 148), (208, 191, 162), (188, 169, 146), (194, 176, 156)], 0.38),
     "porphyry": ([(163, 132, 116), (177, 144, 124), (150, 124, 113), (173, 146, 128)], 0.62),
     "setts": ([(115, 119, 112), (133, 129, 115), (124, 126, 119), (140, 133, 120)], 0.78),
-    "gallery": ([(180, 178, 157), (191, 188, 169), (176, 174, 154), (187, 182, 163)], 0.49),
+    "gallery": ([(177, 177, 157), (199, 193, 171), (178, 176, 152), (192, 182, 163)], 0.27),
+    "verde": ([(84,119,111),(96,132,121),(104,139,127),(90,122,117)], .19),
+    "travertine": ([(205,180,147),(215,194,159),(199,174,148),(210,185,157)], .32),
+    "basalt": ([(88,105,108),(99,112,113),(103,119,121),(89,102,105)], .19),
+    "rose": ([(173,128,117),(164,124,116),(182,137,124),(174,134,121)], .17),
 }
 
 
@@ -66,8 +70,25 @@ class Quarry:
         bevel = band(seam - 0.022, 0.023, pixel) * (1.0 - joint)
         tone = 5.3 * grain - 42.0 * joint + 3.4 * bevel
         colour = sample + tone[..., None]
-        relief = np.clip(grain * 0.00085, -0.002, 0.002) - 0.007 * joint
-        return colour, relief, np.clip(gloss + rough * 0.04 + 0.17 * joint, 0.24, 0.90), np.zeros_like(seam)
+        if name in ("field","rim","travertine","verde","rose","basalt"):
+            # Bedding belongs to each stone. A cut intersects layers of calcite and darker fossils;
+            # it stays visible at play zoom while the fine aggregate drops out through the mip chain.
+            phase = .41*(key % 23)
+            bedline = np.sin(6.2*v + 1.8*u + phase + .54*np.sin(2.5*u + phase) + .21*grain)
+            calcite = np.exp(-((bedline-.12)/.15)**2) * (1.-joint)
+            fossil = np.exp(-((bedline+.41)/.24)**2) * (.40+.60*np.clip(abs(grain)*.6,0,1))*(1.-joint)
+            pale = np.array([19.,21.,15.]) if name=="verde" else np.array([16.,13.,8.])
+            colour += calcite[...,None]*pale - fossil[...,None]*np.array([13.,12.,9.])
+        polished = name == "jade"
+        relief = np.clip(grain * (0.00018 if polished else 0.00085), -0.002, 0.002) - 0.007 * joint
+        seal = {"jade":.58,"verde":.94,"gallery":.77,"rose":.88,"rim":.64,"field":.48,
+                "travertine":.54,"basalt":.91}.get(name,0.) * (1.-joint)
+        microsurface = gloss + rough * (.017 if polished else .040) + (.32 if polished else .17) * joint
+        if name in ("field","rim"):
+            hone = (.06 + .13*(lot%3)/2.)*(1.-joint)
+            microsurface -= hone
+            seal += hone*.70
+        return colour, relief, np.clip(microsurface,.085,.92), np.zeros_like(seam), seal
 
 
 def bond(name, x, z):
@@ -90,7 +111,7 @@ class Surface:
 
     def __init__(self, quarry, x, z, pixel, base="field"):
         self.x, self.z, self.pixel, self.quarry = x, z, pixel, quarry
-        self.colour, self.height, self.rough, self.metal = quarry.face(base, bond(base, x, z), pixel)
+        self.colour, self.height, self.rough, self.metal, self.seal = quarry.face(base, bond(base, x, z), pixel)
 
     def place(self, weight, name, cut=None):
         hit = weight > 0.0
@@ -102,21 +123,21 @@ class Surface:
 
     def blend(self, weight, hit, channels):
         w = weight[hit]
-        for dst, src in zip((self.colour, self.height, self.rough, self.metal), channels):
+        for dst, src in zip((self.colour, self.height, self.rough, self.metal, self.seal), channels):
             a = w[:, None] if dst.ndim == 3 else w
             dst[hit] += (src - dst[hit]) * a
 
     def insert(self, weight, rgb, relief, rough, metal=0.0):
         hit = weight > 0.0
         if np.any(hit):
-            self.blend(weight, hit, (np.asarray(rgb), relief, rough, metal))
+            self.blend(weight, hit, (np.asarray(rgb), relief, rough, metal, 0.))
 
     def bronze(self, line, width):
-        self.insert(band(line, width * 0.5, self.pixel), (168, 141, 89), 0.001, 0.29, 0.71)
+        self.insert(band(line, width * 0.5, self.pixel), (190, 155, 94), 0.001, 0.23, 0.90)
 
     def patina(self, weight, depth, polish):
         self.colour -= weight[..., None] * np.array([depth, depth * 0.94, depth * 0.78])
-        self.rough = np.clip(self.rough + weight * polish, 0.22, 0.94)
+        self.rough = np.clip(self.rough + weight * polish, 0.075, 0.94)
 
     def images(self, wrap=False):
         if wrap:
@@ -124,8 +145,9 @@ class Surface:
             dz = (np.roll(self.height, -1, 0) - np.roll(self.height, 1, 0)) / (2 * self.pixel)
         else:
             dz, dx = np.gradient(self.height, self.pixel)
-        finish = np.stack((0.5 - 0.5 * dx, 0.5 - 0.5 * dz, self.rough, self.metal), axis=-1)
-        # Alpha is metallic data. Preserve RGB in the many non-metallic pixels.
+        # Lower alpha values store polished mineral coverage. The top range is the brass inlay.
+        response = self.seal*.56*(1.-self.metal) + self.metal
+        finish = np.stack((0.5 - 0.5 * dx, 0.5 - 0.5 * dz, self.rough, response), axis=-1)
         return (
             Image.fromarray(np.uint8(np.clip(self.colour, 0, 255) + 0.0)),
             Image.fromarray(np.uint8(np.clip(finish, 0, 1) * 255 + 0.5), "RGBA"),

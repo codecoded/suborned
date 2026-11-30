@@ -3,14 +3,14 @@ import { paint as p, cyl } from "./kit.js";
 import { oval, rounded, shell } from "./sections.js";
 // The curved frontage embraces the forecourt on its south side. Above it,
 // travellers can see both viaducts converge, with the Crown Avenue arch beyond.
+export const crownArcOrigin = [-269,-175];
 export function crownSquare(k) {
-    const cx = -269,
-        cz = -175,
-        angle = (i) => ((i * 8 - 8) * Math.PI) / 180;
+    const [cx,cz] = crownArcOrigin;
+    const angle = (i) => ((i * 8 - 8) * Math.PI) / 180;
     const point = (r, a, y) => [cx + r * Math.cos(a), y, cz + r * Math.sin(a)];
     const a0 = angle(1),
         a1 = angle(23);
-    function band(inner, outer, low, high, color) {
+    function band(inner, outer, low, high, color, finish = { viaduct: true }) {
         const pos = [],
             emit = (...points) => {
                 for (const [x, y, z] of points) pos.push(x - cx, y, z - cz);
@@ -35,12 +35,12 @@ export function crownSquare(k) {
         const g = new T.BufferGeometry();
         g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
         g.computeVertexNormals();
-        k.put(g, cx, 0, cz, color, { viaduct: true });
+        k.put(g, cx, 0, cz, color, finish);
     }
-    band(27.1, 42, -0.32, 0.02, p.paving);
+    band(27.1, 42, -0.32, 0.02, p.paving, { pavers: true });
     band(31.4, 40.6, 4.6, 5.5, p.cap);
     band(31.15, 40.85, 5.12, 5.39, p.gallery);
-    band(33.2, 40.1, 5.5, 8.95, p.glazing);
+    band(33.2, 40.1, 5.5, 8.95, p.glazing, { arcade: true });
     band(32.6, 40.6, 8.77, 9.17, p.cap);
     band(33.05, 40.3, 9.17, 9.49, p.upper);
     for (let i = 1; i <= 23; i++) {
@@ -53,7 +53,7 @@ export function crownSquare(k) {
         if (i % 3 === 1) {
             const [u, , v] = point(28.7, a, 0);
             k.put(cyl(0.08, 0.17, 2.25, 8), u, 1.12, v, p.gallery);
-            k.put(new T.SphereGeometry(0.34, 9, 6), u, 2.47, v, 0xffde9e);
+            k.put(new T.SphereGeometry(0.34, 9, 6), u, 2.47, v, 0xffde9e, { opal: true });
         }
     }
     // Clock drum and fluted fins make the public timepiece readable from the high platform.

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#132621">
+<title>Harbour on foot · The Suborned</title>
+<style>
+*{box-sizing:border-box}html{background:#132621;color:#f8f1df;font:16px/1.4 system-ui,sans-serif}
+body{max-width:650px;margin:0 auto;padding:12px max(12px,env(safe-area-inset-right)) 20px max(12px,env(safe-area-inset-left))}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font:normal 1.6rem Georgia,serif;margin:0}header{margin:0 0 8px}a{color:#ffe0a0;text-underline-offset:3px}
+.stage{position:relative}video,.fallback img{display:block;width:100%;height:auto;max-height:73svh;aspect-ratio:4/5;object-fit:contain;background:#0d1a18}
+#play{position:absolute;inset:0;margin:auto;width:max-content;height:48px;padding:0 21px;font:600 1rem system-ui;background:#fff3d2;color:#1b4238;border:1px solid #9f9579;border-radius:5px;cursor:pointer}
+[hidden]{display:none!important}nav a{padding:8px 0}p{margin:6px 0}.fallback img{margin:8px 0}
+</style>
+<header><h1>Harbour on foot</h1><span>18 seconds</span></header>
+<main>
+<div class="stage">
+<video id="film" controls playsinline webkit-playsinline muted preload="metadata" poster="stone/phone/poster.jpg" aria-label="Six places in the playable Godot build">
+<source src="stone/phone/harbour.m3u8" type="application/vnd.apple.mpegurl">
+<source src="stone/phone/harbour.mp4" type="video/mp4">
+<track kind="captions" srclang="en" label="Locations" src="stone/phone/places.vtt" default>
+</video><button id="play" type="button">Play film</button>
+</div>
+<p id="status" role="status" hidden></p>
+<nav><a href="stone/phone/harbour.mp4" download="Harbour on foot.mp4">Download MP4 · DOWNLOAD_SIZE</a><a id="alternate" href="stone/phone/arcades.webp">Watch as an animation</a></nav>
+<div class="fallback" id="fallback" hidden></div>
+<a href="stone.html?view=arcade">Compare the paving</a>
+</main>
+<script>
+const video=document.querySelector('#film'), play=document.querySelector('#play'), status=document.querySelector('#status');
+const fallback=document.querySelector('#fallback');
+function animate(){
+  video.pause();document.querySelector('.stage').hidden=true;fallback.hidden=false;
+  if(!fallback.firstChild){const image=new Image();image.src='stone/phone/arcades.webp';image.alt='Moving game footage of the café arcade, Crown Circus and Zephyr Hall';fallback.appendChild(image)}
+}
+document.querySelector('#alternate').onclick=e=>{e.preventDefault();animate()};
+let triedFile=false;
+async function loadFile(){
+  if(triedFile){animate();return}
+  triedFile=true;status.hidden=false;status.textContent='Loading the small film…';
+  try {
+    const response=await fetch('stone/phone/harbour.mp4');
+    if(!response.ok)throw Error('Film unavailable');
+    video.src=URL.createObjectURL(await response.blob());
+    video.load();await video.play();
+  }catch{status.textContent='Tap Play film, or watch the animation below.';play.hidden=false}
+}
+video.addEventListener('error',loadFile);
+video.addEventListener('playing',()=>{play.hidden=true;status.hidden=true});
+video.addEventListener('ended',()=>{play.hidden=false;play.textContent='Play again'});
+play.onclick=()=>{if(video.ended)video.currentTime=0;video.play().catch(loadFile)};
+</script>
+</html>

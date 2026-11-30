@@ -1,0 +1,32 @@
+{
+  "sun": {"elevation": 42, "heading": 102, "color": "#ffd7a4", "energy": 0.54},
+  "sky": {"color": "#b9cbe1", "energy": 0.64},
+  "opalLanterns": {"color":"#ffdda5","energy":4.0},
+  "clockGallery": {"floor":5.5,"glass":[0.63,0.52,0.36]},
+  "shopWindows": {
+    "cafe":[1.24,0.91,0.56], "exchange":[1.12,0.83,0.52], "Radiogram_House":[1.24,0.83,0.43],
+    "Sunset_Lido":[0.85,1.15,1.04], "Zephyr_Hall":[1.17,0.89,0.63]
+  },
+  "cafeLamps": {
+    "height": 3.98, "radius": 0.20, "color": "#ffcb85", "energy": 32,
+    "offsetsFromDoor": [[0.53,-3.55],[0.53,-0.05],[0.53,3.55],[0.53,7.25],[3.75,10.8]]
+  },
+  "probes": [
+    {"name": "cafe", "at": [-68, 1.15, -14], "min": [-75, -0.3, -25], "max": [-39, 12, 5]},
+    {"name": "records", "at": [-4, 1.6, 0.7], "min": [-20, -0.3, -34], "max": [16, 16, 6]},
+    {"name": "market", "at": [-75, 2.1, 25], "min": [-88, 0, 18], "max": [-35, 10, 42]},
+    {"name": "gardens", "at": [62, 1.4, -21], "min": [30, -0.3, -35], "max": [93, 13, 0]},
+    {"name": "gallery", "at": [-54, 10.8, -25], "min": [-92, 8, -31], "max": [-10, 24, 2]},
+    {"name": "radiogram", "at": [-60, 1.45, -215], "min": [-82, -0.3, -245], "max": [-35, 16, -198]},
+    {"name": "circus", "at": [-275, 1.45, -156], "min": [-309, -0.4, -193], "max": [-235, 21, -126]},
+    {"name": "lido", "at": [26, 1.45, 125], "min": [-2, -0.4, 94], "max": [53, 16, 155]},
+    {"name": "zephyr", "at": [-274, 1.45, 188], "min": [-287, -0.3, 175], "max": [-233, 16, 220]}
+  ],
+  "skylines": [
+    {"name":"civic-sky","at":[-43,27,-17]},
+    {"name":"boulevard-sky","at":[-53,28,-203]},
+    {"name":"crown-sky","at":[-269,31,-170]},
+    {"name":"sunset-sky","at":[24,23,132]},
+    {"name":"park-sky","at":[-271,28,177]}
+  ]
+}

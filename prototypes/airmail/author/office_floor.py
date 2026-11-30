@@ -30,7 +30,7 @@ def apron(s, plan):
     s.bronze(return_edge + 0.065, 0.055)
     # Burnished approaches are broad changes in gloss; individual tables only darken their feet.
     aisle = np.exp(-(((s.z - door_z) / 1.03) ** 2)) * inside(edge, s.pixel)
-    s.rough -= 0.074 * aisle
+    s.rough -= 0.035 * aisle
     for tx, tz in plan["paving"]["tables"]:
         foot = np.exp(-((s.x - tx) ** 2 + (s.z - tz) ** 2) / 0.21)
         s.patina(foot, 12.0, 0.09)
@@ -46,8 +46,13 @@ def basin(s, centre):
         lambda x, z: radial_blocks(x, z, centre, inner, width, 52),
     )
     s.bronze(radius - inner - width * 2 + 0.035, 0.055)
-    splash = np.exp(-(((radius - 3.78) / 0.31) ** 2))
-    s.patina(splash, 11.0, -0.14)
+    # Spray soaks the inner course and catches on the downwind flags. The outer stones stay dry.
+    angle = np.arctan2(z,x)
+    reach = 4.20 + .18*np.sin(3.*angle+.6) + .12*np.sin(7.*angle-1.) + .28*np.cos(angle-.8)
+    splash = inside(radius-reach, .38) * (1.-s.metal)
+    s.colour *= 1.-splash[...,None]*.21
+    s.rough += splash*(.095-s.rough)
+    s.seal = np.maximum(s.seal,splash)
 
 
 def kerbs(s, plots):
@@ -196,27 +201,41 @@ def build_city(quarry, plan, office, dest):
         for out, part in zip((colour, finish), s.images()):
             out.paste(part.crop((0, row - start0, width, end - start0)), (0, row))
     colour.save(dest / "civic_paving.jpg", quality=92, subsampling=0, optimize=True)
-    # Downsample data as independent linear channels; alpha carries metal, not opacity.
+    # Downsample the finish channels independently; alpha carries the material response.
     planes = [p.resize((width // 2, height // 2), Image.Resampling.BOX) for p in finish.split()]
     Image.merge("RGBA", planes).save(dest / "terrace_finish.png", optimize=True)
 
 
+def district_module(s, index):
+    x,z = s.x,s.z
+    if index == 4:  # Travertine cladding is sawn into long courses along the broadcast arcade.
+        s.place(np.ones_like(x),"travertine",lambda x,z:courses(x,z,2.40,.72))
+    elif index == 5:  # Sandblasted tiles retain their grip on the dry deck surrounding the pool mosaics.
+        s.place(np.ones_like(x),"travertine",lambda x,z:courses(x,z,1.20,.90,.5))
+        s.seal *= .55
+        s.rough += .10
+    elif index == 6:  # Large honed basalt flags in the terminal. Its aisle is in the district plan.
+        s.place(np.ones_like(x),"basalt",lambda x,z:courses(x,z,2.4,1.20,.5))
+    elif index == 7:
+        s.place(np.ones_like(x),"rose",lambda x,z:courses(x,z,1.44,.9))
+    elif index == 3:  # Raised concourses. Polished dark aggregate and visible brass movement joints.
+        s.place(inside(abs(z-3.6)-.43,s.pixel),"verde",lambda x,z:courses(x,z,1.8,.6,0.))
+        s.bronze(abs(z-3.6)-.49,.055)
+
+
 def build_repeat(quarry, dest):
-    # Four repeating 7.2 m modules in a 2x2 atlas. A wrap gutter protects their mip edges.
+    # Eight repeating 7.2 m modules; all use the same pair of textures and wrap gutters.
     dim, guard = 512, 12
     n = dim - 2 * guard
     u = (np.arange(n, dtype="f") + 0.5) * (PERIOD / n)
     x, z = np.meshgrid(u, u)
-    sheets = [Image.new("RGB", (dim * 2, dim * 2)), Image.new("RGBA", (dim * 2, dim * 2))]
-    for i, mat in enumerate(("field", "porphyry", "setts", "gallery")):
+    sheets = [Image.new("RGB", (dim * 4, dim * 2)), Image.new("RGBA", (dim * 4, dim * 2))]
+    for i, mat in enumerate(("field","porphyry","setts","gallery","travertine","travertine","basalt","rose")):
         s = Surface(quarry, x, z, PERIOD / n, mat)
-        if mat == "gallery":
-            strip = band(z - PERIOD * 0.5, 0.078, s.pixel)
-            s.insert(strip, (124, 149, 134), 0.0, 0.38)
-            s.bronze(abs(z - PERIOD * 0.5) - 0.16, 0.045)
+        district_module(s,i)
         for dst, tile in zip(sheets, s.images(wrap=True)):
             wrapped = np.pad(np.asarray(tile), ((guard, guard), (guard, guard), (0, 0)), mode="wrap")
-            dst.paste(Image.fromarray(wrapped), ((i % 2) * dim, (i // 2) * dim))
+            dst.paste(Image.fromarray(wrapped), ((i % 4) * dim, (i // 4) * dim))
     sheets[0].save(dest / "harbour_courses.jpg", quality=93, subsampling=0, optimize=True)
     sheets[1].save(dest / "harbour_course_finish.png", optimize=True)
 

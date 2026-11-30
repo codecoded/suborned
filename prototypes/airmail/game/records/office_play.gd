@@ -31,6 +31,7 @@ var destination
 var hover = Label3D.new()
 var running_test = false
 var reviewing = false
+var street_reflections = preload("res://records/harbour_street_reflection.gd").new()
 var trial
 var elapsed_save = 0.
 var last_display_minute = -1
@@ -50,6 +51,8 @@ func _ready():
     add_child(world)
     add_child(people)
     people.setup(nav)
+    add_child(street_reflections)
+    street_reflections.setup(self,world.street_surfaces)
     runner.setup(world,people,mission)
     add_child(runner)
     people.machine = runner
@@ -85,6 +88,17 @@ func _ready():
         add_child(tag)
         contact_tags[id] = tag
     if not running_test and not reviewing: restore_game()
+    if reviewing:
+        for arg in OS.get_cmdline_user_args():
+            if not arg.begins_with("--floor-view="): continue
+            for site in world.FLOOR_LIGHT.data.probes:
+                if site.name==arg.trim_prefix("--floor-view="):
+                    follow=false
+                    focus=Vector2(site.at[0],site.at[2])
+                    camera_height=site.at[1]
+                    dist=21.
+                    yaw=deg_to_rad(25.)
+                    pitch=deg_to_rad(22.05)
     camera_at(1.)
     add_child(ui)
     ui.setup(self)

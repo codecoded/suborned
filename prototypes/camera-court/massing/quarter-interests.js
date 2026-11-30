@@ -82,7 +82,7 @@ export function districtInterests(scene) {
             );
     };
     const surfaces = pools.map((p) => paving(p));
-    prop(tidal, mergeGeometries(surfaces), water, 0, -0.17, 0);
+    prop(tidal, mergeGeometries(surfaces), water, 0, -0.17, 0).name = "water__city__lido";
     surfaces.forEach((g) => g.dispose());
     const jets = [];
     for (const [x, z] of [

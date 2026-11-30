@@ -93,7 +93,7 @@ function flight(k, f) {
     const g = (t, off = 0, extra = 0) => [f.a.x + dx * t + uz * off, low + rise * t + extra, f.a.z + dz * t - ux * off];
     for (let i = 0; i < n; i++) {
         const [x, y, z] = g((i + 0.5) / n);
-        k.block(x, y - 0.23, z, dx ? run / n + 0.007 : f.width, 0.46, dz ? run / n + 0.007 : f.width, p.plaster);
+        k.block(x, y - 0.23, z, dx ? run / n + 0.007 : f.width, 0.46, dz ? run / n + 0.007 : f.width, p.plaster, 0, { pavers: true });
     }
     for (const sign of [-1, 1]) {
         const off = sign * (f.width / 2 - 0.05);

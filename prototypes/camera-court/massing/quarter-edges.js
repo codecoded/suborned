@@ -53,6 +53,7 @@ export function quarterEdges(base) {
                 -0.05,
                 z,
                 0xb7b6a3,
+                { pavers: true },
             );
             const rows = [
                 [0, w, depth],

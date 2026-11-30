@@ -46,7 +46,7 @@ function streets(k) {
                 k.block(c.at[0] + t, -0.138, c.at[1] + s * (c.width / 2 - 0.13), 0.3, 0.02, 0.14, p.cap, 0.04);
         }
     }
-    for (const offset of [-0.718, 0.718]) k.block(-22, -0.115, 9.45 + offset, 178, 0.08, 0.07, p.metal);
+    for (const offset of [-0.718, 0.718]) k.block(-22, -0.115, 9.45 + offset, 178, 0.08, 0.07, p.metal, 0, { alloy: true });
     for (const [left, z, w, d] of rocketCrossings) {
         for (const x of [left, left + w])
             for (let along = 1; along < d; along += 1.85)
@@ -59,7 +59,7 @@ function streets(k) {
     }
     const [fx, fz] = office.fountain;
     k.put(cyl(3.61, 3.76, 0.45, 40), fx, 0.2, fz, p.cap);
-    k.put(cyl(3.28, 3.28, 0.08, 40), fx, 0.44, fz, p.water);
+    k.put(cyl(3.28, 3.28, 0.08, 40), fx, 0.44, fz, p.water, { water: true });
     k.put(cyl(0.38, 0.92, 1.35), fx, 1.07, fz, p.shade);
     k.put(new T.SphereGeometry(0.58, 16, 10), fx, 2.2, fz, p.brass);
     k.put(new T.TorusGeometry(1.28, 0.083, 6, 40), fx, 2.15, fz, p.metal, { pitch: 0.42, roll: -0.52 });

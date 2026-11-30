@@ -1,0 +1,113 @@
+"""Prefilter paired Godot cube captures into a single octahedral GGX lookup.
+
+python3 harbour_prefilter.py <probe directory> <destination.png>
+"""
+import argparse
+import json
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+TILE, BORDER = 160, 2
+ROUGHNESS = (0.,.12,.28,.55,1.)
+FORWARD = np.array([(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)], dtype="f")
+UP = np.array([(0,1,0),(0,1,0),(0,0,-1),(0,0,1),(0,1,0),(0,1,0)], dtype="f")
+RIGHT = np.cross(FORWARD, UP)
+RECIPE = Path(__file__).resolve().parents[1] / "game/records/harbour_floor_light.json"
+
+
+def linear(rgb):
+    rgb = rgb.astype("f") / 255.
+    return np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+
+
+def load_cube(directory):
+    faces = []
+    for face in range(6):
+        bright, dark, hot = [linear(np.asarray(Image.open(directory / f"{stop}-{face}.png").convert("RGB"))) for stop in range(3)]
+        if bright.shape[0] != bright.shape[1] or dark.shape != bright.shape or hot.shape != bright.shape:
+            raise ValueError(f"{directory}: expected six aligned square faces")
+        # Recover the clipped channel from the second exposure, in linear light.
+        mix = np.clip((bright.max(axis=2, keepdims=True) - .78) / .18, 0, 1)
+        hot_mix = np.clip((dark.max(axis=2,keepdims=True) - .78) / .18, 0, 1)
+        unbounded = dark * 4. * (1 - hot_mix) + hot * 32. * hot_mix
+        faces.append(bright * (1 - mix) + unbounded * mix)
+    return np.stack(faces)
+
+
+def sample_cube(cube, directions):
+    d = directions.reshape(-1,3)
+    axis = np.argmax(abs(d), axis=1)
+    side = 2 * axis + (d[np.arange(len(d)), axis] < 0)
+    denom = np.max(abs(d), axis=1)
+    unit_x = (d * RIGHT[side]).sum(1) / denom
+    unit_y = (d * UP[side]).sum(1) / denom
+    n = cube.shape[1]
+    x = np.clip((unit_x * .5 + .5) * n - .5, 0., n - 1.)
+    y = np.clip((.5 - unit_y * .5) * n - .5, 0., n - 1.)
+    x0, y0 = x.astype(int), y.astype(int)
+    x1, y1 = np.minimum(x0 + 1, n - 1), np.minimum(y0 + 1, n - 1)
+    ax, ay = (x - x0)[:,None], (y - y0)[:,None]
+    top = cube[side,y0,x0] * (1 - ax) + cube[side,y0,x1] * ax
+    low = cube[side,y1,x0] * (1 - ax) + cube[side,y1,x1] * ax
+    return (top * (1 - ay) + low * ay).astype("f").reshape(directions.shape)
+
+
+def octahedron():
+    grid = np.linspace(-1,1,TILE-2*BORDER,dtype="f")
+    x,y = np.meshgrid(grid,grid)
+    z = 1. - abs(x) - abs(y)
+    fold_x = (1.-abs(y)) * np.where(x<0,-1.,1.)
+    fold_y = (1.-abs(x)) * np.where(y<0,-1.,1.)
+    v = np.stack([np.where(z<0,fold_x,x),np.where(z<0,fold_y,y),z],axis=-1).astype("f")
+    return v / np.linalg.norm(v,axis=-1,keepdims=True)
+
+
+def prefilter(cube, normals, roughness, samples):
+    if roughness == 0: return sample_cube(cube,normals)
+    # Split-sum IBL uses N = V = R for the prefilter. The player's renderer applies the BRDF.
+    n = normals.reshape(-1,3)
+    tangent = np.cross(n,np.where((abs(n[:,1])<.98)[:,None],[0.,1.,0.],[0.,0.,1.])).astype("f")
+    tangent /= np.linalg.norm(tangent,axis=1,keepdims=True)
+    bitangent = np.cross(n,tangent)
+    k = np.arange(samples,dtype="f")
+    u = (k+.5)/samples
+    phi = 2.*np.pi*((k*.618033989)%1.)
+    a = roughness**2
+    ct = np.sqrt((1.-u)/(1.+(a*a-1.)*u))
+    st = np.sqrt(1.-ct*ct)
+    # Reflecting -N in the half vector gives this local incident direction.
+    lx, ly, lz = 2.*ct*st*np.cos(phi), 2.*ct*st*np.sin(phi), 2.*ct*ct-1.
+    valid = lz>0.
+    weights = lz[valid] / lz[valid].sum()
+    chunks=[]
+    for start in range(0,len(n),320):
+        s = slice(start,start+320)
+        dirs = tangent[s,None,:]*lx[None,valid,None] + bitangent[s,None,:]*ly[None,valid,None] + n[s,None,:]*lz[None,valid,None]
+        chunks.append((sample_cube(cube,dirs)*weights[None,:,None]).sum(axis=1))
+    return np.concatenate(chunks).reshape(normals.shape)
+
+
+def build(directory, output, samples):
+    recipe=json.loads(RECIPE.read_text())
+    probes=recipe["probes"]+recipe["skylines"]
+    sheet = np.zeros((len(ROUGHNESS)*TILE,len(probes)*TILE,3),dtype="uint8")
+    normals = octahedron()
+    for i,probe in enumerate(probes):
+        cube = load_cube(directory/probe["name"])
+        for band,r in enumerate(ROUGHNESS):
+            rgb = prefilter(cube,normals,r,samples)
+            encoded = np.rint(np.sqrt(np.clip(rgb/4.,0.,1.))*255.).astype("uint8")
+            sheet[band*TILE:(band+1)*TILE,i*TILE:(i+1)*TILE] = np.pad(encoded,((BORDER,BORDER),(BORDER,BORDER),(0,0)),mode="edge")
+        print(probe["name"],flush=True)
+    Image.fromarray(sheet).save(output,optimize=True)
+
+
+if __name__=="__main__":
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("captures",type=Path)
+    parser.add_argument("output",type=Path)
+    parser.add_argument("--samples",type=int,default=128)
+    args=parser.parse_args()
+    build(args.captures,args.output,args.samples)

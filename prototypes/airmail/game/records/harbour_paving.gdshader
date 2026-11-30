@@ -1,16 +1,16 @@
 shader_type spatial;
+#include "res://records/harbour_floor_light.gdshaderinc"
 
-// Civic courses follow the plan in metres. Distant districts and upper walkways
-// share four repeatable finishes. The alpha channel in each finish stores metal.
+// Civic courses follow the plan in metres. Each district and the upper walkways
+// use the same eight-module atlas. The finish alpha addresses sealed mineral and brass.
 uniform vec4 city_bounds;
-uniform int district_course = 0;
 uniform sampler2D courses : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D finish : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D modules : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D module_finish : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D aggregate : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D cafe_glazing : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec2 cafe_door;
+uniform sampler2D terrazzo : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D inlays : filter_linear_mipmap, repeat_disable;
 
 varying vec3 metres;
 varying vec3 normal_world;
@@ -25,48 +25,71 @@ void fragment() {
     vec2 uv = (p - city_bounds.xy) / city_bounds.zw;
     vec2 repeat_uv = p / 7.2;
     // Explicit unwrapped derivatives keep atlas boundaries stable while panning.
-    vec2 dx = dFdx(repeat_uv) * (488. / 1024.);
-    vec2 dy = dFdy(repeat_uv) * (488. / 1024.);
+    vec2 dx = dFdx(repeat_uv) * (488. / vec2(2048.,1024.));
+    vec2 dy = dFdy(repeat_uv) * (488. / vec2(2048.,1024.));
     bool upstairs = metres.y > 3.;
     vec3 stone = COLOR.rgb;
-    vec3 reflected_shop = vec3(0.);
+    IRRADIANCE = vec4(0.);
+    RADIANCE = vec4(0.);
     vec4 surface = vec4(.5, .5, .67, 0.);
+    float seal = 0.;
+    float brass = 0.;
+    float transmission = 1.;
     if (normal_world.y > .60) {
+        int region = floor_region(p);
         if (!upstairs && all(greaterThanEqual(uv,vec2(0.))) && all(lessThanEqual(uv,vec2(1.)))) {
             stone = texture(courses, uv).rgb;
             surface = texture(finish, uv);
         } else {
-            int index = upstairs ? 3 : district_course;
-            vec2 cell = vec2(float(index % 2), float(index / 2));
-            vec2 swatch_uv = cell*.5 + (12. + fract(repeat_uv)*488.)/1024.;
+            int index = upstairs ? 3 : (region==1 ? 4 : (region==2 ? 7 : (region==3 ? 5 : (region==4 ? 6 : 0))));
+            vec2 cell = vec2(float(index%4),float(index/4));
+            vec2 swatch_uv = (cell*512. + 12. + fract(repeat_uv)*488.)/vec2(2048.,1024.);
             stone = textureGrad(modules, swatch_uv, dx, dy).rgb;
             surface = textureGrad(module_finish, swatch_uv, dx, dy);
         }
         vec4 chips = texture(aggregate, p/.86);
-        stone *= 1. + (chips.b - .49)*.33;
-        vec2 slope = (surface.rg-.5)*2. + (chips.rg-.5)*.27;
+        brass = smoothstep(.62,.91,surface.a);
+        seal = clamp(surface.a/.56,0.,1.)*(1.-brass);
+        if (region>0 && !upstairs) {
+            int id = region-1;
+            vec4 bounds = light_regions[region];
+            vec2 cell = vec2(float(id%2),float(id/2));
+            vec2 at = (cell*768.+4.+(p-bounds.xy)/bounds.zw*760.)/1536.;
+            vec3 laid = texture(inlays,at).rgb;
+            vec3 stone_tint = region==1 ? vec3(.48,.71,.64) : (region==2 ? vec3(.72,.57,.61)
+                : (region==3 ? vec3(.47,.79,.78) : vec3(1.49,1.37,1.12)));
+            stone *= mix(vec3(1.),stone_tint,laid.r)*(1.-.35*laid.b);
+            stone = mix(stone,vec3(.77,.62,.37),laid.g);
+            seal = max(seal,max(.84*laid.r,laid.b));
+            brass = max(brass,.95*laid.g);
+            surface.b = mix(mix(surface.b,.16,laid.r),.10,laid.b);
+            surface.b = mix(surface.b,.22,laid.g);
+        }
+        float cast = seal*(upstairs ? .68 : smoothstep(.012,.095,stone.g-stone.r));
+        if (cast>.01) stone *= mix(vec3(1.),texture(terrazzo,p/1.28).rgb*2.,min(1.,cast*1.45));
+        stone *= 1. + (chips.b - .49)*mix(.25,.04,seal);
+        vec2 slope = (surface.rg-.5)*mix(2.,1.35,seal) + (chips.rg-.5)*mix(.27,.035,seal);
         vec3 perturbed = normalize(normal_world + vec3(slope.x,0.,slope.y));
         NORMAL = normalize(mat3(VIEW_MATRIX) * perturbed);
-        surface.b += (chips.a-.58)*.16;
-        // The terrazzo catches the existing shop windows. Intersect the reflected
-        // eye ray with their plane; the glint stays at the window when the camera pans.
-        vec2 court = p-cafe_door;
-        if (!upstairs && court.x > 0. && court.x < 10. && abs(court.y-4.) < 16.) {
-            vec3 eye = normalize(CAMERA_POSITION_WORLD-metres);
+        surface.b = clamp(surface.b + (chips.a-.58)*mix(.16,.035,seal),.075,.92);
+        if (region >= 0) {
+            IRRADIANCE = indirect_light(metres,region);
+            vec3 eye = PROJECTION_MATRIX[3][3] > .5 ? INV_VIEW_MATRIX[2].xyz : normalize(CAMERA_POSITION_WORLD-metres);
             vec3 ray = reflect(-eye, perturbed);
-            float travel = court.x / max(-ray.x,.001);
-            vec3 hit = metres + ray*travel;
-            vec2 pane = vec2(.5-(hit.z-cafe_door.y-4.)/27.6, 1.-hit.y/9.2);
-            float edge = min(min(pane.x,pane.y),min(1.-pane.x,1.-pane.y));
-            float weight = smoothstep(0.,.045,edge)*(1.-smoothstep(.36,.59,surface.b));
-            weight *= .07 + .40*pow(1.-max(dot(perturbed,eye),0.),3.);
-            reflected_shop = textureLod(cafe_glazing,clamp(pane,0.,1.),2.5+surface.b*3.).rgb*weight;
-            stone *= 1.-weight;
+            vec4 incident = street_radiance(local_radiance(metres,ray,surface.b,region),metres,perturbed,surface.b,max(brass,seal));
+            // At a shallow angle the sealing layer obscures some of the mineral beneath it.
+            // Limit the art-directed exposure gain to smooth finishes in light-coloured stone.
+            float grazing = 1.-clamp(dot(eye,perturbed),0.,1.);
+            float polished = seal*(1.-smoothstep(.19,.42,surface.b));
+            float pale = smoothstep(.38,.70,max(stone.r,stone.g));
+            transmission = 1.-seal*.08-polished*pale*(.18+.22*grazing*grazing);
+            float bright = smoothstep(.06,.85,dot(incident.rgb,vec3(.2126,.7152,.0722)));
+            incident.rgb *= 1.+seal*(.5+1.45*bright)+polished*pale*(.95+3.1*bright);
+            RADIANCE = incident;
         }
     }
-    ALBEDO = stone;
-    EMISSION = reflected_shop;
-    ROUGHNESS = clamp(surface.b,.22,.92);
-    METALLIC = surface.a;
-    SPECULAR = .43;
+    ALBEDO = stone*transmission;
+    ROUGHNESS = surface.b;
+    METALLIC = brass*.92;
+    SPECULAR = mix(.5,.95,seal);
 }

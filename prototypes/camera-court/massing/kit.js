@@ -96,6 +96,9 @@ export function batch(scene, separateRooms = false) {
         solid,
         viaduct: solid,
         pavers: promenadeFinish(),
+        water: new T.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: .03 }),
+        opal: new T.MeshBasicMaterial({ vertexColors: true }),
+        arcade: streetGlazing(),
         alloy: brushedAlloy(),
         window: streetGlazing(),
         tower: facades,
@@ -106,7 +109,7 @@ export function batch(scene, separateRooms = false) {
         head = new T.Color(),
         sill = new T.Color();
     function put(g, x, y, z, c, options = {}) {
-        const type = options.glass
+        const type = options.opal ? "opal" : options.arcade ? "arcade" : options.water ? "water" : options.glass
             ? "glass"
             : options.alloy
               ? "alloy"

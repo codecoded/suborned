@@ -3,7 +3,8 @@ import { Vector3 } from "three";
 import { heights, lifts, stairs, start, masses, sites, canStand, floorNames, surfaces, plots } from "./plan.js";
 import { terraces, streetTops } from "./terraces.js";
 import { regions } from "./rail-precincts.js";
-import { quarters } from "./three-districts.js";
+import { quarters, pools, tidal } from "./three-districts.js";
+import { crownArcOrigin } from "./crown-square.js";
 import { lines } from "./city-rail.js";
 import { createSkytrain } from "./skytrain-service.js";
 import { carriagePitch } from "./skytrain-route.js";
@@ -70,6 +71,8 @@ export function writeLayout(path) {
         paving: {
             bounds: [-92, -50, 200, 96],
             plots, diningApron, cropAisle, tables: tables.map(({ x, z }) => [x, z]),
+            poolEdges: pools.map(ring => ring.map(([x,z]) => [x+tidal.origin[0],z+tidal.origin[1]])),
+            clockArc: crownArcOrigin,
         },
         sites,
         terraces: terraces.map(({ rect, h, flights }) => ({ rect, h, flights })),

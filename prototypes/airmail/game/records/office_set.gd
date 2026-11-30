@@ -2,7 +2,9 @@ extends Node3D
 
 const Build = preload("res://court_builder.gd")
 const CITY = preload("res://records/harbour_city.scn")
+const FLOOR_LIGHT = preload("res://records/harbour_floor_light.json")
 var harbour
+var street_surfaces = []
 var rail = preload("res://records/harbour_rail.gd").new()
 var finishes = {}
 var occluders = []
@@ -93,6 +95,7 @@ func _ready():
     lighting()
     harbour=CITY.instantiate()
     add_child(harbour)
+    cafe_soffit_lights()
     var stone=ShaderMaterial.new()
     stone.shader=preload("res://records/harbour_paving.gdshader")
     stone.set_shader_parameter("courses",preload("res://records/civic_paving.jpg"))
@@ -100,27 +103,52 @@ func _ready():
     stone.set_shader_parameter("modules",preload("res://records/harbour_courses.jpg"))
     stone.set_shader_parameter("module_finish",preload("res://records/harbour_course_finish.png"))
     stone.set_shader_parameter("aggregate",preload("res://assets/finish_pavement.png"))
-    stone.set_shader_parameter("cafe_glazing",preload("res://records/cafe_reflection.jpg"))
-    var cafe=layout.HARBOUR.data.cafe
-    stone.set_shader_parameter("cafe_door",Vector2(cafe.doorX,cafe.doorZ))
+    stone.set_shader_parameter("terrazzo",preload("res://records/terrazzo_chips.jpg"))
+    stone.set_shader_parameter("inlays",preload("res://records/district_inlays.png"))
+    set_floor_light(stone)
     var bounds=layout.HARBOUR.data.paving.bounds
     stone.set_shader_parameter("city_bounds",Vector4(bounds[0],bounds[1],bounds[2],bounds[3]))
-    var district_stone={}
-    for name_and_course in [["Sunset_Lido",1],["Zephyr_Hall",2]]:
-        var mat=stone.duplicate()
-        mat.set_shader_parameter("district_course",name_and_course[1])
-        district_stone[name_and_course[0]]=mat
     var glass=ShaderMaterial.new()
     glass.shader=preload("res://records/harbour_windows.gdshader")
     glass.set_shader_parameter("room_atlas",preload("res://records/salon_windows.jpg"))
     glass.set_shader_parameter("reflection",preload("res://assets/arcade_reflection.jpg"))
+    var clock_glass = glass.duplicate()
+    var clock = FLOOR_LIGHT.data.clockGallery
+    var arc = layout.HARBOUR.data.paving.clockArc
+    clock_glass.set_shader_parameter("shop_emission",Vector3(clock.glass[0],clock.glass[1],clock.glass[2]))
+    clock_glass.set_shader_parameter("shop_floor", clock.floor)
+    clock_glass.set_shader_parameter("crown_arcade", true)
+    clock_glass.set_shader_parameter("arcade_centre",Vector2(arc[0],arc[1]))
+    var lantern = StandardMaterial3D.new()
+    lantern.albedo_color = Color(FLOOR_LIGHT.data.opalLanterns.color)
+    lantern.emission = lantern.albedo_color
+    lantern.emission_enabled = true
+    lantern.emission_energy_multiplier = FLOOR_LIGHT.data.opalLanterns.energy
+    var shop_windows = {}
+    for section in FLOOR_LIGHT.data.shopWindows:
+        var shop = glass.duplicate()
+        var c = FLOOR_LIGHT.data.shopWindows[section]
+        shop.set_shader_parameter("shop_emission",Vector3(c[0],c[1],c[2]))
+        shop_windows[section]=shop
     var road=preload("res://roadkit/finishes.gd").new().asphalt
+    set_floor_light(road)
+    road.set_shader_parameter("harbour_lighting",true)
+    var survey = layout.HARBOUR.data.surveyBounds
+    road.set_shader_parameter("wear_bounds",Vector4(survey[0],survey[1],survey[2]-survey[0],survey[3]-survey[1]))
+    road.set_shader_parameter("use_map",preload("res://records/harbour_lane_wear.png"))
+    var water=ShaderMaterial.new()
+    water.shader=preload("res://records/harbour_water.gdshader")
+    set_floor_light(water)
+    street_surfaces = [stone,road,water]
     for n in harbour.find_children("*","MeshInstance3D",true,false):
         var section=String(n.get_parent().name)
         if section=="sidewalk" or String(n.name).begins_with("pavers_"):
-            n.material_override=district_stone.get(section,stone)
+            n.material_override=stone
+        elif String(n.name).begins_with("water_"): n.material_override=water
+        elif String(n.name).begins_with("arcade_"): n.material_override=clock_glass
+        elif String(n.name).begins_with("opal_"): n.material_override=lantern
         elif n.get_parent().name=="carriageway": n.material_override=road
-        elif String(n.name).begins_with("window_"): n.material_override=glass
+        elif String(n.name).begins_with("window_"): n.material_override=shop_windows.get(section,glass)
     for mass in layout.HARBOUR.data.masses:
         var section=harbour.get_node_or_null(NodePath(mass.id))
         if section==null: section=harbour
@@ -139,6 +167,48 @@ func _ready():
     interiors.dispatch(self,layout.rooms.dispatch_room)
     streets.equipment(self,layout,layout.PLAN.data)
     street()
+
+func cafe_soffit_lights():
+    var recipe = FLOOR_LIGHT.data.cafeLamps
+    var door = layout.HARBOUR.data.cafe
+    var opal = StandardMaterial3D.new()
+    opal.albedo_color = Color(recipe.color)
+    opal.emission_enabled = true
+    opal.emission = Color(recipe.color)
+    opal.emission_energy_multiplier = recipe.energy
+    var lens = SphereMesh.new()
+    lens.radial_segments = 16
+    lens.rings = 4
+    lens.radius = recipe.radius
+    lens.height = .105
+    lens.material = opal
+    var lamps = MultiMesh.new()
+    lamps.transform_format = MultiMesh.TRANSFORM_3D
+    lamps.mesh = lens
+    lamps.instance_count = recipe.offsetsFromDoor.size()
+    for i in lamps.instance_count:
+        var o = recipe.offsetsFromDoor[i]
+        lamps.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(door.doorX+o[0],recipe.height,door.doorZ+o[1])))
+    var fixture = MultiMeshInstance3D.new()
+    fixture.name = "Awning downlights"
+    fixture.multimesh = lamps
+    fixture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    harbour.get_node("cafe").add_child(fixture)
+
+func set_floor_light(stone: ShaderMaterial):
+    var bounds = PackedVector4Array()
+    for district in layout.HARBOUR.data.regions:
+        var r = district.bounds
+        bounds.append(Vector4(r[0],r[1],r[2],r[3]))
+    stone.set_shader_parameter("light_regions",bounds)
+    for field in [["min","probe_minimum"],["max","probe_maximum"],["at","probe_origins"]]:
+        var points = PackedVector3Array()
+        for probe in FLOOR_LIGHT.data.probes:
+            var xyz = probe[field[0]]
+            points.append(Vector3(xyz[0],xyz[1],xyz[2]))
+        stone.set_shader_parameter(field[1],points)
+    stone.set_shader_parameter("floor_indirect",preload("res://records/floor_irradiance.png"))
+    stone.set_shader_parameter("floor_radiance",preload("res://records/floor_radiance.png"))
 
 func lighting():
     var env = Environment.new()
@@ -161,8 +231,8 @@ func lighting():
     env.fog_sky_affect = .0
     env.background_energy_multiplier = .97
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color("#b9cbe1")
-    env.ambient_light_energy = .64
+    env.ambient_light_color = Color(FLOOR_LIGHT.data.sky.color)
+    env.ambient_light_energy = FLOOR_LIGHT.data.sky.energy
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
     env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
     env.tonemap_exposure = .77
@@ -175,9 +245,10 @@ func lighting():
     world.environment = env
     add_child(world)
     var sun = DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-42,102,0)
-    sun.light_color = Color("#ffd7a4")
-    sun.light_energy = .54
+    var daylight = FLOOR_LIGHT.data.sun
+    sun.rotation_degrees = Vector3(-daylight.elevation,daylight.heading,0)
+    sun.light_color = Color(daylight.color)
+    sun.light_energy = daylight.energy
     sun.shadow_enabled = true
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
     sun.directional_shadow_max_distance = 92.
