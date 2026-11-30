@@ -19,6 +19,8 @@ const DECK_COUNT = 16
 const STEP = 1./15.
 var circuits = []
 var deck_headings = []
+var deck_routes = []
+var district_crowds=preload("res://records/harbour_residents.gd").new()
 var nodes = {}
 var paths = {}
 var replan = {}
@@ -65,7 +67,7 @@ func setup(layout):
             lanes.append(points)
         circuits.append(lanes)
     for i in 4:
-        create(str(i),CELL[i],L.START[i])
+        create(str(i),CELL[i],nav.restore_point(L.START[i]))
     for i in L.CAST.size():
         var id = L.CAST[i]
         create(id,VIEWS[i],L.ANCHORS[id])
@@ -111,17 +113,14 @@ func walk(id,goal,dst=0,preferred=-1):
         return true
     var src=int(layers[id])
     var at=point(nodes[id])
-    var path
-    if src==dst:
-        path=levels.path(nav,at,goal,src)
-        if path.is_empty(): return false
-        trips.erase(id)
-    else:
+    var path=levels.path(nav,at,goal,src) if src==dst else PackedVector2Array()
+    if path.is_empty():
         var trip=levels.journey(nav,at,src,goal,dst,preferred)
         if trip.is_empty(): return false
         path=trip.path
         trip.erase("path")
         trips[id]=trip
+    else: trips.erase(id)
     paths[id]=path
     aims[id]=goal
     goal_layers[id]=dst
@@ -138,7 +137,7 @@ func move_actors(dt):
         var next=trip.get("next",[trip.goal,dst])
         trips.erase(id)
         var finish=nav.levels.path(nav,sill,next[0],dst) if dst==int(next[1]) else PackedVector2Array()
-        if int(next[1])!=dst:
+        if int(next[1])!=dst or (trip.has("next") and finish.is_empty()):
             # Complete the exit before taking a changed order to another level.
             trips[id]={"stage":"exit","lift":trip.lift,"next":next}
         finish.insert(0,sill)
@@ -203,6 +202,7 @@ func make_crowd():
         add_child(node)
         batches.append(mm)
     scene.free()
+    district_crowds.build(self,mat,batches,nav)
     for i in GROUND_COUNT:
         var person=DATA.data.shift[i*2%DATA.data.shift.size()]
         var circuit=circuits[0 if i<48 else 1][i%3]
@@ -215,6 +215,13 @@ func make_crowd():
         walkers.append({"person":person,"circuit":circuit,"at":start,"prev":start,"stop":dest,"path":path,"blocked":0.,
             "wait":fmod(i*.41,3.2) if i%5==0 else 0.,"yaw":yaw,"facing":yaw,"stride":float(i),"covered":0.,
             "blend":0.,"pace":1.13+fmod(i*.183,.49)})
+    for pair in [[Vector2(-92,-12),Vector2(-60,-24),1],[Vector2(-81,-8),Vector2(-21,1),2]]:
+        var line=Curve2D.new()
+        var a=nav.levels.walk.nearest(pair[0],pair[2])
+        var b=nav.levels.walk.nearest(pair[1],pair[2])
+        line.add_point(a)
+        for p in nav.levels.upper_path(a,b,pair[2]): line.add_point(p)
+        deck_routes.append(line)
     deck_headings.resize(DECK_COUNT)
     deck_headings.fill(0.)
     update_crowd(0.,0.)
@@ -261,6 +268,8 @@ func step_walker(w,i,clock):
     w.stride+=w.covered/1.35
 
 func update_crowd(dt,clock):
+    var eye=get_viewport().get_camera_3d()
+    if eye: district_crowds.advance(clock,eye.position,nav)
     var elapsed=minf(dt,.25)
     accumulator+=elapsed
     update_clock+=elapsed
@@ -282,16 +291,14 @@ func update_crowd(dt,clock):
         mm.set_instance_custom_data(slot,Color(gait/64.,idle/64.,w.blend,1.))
     for i in DECK_COUNT:
         var level=1 if i%8<5 else 2
-        var rect=nav.levels.decks[level-1]
-        var span=(rect.size.x if level==1 else rect.size.y)-3.8
+        var curve=deck_routes[level-1]
+        var span=maxf(curve.get_baked_length(),.001)
         var metres=update_clock*(.97+i*.027)+i*11.76
         var t=fposmod(metres,span*2.)
-        var s=pingpong(t,span)+1.9
-        var p=nav.levels.spine(rect.position+(Vector2(s,0) if level==1 else Vector2(0,s)),level)
-        # Opposite directions have their own strip of paving on the deck.
-        var side=.49*tanh(sin(PI*t/span)*span*.55)
-        p+=Vector2(0,side) if level==1 else Vector2(side,0)
-        var heading=(PI*.5 if level==1 else 0.)+(PI if t>span else 0.)
+        var distance=pingpong(t,span)
+        var p=curve.sample_baked(distance)
+        var v=curve.sample_baked(minf(span,distance+.2))-curve.sample_baked(maxf(0.,distance-.2))
+        var heading=atan2(v.x,v.y)+(PI if t>span else 0.)
         deck_headings[i]=lerp_angle(deck_headings[i],heading,turn) if dt>0 else heading
         var mm=batches[i%OUTFITS.size()]
         var slot=floori(float(GROUND_COUNT+i)/OUTFITS.size())

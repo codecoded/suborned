@@ -24,6 +24,7 @@ import { quarterFrontages } from "./quarter-frontages.js";
 
 function streets(k) {
     k.block(-140, -0.79, -100, 2850, 0.6, 2750, p.shade, 0, { distant: true });
+    k.section?.("carriageway");
     for (const road of office.roads) {
         for (let i = 1; i < road.path.length; i++) {
             const [x, z] = road.path[i - 1],
@@ -33,10 +34,12 @@ function streets(k) {
             k.block((x + xx) / 2, -0.28, (z + zz) / 2, road.width, 0.26, len + road.width * 0.5, p.road, 0, { yaw });
         }
     }
+    k.section?.("sidewalk");
     for (const plot of plots) {
         const [x, z, w, d] = plot;
         k.block(x + w / 2, -0.12, z + d / 2, w, 0.24, d, p.paving, 1.3);
     }
+    k.section?.("");
     for (const c of civic.crossings.filter((g) => g.road === "orbit-walk")) {
         for (const s of [-1, 1]) {
             for (let t = -5; t <= 5; t += 2)
@@ -63,7 +66,11 @@ function streets(k) {
 }
 function outerBuildings(k) {
     streetWall(k);
-    for (const site of localTowers) tower(k, site, true);
+    for (const site of localTowers) {
+        k.section?.(site.name.replaceAll(" ", "_"));
+        tower(k, site, true);
+    }
+    k.section?.("");
     for (const zone of office.neighbourhood) {
         const parcel = parcels[zone.id];
         if (!parcel) continue;
@@ -99,14 +106,18 @@ function flagships(k) {
 export function cityBuildings(k) {
     outerBuildings(k);
     flagships(k);
+    k.section?.("Radiogram_House");
     radiogram(k);
+    k.section?.("Sunset_Lido");
     lidoArchitecture(k);
+    k.section?.("Zephyr_Hall");
     zephyrArchitecture(k);
+    k.section?.("");
     quarterFrontages(k);
     quarterEdges(k);
 }
-export function buildDistrict(scene) {
-    const k = batch(scene);
+export function buildDistrict(scene, separateRooms = false) {
+    const k = batch(scene, separateRooms);
     streets(k);
     raisedEntrances(k);
     rocketMarket(k);

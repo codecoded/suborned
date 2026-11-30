@@ -79,7 +79,8 @@ function streetGlazing() {
     };
     return material;
 }
-export function batch(scene) {
+export function batch(scene, separateRooms = false) {
+    let room = "";
     const bins = new Map(),
         v = new T.Vector3(),
         quat = new T.Quaternion(),
@@ -121,7 +122,7 @@ export function batch(scene) {
                         ? "distant"
                         : "solid";
         const sector = type === "distant" ? 320 : type === "viaduct" ? 112 : type === "tower" ? 96 : 38;
-        const id = [type, Math.floor(x / sector), Math.floor(z / sector)].join("/");
+        const id = [type, room || "city", Math.floor(x / sector), Math.floor(z / sector)].join("__");
         let bin = bins.get(id);
         if (!bin) {
             bin = { type, items: [] };
@@ -176,12 +177,13 @@ export function batch(scene) {
     function finish() {
         const opaque = [];
         const clay = new T.MeshStandardMaterial({ color: 0xd8d1c2, roughness: 0.91 });
-        for (const { items, type } of bins.values()) {
+        for (const [id, { items, type }] of bins) {
             const geo = mergeGeometries(items);
             if (!geo) throw Error("Incompatible architectural geometry");
             for (const g of items) g.dispose();
             geo.computeBoundingSphere();
             const mesh = new T.Mesh(geo, materials[type]);
+            mesh.name = id;
             mesh.castShadow = type !== "glass" && type !== "distant";
             mesh.receiveShadow = mesh.castShadow;
             mesh.matrixAutoUpdate = false;
@@ -194,5 +196,5 @@ export function batch(scene) {
             for (const [mesh, original] of opaque) mesh.material = enabled ? clay : original;
         };
     }
-    return { put, block, rod, finish };
+    return { put, block, rod, finish, section(name) { if (separateRooms) room = name; } };
 }

@@ -1,0 +1,96 @@
+extends SceneTree
+# godot --headless --script pack_harbour.gd -- <export scratch> <project records directory>
+func buffer(f: FileAccess) -> PackedByteArray:
+    return f.get_buffer(f.get_32())
+
+func _initialize():
+    var args = OS.get_cmdline_user_args()
+    var src = args[0]
+    var dst = args[1]
+    var f = FileAccess.open(src+"/city.meshes",FileAccess.READ)
+    var dims = JSON.parse_string(FileAccess.get_file_as_string(src+"/facade.json"))
+    var img = Image.create_from_data(int(dims[0]),int(dims[1]),false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(src+"/facade.rgba"))
+    img.generate_mipmaps()
+    var texture = ImageTexture.create_from_image(img)
+    var materials = {}
+    var city = Node3D.new()
+    city.name = "Harbour"
+    var trains = Node3D.new()
+    trains.name = "RollingStock"
+    var sections = {}
+    for i in f.get_32():
+        var id = buffer(f).get_string_from_utf8().split("__")
+        var kind = id[0]
+        var section = id[1]
+        var a = []
+        a.resize(Mesh.ARRAY_MAX)
+        a[Mesh.ARRAY_VERTEX] = buffer(f).to_vector3_array()
+        a[Mesh.ARRAY_NORMAL] = buffer(f).to_vector3_array()
+        a[Mesh.ARRAY_COLOR] = buffer(f).to_color_array()
+        var uv = buffer(f).to_vector2_array()
+        if not uv.is_empty(): a[Mesh.ARRAY_TEX_UV] = uv
+        a[Mesh.ARRAY_INDEX] = buffer(f).to_int32_array()
+        if not materials.has(kind):
+            var m = StandardMaterial3D.new()
+            m.resource_name = kind
+            m.vertex_color_use_as_albedo = true
+            m.vertex_color_is_srgb = true
+            m.roughness = .73
+            if kind in ["tower","distant"]:
+                m.albedo_texture = texture
+                m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+            if kind in ["window","glass","alloy"]:
+                m.metallic = .34 if kind=="window" else .48
+                m.roughness = .23
+            if kind=="glass":
+                m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+                m.albedo_color = Color(.66,.85,.87,.21)
+                m.cull_mode = BaseMaterial3D.CULL_DISABLED
+            materials[kind] = m
+        var geo = ArrayMesh.new()
+        geo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+        geo.surface_set_material(0,materials[kind])
+        var mesh = MeshInstance3D.new()
+        mesh.mesh = geo
+        mesh.name = "_".join(id.slice(2)) if section=="train" else (kind+"_"+"_".join(id.slice(2)))
+        if kind in ["distant","glass"]: mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        if section=="train":
+            trains.add_child(mesh)
+            mesh.owner=trains
+        else:
+            if not sections.has(section):
+                var group = Node3D.new()
+                group.name = section
+                city.add_child(group)
+                group.owner = city
+                sections[section] = group
+            sections[section].add_child(mesh)
+            mesh.owner = city
+    for pair in [[city,"harbour_city"],[trains,"harbour_train"]]:
+        if "--check" in args:
+            if not matches_file(pair[0],dst+"/"+pair[1]+".scn"):
+                quit(1)
+                return
+            pair[0].free()
+            continue
+        var packed = PackedScene.new()
+        if packed.pack(pair[0])!=OK or ResourceSaver.save(packed,dst+"/"+pair[1]+".scn",ResourceSaver.FLAG_COMPRESS)!=OK:
+            quit(1)
+            return
+        pair[0].free()
+    quit()
+
+func matches_file(source: Node3D, path: String) -> bool:
+    var installed=load(path).instantiate()
+    var meshes=source.find_children("*","MeshInstance3D",true,false)
+    var good=meshes.size()==installed.find_children("*","MeshInstance3D",true,false).size()
+    for mesh in meshes:
+        var address=source.get_path_to(mesh)
+        var other=installed.get_node_or_null(address)
+        if other==null or mesh.mesh.surface_get_arrays(0)!=other.mesh.surface_get_arrays(0) or mesh.transform!=other.transform:
+            push_error("Geometry differs at "+str(address))
+            good=false
+            break
+    print("Native geometry ",installed.name,": ",meshes.size()," matching batches" if good else " MISMATCH")
+    installed.free()
+    return good

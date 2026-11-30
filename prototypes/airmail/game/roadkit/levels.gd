@@ -1,38 +1,32 @@
 extends RefCounted
 
 const PRECINCT = preload("res://roadkit/precinct.json")
-const HEIGHT = [0.,9.43,24.]
-const TITLES = ["Street", "Exchange Gallery", "Quay Concourse"]
+const Walk = preload("res://records/harbour_walk.gd")
+static var HEIGHT = Walk.PLAN.data.heights
+static var TITLES = Walk.PLAN.data.floorNames
 const SPEED = 3.8
-var decks = []
+var walk = Walk.new()
 var lifts = []
 var cabins = []
+var stairs = Walk.PLAN.data.stairs
 
 func _init():
-    for v in PRECINCT.data.decks: decks.append(Rect2(v[0],v[1],v[2],v[3]))
-    for lift in PRECINCT.data.lifts:
-        lifts.append({"name":lift.name,"at":Vector2(lift.at[0],lift.at[1]),"levels":lift.levels.map(func(n): return int(n))})
+    for lift in Walk.PLAN.data.lifts:
+        lifts.append({"name":lift.name,"at":Vector2(lift.shaft.x,lift.shaft.z),"sill":Vector2(lift.x,lift.z),
+            "yaw":float(lift.yaw),"levels":lift.stops.map(func(n): return int(n))})
         cabins.append({"y":0.,"target":0,"dwell":0.})
 
 func contains(p,level):
-    return level>=1 and level<=decks.size() and decks[level-1].grow(-.21).has_point(p)
+    return level>0 and walk.clear(p,level)
 
 func sill(i,level):
-    var at = lifts[i].at
-    return at + (Vector2.RIGHT if level==2 else Vector2.DOWN)*1.52
-
-func spine(p,level):
-    var rect = decks[level-1]
-    return Vector2(p.x,rect.end.y-.72) if level==1 else Vector2(rect.end.x-.72,p.y)
+    if i<lifts.size(): return lifts[i].sill
+    var stair=stairs[i-lifts.size()]
+    var end=stair.a if level==int(stair.a.level) else stair.b
+    return Vector2(end.x,end.z)
 
 func upper_path(a,b,level):
-    if not contains(b,level): return PackedVector2Array()
-    var result = PackedVector2Array()
-    # The continuous outer aisle skirts the four lift wells on both decks.
-    for v in [spine(a,level),spine(b,level),b]:
-        if (a if result.is_empty() else result[-1]).distance_squared_to(v)>.0001: result.append(v)
-    if result.is_empty(): result.append(b)
-    return result
+    return walk.route(a,b,level)
 
 func safe_floor(p,level):
     for i in lifts.size():
@@ -44,22 +38,45 @@ func path(nav,a,b,level):
     return nav.route(a,b) if level==0 else upper_path(a,b,level)
 
 func journey(nav,at,src,goal,dst,preferred=-1):
-    var best = INF
-    var chosen = {}
-    for i in lifts.size():
-        if preferred>=0 and preferred!=i: continue
-        var l = lifts[i]
-        if not (src in l.levels and dst in l.levels): continue
-        var arrival = sill(i,dst)
-        var approach = path(nav,at,sill(i,src),src)
-        if approach.is_empty(): continue
-        var finish = path(nav,arrival,goal,dst)
-        if finish.is_empty(): continue
-        var cost = length(at,approach)+length(arrival,finish)+absf(cabins[i].y-HEIGHT[src])*.35
-        if cost<best:
-            best = cost
-            chosen = {"lift":i,"source":src,"target":dst,"goal":goal,"stage":"approach","path":approach}
-    return chosen
+    if walk.region_at(at).get("id")!=walk.region_at(goal).get("id"): return {}
+    # Search landings in walking-distance order. Slabs on the same level can be disjoint.
+    var queue=[{"point":at,"level":src,"cost":0.,"first":{}}]
+    var costs={}
+    var walked={}
+    while not queue.is_empty():
+        queue.sort_custom(func(a,b): return a.cost>b.cost)
+        var item=queue.pop_back()
+        var level=int(item.level)
+        if item.has("key") and item.cost>costs[item.key]: continue
+        if level==dst and not item.first.is_empty() and not path(nav,item.point,goal,dst).is_empty():
+            var trip=item.first
+            if trip.target!=dst or trip.get("more",false): trip.next=[goal,dst]
+            trip.erase("more")
+            return trip
+        for i in lifts.size()+stairs.size():
+            if item.first.is_empty() and preferred>=0 and preferred!=i: continue
+            var stops=lifts[i].levels if i<lifts.size() else [int(stairs[i-lifts.size()].a.level),int(stairs[i-lifts.size()].b.level)]
+            if level not in stops: continue
+            var door=sill(i,level)
+            if walk.region_at(door).get("id")!=walk.region_at(at).get("id"): continue
+            var road_key=Vector3i(item.get("key",Vector2i(-1,0)).x,i,level)
+            if not walked.has(road_key): walked[road_key]=path(nav,item.point,door,level)
+            var approach=walked[road_key]
+            if approach.is_empty(): continue
+            for target in stops:
+                if target==level: continue
+                var cost=item.cost+length(item.point,approach)+absf(HEIGHT[target]-HEIGHT[level])
+                var key=Vector2i(i,target)
+                if cost>=costs.get(key,INF): continue
+                costs[key]=cost
+                var first=item.first
+                if first.is_empty():
+                    first={"lift":i,"source":level,"target":target,"goal":goal,"stage":"approach","path":approach}
+                else:
+                    first=first.duplicate()
+                    first.more=true
+                queue.append({"key":key,"point":sill(i,target),"level":target,"cost":cost,"first":first})
+    return {}
 
 func length(start,points):
     var sum = 0.
@@ -107,4 +124,18 @@ func advance(dt,trips,nodes):
             var seat = lifts[i].at+seating(id)
             var position_xz = Vector2(node.position.x,node.position.z).move_toward(seat,dt*4.4)
             node.position = Vector3(position_xz.x,car.y+.045,position_xz.y)
+    for id in trips:
+        var trip=trips[id]
+        if trip.lift<lifts.size() or trip.stage not in ["waiting","riding"]: continue
+        var a=sill(trip.lift,trip.source)
+        var b=sill(trip.lift,trip.target)
+        var start=Vector3(a.x,HEIGHT[trip.source],a.y)
+        var finish=Vector3(b.x,HEIGHT[trip.target],b.y)
+        trip.stage="riding"
+        trip.progress=minf(1.,trip.get("progress",0.)+dt*3.3/start.distance_to(finish))
+        nodes[id].position=start.lerp(finish,trip.progress)+Vector3.UP*.025
+        nodes[id].rotation.y=atan2(b.x-a.x,b.y-a.y)
+        if trip.progress>=1.:
+            trip.stage="landed"
+            landed.append(id)
     return landed

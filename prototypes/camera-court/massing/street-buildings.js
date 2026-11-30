@@ -233,12 +233,16 @@ function quayHouse(k, x, z, w, d, h) {
 
 export function frontages(k, plots = masses) {
     const cafe = plots.find((m) => m.id === "cafe");
-    if (cafe) cornerCafe(k, cafe);
+    if (cafe) {
+        k.section?.("cafe");
+        cornerCafe(k, cafe);
+    }
     for (const {
         id,
         rect: [left, top, w, d],
         h,
     } of plots) {
+        k.section?.(id);
         const x = left + w / 2,
             z = top + d / 2;
         if (id === "exchange" || id === "records") {
@@ -289,4 +293,5 @@ export function frontages(k, plots = masses) {
             for (const t of [-0.29, 0, 0.29]) k.block(x + w * t, 1.72, z + d * 0.46, 0.14, 1.15, 0.15, p.plaster);
         }
     }
+    k.section?.("");
 }

@@ -1,12 +1,9 @@
 extends Node3D
 
 const Build = preload("res://court_builder.gd")
-const KIT = preload("res://assets/meridian.glb")
-const SKYLINE = preload("res://assets/sky_district.glb")
-const CASTS = preload("res://assets/court_castings.glb")
-const PALM = preload("res://assets/palm.glb")
-const HORIZON = preload("res://horizon_surface.gdshader")
-var library = {}
+const CITY = preload("res://records/harbour_city.scn")
+var harbour
+var rail = preload("res://records/harbour_rail.gd").new()
 var finishes = {}
 var occluders = []
 var heritage = preload("res://records/office_heritage.gd").new()
@@ -18,7 +15,6 @@ var infrastructure = preload("res://roadkit/infrastructure.gd").new()
 var car
 var official_car
 var motor_gate
-var office_shell
 var reading_room
 var reading_wicket
 
@@ -79,11 +75,6 @@ func letter(parent, words, at, metre, colour, heading=0.):
     l.rotation.y = heading
 
 func _ready():
-    for scene in [KIT, SKYLINE, CASTS]:
-        var nodes = scene.instantiate()
-        for child in nodes.find_children("*","MeshInstance3D",true,false):
-            library[String(child.name)] = child.mesh
-        nodes.free()
     paint("stone","#f0d9ae",0.,.81)
     paint("ivory","#f7e9cc",0.,.76)
     paint("teal","#427d78",.11,.48)
@@ -98,21 +89,41 @@ func _ready():
     lamp.emission_enabled = true
     lamp.emission = Color("#ffc47b")
     lamp.emission_energy_multiplier = .52
-    var skyline = ShaderMaterial.new()
-    skyline.shader = HORIZON
-    finishes.skyline = skyline
     interiors.finishes(self)
     lighting()
-    ground()
-    office()
+    harbour=CITY.instantiate()
+    add_child(harbour)
+    var stone=ShaderMaterial.new()
+    stone.shader=preload("res://records/harbour_paving.gdshader")
+    stone.set_shader_parameter("courses",preload("res://records/civic_paving.jpg"))
+    stone.set_shader_parameter("finish",preload("res://records/terrace_finish.png"))
+    stone.set_shader_parameter("paving",preload("res://assets/pavement.jpg"))
+    var glass=ShaderMaterial.new()
+    glass.shader=preload("res://records/harbour_windows.gdshader")
+    glass.set_shader_parameter("room_atlas",preload("res://records/salon_windows.jpg"))
+    glass.set_shader_parameter("reflection",preload("res://assets/arcade_reflection.jpg"))
+    var road=preload("res://roadkit/finishes.gd").new().asphalt
+    for n in harbour.find_children("*","MeshInstance3D",true,false):
+        if n.get_parent().name=="sidewalk": n.material_override=stone
+        elif n.get_parent().name=="carriageway": n.material_override=road
+        elif String(n.name).begins_with("window_"): n.material_override=glass
+    for mass in layout.HARBOUR.data.masses:
+        var section=harbour.get_node_or_null(NodePath(mass.id))
+        if section==null: section=harbour
+        var r=mass.rect
+        occluders.append([section,[AABB(Vector3(r[0],0,r[1]),Vector3(r[2],mass.h,r[3]))]])
+    var covers=[]
+    for i in layout.HARBOUR.data.decks.size():
+        for r in layout.HARBOUR.data.decks[i]:
+            covers.append(AABB(Vector3(r[0],layout.levels.HEIGHT[i+1]-.62,r[1]),Vector3(r[2],.64,r[3])))
+    occluders.append([harbour,covers])
+    infrastructure.build(self)
+    rail.setup(self)
     reading_hall()
     layout.rooms.setup(self)
-    var joinery = preload("res://records/street_joinery.gd").new()
-    joinery.awning(layout.rooms)
-    joinery.records(office_shell)
     interiors.records(self,reading_room)
     interiors.dispatch(self,layout.rooms.dispatch_room)
-    streets.build(self,layout)
+    streets.equipment(self,layout,layout.PLAN.data)
     street()
 
 func lighting():
@@ -128,8 +139,8 @@ func lighting():
     env.background_mode = Environment.BG_SKY
     env.fog_enabled = true
     env.fog_mode = Environment.FOG_MODE_DEPTH
-    env.fog_depth_begin = 70.
-    env.fog_depth_end = 820.
+    env.fog_depth_begin = 115.
+    env.fog_depth_end = 1250.
     env.fog_density = .70
     env.fog_depth_curve = .96
     env.fog_light_color = Color("#adc5c3")
@@ -137,7 +148,7 @@ func lighting():
     env.background_energy_multiplier = .97
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color("#c0d3df")
-    env.ambient_light_energy = .43
+    env.ambient_light_energy = .54
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
     env.tonemap_mode = Environment.TONE_MAPPER_ACES
     env.tonemap_exposure = .77
@@ -146,9 +157,9 @@ func lighting():
     world.environment = env
     add_child(world)
     var sun = DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-34,-22,0)
+    sun.rotation_degrees = Vector3(-54,40,0)
     sun.light_color = Color("#ffe3c2")
-    sun.light_energy = .67
+    sun.light_energy = .51
     sun.shadow_enabled = true
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
     sun.directional_shadow_max_distance = 92.
@@ -156,40 +167,6 @@ func lighting():
     sun.shadow_bias = .065
     sun.shadow_normal_bias = .85
     add_child(sun)
-
-func ground():
-    var paving = ShaderMaterial.new()
-    paving.shader = preload("res://records/terrace_stone.gdshader")
-    paving.set_shader_parameter("courses",preload("res://records/civic_paving.jpg"))
-    paving.set_shader_parameter("finish",preload("res://records/terrace_finish.png"))
-    finishes.paving = paving
-    infrastructure.build(self)
-    preload("res://records/office_neighbours.gd").new().build(self)
-    var foundry = paint("casting","#ffffff")
-    foundry.albedo_texture = preload("res://assets/paving_cast.jpg")
-    foundry.roughness_texture = preload("res://assets/paving_cast_orm.png")
-    foundry.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-    var shop = group("Drainage at the sill and delivery gutter")
-    var b = Build.new(shop,finishes)
-    for rec in [["DoorSaddle",-13.65,-29.50,90.],["Channel",12.2,-8.2,90.],
-            ["Channel",12.2,-9.68,90.],["PneumaticCover",-12.72,-32.1,0.],
-            ["VaultLights",-2.4,-2.8,0.],["VaultLights",2.4,-2.8,0.]]:
-        b.tool("casting").append_from(library[rec[0]+"_L1"],0,Transform3D(Basis(Vector3.UP,deg_to_rad(rec[3])),Vector3(rec[1],.018,rec[2])))
-    b.finish()
-
-func office():
-    office_shell = group("Civic Records Office")
-    var centre = Vector3(0,0,-14)
-    heritage.place(office_shell,"RecordsTower",centre)
-    heritage.place(office_shell,"TowerGarden",centre,0.,Vector3.ONE,false)
-    heritage.place(office_shell,"PublicPortal",Vector3(0,0,-3.5))
-    heritage.place(office_shell,"MotorPortal",Vector3(11.48,0,-14),PI*.5)
-    letter(office_shell,"C I V I C   R E C O R D S",Vector3(0,4.735,-1.69),.265,"#fff0cf")
-    # Only the two end towers rise above the roof garden.
-    occluders.append([office_shell,[
-        AABB(Vector3(-8.5,0,-24.5),Vector3(17,15.5,21)),
-        AABB(Vector3(-11.85,0,-17.1),Vector3(6.3,38,6.2)),
-        AABB(Vector3(5.55,0,-17.1),Vector3(6.3,38,6.2))]])
 
 func reading_hall():
     reading_room = group("Public reading room")
@@ -253,6 +230,4 @@ func street():
     traffic.setup(self)
 
 func street_time(t):
-    streets.advance(t)
     infrastructure.update()
-    infrastructure.materials.hardware.set_shader_parameter("crossing_walk",traffic.walk_signal)

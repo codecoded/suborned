@@ -1,6 +1,6 @@
 # The Handover
 
-[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch the same walk in both builds](https://records-office.suborned-controls.pages.dev/daylight.html#compare) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
+[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch the Harbour flyby and compare the greybox](https://records-office.suborned-controls.pages.dev/layout.html) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
 
 Bring Councillor Uros Popovic and his original file to the cell's car. The corner café opens onto Fountain Square. Walk around the fountain, cross Orbit Walk at the signal studs and take the public steps or the service entrance to Records. The café and Records doors are 75 metres apart. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
 
@@ -14,13 +14,11 @@ Click a doorway to walk inside. Click it again from indoors to leave, or click a
 
 The café, dispatch sorting office and Records reception are open throughout the shift. The café retains its original counter and booths. Dispatch has a parcel counter, sorting shelves and a docket register. Arthur releases the brass wicket between the public reception and the reading room when Inez vouches for you. A saved game remembers where each operative is standing, including indoors.
 
-Exchange Gallery crosses Orbit Walk at 9.43 metres. Four working lifts link the street with the gallery and Quay Concourse at 24 metres. Click the paving on either deck to route an operative or the whole cell there. A lift sign calls the next landing. Clock Hall serves all three levels and the Quay lift returns to Meridian Tickets and the tram. The camera follows the ride, and a saved game can resume between floors. Beneath the gallery, the shops, public counters and covered walk divide the square into short passages.
+The street, gallery, concourse and city rail are at 0, 9.43, 24 and 36 metres. Eleven glass lifts and the district stairs connect the walking surfaces. Click an upper walkway to send the selected agents there. Choose **City & rail** to look at a landmark or book a train. The selected party walks to the platform, boards together and alights at the destination. Crown Circus connects the Sphere and Sunset lines.
 
-The two original Records towers rise 38 metres above the office. Beyond the apartments, Crown Terminal, the Sphere, the paired avenue towers, Crown Avenue arch, Skyport and the docked liner occupy their positions on Unity’s Harbour plan. The distant train runs above its district right of way. At street level, the Fountain Quay shuttle stops beside a glazed shelter on Rocket Lane. Its articulated sections carry separate enclosed Atomic Age traction fairings. Eleven motor vehicles travel two circuits and yield at the crossings. [Gallery loop film](https://records-office.suborned-controls.pages.dev/gallery-loop.mp4) · [Harbour road and traffic kit](https://records-office.suborned-controls.pages.dev/harbour-road-kit.zip)
+The architecture and pedestrian grids come from the Civic Records massing study. The L-shaped café opens onto its pavement tables. The Records tower rises 118 metres behind the raised entrance. Rocket Market, Orbit Gardens, Radiogram House, Sunset Lido and Zephyr Hall keep their authored positions and connections. The comparison gallery shows both engines from equal camera positions and orthographic plan extents. [Matched views](https://records-office.suborned-controls.pages.dev/layout.html#compare)
 
-A postal runner, hospitality clerk, freight porter and patrol robot work the district alongside six story residents and forty street pedestrians, with another eight commuters on the upper walks. The Tech can hold or restore any of the three camera circuits. The Records cabinet can also call the patrol to the dispatch siding. An operator who sees Popovic during the escort adds an entry to the journal. The cars and tram use Rocket Lane.
-
-The district uses original Unity mesh LODs, instanced street fronts, shared finishes and baked ground detailing. The selected operative brings the camera closer indoors. The building’s roof clears at the café entrance and the office shell clears on entry to Records. [Street plan and interior views](https://records-office.suborned-controls.pages.dev/views.html) · [Recorded Handover](https://records-office.suborned-controls.pages.dev/handover.mp4)
+Six story residents share Civic Records with the street crowd, skywalk commuters, a postal runner, a hospitality clerk, a freight porter and a patrol robot. The outer districts use their own walking circuits. The Tech can hold or restore the three camera circuits and use the Records cabinet to send the patrol to the dispatch siding. Street traffic yields at the crossings.
 
 This standalone mission reads an offline extract from Harbour's SurrealDB relationship and schedule data. Its Godot code handles dialogue, movement, attribution, gates and the escort. The full Harbour C# simulation runs in a separate native comparison. [Production simulation benchmark](../engine-comparison/harbour/README.md)
 
@@ -67,3 +65,18 @@ To film a staged build, run the same 30-second move order and camera track used 
 ```sh
 bun run guard godot --path "$work/game" --fixed-fps 30 --audio-driver Dummy --write-movie "$work/street.avi" --script "$PWD/prototypes/airmail/author/office_street_film.gd" -- --office-review
 ```
+
+## Rebuild the city from the greybox
+
+The native mesh and walking data are checked in together. After an architectural change, run the exporter from the repository root with the camera study’s dependencies installed. The packer uses Godot 4.7.2.
+
+```sh
+scratch="$(mktemp -d)"
+bun prototypes/camera-court/massing/godot-export.js "$scratch"
+bun run guard godot --headless --path prototypes/airmail/game --script "$PWD/prototypes/airmail/author/pack_harbour.gd" -- "$scratch" "$PWD/prototypes/airmail/game/records"
+cp "$scratch/harbour_plan.json" prototypes/airmail/game/records/
+```
+
+Pass `--check` after the packer’s two paths to compare every exported native surface array and transform with the checked-in scenes.
+
+The native mission test measures the Records crown, checks the district addresses and lift landings, resumes the squad mid-stair and mid-train, and rides from Civic Records through the three outer districts and back. The camera study’s tests cover the source layout. Run them with `cd prototypes/camera-court && bun test massing/*.test.js`.

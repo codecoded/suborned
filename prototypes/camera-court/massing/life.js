@@ -11,7 +11,7 @@ import { skytrainCars } from "./skytrain-model.js";
 import { crossingKeeper } from "./crossing.js";
 import { circuit, roundCircuit } from "./circuits.js";
 
-function coloured(parts) {
+export function coloured(parts) {
     const items = parts.map(([shape, x, y, z, col]) => {
         const g = shape.index ? shape.toNonIndexed() : shape;
         if (g !== shape) shape.dispose();

@@ -13,15 +13,15 @@ var people = People.new()
 var runner = preload("res://records/office_runner.gd").new()
 var ui = Interface.new()
 var camera = Camera3D.new()
-var focus = L.START[1]
-var yaw = deg_to_rad(56.)
-var pitch = deg_to_rad(22.05)
-var dist = 24.5
+var focus = Vector2(L.HARBOUR.data.focus[0],L.HARBOUR.data.focus[2])
+var yaw = deg_to_rad(L.HARBOUR.data.opening.yaw)
+var pitch = deg_to_rad(L.HARBOUR.data.opening.pitch)
+var dist = float(L.HARBOUR.data.opening.distance)
 var follow = true
 var camera_height = 0.
 var vertical = preload("res://roadkit/operations.gd").new()
 var active = 1
-var all_selected = false
+var all_selected = true
 var pending = ""
 var speaker = ""
 var orbit = preload("res://records/office_orbit.gd").new()
@@ -58,9 +58,9 @@ func _ready():
     get_window().focus_exited.connect(orbit.reset)
     add_child(camera)
     camera.current = true
-    camera.near = .14
-    camera.far = 1400.
-    camera.fov = 60.
+    camera.near = L.HARBOUR.data.lens.near
+    camera.far = L.HARBOUR.data.lens.far
+    camera.fov = L.HARBOUR.data.lens.fov
     ring = make_ring(.46,Color("#5ae4ca"))
     destination = make_ring(.30,Color("#eec16a"))
     destination.hide()
@@ -158,6 +158,10 @@ func move_to(p,level=0,lift=-1):
     var success = false
     for i in 4:
         if i == active or all_selected:
+            var id=str(i)
+            if world.rail.tickets.has(id):
+                if world.rail.tickets[id].on>=0: continue
+                world.rail.tickets.erase(id)
             var target = p+Vector2((i%2-.5)*1.18,(floori(i/2.)-.5)*1.05) if all_selected else p
             if people.walk(str(i),target,level,lift) or (all_selected and people.walk(str(i),p,level,lift)): success = true
     if success:
@@ -263,6 +267,8 @@ func advance(dt):
         if mission.targets.has(id):
             mission.arrived(id)
             last_goals.erase(id)
+    world.rail.advance(mission.clock)
+    world.rail.update_passengers(self)
     attempt_talk()
     if before_phase != mission.phase or before_note != mission.note or before_shift != mission.shift_passed:
         if not running_test and (before_shift != mission.shift_passed or mission.phase == "meet"): chime.play()
@@ -392,7 +398,7 @@ func snapshot():
     for id in people.aims:
         var at = people.aims[id]
         aims[id] = [at.x,at.y]
-    return {"version":1,"layout":4,"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    return {"version":1,"layout":5,"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow,pitch]}
 
 func apply_snapshot(data):
@@ -409,14 +415,20 @@ func apply_snapshot(data):
     for id in data.actors:
         if not people.nodes.has(id): continue
         var at = Vector2(data.actors[id][0],data.actors[id][1])
+        if previous<5 and transit.get("rides",{}).has(id):
+            var old=transit.rides[id]
+            var i=int(old.lift)
+            if i>=0 and i<nav.levels.lifts.size():
+                at=nav.levels.lifts[i].at if old.stage=="riding" else nav.levels.sill(i,int(old.source))
         if vertical.restore_ride(people,transit,id,at): continue
         if old_layout: at = migrate_point(at,previous)
-        elif previous<4 and not nav.clear(at): at=nav.restore_point(at)
+        elif previous<5 and not nav.levels.walk.clear(at,int(people.layers[id])): at=nav.levels.walk.nearest(at,int(people.layers[id]))
         people.nodes[id].position = people.place(at,int(people.layers[id]))
     for id in data.aims:
         if not people.nodes.has(id): continue
         var aim = Vector2(data.aims[id][0],data.aims[id][1])
         if not people.trips.has(id): people.walk(id,migrate_point(aim,previous) if old_layout else aim,int(transit.get("goals",{}).get(id,0)))
+    world.rail.restore(self,data.get("rail",{}))
     active = clampi(int(data.active),0,3)
     all_selected = data.all
     yaw = data.camera[0]

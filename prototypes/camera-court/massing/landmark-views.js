@@ -2,7 +2,7 @@ import { quarters } from "./three-districts.js";
 import { regionAt } from "./rail-precincts.js";
 import { sphereLine, sunsetLine } from "./city-rail.js";
 import { stations } from "./skytrain-route.js";
-const outlooks = [
+export const outlooks = [
     { name: "Fountain Court", camera: { focus: [-60, 4, -11], yaw: 18, pitch: 22, distance: 30 } },
     { name: "Orbit Gardens", camera: { focus: [49, 5, -16], yaw: -68, pitch: 28, distance: 47 } },
     { name: "Crown Circus", camera: { focus: [-276, 10, -160], yaw: -146, pitch: 23, distance: 44 } },

@@ -1,106 +1,55 @@
 {
   "date": "2026-11-30",
   "godot": "4.7.2.stable.official.ed1daf0bf",
-  "packSha256": "1660dde6541a1397bd6fc2e223fb672c9092116c3b8535c9b4b77c2cf53865f9",
-  "packBytes": 56706480,
+  "packSha256": "cb88f2fca1e75948fa1ea3c8975cd4ae998a8a40e8eb1817edafead660806d8c",
+  "packBytes": 44051676,
+  "webCompressedPackBytes": 30131983,
+  "webPackParts": 2,
+  "architecture": {
+    "source": "46538e3b9",
+    "sourceDirectory": "prototypes/camera-court/massing",
+    "nativeCityBatches": 264,
+    "nativeRollingStockBatches": 7,
+    "meshCheck": "All native surface arrays and transforms match the authoring export. The walking grid, train schedule and survey cameras match the source study.",
+    "recordsTowerMetres": 118,
+    "walkableLevelsMetres": [
+      0,
+      9.43,
+      24,
+      36
+    ],
+    "lifts": 11,
+    "stairs": 13,
+    "railLines": [
+      "Civic",
+      "Sphere",
+      "Sunset"
+    ],
+    "trainsets": 4,
+    "landmarks": [
+      "Radiogram House",
+      "Sunset Lido",
+      "Zephyr Hall"
+    ]
+  },
+  "streetLife": {
+    "storyResidents": 6,
+    "cell": 4,
+    "centralStreetPedestrians": 64,
+    "centralDeckCommuters": 16,
+    "outerCircuitResidents": 38,
+    "motorVehicles": 18,
+    "originalInteriors": [
+      "Corner café",
+      "Dispatch sorting office",
+      "Civic Records reception and reading room"
+    ]
+  },
   "routesPassed": [
     "cafe appointment",
     "late dispatch relay with mid-handoff save",
     "direct fare and corrected carbon"
   ],
-  "nativeStudio": {
-    "method": "1280×720 at a 120 fps cap. 360 frame intervals after warm-up on the approach to dispatch. Draws and primitives from Godot rendering monitors.",
-    "drawsMedian": 283,
-    "frames": 360,
-    "gpu": "Apple M5 Max",
-    "meanFps": 120.011001008426,
-    "medianUs": 8311,
-    "p95Us": 9069,
-    "primitivesMedian": 614462,
-    "resolution": [
-      1280,
-      720
-    ]
-  },
-  "web": {
-    "method": "Hardware WebGL2 in headless Chromium. One warmed 360-frame approach to dispatch at 1280 × 720 and device scale 1. Only frames containing WebGL draws count. The Air loaded the published build. The Studio served the export on loopback.",
-    "m4Air": {
-      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-      "frames": 360,
-      "meanFps": 60.0020000666689,
-      "p95Ms": 16.700000000000728,
-      "medianWebGLDraws": 415,
-      "drawingBuffer": [
-        1280,
-        720
-      ],
-      "errors": []
-    },
-    "m5MaxStudio": {
-      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
-      "frames": 360,
-      "meanFps": 60.001000016666914,
-      "p95Ms": 16.700000000000728,
-      "medianWebGLDraws": 446,
-      "drawingBuffer": [
-        1280,
-        720
-      ],
-      "errors": []
-    },
-    "release": "https://e2b6f426.suborned-controls.pages.dev/"
-  },
-  "previousRelease": {
-    "date": "2026-11-29",
-    "packSha256": "e7583d481b2aef789bc4f0405c720ace6db633fbb5cbc9f433a21f375b15c4eb",
-    "release": "https://ba69730c.suborned-controls.pages.dev/",
-    "towerHeightMetres": 38,
-    "nativeStudio": {
-      "drawsMedian": 252,
-      "primitivesMedian": 541032,
-      "p95Us": 9059
-    },
-    "webAir": {
-      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-      "frames": 360,
-      "meanFps": 60.003000150007495,
-      "p95Ms": 16.799999999999272,
-      "medianWebGLDraws": 398,
-      "drawingBuffer": [
-        1280,
-        720
-      ],
-      "errors": []
-    }
-  },
-  "webCompressedPackBytes": 34053335,
-  "civicOffice": {
-    "towerHeightMetres": 38,
-    "wingRoofMetres": 15.5,
-    "publicPortalMetres": 13.6,
-    "landingMetres": 0.75,
-    "previousLayoutSavePassed": true,
-    "cafeToRecordsDoorsMetres": 75.3,
-    "orbitWalkCarriagewayMetres": 13,
-    "enterable": [
-      "Corner café",
-      "Dispatch sorting office",
-      "Civic Records reception and reading room"
-    ],
-    "twoPriorSaveLayoutsPassed": true,
-    "squareAndOfficeFlagships": 10,
-    "planetariumHeightMetres": 188.4
-  },
-  "nativeAir": {
-    "platform": "Apple M4 arm64",
-    "signatureVerified": true,
-    "installedPackSha256": "1660dde6541a1397bd6fc2e223fb672c9092116c3b8535c9b4b77c2cf53865f9",
-    "threeRouteTest": "pass",
-    "rendering": "headless gameplay test",
-    "roomAndCircuitChecks": "pass",
-    "galleryAndTrafficChecks": "pass"
-  },
-  "webPackParts": 2,
   "checks": [
     "Walk into and out of each public interior, save and reload indoors",
     "Send four operatives through the same dispatch doorway and back",
@@ -112,102 +61,74 @@
     "Verify the native Studio and Air installs and web export use the identical game pack",
     "Film the same cell movement from Fountain Square to the public steps on both builds and reach the target in both.",
     "Play both 30-second films through the public phone viewer.",
-    "Run all three routes on the signed Air app and the Studio web export. Open the journal and measure rendered frames on both GPUs."
+    "Run all three routes on the signed Air app and the Studio web export. Open the journal and measure rendered frames on both GPUs.",
+    "Check the eleven lifts at all served floors and every named outer district address in the native scene.",
+    "Route a four-person party to City Rail, save on stairs and on a moving train, visit the outer districts and return to Civic Records."
   ],
-  "roadKit": {
-    "modules": 10,
-    "motorRoutes": 2,
-    "motorVehicles": 11,
-    "tramService": "Fountain Quay",
-    "pedestriansAtStreetLevel": 40,
-    "upperLevelCommuters": 8,
-    "walkableLevelsMetres": [
-      0,
-      9.43,
-      24
-    ],
-    "lifts": 4,
-    "workshopImportAndLaunch": "pass",
-    "workshopSha256": "3b35366e44097d24ffea77abbccc375f1743944bf2d38dc1fbca51221665f874",
-    "galleryFilmSeconds": 52.77
-  },
-  "tram": {
-    "concept": "Option A with an ivory and coral fairing for each articulated section",
-    "gaugeMetres": 1.435,
-    "sourceFleet": {
-      "TramFar": {
-        "triangles": 2674,
-        "surfaces": 1,
-        "lengthMetres": 12.113
-      },
-      "TramNear": {
-        "triangles": 12404,
-        "surfaces": 2,
-        "lengthMetres": 12.126
-      }
-    },
-    "releasedFleet": {
-      "TramFar": {
-        "triangles": 2601,
-        "surfaces": 1,
-        "lengthMetres": 12.113
-      },
-      "TramNear": {
-        "triangles": 9501,
-        "surfaces": 2,
-        "lengthMetres": 12.126
-      }
-    },
-    "bodyCheck": "The positions of all 6,563 near and 1,995 far triangles extending above 1 metre match the prior export at five decimal places.",
-    "review": [
-      "traction-options.jpg",
-      "traction-sections.jpg",
-      "traction-elevation.jpg",
-      "quay-shuttle.jpg"
-    ]
-  },
-  "nativeStudioMatchedScene": {
-    "method": "Same staged Godot scene and dispatch approach, 360 frames at a fixed 60 Hz simulation step with vsync off and no presentation cap. Wall time per frame includes driver queuing. These are short native measurements on the Studio.",
-    "beforeCommit": "46538e3b9",
-    "afterCommit": "c33951df6",
-    "before": {
-      "drawsMedian": 301,
-      "frames": 360,
-      "gpu": "Apple M5 Max",
-      "meanFps": 353.381517557663,
-      "medianUs": 2728,
-      "p95Us": 3446,
-      "primitivesMedian": 721411,
-      "resolution": [
-        1280,
-        720
-      ]
-    },
-    "after": {
-      "drawsMedian": 286,
-      "frames": 360,
-      "gpu": "Apple M5 Max",
-      "meanFps": 372.166879628826,
-      "medianUs": 2639,
-      "p95Us": 3135,
-      "primitivesMedian": 607401,
-      "resolution": [
-        1280,
-        720
-      ]
-    }
-  },
-  "walkComparison": {
-    "durationSeconds": 30,
-    "renderSize": [
+  "nativeStudio": {
+    "method": "Uncapped, warmed native benchmark. Real frame intervals over the 360-frame approach to dispatch at 1280 by 720. Godot rendering monitors include the shadow pass.",
+    "drawsMedian": 333,
+    "frames": 360,
+    "gpu": "Apple M5 Max",
+    "meanFps": 369.209563348156,
+    "medianUs": 2672,
+    "p95Us": 3088,
+    "primitivesMedian": 646607,
+    "resolution": [
       1280,
       720
-    ],
-    "framesPerSecond": 30,
-    "agentDistanceFromOrderMetres": 0.79,
-    "before": "46538e3b9",
-    "after": "c33951df6",
-    "url": "https://records-office.suborned-controls.pages.dev/daylight.html#compare",
-    "borderTrianglesPerInstance": 236
+    ]
+  },
+  "web": {
+    "method": "Warmed hardware WebGL in Chrome. 360 frames containing draws, at 1280 by 720. Studio used loopback. M4 Air loaded the public deployment.",
+    "studio": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
+      "frames": 360,
+      "meanFps": 59.83545250560953,
+      "p95Ms": 16.799999999999727,
+      "medianWebGLDraws": 521,
+      "drawingBuffer": [
+        1280,
+        720
+      ],
+      "errors": []
+    },
+    "m4Air": {
+      "url": "https://6566d0f2.suborned-controls.pages.dev/",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "width": 1280,
+      "height": 720,
+      "frames": 360,
+      "meanFps": 59.50708299585103,
+      "p95Ms": 16.700000000000728,
+      "draws": 520,
+      "errors": []
+    }
+  },
+  "nativeAir": {
+    "platform": "Apple silicon",
+    "signatureVerified": true,
+    "installedPackSha256": "cb88f2fca1e75948fa1ea3c8975cd4ae998a8a40e8eb1817edafead660806d8c",
+    "threeRouteTest": "pass",
+    "galleryAndTrafficChecks": "pass",
+    "roomAndCircuitChecks": "pass",
+    "harbourRailCircuit": "pass",
+    "rendering": "Installation test ran headless. Browser timings are recorded separately."
+  },
+  "release": {
+    "browser": "https://records-office.suborned-controls.pages.dev/",
+    "immutable": "https://6566d0f2.suborned-controls.pages.dev/",
+    "macArchiveSha256": "6dba8ca4886a5588ac287be416064966e161f03469ac87898ff8bc517c751f21",
+    "macArchiveBytes": 58073062,
+    "review": "https://records-office.suborned-controls.pages.dev/layout.html",
+    "matchedViews": 9,
+    "phoneViewportWidth": 390,
+    "flybySeconds": 28.633333
+  },
+  "previousRelease": {
+    "source": "a0d93a0e7",
+    "packSha256": "1660dde6541a1397bd6fc2e223fb672c9092116c3b8535c9b4b77c2cf53865f9",
+    "packBytes": 56706480,
+    "results": "https://github.com/codecoded/suborned/blob/a0d93a0e7/prototypes/airmail/handover-results.json"
   }
 }

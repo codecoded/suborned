@@ -1,0 +1,97 @@
+import { writeFileSync } from "node:fs";
+import { Vector3 } from "three";
+import { heights, lifts, stairs, start, masses, sites, canStand, floorNames, surfaces } from "./plan.js";
+import { terraces, streetTops } from "./terraces.js";
+import { regions } from "./rail-precincts.js";
+import { quarters } from "./three-districts.js";
+import { lines } from "./city-rail.js";
+import { createSkytrain } from "./skytrain-service.js";
+import { carriagePitch } from "./skytrain-route.js";
+import { localTowers, skylineSites } from "./tower-sites.js";
+import { cafeMass } from "./cafe-plan.js";
+import { surveyBounds } from "./survey-camera.js";
+import { outlooks } from "./landmark-views.js";
+import { walkLens, openingView, startingFocus } from "./view.js";
+
+function floorGrid(bounds, level, step) {
+    const [x, z, w, h] = bounds;
+    const rows = [];
+    for (let iz = 0; iz <= Math.ceil(h / step); iz++) {
+        const spans = [];
+        let open = false;
+        for (let ix = 0; ix <= Math.ceil(w / step) + 1; ix++) {
+            const clear = ix <= Math.ceil(w / step) && canStand(x + ix * step, z + iz * step, level);
+            if (clear !== open) {
+                spans.push(ix);
+                open = clear;
+            }
+        }
+        rows.push(spans);
+    }
+    return { step, rows };
+}
+function service(line) {
+    const count = Math.ceil(line.length / 1.5);
+    const shape = Array.from({ length: count + 1 }, (_, i) => {
+        const p = line.pose((line.length * i) / count);
+        return [p.x, p.z, p.heading];
+    });
+    const ticks = Math.ceil(line.period * 4);
+    const schedule = Array.from({ length: ticks }, (_, i) => {
+        const s = line.state((line.period * i) / ticks);
+        return [s.distance, s.door > 0.8 ? line.stops.indexOf(s.stop) : -1, s.door];
+    });
+    return {
+        id: line.id,
+        name: line.name,
+        height: line.height,
+        period: line.period,
+        length: line.length,
+        closed: line.id === "civic",
+        stops: line.stops.map(({ name, area, at }) => ({ name, area: area || "civic", at })),
+        shape,
+        schedule,
+    };
+}
+export function writeLayout(path) {
+    const data = {
+        surveyBounds,
+        outlooks,
+        streetTops,
+        decks: surfaces.slice(1),
+        heights,
+        floorNames,
+        lifts,
+        stairs,
+        start,
+        masses,
+        cafe: cafeMass,
+        sites,
+        terraces: terraces.map(({ rect, h, flights }) => ({ rect, h, flights })),
+        towers: [...localTowers, ...skylineSites],
+        lens: walkLens,
+        opening: openingView,
+        focus: startingFocus(new Vector3()).toArray(),
+        regions: regions.map(({ id, bounds }) => ({
+            id,
+            bounds,
+            floors: heights.map((_, level) => floorGrid(bounds, level, id === "civic" && level === 0 ? 0.5 : 1)),
+        })),
+        quarters: quarters.map(({ id, name, landmark, places, camera, entry, loops }) => ({
+            id,
+            name,
+            landmark,
+            places,
+            camera,
+            entry,
+            loops,
+        })),
+        rail: lines.map(service),
+        trains: createSkytrain().trains.map((t) => [t.line.id, t.offset]),
+        carriagePitch,
+    };
+    writeFileSync(
+        path,
+        JSON.stringify(data, (_key, v) => (typeof v === "number" ? Math.round(v * 10000) / 10000 : v)),
+    );
+}

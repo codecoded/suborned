@@ -1,6 +1,9 @@
 extends RefCounted
 
-const CAFE_ORIGIN = Vector2(-72.3,-16)
+const HARBOUR = preload("res://records/harbour_plan.json")
+static var CAFE_SCALE = Vector2(HARBOUR.data.cafe.rect[3]/18.4,HARBOUR.data.cafe.rect[2]/10.4)
+static var CAFE_ORIGIN = Vector2(HARBOUR.data.cafe.doorX+2.*CAFE_SCALE.y,HARBOUR.data.cafe.rect[1]+9.4*CAFE_SCALE.x)
+var architecture
 const CAFE_DOOR = Vector2(-74.3,-15)
 const DISPATCH_DOOR = Vector2(-13.6,-29.5)
 const DISPATCH = Rect2(-18.5,-33.6,4.9,8.3)
@@ -13,9 +16,6 @@ const OUTSIDE = {"cafe_door":Vector2(-72.75,-15.),"dispatch_door":Vector2(-12.2,
 
 var cafe_outline = PackedVector2Array()
 var cafe_shell
-var cafe_roof
-var cafe_glass
-var dispatch_shell
 var dispatch_room
 
 func _init():
@@ -33,10 +33,13 @@ func append_arc(at, radius, start, end):
 
 static func cafe_local(at):
     var v = CAFE_ORIGIN-at
-    return Vector2(v.y,v.x)
+    return Vector2(v.y,v.x)/CAFE_SCALE
 
 func in_cafe(at):
-    return at.distance_squared_to(CAFE_ORIGIN)<116. and Geometry2D.is_point_in_polygon(cafe_local(at),cafe_outline)
+    return at.distance_squared_to(CAFE_ORIGIN)<400. and Geometry2D.is_point_in_polygon(cafe_local(at),cafe_outline)
+
+func cafe_threshold(at):
+    return absf(at.x-CAFE_DOOR.x)<1.75 and absf(at.y-CAFE_DOOR.y)<.95
 
 func at_room(at):
     if in_cafe(at): return "cafe_door"
@@ -50,9 +53,9 @@ func blocked(at):
         if absf(at.x-DISPATCH_DOOR.x)<.65 and absf(at.y-DISPATCH_DOOR.y)<.84: return false
         if not margin.has_point(at): return true
         return Rect2(-18.5,-33.6,1.65,8.3).has_point(at) or Rect2(-18.5,-33.6,4.9,.77).has_point(at)
-    if at.distance_squared_to(CAFE_ORIGIN)>119.: return false
+    if at.distance_squared_to(CAFE_ORIGIN)>400.: return false
     var local = cafe_local(at)
-    if absf(local.x+1.)<.61 and absf(local.y-2.)<.55: return false
+    if cafe_threshold(at): return false
     for i in cafe_outline.size():
         if local.distance_squared_to(Geometry2D.get_closest_point_to_segment(local,cafe_outline[i-1],cafe_outline[i])) < .31*.31: return true
     if not Geometry2D.is_point_in_polygon(local,cafe_outline): return false
@@ -64,28 +67,10 @@ func blocked(at):
 
 func setup(w):
     var at = Vector3(CAFE_ORIGIN.x,-.90,CAFE_ORIGIN.y)
+    architecture = w.harbour
+    var size = Vector3(CAFE_SCALE.x,1.,CAFE_SCALE.y)
     cafe_shell = w.group("Corner café interior")
-    w.heritage.place(cafe_shell,"CornerCafe",at,PI*.5)
-    cafe_roof = w.heritage.place(cafe_shell,"CornerCafeRoof",at,PI*.5)
-    cafe_glass = w.heritage.place(cafe_shell,"CornerCafeGlass",at,PI*.5,Vector3.ONE,false)
-    dispatch_shell = w.group("Dispatch office exterior")
-    var build = preload("res://court_builder.gd").new(dispatch_shell,w.finishes)
-    build.box(Vector3(-16.05,3.85,-29.45),Vector3(5.35,.30,8.77),"stone")
-    build.box(Vector3(-16.05,3.62,-29.45),Vector3(5.26,.13,8.66),"teal")
-    build.box(Vector3(-16.05,1.78,-33.62),Vector3(4.95,3.55,.16),"stone")
-    build.box(Vector3(-18.46,1.78,-29.5),Vector3(.15,3.55,8.20),"stone")
-    build.box(Vector3(-16.05,1.78,-25.32),Vector3(4.90,3.55,.15),"stone")
-    for z in [-32.,-27.]:
-        build.box(Vector3(-13.61,.52,z),Vector3(.17,1.04,2.9),"teal")
-        build.box(Vector3(-13.61,2.13,z),Vector3(.10,2.18,2.9),"glass")
-        build.box(Vector3(-13.61,2.17,z),Vector3(.16,.085,2.92),"brass")
-        for end in [-1.45,0.,1.45]:
-            build.box(Vector3(-13.61,2.17,z+end),Vector3(.18,2.35,.08),"metal")
-    build.box(Vector3(-13.6,3.33,-29.5),Vector3(.22,.52,8.2),"teal")
-    build.finish(["stone","teal"])
-    w.letter(dispatch_shell,"D I S P A T C H",Vector3(-13.46,3.33,-29.5),.27,"#ffe4af",PI*.5)
-    w.occluders.append([cafe_shell,[AABB(Vector3(-78.32,0,-25.44),Vector3(10.47,4.42,18.47))]])
-    w.occluders.append([dispatch_shell,[AABB(Vector3(-18.53,0,-33.6),Vector3(4.95,4.05,8.3))]])
+    w.heritage.place(cafe_shell,"CornerCafe",at,PI*.5,size)
     dispatch_room = w.group("Dispatch sorting counter")
     var room = preload("res://court_builder.gd").new(dispatch_room,w.finishes)
     room.box(Vector3(-16.05,.045,-29.45),Vector3(4.90,.09,8.30),"ivory")
@@ -105,6 +90,8 @@ func setup(w):
     w.letter(dispatch_room,"INWARD   /   OUTWARD",Vector3(-16.05,2.53,-33.29),.14,"#fce5b3")
 
 func draw_for(room):
-    cafe_roof.visible = room!="cafe_door"
-    cafe_glass.visible = room!="cafe_door"
-    dispatch_shell.visible = room!="dispatch_door"
+    cafe_shell.visible = room=="cafe_door"
+    dispatch_room.visible = room=="dispatch_door"
+    architecture.get_node("cafe").visible = room!="cafe_door"
+    architecture.get_node("dispatch").visible = room!="dispatch_door"
+    architecture.get_node("records").visible = room!="records_door"

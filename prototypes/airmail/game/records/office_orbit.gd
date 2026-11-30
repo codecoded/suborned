@@ -8,6 +8,7 @@ var dragged = false
 var origin = Vector2.ZERO
 var speed = 0.
 var indoor = 0.
+var survey_bias = 18.
 
 func reset():
     button = 0
@@ -75,18 +76,19 @@ func update(g,dt):
     if g.follow:
         g.focus=g.focus.lerp(Vector2(subject.x,subject.z),1.-exp(-dt*5.))
         g.camera_height=lerpf(g.camera_height,subject.y,1.-exp(-dt*5.))
-    g.focus=g.focus.clamp(Vector2(-94,-54),Vector2(25,16))
+    var limits=g.L.HARBOUR.data.surveyBounds
+    g.focus=g.focus.clamp(Vector2(limits[0],limits[1]),Vector2(limits[2],limits[3]))
     var at=g.location(str(g.active))
     var grounded=g.people.on_ground(str(g.active))
     var room=g.nav.rooms.at_room(at) if grounded else ""
     var entering=room!="" and (g.follow or g.focus.distance_to(at)<4.)
     indoor=lerpf(indoor,float(entering),1.-exp(-dt*6.5))
-    var aim=Vector3(g.focus.x,lerpf(1.45+g.camera_height,1.07,indoor),g.focus.y)
+    var aim=Vector3(g.focus.x,lerpf(1.12+g.camera_height,1.07,indoor),g.focus.y)
     var elevation=lerpf(g.pitch,maxf(g.pitch,deg_to_rad(38.)),indoor)
     var radius=lerpf(g.dist,clampf(g.dist*.59,7.,17.),indoor)
     g.camera.position=aim+Vector3(sin(g.yaw)*cos(elevation),sin(elevation),cos(g.yaw)*cos(elevation))*radius
     g.camera.look_at(aim)
-    var lift=lerpf(12.,18.,smoothstep(14.,43.,g.dist))
+    var lift=minf(18. if g.follow else survey_bias,rad_to_deg(elevation)*.82)
     g.camera.rotate_object_local(Vector3.RIGHT,deg_to_rad(lerpf(lift,1.,indoor)))
     g.nav.rooms.draw_for(room if entering else "")
     g.world.reading_room.visible=room=="records_door" and entering

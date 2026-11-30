@@ -16,6 +16,8 @@ var strip = HBoxContainer.new()
 var buttons = []
 var reset_pending = false
 var seen_revision = ""
+var places = MenuButton.new()
+var destinations = []
 
 func portrait(id):
     var tex = AtlasTexture.new()
@@ -77,6 +79,16 @@ func setup(city):
     journal_btn.offset_left = -119
     journal_btn.offset_right = -16
     journal_btn.offset_top = 14
+    places.text="City & rail"
+    places.focus_mode=Control.FOCUS_NONE
+    root.add_child(places)
+    places.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+    places.offset_left=-244
+    places.offset_right=-126
+    places.offset_top=14
+    places.add_theme_stylebox_override("normal",panel("#264843"))
+    places.about_to_popup.connect(city_menu)
+    places.get_popup().id_pressed.connect(city_choice)
     root.add_child(strip)
     strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
     strip.offset_left = 16
@@ -211,3 +223,30 @@ func reset():
     else:
         reset_pending = true
         show_entries()
+
+func city_menu():
+    var menu=places.get_popup()
+    menu.clear()
+    menu.add_item("Follow active cell member",1)
+    menu.add_separator("Look across the city")
+    for i in L.HARBOUR.data.outlooks.size():
+        menu.add_item(L.HARBOUR.data.outlooks[i].name,10+i)
+    destinations=game.world.rail.offers(game)
+    if destinations.is_empty(): return
+    menu.add_separator("Travel by skytrain")
+    for i in destinations.size(): menu.add_item(destinations[i].label,100+i)
+
+func city_choice(id):
+    if id==1:
+        game.follow=true
+    elif id>=100:
+        if not game.world.rail.book(game,destinations[id-100]): game.feedback("Select agents in the same district with a route to the station.")
+    else:
+        var view=L.HARBOUR.data.outlooks[id-10].camera
+        game.follow=false
+        game.orbit.survey_bias=view.get("bias",5.)
+        game.focus=Vector2(view.focus[0],view.focus[2])
+        game.camera_height=view.focus[1]-1.12
+        game.pitch=deg_to_rad(view.pitch)
+        game.yaw=deg_to_rad(view.yaw)
+        game.dist=view.distance

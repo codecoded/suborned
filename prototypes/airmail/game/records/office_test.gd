@@ -103,6 +103,8 @@ func run(city):
     reset()
     preload("res://roadkit/route_test.gd").new().run(self)
     reset()
+    preload("res://records/harbour_test.gd").new().run(self)
+    reset()
     doors_and_panels()
     for lane in ["front","relay","direct"]:
         reset()
