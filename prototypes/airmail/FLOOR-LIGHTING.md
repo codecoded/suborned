@@ -19,6 +19,12 @@ Dry mineral, narrow metal inlays and asphalt use baked district radiance, includ
 
 ## Results on the M4 Air
 
+### Stair and shadow edges
+
+Harbour’s 13 public flights have level treads, raised stone edges and a continuous sloping underside. At Zephyr Hall the old tread boxes formed a second staircase underneath that was visible in the silhouette and the cast shadow. The Records Office player uses 4× MSAA and four directional shadow cascades within its 2048-pixel atlas. The floor light maps were baked again against the rebuilt flights.
+
+In matched 720 × 900 captures, the shadow edge’s 95th-percentile variation across adjacent image rows fell from 3.81 to 1.35 pixels. The M4 Air held 60 fps in the 360-frame browser turn at both 1280 × 720 and a 2880 × 1620 game viewport. At 720p, the uncapped 95th-percentile GPU time increased from 7.41 to 8.33 ms. [Before and after at Zephyr Hall](https://219774bc.suborned-controls.pages.dev/edges) · [Measurements and method](harbour-edge-results.json)
+
 ### City paving
 
 The café, Crown Circus, Sunset Lido and Zephyr Hall each averaged 60 FPS in short 1280 × 720 camera turns on the M4 Air. In the matched uncapped Zephyr turn, the previous basalt used 7,055 extra reflection draws across 360 frames. Satin used zero. The Lido continued to refresh its reflection when the pools were in view. Radiogram averaged 56.0 and 55.4 FPS in two runs. The previous finish averaged 55.8 FPS on the same route. Two consecutive samples within one loaded satin session averaged 55.7 and 60.0 FPS. [City measurements](handover-results.json)

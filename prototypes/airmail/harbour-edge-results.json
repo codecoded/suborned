@@ -1,0 +1,116 @@
+{
+  "source": "e4867804c",
+  "scene": "The Handover / Zephyr Hall",
+  "previous": "https://c5ba7e89.suborned-controls.pages.dev/",
+  "current": "https://219774bc.suborned-controls.pages.dev/",
+  "previousPackSha256": "edc302438d913d9821461a16bf89815e424ecb3205aa1fd2e38c4a6310429ca1",
+  "packSha256": "b70a972dc6d1112339cd50d172e40bd3310efdabd98696e895dd6f241d052ebb",
+  "comparison": "https://219774bc.suborned-controls.pages.dev/edges",
+  "images": "Lossless 720 × 900 Godot frames from harbour_light_film.gd, Zephyr camera, identical framing and simulation step.",
+  "contour": {
+    "method": "At each image row 294 through 337 (top-origin), locate the bright-to-dark transition near the left edge of the flight shadow. Use the strongest downward crossing of the midpoint between the local lit and shaded stone. Measure the absolute horizontal displacement from the average of the adjacent rows at the 42 interior rows. Values measure high-frequency edge variation in this crop.",
+    "window": "For row y, centre = round(421.3 − 0.215 × (y − 224)). Sample x from centre − 11 through centre + 14. Endpoint brightness is the median of the four pixels on either end. Interpolate the crossing in standard 8-bit luma.",
+    "previous": {
+      "medianPx": 1.738,
+      "p95Px": 3.811
+    },
+    "current": {
+      "medianPx": 0.566,
+      "p95Px": 1.352
+    }
+  },
+  "geometry": {
+    "publicFlights": 13,
+    "previousStaticBatches": 305,
+    "staticBatches": 302,
+    "rollingStockBatches": 7,
+    "previousSourceTriangles": 391282,
+    "sourceTriangles": 388554,
+    "meshCheck": "All city and train surfaces match the authoring export. Walk layout matches byte for byte."
+  },
+  "renderer": {
+    "method": "GL Compatibility",
+    "samples": 4,
+    "directionalAtlas": 2048,
+    "directionalDistanceMetres": 92,
+    "splitFractions": [
+      0.15,
+      0.34,
+      0.57
+    ],
+    "shadowFilter": "SOFT_HIGH"
+  },
+  "m4Air": {
+    "method": "Physical M4 Air. Chrome, Metal-backed WebGL 2, 90 warm-up frames and 360 measured rendered frames while turning the camera. GPU query times and presented frame intervals are separate. The panel test uses a 2880 × 1864 browser buffer and a 2880 × 1620 letterboxed 3D target. These are short runs.",
+    "720pUncapped": {
+      "previous": {
+        "fps": 286.05,
+        "frameP95Ms": 5.6,
+        "gpuMedianMs": 3.88,
+        "gpuP95Ms": 7.41,
+        "drawsMedian": 225,
+        "over25ms": 0,
+        "actualSamples": 2
+      },
+      "current": {
+        "fps": 288.25,
+        "frameP95Ms": 5.5,
+        "gpuMedianMs": 5.27,
+        "gpuP95Ms": 8.33,
+        "drawsMedian": 287,
+        "over25ms": 0,
+        "actualSamples": 4
+      }
+    },
+    "720pDisplayPaced": {
+      "previous": {
+        "fps": 60.0,
+        "frameP95Ms": 16.8,
+        "gpuMedianMs": 9.08,
+        "gpuP95Ms": 17.1,
+        "drawsMedian": 225,
+        "over25ms": 0,
+        "actualSamples": 2
+      },
+      "current": {
+        "fps": 60.0,
+        "frameP95Ms": 16.8,
+        "gpuMedianMs": 13.74,
+        "gpuP95Ms": 22.07,
+        "drawsMedian": 287,
+        "over25ms": 0,
+        "actualSamples": 4
+      }
+    },
+    "panelDisplayPaced": {
+      "previous": {
+        "fps": 60.0,
+        "frameP95Ms": 16.8,
+        "gpuMedianMs": 18.34,
+        "gpuP95Ms": 29.93,
+        "drawsMedian": 225,
+        "over25ms": 0,
+        "actualSamples": 2
+      },
+      "current": {
+        "fps": 60.0,
+        "frameP95Ms": 16.7,
+        "gpuMedianMs": 17.4,
+        "gpuP95Ms": 24.91,
+        "drawsMedian": 287,
+        "over25ms": 0,
+        "actualSamples": 4
+      }
+    },
+    "cafe720pDisplayPaced": {
+      "fps": 60.0,
+      "frameP95Ms": 16.8,
+      "gpuMedianMs": 14.72,
+      "gpuP95Ms": 25.76,
+      "drawsMedian": 773,
+      "over25ms": 0,
+      "actualSamples": 4
+    }
+  },
+  "phoneReview": "iPhone 15 Pro WebKit and Pixel 7 Chromium profiles loaded both lossless crops, the full frames and the 720 × 900 H.264 clip."
+}
