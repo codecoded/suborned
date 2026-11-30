@@ -1,6 +1,6 @@
 # The Handover
 
-[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch on a phone](https://records-office.suborned-controls.pages.dev/watch) · [Compare the floor finishes](https://records-office.suborned-controls.pages.dev/stone.html?view=arcade) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
+[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch on a phone](https://records-office.suborned-controls.pages.dev/watch) · [Review the Harbour floors](https://records-office.suborned-controls.pages.dev/floors/) · [Compare the floor finishes](https://records-office.suborned-controls.pages.dev/stone.html?view=arcade) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
 
 Bring Councillor Uros Popovic and his original file to the cell's car. The corner café opens onto Fountain Square. Walk around the fountain, cross Orbit Walk at the signal studs and take the public steps or the service entrance to Records. The café and Records doors are 75 metres apart. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
 
@@ -65,6 +65,10 @@ The Harbour floor kit uses the street plan to lay the café apron, radial founta
 The same casting follows the Dispatch yard. Its sorting room has marbled linoleum. The Records vestibule, stairs and reading room use brass-divided terrazzo. At Zephyr the stone boarding bridge meets the aircraft’s marbled sheet linoleum flush at the saloon door. On the rail platforms, three brass ribs run along a terrazzo boarding strip. Pool coping stones meet on cuts measured around each basin, with celadon mosaic at the waterline. The landscaped verges use colour, normal and roughness maps sampled at 512 × 512 from Charlotte Baglioni’s two-metre ground scan. [Leafy Grass, CC0](https://polyhaven.com/a/leafy_grass)
 
 The audit casts onto the upper faces of the actual pavement, road, kerb and tread meshes at every outdoor walk-grid point and across every tread. The survey camera clips the storey above each plan view. Its oblique views use the regular game materials and lighting.
+
+The released floor survey covers 53,571 navigation samples at four elevations in five areas. All 747 treads across 13 public stairways passed at their centre and both sides. The same Fountain Square camera is available at 10, 24 and 57 metres. [22 in-game views](https://22c4f253.suborned-controls.pages.dev/floors/) · [Phone film](https://22c4f253.suborned-controls.pages.dev/floors/floor-walk.mp4)
+
+On the M4 MacBook Air, Chrome ran a 360-frame orbit at each site with a 1280 × 720 drawing buffer, 4× MSAA and VSync. The café averaged 60.0 fps, Exchange Gallery 58.4 and Zephyr Hall 58.9. Their 95th-percentile frame intervals were 16.7, 16.8 and 16.7 ms respectively. The café’s median WebGL draw count rose from 771 in the previous release to 820.
 
 ```sh
 bun prototypes/camera-court/massing/godot-export.js "$work/mesh"
