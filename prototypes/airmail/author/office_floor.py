@@ -43,7 +43,7 @@ def basin(s, centre):
     s.place(
         inside(radius - inner - width * 2, s.pixel),
         "rim",
-        lambda x, z: radial_blocks(x, z, centre, inner, width, 52),
+        lambda x, z: radial_blocks(x, z, centre, inner, width, 32),
     )
     s.bronze(radius - inner - width * 2 + 0.035, 0.055)
     # Spray soaks the inner course and catches on the downwind flags. The outer stones stay dry.

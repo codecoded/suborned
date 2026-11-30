@@ -11,6 +11,7 @@ func _initialize():
 func capture():
     var output = OS.get_cmdline_user_args()[-1]
     game = load("res://records/office.tscn").instantiate()
+    game.reviewing = true
     root.add_child(game)
     game.silence()
     game.set_process(false)

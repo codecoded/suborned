@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import numpy as np
-from court_masonry import bed, courses, herringbone, quarry_uv
+from court_masonry import FACES, bed, courses, herringbone, quarry_uv
 from PIL import Image
 
 PERIOD = 7.2
@@ -12,9 +12,9 @@ SATIN = 0.39
 # Albedo lots are intentionally related. Quartz content and the block's quarry face
 # can change within a course without alternating individual tiles like a checkerboard.
 LOTS = {
-    "field": ([(192, 171, 150), (199, 181, 161), (186, 159, 143), (195, 172, 152), (202, 182, 160)], 0.42),
+    "field": ([(196, 192, 180), (203, 198, 185), (188, 189, 182), (198, 188, 179), (193, 192, 186)], SATIN),
     "jade": ([(108, 158, 147), (120, 166, 151), (112, 159, 148), (116, 163, 150)], SATIN),
-    "rim": ([(197, 178, 148), (208, 191, 162), (188, 169, 146), (194, 176, 156)], SATIN),
+    "rim": ([(179, 180, 170), (187, 186, 175), (176, 174, 165), (185, 180, 170)], SATIN),
     "porphyry": ([(163, 132, 116), (177, 144, 124), (150, 124, 113), (173, 146, 128)], 0.62),
     "setts": ([(115, 119, 112), (133, 129, 115), (124, 126, 119), (140, 133, 120)], 0.78),
     "gallery": ([(177, 177, 157), (199, 193, 171), (178, 176, 152), (192, 182, 163)], 0.27),
@@ -40,6 +40,26 @@ def rect(x, z, bounds, radius=0.0):
     return np.hypot(np.maximum(dx, 0.0), np.maximum(dz, 0.0)) + np.minimum(np.maximum(dx, dz), 0.0) - radius
 
 
+def limestone_uv(u, v, key, size):
+    # Square crops inside photographed quarry faces. Quarter-turn individual cuts so
+    # mineral pockets stop at the joint and the course has no continuous grain.
+    face = FACES[key % len(FACES)]
+    h, w = size
+    span = np.minimum((face[..., 2] - face[..., 0]) * w, (face[..., 3] - face[..., 1]) * h)
+    turn = (key // 7) % 4
+    across = np.where(turn % 2 == 0, u, v) - .5
+    down = np.where(turn % 2 == 0, v, u) - .5
+    ix = (face[..., 0] + face[..., 2]) * .5 * w + np.where(turn >= 2, -across, across) * span
+    iz = (face[..., 1] + face[..., 3]) * .5 * h + np.where((turn == 1) | (turn == 2), -down, down) * span
+    return iz.astype("i"), ix.astype("i")
+
+
+def limestone_joint(distance, pixel):
+    # Box-filter the full 20 mm joint even when its centre lands between address-map texels.
+    width = .020
+    return np.clip((.5 * (width + pixel) - distance) / pixel, 0., min(width / pixel, 1.))
+
+
 class Quarry:
     def __init__(self, art: Path):
         def scan(name):
@@ -53,9 +73,11 @@ class Quarry:
     def face(self, name, course, pixel):
         u, v, key, side, end = course
         # Adjacent galleries and streets share a quarry and differ in cut and finish.
-        iz, ix = quarry_uv(u, v, key, self.grain.shape)
+        limestone = name in ("field", "rim")
+        cut_uv = limestone_uv if limestone else quarry_uv
+        iz, ix = cut_uv(u, v, key, self.grain.shape)
         grain = np.clip(self.grain[iz, ix], -2.7, 2.7)
-        iz, ix = quarry_uv(u, v, key, self.rough.shape)
+        iz, ix = cut_uv(u, v, key, self.rough.shape)
         rough = np.clip(self.rough[iz, ix], -2.0, 2.0)
         palette, gloss = LOTS[name]
         key = key.astype("int32")
@@ -68,11 +90,24 @@ class Quarry:
             chip = self.terrazzo[(v * h * 0.97).astype("i") % h, (u * w * 0.97).astype("i") % w]
             grain = 0.37 * grain + 1.07 * np.clip(chip, -2.6, 2.6)
         seam = np.minimum(side, end)
+        if limestone:
+            side_fill, end_fill = limestone_joint(side, pixel), limestone_joint(end, pixel)
+            joint = side_fill + (1. - side_fill) * end_fill
+            arris = band(seam, .028, pixel) * (1. - joint)
+            mineral = 8.0 * grain - 2.2 * np.maximum(-grain - .65, 0.)
+            colour = sample + (mineral + 3.0 * arris)[..., None]
+            mortar = np.array([133., 135., 129.]) + 1.8 * grain[..., None]
+            colour += (mortar - colour) * joint[..., None]
+            relief = .00040 * grain - .006 * joint - .0016 * arris
+            satin = gloss + .022 * rough + .008 * (lot % 3 - 1)
+            roughness = satin + (.70 - satin) * joint
+            seal = (.59 if name == "field" else .64) * (1. - joint)
+            return colour, relief, roughness, np.zeros_like(seam), seal
         joint = inside(seam - (0.016 if name == "setts" else 0.009), pixel)
         bevel = band(seam - 0.022, 0.023, pixel) * (1.0 - joint)
         tone = 5.3 * grain - 42.0 * joint + 3.4 * bevel
         colour = sample + tone[..., None]
-        if name in ("field","rim","travertine","verde","rose","basalt"):
+        if name in ("travertine","verde","rose","basalt"):
             # Bedding belongs to each stone. A cut intersects layers of calcite and darker fossils;
             # it stays visible at play zoom while the fine aggregate drops out through the mip chain.
             phase = .41*(key % 23)
@@ -83,20 +118,16 @@ class Quarry:
             colour += calcite[...,None]*pale - fossil[...,None]*np.array([13.,12.,9.])
         polished = name == "jade"
         relief = np.clip(grain * (0.00018 if polished else 0.00085), -0.002, 0.002) - 0.007 * joint
-        seal = {"jade":.58,"verde":.94,"gallery":.77,"rose":.61,"rim":.64,"field":.48,
+        seal = {"jade":.58,"verde":.94,"gallery":.77,"rose":.61,
                 "travertine":.54,"basalt":.65}.get(name,0.) * (1.-joint)
         microsurface = gloss + rough * (.017 if polished else .040) + (.32 if polished else .17) * joint
-        if name in ("field","rim"):
-            hone = (.02 + .04*(lot%3)/2.)*(1.-joint)
-            microsurface -= hone
-            seal += hone*.70
         return colour, relief, np.clip(microsurface,.085,.92), np.zeros_like(seam), seal
 
 
 def bond(name, x, z):
     if name == "field":
-        # Long sawn flags run from the café towards the civic crossing.
-        return courses(x + 0.26, z - 0.42, 2.40, 0.90)
+        # Six aligned 1.2 m limestone squares span one Harbour repeat in either direction.
+        return courses(x, z, 1.20, 1.20, 0.0)
     if name == "porphyry":
         return herringbone(x, z, 0.40)
     if name == "setts":

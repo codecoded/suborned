@@ -46,7 +46,7 @@ var closing = false
 
 func _ready():
     running_test = "--office-test" in OS.get_cmdline_user_args()
-    reviewing = "--office-review" in OS.get_cmdline_user_args()
+    reviewing = reviewing or "--office-review" in OS.get_cmdline_user_args()
     world.layout = nav
     add_child(world)
     add_child(people)
@@ -425,6 +425,7 @@ func apply_snapshot(data):
         for id in mission.targets:
             mission.targets[id] = migrate_point(mission.targets[id],previous)
     var transit = data.get("transit",{})
+    if typeof(transit) != TYPE_DICTIONARY: transit = {}
     vertical.restore_state(people,transit)
     for id in data.actors:
         if not people.nodes.has(id): continue

@@ -88,6 +88,7 @@ func run(city):
     reset()
     var legacy = g.snapshot()
     legacy.erase("layout")
+    legacy.transit = null
     legacy.actors.porter = [9.6,-12.2]
     legacy.actors.clerk = [-10.1,-8.7]
     legacy.actors["1"] = [8.9,-14.4]
