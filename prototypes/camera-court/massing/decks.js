@@ -2,6 +2,7 @@ import { surfaces, heights, contains, lifts, shaft, stairs, columns, landings } 
 import { cabinPoint } from "./landings.js";
 import { paint as p, cyl, sleeve, hoop } from "./kit.js";
 import { platforms } from "./city-rail.js";
+import { stairFlight } from "./stair-flight.js";
 
 function sorted(values) {
     return [...new Set(values.map((v) => +v.toFixed(3)))].sort((a, b) => a - b);
@@ -87,14 +88,9 @@ function flight(k, f) {
         run = Math.hypot(dx, dz),
         ux = dx / run,
         uz = dz / run;
-    const low = heights[f.a.level],
-        rise = heights[f.b.level] - low,
-        n = Math.ceil(rise / 0.185);
+    const low = heights[f.a.level], rise = heights[f.b.level] - low;
     const g = (t, off = 0, extra = 0) => [f.a.x + dx * t + uz * off, low + rise * t + extra, f.a.z + dz * t - ux * off];
-    for (let i = 0; i < n; i++) {
-        const [x, y, z] = g((i + 0.5) / n);
-        k.block(x, y - 0.23, z, dx ? run / n + 0.007 : f.width, 0.46, dz ? run / n + 0.007 : f.width, p.plaster, 0, { pavers: true });
-    }
+    k.put(stairFlight(run, rise, f.width), ...g(0.5), p.plaster, { yaw: -Math.atan2(dz, dx), pavers: true });
     for (const sign of [-1, 1]) {
         const off = sign * (f.width / 2 - 0.05);
         k.rod(g(0, off, 0.96), g(1, off, 0.96), 0.07, p.metal);

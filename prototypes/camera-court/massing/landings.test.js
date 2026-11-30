@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import * as T from "three";
 import { batch } from "./kit.js";
 import { infrastructure } from "./decks.js";
+import { stairFlight } from "./stair-flight.js";
 import { lifts, walkways, heights, contains, network, canStand, pt, links, stairs, sites } from "./plan.js";
 import { outerPrecincts } from "./rail-precincts.js";
 import { cabinPoint } from "./landings.js";
@@ -17,6 +18,28 @@ function build(fn) {
     scene.updateMatrixWorld(true);
     return scene;
 }
+
+test("a public flight has level treads above a continuous soffit and raised stringers", () => {
+    const run = 22, rise = heights[1], width = 2.8;
+    const flight = new T.Mesh(stairFlight(run, rise, width));
+    const count = Math.ceil(rise / 0.185);
+    const ray = new T.Raycaster();
+    function heightAt(t, z, up) {
+        ray.set(new T.Vector3((t - 0.5) * run, up ? -rise : rise, z), new T.Vector3(0, up ? 1 : -1, 0));
+        return ray.intersectObject(flight)[0].point.y;
+    }
+    for (let i = 0; i < count; i++) {
+        const tread = rise * ((i + 0.5) / count - 0.5);
+        for (const part of [0.05, 0.95]) {
+            const t = (i + part) / count, incline = (t - 0.5) * rise;
+            expect(heightAt(t, 0, false)).toBeCloseTo(tread, 4);
+            expect(heightAt(t, 0, true)).toBeCloseTo(incline - 0.46, 4);
+            for (const side of [-1, 1]) {
+                expect(heightAt(t, side * (width / 2 - 0.04), false)).toBeGreaterThan(tread);
+            }
+        }
+    }
+});
 
 test("every lift stands outside every passing walkway and has an unrailed threshold at each stop", () => {
     const site = build(infrastructure);

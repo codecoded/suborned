@@ -8,7 +8,14 @@ const sites = ["game", "cafe", "records", "market", "gardens", "gallery", "radio
 const size = /^(\d+)x(\d+)$/.exec(process.env.VIEWPORT || "1280x720");
 
 function instrumentWebGL() {
-    const state = window.harbourFrames = { draws: 0, mirrorDraws: 0, measuring: false, gpu: [] };
+    const state = window.harbourFrames = { draws: 0, mirrorDraws: 0, measuring: false, gpu: [], samples: [] };
+    const allocate = WebGL2RenderingContext.prototype.renderbufferStorageMultisample;
+    WebGL2RenderingContext.prototype.renderbufferStorageMultisample = function (target, requested, format, width, height) {
+        const result = allocate.call(this, target, requested, format, width, height);
+        const actual = this.getRenderbufferParameter(target, this.RENDERBUFFER_SAMPLES);
+        state.samples.push({ width, height, requested, actual });
+        return result;
+    };
     let context, timer;
     const pending = [];
     // The street reflection has a dedicated 384-pixel-wide viewport. Its size is
@@ -87,6 +94,9 @@ async function measure() {
     const sorted = values => values.sort((a, b) => a - b);
     const percentile = (values, p) => values.length ? values[Math.floor((values.length - 1) * p)] : null;
     sorted(times); sorted(counts); sorted(state.gpu);
+    // A letterboxed game can render fewer rows than the browser's drawing buffer.
+    const targets = state.samples.filter(s => s.width <= gl.drawingBufferWidth && s.height <= gl.drawingBufferHeight);
+    const largestTarget = targets.sort((a, b) => b.width * b.height - a.width * a.height)[0];
     return {
         frames: times.length, gpuSamples: state.gpu.length, gpuMedianMs: percentile(state.gpu, .5),
         gpuP95Ms: percentile(state.gpu, .95), medianMs: percentile(times, .5), p95Ms: percentile(times, .95),
@@ -94,6 +104,7 @@ async function measure() {
         draws: percentile(counts, .5), p95Draws: percentile(counts, .95), mirrorDraws, mirrorFrames,
         gpu: gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
         width: gl.drawingBufferWidth, height: gl.drawingBufferHeight,
+        msaa: largestTarget ?? null,
     };
 }
 

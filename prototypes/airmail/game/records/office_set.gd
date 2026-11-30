@@ -212,6 +212,8 @@ func set_floor_light(stone: ShaderMaterial):
     stone.set_shader_parameter("floor_radiance",preload("res://records/floor_radiance.png"))
 
 func lighting():
+    get_viewport().msaa_3d = Viewport.MSAA_4X
+    RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
     var env = Environment.new()
     var sky = Sky.new()
     var sky_mat = ShaderMaterial.new()
@@ -251,9 +253,12 @@ func lighting():
     sun.light_color = Color(daylight.color)
     sun.light_energy = daylight.energy
     sun.shadow_enabled = true
-    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+    # Keep fine shadow texels on the walkways seen across the street at squad zoom.
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
     sun.directional_shadow_max_distance = 92.
-    sun.directional_shadow_split_1 = .32
+    sun.directional_shadow_split_1 = .15
+    sun.directional_shadow_split_2 = .34
+    sun.directional_shadow_split_3 = .57
     sun.shadow_bias = .12
     sun.shadow_normal_bias = 1.45
     add_child(sun)
