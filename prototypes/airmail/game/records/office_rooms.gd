@@ -1,6 +1,7 @@
 extends RefCounted
 
 const HARBOUR = preload("res://records/harbour_plan.json")
+const TERRACE = preload("res://records/cafe_terrace.glb")
 static var CAFE_SCALE = Vector2(HARBOUR.data.cafe.rect[3]/18.4,HARBOUR.data.cafe.rect[2]/10.4)
 static var CAFE_ORIGIN = Vector2(HARBOUR.data.cafe.doorX+2.*CAFE_SCALE.y,HARBOUR.data.cafe.rect[1]+9.4*CAFE_SCALE.x)
 var architecture
@@ -17,6 +18,31 @@ const OUTSIDE = {"cafe_door":Vector2(-72.75,-15.),"dispatch_door":Vector2(-12.2,
 var cafe_outline = PackedVector2Array()
 var cafe_shell
 var dispatch_room
+
+func terrace_furniture(parent):
+    var source = TERRACE.instantiate()
+    var forms = {}
+    for item in source.find_children("*","MeshInstance3D",true,false):
+        forms[String(item.name)] = item.mesh
+    var poses = {"table":[], "chair":[], "parasol":[]}
+    for table in HARBOUR.data.cafeTables:
+        var at = Transform3D(Basis.IDENTITY,Vector3(table.x,.023,table.z))
+        poses.table.append(at)
+        if table.parasol: poses.parasol.append(at)
+        for chair in table.chairs:
+            var basis = Basis(Vector3.UP,chair.yaw)
+            poses.chair.append(Transform3D(basis,Vector3(chair.x,.023,chair.z)))
+    for piece in poses:
+        var repeat = MultiMesh.new()
+        repeat.transform_format = MultiMesh.TRANSFORM_3D
+        repeat.mesh = forms[piece]
+        repeat.instance_count = poses[piece].size()
+        for i in repeat.instance_count: repeat.set_instance_transform(i,poses[piece][i])
+        var model = MultiMeshInstance3D.new()
+        model.name = piece
+        model.multimesh = repeat
+        parent.add_child(model)
+    source.free()
 
 func _init():
     # The two original jambs interrupt the straight return of the October café.
@@ -71,9 +97,11 @@ func setup(w):
     var size = Vector3(CAFE_SCALE.x,1.,CAFE_SCALE.y)
     cafe_shell = w.group("Corner café interior")
     w.heritage.place(cafe_shell,"CornerCafe",at,PI*.5,size)
+    w.heritage.place(cafe_shell,"CornerCafeGlass",at,PI*.5,size,false)
+    terrace_furniture(w.group("Café terrace furniture"))
     dispatch_room = w.group("Dispatch sorting counter")
     var room = preload("res://court_builder.gd").new(dispatch_room,w.finishes)
-    room.box(Vector3(-16.05,.045,-29.45),Vector3(4.90,.09,8.30),"ivory")
+    room.box(Vector3(-16.05,.052,-29.45),Vector3(4.90,.104,8.30),"lino")
     room.box(Vector3(-17.51,.56,-29.5),Vector3(1.13,1.1,5.64),"teal")
     room.box(Vector3(-17.51,1.16,-29.5),Vector3(1.26,.10,5.83),"brass")
     room.box(Vector3(-16.05,1.28,-33.45),Vector3(4.8,2.56,.23),"dark")
@@ -90,7 +118,6 @@ func setup(w):
     w.letter(dispatch_room,"INWARD   /   OUTWARD",Vector3(-16.05,2.53,-33.29),.14,"#fce5b3")
 
 func draw_for(room):
-    cafe_shell.visible = room=="cafe_door"
     dispatch_room.visible = room=="dispatch_door"
     architecture.get_node("cafe").visible = room!="cafe_door"
     architecture.get_node("dispatch").visible = room!="dispatch_door"

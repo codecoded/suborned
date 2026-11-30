@@ -1,5 +1,5 @@
 import * as T from "three";
-import { paint as p, cyl, hoop } from "./kit.js";
+import { paint as p, cyl, hoop, floorFinish } from "./kit.js";
 import { vault } from "./sections.js";
 import { sheet, lettering } from "./garden-forms.js";
 import { gardenBeds, nave, naveSills, cropAisle } from "./orbit-plan.js";
@@ -48,7 +48,7 @@ function palm(k, x, z, h, seed) {
 function flowerBed(k, x, z, w, d, index) {
     k.block(x, 0.25, z, w, 0.48, d, p.stone, Math.min(0.65, d * 0.3));
     k.block(x, 0.505, z, w + 0.1, 0.11, d + 0.12, p.cap, 0.48);
-    k.block(x, 0.58, z, w - 0.22, 0.16, d - 0.23, darkSoil, 0.43);
+    k.block(x, 0.58, z, w - 0.22, 0.16, d - 0.23, darkSoil, 0.43, floorFinish.planting);
     const along = w > d,
         n = Math.max(2, Math.floor(Math.max(w, d) / 1.65));
     for (let i = 0; i < n; i++) {
@@ -154,22 +154,16 @@ export function palmHouse(k) {
     }
 }
 export function gardenPaving(k) {
-    const [x, z, w] = cropAisle,
-        joints = 0xafa594;
+    const [x, z, w] = cropAisle;
     // The paving changes at the garden portal; two terrazzo bands lead through the nave to the other street.
     for (const side of [-1, 1]) {
-        k.block(x + w / 2, 0.008, z + side * 2.52, w, 0.013, 0.23, p.gallery);
-        k.block(x + w / 2, 0.012, z + side * 2.75, w, 0.016, 0.075, p.brass);
-    }
-    for (let i = 0; i <= 17; i++) {
-        const xx = x + i * 3.06;
-        k.block(xx, 0.007, z, 0.032, 0.012, 4.82, joints);
-        if (i % 2 === 0) k.block(xx + 1.5, 0.007, z, 2.99, 0.013, 0.025, joints);
+        k.block(x + w / 2, 0.008, z + side * 2.52, w, 0.013, 0.23, p.gallery, 0, floorFinish.stone);
+        k.block(x + w / 2, 0.012, z + side * 2.75, w, 0.016, 0.075, p.brass, 0, floorFinish.metal);
     }
     // The floor medallion is the threshold of the greenhouses.
-    k.put(hoop(1.4, 0.058, 48), 63.4, 0.026, z, p.brass);
-    k.put(hoop(1.15, 0.045, 40).scale(1, 1, 0.55), 63.4, 0.034, z, p.gallery, { yaw: -0.61 });
-    k.put(cyl(0.2, 0.21, 0.04, 20), 63.4, 0.022, z, p.brass);
+    k.put(hoop(1.4, 0.058, 48), 63.4, 0.026, z, p.brass, floorFinish.metal);
+    k.put(hoop(1.15, 0.045, 40).scale(1, 1, 0.55), 63.4, 0.034, z, p.gallery, { ...floorFinish.stone, yaw: -0.61 });
+    k.put(cyl(0.2, 0.21, 0.04, 20), 63.4, 0.022, z, p.brass, floorFinish.metal);
     // A tied arch carries the postal walk over Apron Road from kerb to kerb.
     for (const zz of [-10.25, -6.63]) {
         const shape = (t) => [15.25 + 13.7 * t, 19.45 + 3.91 * Math.sin(t * Math.PI), zz];

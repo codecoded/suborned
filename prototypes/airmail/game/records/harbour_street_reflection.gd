@@ -29,7 +29,7 @@ func setup(office, finishes):
             var extent: AABB = n.global_transform * n.get_aabb()
             water_bounds.append(extent.grow(2.25)) # Includes the wet mosaic and the fountain spray.
             continue
-        if section in ["sidewalk","carriageway"] or kind in ["pavers","distant","glass","liftglass"]: continue
+        if section in ["sidewalk","carriageway"] or kind in ["pavers","floorwork","walnut","distant","glass","liftglass"]: continue
         if section!="city" or kind in ["viaduct","arcade","opal"]:
             n.set_layer_mask_value(LAYER,true)
     for child in game.world.harbour.get_node("cafe").get_children():

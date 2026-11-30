@@ -9,7 +9,7 @@ import { lines } from "./city-rail.js";
 import { createSkytrain } from "./skytrain-service.js";
 import { carriagePitch } from "./skytrain-route.js";
 import { localTowers, skylineSites } from "./tower-sites.js";
-import { cafeMass, diningApron, tables } from "./cafe-plan.js";
+import { cafeMass, diningApron, tables, cafeBorder, edgeLights } from "./cafe-plan.js";
 import { cropAisle } from "./orbit-plan.js";
 import { surveyBounds } from "./survey-camera.js";
 import { outlooks } from "./landmark-views.js";
@@ -68,9 +68,10 @@ export function writeLayout(path) {
         start,
         masses,
         cafe: cafeMass,
+        cafeTables: tables,
         paving: {
             bounds: [-92, -50, 200, 96],
-            plots, diningApron, cropAisle, tables: tables.map(({ x, z }) => [x, z]),
+            plots, diningApron, cafeBorder, edgeLights, cropAisle, tables: tables.map(({ x, z }) => [x, z]),
             poolEdges: pools.map(ring => ring.map(([x,z]) => [x+tidal.origin[0],z+tidal.origin[1]])),
             clockArc: crownArcOrigin,
         },

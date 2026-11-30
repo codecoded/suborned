@@ -126,7 +126,7 @@ test("the three-storey café fits its original footprint and clears its door, ga
     const door = sites.find((s) => s.name === "Café door").at;
     expect(network().route(sites[0].at, door)?.at(-1)).toEqual(door);
     const doorRay = new T.Raycaster(new T.Vector3(door.x, 1.6, door.z), new T.Vector3(-1, 0, 0), 0.001, 4.6);
-    expect(doorRay.intersectObjects(site.children)[0].distance).toBeGreaterThan(3);
+    expect(doorRay.intersectObjects(site.children).every(hit=>hit.distance>3)).toBe(true);
     for (const r of walkways[1]) {
         const [x, z, w, d] = r;
         expect(x + w <= box.min.x || x >= box.max.x || z + d <= box.min.z || z >= box.max.z).toBe(true);

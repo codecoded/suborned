@@ -1,7 +1,9 @@
 """Convert the original civic block for Godot. Run in Blender with -- STORE KIT OUTPUT.glb."""
 
 from pathlib import Path
+import json
 import sys
+import bmesh
 import bpy
 from mathutils import Matrix
 
@@ -51,6 +53,33 @@ shared.node_tree.links.new(
     shared.node_tree.nodes.get("Principled BSDF").inputs["Base Color"],
 )
 products = []
+
+# The heritage model had glazing across the playable October entrance. Cut the
+# opening into its actual room, frame and glass once, keeping the counter behind it.
+plan = json.loads((Path(__file__).resolve().parents[1]/"game/records/harbour_plan.json").read_text())["cafe"]
+along = plan["rect"][3] / 18.4
+door_u = 9.4 + (plan["rect"][1]-plan["doorZ"]) / along
+door_bounds = [(door_u-1.32/along, door_u+1.32/along), (1.68, 2.30), (.991, 3.66)]
+
+def open_cafe_door(mesh):
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    def near(face):
+        return all(max(v.co[i] for v in face.verts) >= lo and min(v.co[i] for v in face.verts) <= hi
+                   for i, (lo, hi) in enumerate(door_bounds))
+    for i, bounds in enumerate(door_bounds):
+        for edge in bounds:
+            faces = [f for f in bm.faces if near(f) and min(v.co[i] for v in f.verts) < edge < max(v.co[i] for v in f.verts)]
+            if not faces: continue
+            verts = {v for f in faces for v in f.verts}
+            edges = {e for f in faces for e in f.edges}
+            point, normal = [0.]*3, [0.]*3
+            point[i], normal[i] = edge, 1.
+            bmesh.ops.bisect_plane(bm, geom=[*verts,*edges,*faces], plane_co=point, plane_no=normal, dist=1e-6)
+    hidden = [f for f in bm.faces if all(lo < f.calc_center_median()[i] < hi for i,(lo,hi) in enumerate(door_bounds))]
+    bmesh.ops.delete(bm, geom=hidden, context="FACES")
+    bm.to_mesh(mesh)
+    bm.free()
 
 
 def finish(name):
@@ -132,9 +161,14 @@ for title, (source, ratio) in sources.items():
     for ob in sorted(imported, key=lambda x: x.name):
         if ob.type != "MESH":
             continue
-        if ratio < 1 and len(ob.data.polygons) > 240:
+        reduction = ratio
+        if title == "CornerCafe" and ob.name.startswith("room ") and len(ob.data.polygons)>400:
+            # The pendants, mouldings, chair legs and counter trim now stay in
+            # view outdoors. Simplify those repeated profiles before Godot LODs.
+            reduction = .44
+        if reduction < 1 and len(ob.data.polygons) > 240:
             mod = ob.modifiers.new("Gameplay reduction", "DECIMATE")
-            mod.ratio = ratio
+            mod.ratio = reduction
             bpy.context.view_layer.objects.active = ob
             bpy.ops.object.modifier_apply(modifier=mod.name)
         transform = ob.matrix_world.copy()
@@ -142,6 +176,15 @@ for title, (source, ratio) in sources.items():
         mesh = ob.data = ob.data.copy()
         mesh.transform(transform)
         ob.matrix_world = Matrix.Identity(4)
+        if title == "CornerCafe" and ob.name.startswith("room Cafe ") and any(
+            s in ob.name for s in ("clear glazing", "dark bronze frame", "champagne bronze", "limestone PBR", "petrol enamel")
+        ):
+            open_cafe_door(mesh)
+        if title == "CornerCafe" and ob.name.startswith("room "):
+            # Stretch the clerestory up to the awning. Keep the seats, counter
+            # and register at their original human scale below the spring line.
+            for v in mesh.vertices:
+                v.co.z += .82 * max(0., min(1., (v.co.z-2.72)/.96))
         originals = [m.name if m else "" for m in mesh.materials]
         # Preserve furniture, artwork and textile UVs; the other surfaces use metre-scale projection.
         if not mesh.uv_layers:

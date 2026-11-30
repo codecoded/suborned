@@ -84,28 +84,36 @@ function frames(k, ring, y0, y1, spacing, colour) {
         carried -= len;
     }
 }
-export function cornerCafe(k, site) {
+export function cornerCafe(k, site, furnished = false) {
     const ring = ccw(site.outline),
         ground = ccw(site.polygon),
         { doorX, doorZ, doorBack, h } = site;
     const [left, north, w, d] = site.rect;
-    body(k, ground, 0, 0.49, p.stone);
-    body(k, ground, 0.49, 3.58, p.glazing, { window: true });
-    frames(k, parallel(ground, 0.045), 0.49, 3.58, 1.67, p.brass);
-    body(k, ground, 3.58, 4.47, p.plaster);
+    // The Godot player installs the original curved room, windows and floor as
+    // two shared heritage meshes. The survey has its own simple window wall.
+    if (!furnished) {
+        body(k,ground,0,.085,p.stone);
+        const panels=[];
+        for (let i=0;i<ground.length;i++) {
+            const [ax,az]=ground[i], [bx,bz]=ground[(i+1)%ground.length];
+            if (ax===doorBack && bx===doorBack) continue;
+            panels.push(ax,.085,az, ax,3.58,az, bx,3.58,bz, ax,.085,az, bx,3.58,bz, bx,.085,bz);
+        }
+        const glass=new T.BufferGeometry();
+        glass.setAttribute("position",new T.Float32BufferAttribute(panels,3));
+        glass.computeVertexNormals();
+        k.put(glass,0,0,0,p.glazing,{glass:true});
+        frames(k,ring,.085,3.58,1.67,p.brass);
+    }
+    body(k, furnished ? ring : ground, 3.58, 4.47, p.plaster);
     body(k, parallel(ring, 0.1), 4.47, 4.66, p.gallery);
     body(k, ring, 4.66, 4.84, p.cap);
     body(k, parallel(ring, -0.15), 4.84, 4.96, p.gallery);
     awning(k, ring);
-    // Lit returns behind the two windows next to the recessed doors.
-    for (const z of [doorZ - 3.35, doorZ + 3.4]) {
-        k.block(doorX + 0.05, 2.14, z, 0.12, 2.77, 2.6, p.dining);
-        k.block(doorX + 0.15, 0.98, z, 0.28, 0.31, 2.62, p.stone);
-        k.block(doorX + 0.25, 2.16, z, 0.035, 2.8, 2.68, p.glazing, 0, { glass: true });
-        k.block(doorX + 0.28, 2.16, z, 0.075, 2.82, 0.055, p.brass);
-    }
-    k.block(doorBack + 0.04, 1.55, doorZ, 0.08, 3.06, 3.0, p.recess);
-    for (const dz of [-1.49, 0, 1.49]) k.block(doorBack + 0.1, 1.55, doorZ + dz, 0.11, 3.08, 0.085, p.brass);
+    const entry = furnished ? doorX : doorBack;
+    for (const dz of [-1.32,1.32])
+        k.block(entry,1.79,doorZ+dz,.102,3.58,.074,p.brass);
+    k.block(entry,3.55,doorZ,.102,.064,2.71,p.brass);
     // The upper dining rooms sit on the long wing. From the gallery the
     // lower roof describes the whole hook and the sky stays open over the tables.
     const x = left + 2.22,

@@ -2,10 +2,22 @@ import { expect, test } from "bun:test";
 import { Raycaster, Scene, Vector3 } from "three";
 import { batch, paint } from "./kit.js";
 import { grip } from "./transit-trim.js";
+import { railPost } from "./public-railing.js";
 import { liftCar, liftFrame } from "./lift-fittings.js";
 import { heights, lifts } from "./plan.js";
 import { raisedEntrances } from "./raised-frontages.js";
 import { terraces } from "./terraces.js";
+
+test("the repeated nickel pressing retains a real through-eye within 44 triangles", () => {
+    const scene=new Scene(), k=batch(scene);
+    railPost(k,0,0,0,1,1,0);
+    k.finish();
+    const mesh=scene.children[0];
+    expect(mesh.geometry.attributes.position.count/3).toBeLessThanOrEqual(44);
+    const ray=(x,y)=>new Raycaster(new Vector3(x,y,1),new Vector3(0,0,-1)).intersectObject(mesh);
+    expect(ray(.012,.89)).toHaveLength(0);
+    expect(ray(0,.38).length).toBeGreaterThan(0);
+});
 
 test("painted stone and a two-coupling rail retain their own finishes in one sector draw", () => {
     const scene = new Scene(), k = batch(scene, true);

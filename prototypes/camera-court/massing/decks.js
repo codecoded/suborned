@@ -1,10 +1,12 @@
 import { surfaces, heights, contains, lifts, stairs, columns, landings, stairRailExclusions } from "./plan.js";
 import { liftFrame } from "./lift-fittings.js";
-import { grip, stanchion } from "./transit-trim.js";
+import { grip } from "./transit-trim.js";
+import { railPost } from "./public-railing.js";
 import { paint as p, cyl } from "./kit.js";
 import { platforms } from "./city-rail.js";
 import { stairFlight } from "./stair-flight.js";
 import { stairSection } from "./stair-plan.js";
+import { ferryBerth, zephyr } from "./three-districts.js";
 
 function sorted(values) {
     return [...new Set(values.map((v) => +v.toFixed(3)))].sort((a, b) => a - b);
@@ -16,7 +18,10 @@ function makeDeck(k, level) {
     const gates = landings[level].map((l) => l.gate);
     const exclusions = stairRailExclusions[level];
     gates.push(...platforms.filter((s) => s.at.level === level).flatMap((s) => s.gates));
-    const xs = sorted(rects.flatMap(([x, , w]) => [x, x + w]));
+    const cabin = ferryBerth.cabinFloor;
+    const cabinX = zephyr.origin[0] + ferryBerth.x, cabinZ = zephyr.origin[1] + cabin.z;
+    const cabinEdge = cabinX + cabin.width / 2;
+    const xs = sorted([...rects.flatMap(([x, , w]) => [x, x + w]), ...(level === 1 ? [cabinEdge] : [])]);
     const zs = sorted(rects.flatMap(([, z, , d]) => [z, z + d]));
     const on = (x, z) => rects.some((r) => contains(r, x, z));
     function inGate(line, u, alongX) {
@@ -33,7 +38,11 @@ function makeDeck(k, level) {
             d = zs[j + 1] - zs[j];
         let begin = null;
         for (let i = 0; i < xs.length; i++) {
-            const filled = i + 1 < xs.length && on((xs[i] + xs[i + 1]) / 2, z);
+            const x = (xs[i] + xs[i + 1]) / 2;
+            // The ferry provides its own finished cabin floor inside the door.
+            // Continue to use the complete walking union below for rails and gates.
+            const inCabin = level === 1 && Math.abs(x-cabinX) < cabin.width/2 && Math.abs(z-cabinZ) < cabin.depth/2;
+            const filled = i + 1 < xs.length && on(x, z) && !inCabin;
             if (filled && begin === null) begin = xs[i];
             if (!filled && begin !== null) {
                 const w = xs[i] - begin;
@@ -51,10 +60,10 @@ function makeDeck(k, level) {
             z = (a[1] + b[1]) / 2;
         k.block(x, h - 0.29, z, dx || 0.12, 0.19, dz || 0.12, trim);
         k.rod([a[0], h + stairSection.railHeight, a[1]], [b[0], h + stairSection.railHeight, b[1]], 0.065, p.metal, grip(len));
-        k.rod([a[0], h + 0.34, a[1]], [b[0], h + 0.34, b[1]], 0.034, trim);
+        k.rod([a[0], h + 0.40, a[1]], [b[0], h + 0.40, b[1]], 0.031, p.metal, grip(len));
         for (let i = 0; i < Math.ceil(len / 3.2); i++) {
             const t = (i + 0.5) / Math.ceil(len / 3.2);
-            k.block(a[0] + dx * t, h + 0.48, a[1] + dz * t, 0.105, 0.96, 0.105, p.metal, 0, stanchion);
+            railPost(k, a[0] + dx * t, h, a[1] + dz * t, stairSection.railHeight, dx, dz);
         }
     }
     // Merge consecutive boundary spans, so unrelated grid cuts never multiply rail joints.
@@ -91,12 +100,19 @@ function flight(k, f) {
         uz = dz / run;
     const low = heights[f.a.level], rise = heights[f.b.level] - low;
     const g = (t, off = 0, extra = 0) => [f.a.x + dx * t + uz * off, low + rise * t + extra, f.a.z + dz * t - ux * off];
-    k.put(stairFlight(run, rise, f.width), ...g(0.5), p.plaster, { yaw: -Math.atan2(dz, dx), pavers: true });
+    k.put(stairFlight(run, rise, f.width), ...g(0.5), p.plaster, { yaw: -Math.atan2(dz, dx), pavers: true, stair: true });
     for (const sign of [-1, 1]) {
         const off = sign * (f.width / 2 - 0.05);
         k.rod(g(0, off, stairSection.railHeight), g(1, off, stairSection.railHeight), 0.07, p.metal, grip(Math.hypot(run, rise)));
-        k.rod(g(0, off, -0.22), g(1, off, -0.22), 0.16, p.gallery);
-        for (let t = 0.035; t < 1; t += 0.105) k.rod(g(t, off, -0.2), g(t, off, 0.96), 0.051, p.metal, stanchion);
+        const length = Math.hypot(run,rise);
+        k.rod(g(0, off, .40), g(1, off, .40), .031, p.metal, grip(length));
+        k.rod(g(0, off, -0.22), g(1, off, -0.22), 0.16, p.stone);
+        const count = Math.max(2,Math.ceil(length/3.2));
+        for (let i=0;i<count;i++) {
+            const t=.04+.92*i/(count-1);
+            const [x,y,z]=g(t,off,-.12);
+            railPost(k,x,y,z,stairSection.railHeight+.12,dx,dz);
+        }
     }
 }
 export function infrastructure(k) {

@@ -1,7 +1,7 @@
 import * as T from "three";
-import { paint as p, cyl, hoop } from "./kit.js";
+import { paint as p, cyl, hoop, floorFinish } from "./kit.js";
 import { shell, rounded, vault } from "./sections.js";
-import { paving, localKit, ribbon, cypress, lamp, shopFront } from "./quarter-kit.js";
+import { paving, localKit, perimeterKerb, ribbon, cypress, lamp, shopFront } from "./quarter-kit.js";
 import { atomicFerry } from "./atomic-ferry.js";
 import { zephyr, zephyrPortals } from "./three-districts.js";
 
@@ -59,6 +59,7 @@ function mast(k) {
 function park(k) {
     const tongue = zephyr.outline.map(([x, z]) => [x, Math.max(-27.1, z)]);
     k.put(paving(tongue), 0, 0.032, 0, 0xd7c8ad, { pavers: true });
+    perimeterKerb(k,tongue,.032);
     for (const x of [-14, 10]) {
         for (const side of [-1, 1])
             for (let z = -44.4; z < -27.2; z += 2.2) k.put(cyl(0.13, 0.14, 0.034, 8), x + side * 2.1, -0.119, z, p.cap);
@@ -82,7 +83,7 @@ function park(k) {
                       [19.5, 23],
                       [16.3, 23],
                   ];
-        k.put(paving(border), 0, 0.06, 0, 0x81977a);
+        k.put(paving(border), 0, 0.06, 0, 0x81977a, floorFinish.planting);
     }
     for (const x of [-7.3, 7.3])
         ribbon(

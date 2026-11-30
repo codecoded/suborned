@@ -14,11 +14,13 @@ Click a doorway to walk inside. Click it again from indoors to leave, or click a
 
 The café, dispatch sorting office and Records reception are open throughout the shift. The café retains its original counter and booths. Dispatch has a parcel counter, sorting shelves and a docket register. Arthur releases the brass wicket between the public reception and the reading room when Inez vouches for you. A saved game remembers where each operative is standing, including indoors.
 
+The original curved café glazing looks onto the playable counter and booths. The terrace uses the same limestone as the street. A flush, continuous walnut inlay carries recessed opal lights across the entrance. The 22 chairs, eight tables and four parasols use 6,456 triangles at their closest level and share three instanced batches. [See the terrace in Godot](https://records-office.suborned-controls.pages.dev/terrace/) · [Smoked Walnut Veneer by Poly Haven, CC0](https://polyhaven.com/a/smoked_walnut_veneer)
+
 The street, gallery, concourse and city rail are at 0, 9.43, 24 and 36 metres. Eleven glass lifts and the district stairs connect the walking surfaces. Click an upper walkway to send the selected agents there. Choose **City & rail** to look at a landmark or book a train. The selected party walks to the platform, boards together and alights at the destination. Crown Circus connects the Sphere and Sunset lines.
 
 The café gallery shares the tall Starline piers. At Zephyr Hall the middle roof rib spans between the two end portals, opening the crossing below. [Compare the walkways from above and at squad height](https://9bce1ccd.suborned-controls.pages.dev/walkways)
 
-The eleven glass lifts follow the Fountain Square painting. Brushed gold bands mark the landings, champagne uprights frame the car, and a polished silver globe crowns each shaft. The open doorway has a grooved metal sill. The surrounding handrails retain their nickel grips and seafoam enamel posts. [See the concept, compare the two finishes and ride the Exchange lift](https://f29397ee.suborned-controls.pages.dev/fittings)
+The eleven glass lifts follow the Fountain Square painting. Brushed gold bands mark the landings, champagne uprights frame the car, and a polished silver globe crowns each shaft. The open doorway has a grooved metal sill. Pressed nickel uprights carry the surrounding handrails. [See the concept, compare the two finishes and ride the Exchange lift](https://f29397ee.suborned-controls.pages.dev/fittings)
 
 Each public stair reserves a level approach at both ends. Its rise, run and width set the rail openings and how far to cut back an overhead deck. The cut ends on a riser and leaves at least 2.20 m from every tread to the structure above. The city geometry test checks the full walking width, and the route test walks each connection in both directions. [Compare the Quay, Palm House and Clock Hall junctions](https://records-office.suborned-controls.pages.dev/stairs/)
 
@@ -58,7 +60,18 @@ python3 prototypes/airmail/author/office_finishes.py "$art"
 bun run guard blender -b --python-exit-code 1 -P prototypes/airmail/author/office_landmarks.py -- "$art" unity/Assets/Suborned/Kit/Models prototypes/airmail/game/records/civic_landmarks.glb
 ```
 
-The Harbour floor kit uses the street plan to lay the café apron, radial fountain stones, crossing studs, kerbs, public stairs and Dispatch setts. The same stone, aggregate and metal finishes extend to the market, Palm House and upper walkways. The authoring pass bakes colour, surface slope, roughness and metal into texture sheets. The street uses one directional light and a 256-sample colour curve.
+The Harbour floor kit uses the street plan to lay the café apron, radial fountain stones, crossing studs, kerbs, public stairs and Dispatch setts. The same stone, aggregate and metal finishes extend to the market, Palm House and upper walkways. The authoring pass bakes colour, surface slope, roughness and metal into texture sheets. The kerb drain beside the café reuses the Parcel Court chevron casting. Its two covers share one flush quad and a local 512 × 128 set of colour, normal and finish maps. The street uses one directional light and a 256-sample colour curve.
+
+The same casting follows the Dispatch yard. Its sorting room has marbled linoleum. The Records vestibule, stairs and reading room use brass-divided terrazzo. At Zephyr the stone boarding bridge meets the aircraft’s marbled sheet linoleum flush at the saloon door. On the rail platforms, three brass ribs run along a terrazzo boarding strip. Pool coping stones meet on cuts measured around each basin, with celadon mosaic at the waterline. The landscaped verges use colour, normal and roughness maps sampled at 512 × 512 from Charlotte Baglioni’s two-metre ground scan. [Leafy Grass, CC0](https://polyhaven.com/a/leafy_grass)
+
+The audit casts onto the upper faces of the actual pavement, road, kerb and tread meshes at every outdoor walk-grid point and across every tread. The survey camera clips the storey above each plan view. Its oblique views use the regular game materials and lighting.
+
+```sh
+bun prototypes/camera-court/massing/godot-export.js "$work/mesh"
+uv run --python 3.12 --script prototypes/airmail/author/harbour_floor_audit.py "$work/mesh"
+mkdir -p "$work/floors"
+bun run guard godot --path "$work/game" --resolution 1080x810 --fixed-fps 30 --audio-driver Dummy --script "$PWD/prototypes/airmail/author/harbour_floor_review.gd" -- --office-review "$work/floors"
+```
 
 Fountain Square has 1.2 m squares of warm ivory limestone, with darker taupe and dusty rose cuts. Two courses of wedge-cut stone follow the basin. The café windows cast a soft reflection across the honed slabs as the camera turns. [Compare the two finishes and the district concept](https://e6a25259.suborned-controls.pages.dev/slabs)
 

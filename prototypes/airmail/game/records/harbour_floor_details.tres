@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://records/harbour_floor_details.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://records/park_turf.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://records/park_turf_finish.png" id="3"]
+[ext_resource type="Texture2D" path="res://records/terrazzo_chips.jpg" id="4"]
+[ext_resource type="Texture2D" path="res://assets/finish_pavement.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/road.jpg" id="6"]
+[ext_resource type="Texture2D" path="res://records/civic_linoleum.jpg" id="7"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/turf = ExtResource("2")
+shader_parameter/turf_finish = ExtResource("3")
+shader_parameter/chips = ExtResource("4")
+shader_parameter/mineral = ExtResource("5")
+shader_parameter/gravel = ExtResource("6")
+shader_parameter/marbling = ExtResource("7")

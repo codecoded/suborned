@@ -12,9 +12,9 @@ void fragment(){
     vec3 view=normalize(pos-CAMERA_POSITION_WORLD);
     vec3 r=reflect(view,n);
     vec2 uv=vec2(atan(r.z,r.x)/TAU+.5,acos(clamp(r.y,-1.,1.))/PI);
-    vec3 reflected=textureLod(streets,uv,1.9).rgb;
-    float edge=pow(1.-abs(dot(n,-view)),2.);
-    ALBEDO=mix(vec3(.12,.25,.25),reflected,.51);
-    ALPHA=.20+.40*edge;
-    METALLIC=.26; ROUGHNESS=.19;
+    vec3 reflected=textureLod(streets,uv,1.65).rgb;
+    float edge=pow(1.-clamp(abs(dot(n,-view)),0.,1.),3.);
+    ALBEDO=mix(vec3(.52,.61,.64),reflected,.70);
+    ALPHA=.068+.31*edge;
+    METALLIC=.07; ROUGHNESS=.20;
 }

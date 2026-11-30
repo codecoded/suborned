@@ -231,11 +231,11 @@ function quayHouse(k, x, z, w, d, h) {
         k.block(x, h * f, z + d * offset, w * width + 0.26, 0.39, d * depth + 0.28, p.cap, w * 0.35);
 }
 
-export function frontages(k, plots = masses) {
+export function frontages(k, plots = masses, furnishedCafe = false) {
     const cafe = plots.find((m) => m.id === "cafe");
     if (cafe) {
         k.section?.("cafe");
-        cornerCafe(k, cafe);
+        cornerCafe(k, cafe, furnishedCafe);
     }
     for (const {
         id,

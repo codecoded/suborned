@@ -1,0 +1,20 @@
+[gd_resource type="PlaneMesh" format=3]
+
+[ext_resource type="Texture2D" path="res://records/tram_inlet.jpg" id="1"]
+[ext_resource type="Texture2D" path="res://records/tram_inlet_normal.png" id="2"]
+[ext_resource type="Texture2D" path="res://records/tram_inlet_orm.png" id="3"]
+
+[sub_resource type="ORMMaterial3D" id="Casting"]
+albedo_texture = ExtResource("1")
+orm_texture = ExtResource("3")
+normal_enabled = true
+normal_texture = ExtResource("2")
+ao_enabled = true
+uv1_scale = Vector3(2, 1, 1)
+texture_filter = 5
+
+[resource]
+material = SubResource("Casting")
+size = Vector2(2.76, 0.32)
+subdivide_width = 0
+subdivide_depth = 0

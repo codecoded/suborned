@@ -2,6 +2,8 @@ extends RefCounted
 
 func run(t):
     var g=t.g
+    preload("res://records/office_cafe_test.gd").new().run(t)
+    preload("res://records/harbour_floor_test.gd").new().run(t)
     var plan=g.L.HARBOUR.data
     var city=g.world.harbour
     for id in ["cafe","records","dispatch","Records_tower","Radiogram_House","Sunset_Lido","Zephyr_Hall"]:

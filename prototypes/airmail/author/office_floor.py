@@ -16,26 +16,6 @@ def rect_mask(s, bounds, radius=0.0):
     return inside(rect(s.x, s.z, bounds, radius), s.pixel)
 
 
-def apron(s, plan):
-    a = plan["paving"]["diningApron"]
-    cx, cz = a["center"]
-    bounds = (cx - a["width"] * 0.5, cz - a["depth"] * 0.5, a["width"], a["depth"])
-    edge = rect(s.x, s.z, bounds, a["radius"])
-    s.place(inside(edge, s.pixel), "jade", lambda x, z: courses(x - cx, z - cz, 1.8, 1.8, 0.0))
-    # A double-width bronze divider follows the cast perimeter and turns into the door.
-    s.bronze(edge + 0.17, 0.065)
-    door_x, door_z = plan["cafe"]["doorX"], plan["cafe"]["doorZ"]
-    return_edge = rect(s.x, s.z, (door_x - 2.47, door_z - 1.31, 4.55, 2.62), 0.47)
-    s.place(inside(return_edge, s.pixel), "rim")
-    s.bronze(return_edge + 0.065, 0.055)
-    # Burnished approaches are broad changes in gloss; individual tables only darken their feet.
-    aisle = np.exp(-(((s.z - door_z) / 1.03) ** 2)) * inside(edge, s.pixel)
-    s.rough -= 0.035 * aisle
-    for tx, tz in plan["paving"]["tables"]:
-        foot = np.exp(-((s.x - tx) ** 2 + (s.z - tz) ** 2) / 0.21)
-        s.patina(foot, 12.0, 0.09)
-
-
 def basin(s, centre):
     x, z = s.x - centre[0], s.z - centre[1]
     radius = np.hypot(x, z)
@@ -119,19 +99,53 @@ def garden_walk(s, aisle):
     s.place(margin, "jade", lambda x, z: courses(x - left, z - centre, 0.51, 0.60, 0.0))
 
 
-def tram_gutter(s, square):
-    x, z, w, h = square
-    edge = z + h
-    # A single slotted inlet upstream of the western Rocket Lane crossing.
-    start = x + w * 0.22
-    d = rect(s.x, s.z, (start, edge - 0.49, 2.76, 0.24), 0.07)
-    s.patina(np.exp(-np.maximum(abs(d) - 0.05, 0.0) / 0.20), 13.0, -0.09)
-    s.insert(inside(d, s.pixel), (103, 99, 83), -0.004, 0.62, 0.35)
-    slots = band((s.x - start) % 0.22 - 0.11, 0.044, s.pixel)
-    s.insert(slots * inside(d + 0.045, s.pixel), (56, 63, 60), -0.012, 0.80)
+def build_tram_inlet(dest):
+    # Only ship the channel from the Parcel Court casting kit. One local tile
+    # repeats on the two removable covers, independent of the city sheet's scale.
+    from paving_cast import Casting, PARTS
+
+    _, _, size, width, depth = PARTS["Channel"]
+    casting = Casting(size, width, depth, 814)
+    casting.channel()
+    colour, normal, orm = casting.images()
+    for image, name in [(colour, "tram_inlet.jpg"), (normal, "tram_inlet_normal.png"),
+                        (orm.convert("RGB"), "tram_inlet_orm.png")]:
+        tile = image.resize((512, 128), Image.Resampling.LANCZOS)
+        if name.endswith(".jpg"):
+            tile.save(dest / name, quality=93, subsampling=0, optimize=True)
+        else:
+            tile.save(dest / name, optimize=True)
 
 
-def service(s, office, dispatch):
+def build_linoleum(art, dest):
+    # Sample a single slab between the photographed joints. Folding this grain
+    # into two ribbons produces rolled pigment without baking a tile layout.
+    scan = Image.open(art / "marble-diff.jpg").convert("L").resize((1024, 1024), Image.Resampling.LANCZOS)
+    sample = np.asarray(scan.crop((74, 224, 462, 443)), dtype="f")
+    folded = np.concatenate([sample, sample[:, ::-1]], axis=1)
+    folded = np.concatenate([folded, folded[::-1]], axis=0)
+    height, width = folded.shape
+    v, u = np.mgrid[:512, :512] / 512.
+
+    def ribbon(x, y):
+        x, y = x*width, y*height
+        dx, dy = x % 1., y % 1.
+        left, top = np.floor(x).astype(int) % width, np.floor(y).astype(int) % height
+        right, bottom = (left+1) % width, (top+1) % height
+        return ((1.-dy)*((1.-dx)*folded[top,left]+dx*folded[top,right]) +
+                dy*((1.-dx)*folded[bottom,left]+dx*folded[bottom,right]))
+
+    turn = 2.*np.pi
+    bow = .084*np.sin(turn*(u+v)) + .029*np.sin(turn*(3.*u-v))
+    body = ribbon(u+bow, 2.*v-bow)
+    fibres = ribbon(2.*u-v-.33*bow+.21, 5.*v+u+2.*bow)
+    values = .56*body+.44*fibres
+    low, high = np.percentile(values, (2, 98))
+    normalised = np.clip((values-low) / max(high-low, 1.), 0., 1.)
+    Image.fromarray(np.uint8(normalised*255)).save(dest / "civic_linoleum.jpg", quality=91, optimize=True)
+
+
+def service(s, dispatch):
     # Rolled carts use tightly laid setts around Dispatch. The inspection lid serves its feed.
     left, back, width, depth = dispatch
     east = left + width
@@ -142,18 +156,6 @@ def service(s, office, dispatch):
     channel_x = east + 0.38
     spill = np.exp(-(((s.x - channel_x) / 0.45) ** 2)) * rect_mask(s, bound, 0.7)
     s.patina(spill, 19.0, 0.10)
-    # One slotted drain following the low side, ending short of both doors.
-    run = rect_mask(s, (channel_x - 0.09, back - 2.1, 0.18, 4.8), 0.058)
-    s.insert(run, (118, 104, 82), -0.001, 0.56, 0.46)
-    slots = band((s.z / 0.24 + 0.5) % 1.0 - 0.5, 0.28, s.pixel / 0.24)
-    s.insert(slots * run * band(s.x - channel_x, 0.060, s.pixel), (65, 69, 65), -0.013, 0.74, 0.08)
-    cx, cz = office["cabinet"]
-    # The meter cover and its two hinge pins belong to the existing lamp control cabinet.
-    edge = rect(s.x, s.z, (cx + 0.40, cz - 0.37, 0.47, 0.74), 0.044)
-    s.insert(inside(edge, s.pixel), (123, 116, 95), -0.002, 0.58, 0.41)
-    s.insert(band(edge + 0.049, 0.017, s.pixel), (78, 77, 65), -0.007, 0.70, 0.24)
-    for dz in (-0.23, 0.23):
-        s.bronze(np.hypot(s.x - cx - 0.48, s.z - cz - dz), 0.072)
 
 
 def crossings(s, office):
@@ -163,11 +165,6 @@ def crossings(s, office):
         width = 3.8
         landing = inside(np.maximum.reduce((abs(s.z - z) - width / 2, 0.47 - into, into - 1.30)), s.pixel)
         s.place(landing, "rim", lambda x, z: courses(x, z, 0.55, 0.55, 0.0))
-        # Lines of flush bronze guide studs land on the kerb and stop at its edges.
-        dx = (into - 0.72 + 0.145) % 0.29 - 0.145
-        dz = (s.z - z + 0.145) % 0.29 - 0.145
-        studs = inside(np.hypot(dx, dz) - 0.036, s.pixel) * landing
-        s.insert(studs, (154, 128, 84), 0.002, 0.41, 0.54)
 
 
 def build_city(quarry, plan, office, dest):
@@ -184,13 +181,11 @@ def build_city(quarry, plan, office, dest):
         v = z0 + (np.arange(start0, end0, dtype="f") + 0.5) / DENSITY
         x, z = np.meshgrid(u, v)
         s = Surface(quarry, x, z, 1.0 / DENSITY)
-        apron(s, plan)
         basin(s, office["fountain"])
         steps(s, plan["terraces"])
         garden_walk(s, plan["paving"]["cropAisle"])
-        service(s, office, dispatch)
+        service(s, dispatch)
         kerbs(s, plan["paving"]["plots"])
-        tram_gutter(s, office["plots"]["square"])
         crossings(s, office)
         # Two replacement stones where the dispatch trolley turns onto the yard.
         for bx, bz in [(-12.4, -24.8), (-11.54, -24.8)]:
@@ -250,3 +245,5 @@ if __name__ == "__main__":
         target,
     )
     build_repeat(quarry, target)
+    build_tram_inlet(target)
+    build_linoleum(GAME.parent / "art", target)

@@ -22,7 +22,8 @@ func capture():
     for child in game.get_children():
         if child is Node3D and child != game.world: child.hide()
     for child in game.world.get_children():
-        if child is Node3D and child != game.world.harbour and not child is Light3D: child.hide()
+        if child is Node3D and child != game.world.harbour and not child is Light3D:
+            if child != game.nav.rooms.cafe_shell and child.name != "Café terrace furniture": child.hide()
     for child in game.find_children("*","Label3D",true,false): child.hide()
     for n in game.world.harbour.find_children("*","MeshInstance3D",true,false):
         var material = n.material_override as ShaderMaterial

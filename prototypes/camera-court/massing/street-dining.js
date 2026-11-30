@@ -1,6 +1,7 @@
 import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
-import { cafeMass, diningApron, tables, patioBeds } from "./cafe-plan.js";
+import { liftFinish } from "./transit-trim.js";
+import { cafeBorder, diningApron, edgeLights, tables, patioBeds } from "./cafe-plan.js";
 
 const coral = 0xdc8a77;
 function parasol(k, x, z, colour) {
@@ -41,24 +42,82 @@ function patron(k, c, coat, i) {
         k.rod([x + sx * side * 0.2, 1.03, z + sz * side * 0.2], [a + dx * 0.31, 0.84, b + dz * 0.31], 0.066, coat);
     }
 }
-export function streetDining(k) {
-    const [midX, midZ] = diningApron.center;
-    k.block(midX, 0.005, midZ, 16.4, 0.01, 30.72, 0x82a39b, 2.8);
-    k.block(midX, 0.012, midZ, diningApron.width, 0.008, diningApron.depth, 0xdfd1bb, diningApron.radius, {
-        pavers: true,
-    });
-    const end = midX + 8.02,
-        start = cafeMass.doorBack;
-    for (const dz of [-1.36, 1.36])
-        k.block((start + end) / 2, 0.019, cafeMass.doorZ + dz, end - start, 0.005, 0.09, 0x8baaa0);
+function terraceEdge(k) {
+    const [cx,cz]=diningApron.center, vertices=[], sockets=[], strip=[], tex=[];
+    for (const path of cafeBorder.paths) {
+        const sides=path.map(([x,z],i)=>{
+            const before=path[Math.max(i-1,0)], after=path[Math.min(i+1,path.length-1)];
+            const dx=after[0]-before[0], dz=after[1]-before[1];
+            const scale=cafeBorder.width/(2*Math.hypot(dx,dz));
+            return [-1,1].map(sign=>[x-cx-sign*dz*scale,.004,z-cz+sign*dx*scale]);
+        });
+        let metres=0;
+        for (let i=1;i<path.length;i++) {
+            const length=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);
+            for (let a=0;a<length-1e-7;) {
+                const board=Math.floor((metres+a+1e-7)/2.68);
+                const b=Math.min(length,(board+1)*2.68-metres);
+                for (const [t,v] of [[a,0],[b,1],[b,0],[a,0],[a,1],[b,1]]) {
+                    const start=sides[i-1][v], end=sides[i][v];
+                    strip.push(...start.map((n,j)=>n+(end[j]-n)*t/length));
+                    tex.push((2+1020*((metres+t)/2.68-board))/1024, ((board%4)*128+4+v*120)/512);
+                }
+                a=b;
+            }
+            metres+=length;
+        }
+    }
+    const timber = new T.BufferGeometry();
+    timber.setAttribute("position",new T.Float32BufferAttribute(strip,3));
+    timber.setAttribute("uv",new T.Float32BufferAttribute(tex,2));
+    timber.computeVertexNormals();
+    k.put(timber,cx,0,cz,0x593823,{walnut:true});
+    // Warm opal lenses share one emissive draw. The timber has one physical
+    // material across the entire site, independent of the street texture.
+    for (const {x,z,dx,dz} of edgeLights) {
+        const points=[];
+        for (const side of [1,-1]) for (let i=0;i<=8;i++) {
+            const a=(i/8-.5)*Math.PI+(side<0?Math.PI:0);
+            const along=side*.114+.042*Math.cos(a), across=.042*Math.sin(a);
+            points.push([x-cx+dx*along-dz*across,.009,z-cz+dz*along+dx*across]);
+        }
+        // The metal lip has an even width through both half-round ends.
+        const outer=points.map(([px,,pz])=>{
+            const hx=px-x+cx, hz=pz-z+cz;
+            const spine=Math.max(-.114,Math.min(.114,hx*dx+hz*dz));
+            return [px+.25*(hx-spine*dx),.007,pz+.25*(hz-spine*dz)];
+        });
+        for (let i=0;i<points.length;i++) {
+            const j=(i+1)%points.length;
+            sockets.push(...outer[i],...points[j],...outer[j],...outer[i],...points[i],...points[j]);
+        }
+        for (let i=0;i<points.length;i++)
+            vertices.push(x-cx,.014,z-cz,...points[(i+1)%points.length],...points[i]);
+    }
+    const bezels=new T.BufferGeometry();
+    bezels.setAttribute("position",new T.Float32BufferAttribute(sockets,3));
+    bezels.setAttribute("uv",new T.BufferAttribute(new Float32Array(sockets.length/3*2).fill(.50),2));
+    bezels.computeVertexNormals();
+    k.put(bezels,cx,0,cz,p.brass,liftFinish.rib);
+    const lenses=new T.BufferGeometry();
+    lenses.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+    lenses.computeVertexNormals();
+    k.section?.("cafe_edge");
+    k.put(lenses,cx,0,cz,0xffdfa7,{opal:true});
+    k.section?.("");
+}
+export function streetDining(k, furnished = false) {
+    terraceEdge(k);
     tables.forEach((t, i) => {
-        k.put(cyl(0.11, 0.29, 0.12, 12), t.x, 0.07, t.z, p.metal);
-        k.put(cyl(0.073, 0.09, 0.64, 10), t.x, 0.43, t.z, p.metal);
-        k.put(cyl(0.58, 0.56, 0.085, 24), t.x, 0.775, t.z, p.brass);
-        k.put(cyl(0.573, 0.577, 0.047, 24), t.x, 0.831, t.z, p.cap);
-        if (t.parasol) parasol(k, t.x, t.z, i % 3 === 0 ? coral : p.gallery);
+        if (!furnished) {
+            k.put(cyl(0.11, 0.29, 0.12, 12), t.x, 0.07, t.z, p.metal);
+            k.put(cyl(0.073, 0.09, 0.64, 10), t.x, 0.43, t.z, p.metal);
+            k.put(cyl(0.58, 0.56, 0.085, 24), t.x, 0.775, t.z, p.brass);
+            k.put(cyl(0.573, 0.577, 0.047, 24), t.x, 0.831, t.z, p.cap);
+            if (t.parasol) parasol(k, t.x, t.z, i % 3 === 0 ? coral : p.gallery);
+        }
         t.chairs.forEach((c, j) => {
-            chair(k, c, i % 2 ? p.gallery : coral);
+            if (!furnished) chair(k, c, i % 2 ? p.gallery : coral);
             if ((i + j * 3) % 5 === 0) patron(k, c, [0x718da0, 0xaf7863, 0x638878][i % 3], i);
         });
     });

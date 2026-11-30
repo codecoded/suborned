@@ -237,6 +237,7 @@ export const ferryBerth = {
     x: -3.15,
     doorZ: -1.45,
     doorHalf: 1.55,
+    cabinFloor: { z: -0.58, width: 7.32, depth: 17.7, radius: 1.25 },
     aisle: [-4.66, -7.0, 3.02, 13.7],
     bridge: [-2.55, -2.94, 5.55, 2.98],
 };

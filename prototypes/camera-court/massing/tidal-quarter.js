@@ -1,12 +1,12 @@
 import * as T from "three";
-import { paint as p, cyl, hoop, sleeve } from "./kit.js";
+import { paint as p, cyl, hoop, sleeve, floorFinish } from "./kit.js";
 import { shell, rounded, section } from "./sections.js";
-import { paving, localKit, scaled, band, palm, lamp, shopFront } from "./quarter-kit.js";
+import { paving, localKit, scaled, band, perimeterKerb, palm, lamp, shopFront } from "./quarter-kit.js";
 import { tidal, pools, lidoGalleryPiers } from "./three-districts.js";
 
 function coping(k, ring, cx, cz) {
-    k.put(band(ring, cx, cz, 1.093, 0.984), 0, 0.16, 0, p.cap);
-    k.put(band(ring, cx, cz, 1.12, 1.093), 0, 0.065, 0, 0x498880);
+    k.put(band(ring, cx, cz, 1.093, 0.984), 0, 0.16, 0, p.cap, { ...floorFinish.coping, course: true });
+    k.put(band(ring, cx, cz, 1.12, 1.093), 0, 0.065, 0, 0x498880, floorFinish.mosaic);
     const p0 = scaled(ring, cx, cz, 0.985),
         pos = [];
     for (let i = 0; i < ring.length; i++) {
@@ -17,7 +17,7 @@ function coping(k, ring, cx, cz) {
     const g = new T.BufferGeometry();
     g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
     g.computeVertexNormals();
-    k.put(g, 0, 0, 0, 0x5baca2);
+    k.put(g, 0, 0, 0, 0x5baca2, floorFinish.mosaic);
 }
 function hotel(k) {
     const rows = [
@@ -113,6 +113,7 @@ function rotunda(k) {
 export function lidoArchitecture(k0) {
     const k = localKit(k0, tidal);
     k.put(paving(tidal.outline, pools), 0, 0.035, 0, 0xe7d3b9, { pavers: true });
+    perimeterKerb(k,tidal.outline,.035);
     coping(k, pools[0], -5, -1);
     coping(k, pools[1], 8, 15.2);
     hotel(k);

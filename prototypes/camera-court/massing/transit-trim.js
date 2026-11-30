@@ -25,20 +25,19 @@ const brass = [189, 134, 62, 225], reveal = [110, 76, 43, 198], chrome = [205, 2
 
 function finish(row, x, y) {
     if (row === GRIP) {
-        // Drawn nickel tube with a lacquered coupling and two rolled ferrules.
+        // Drawn nickel tube, with a narrow warm ferrule and a graphite joint.
         const joint = Math.min(x, 1 - x);
-        if (joint < .006 || (joint > .05 && joint < .055)) return dark;
-        if (joint < .034) return enamel;
-        if (joint < .041) return bronze;
-        if (joint < .05) return nickel;
-        return silver;
+        if (joint < .005) return [65,60,53,130];
+        if (joint < .014) return bronze;
+        if (joint < .028) return [160,154,141,199];
+        return [198,194,183,207];
     }
     if (row === POST) {
-        // Shoe, fluted enamel stem and compression nut, bottom to top.
-        if (x < .035 || (x > .19 && x < .21) || (x > .81 && x < .83)) return dark;
-        if (x < .15 || x > .90) return nickel;
-        if (x < .19 || x > .83) return silver;
-        return Math.cos(y * Math.PI * 8) > .90 ? [72, 139, 134, 34] : enamel;
+        if (x < .018) return [69,64,55,112];
+        if (x < .044 || x > .955) return [206,202,188,219];
+        if (x < .063) return [150,129,96,192];
+        const rolled = Math.exp(-Math.pow((y-.34)/.105,2));
+        return [161+25*rolled,156+25*rolled,144+24*rolled,185];
     }
     if (row === FASCIA) {
         // A rolled skirt with a recessed kick strip and a thin plated top bead.

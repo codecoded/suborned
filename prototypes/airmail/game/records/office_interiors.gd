@@ -12,7 +12,13 @@ func finishes(w):
     covers.albedo_texture = PRINT
     var lino = ShaderMaterial.new()
     lino.shader = preload("res://records/office_floor.gdshader")
+    lino.set_shader_parameter("flecks",preload("res://records/terrazzo_chips.jpg"))
+    lino.set_shader_parameter("grain",preload("res://assets/finish_pavement.png"))
+    lino.set_shader_parameter("marbling",preload("res://records/civic_linoleum.jpg"))
     w.finishes.lino = lino
+    var terrazzo = lino.duplicate()
+    terrazzo.set_shader_parameter("terrazzo",true)
+    w.finishes.records_terrazzo = terrazzo
 
 func clock_face(w,b,at):
     w.cylinder(b,at,Vector3(.59,.09,.59),"brass")
@@ -30,7 +36,6 @@ func clock_face(w,b,at):
 
 func dispatch(w,parent):
     var b = Build.new(parent,w.finishes)
-    b.box(Vector3(-16.05,.092,-29.45),Vector3(4.88,.025,8.27),"lino")
     # The sorting bays are recessed in the wall behind the counter. Their
     # printed depth is the original Harbour workroom art, in two framed bays.
     b.box(Vector3(-18.37,1.71,-29.45),Vector3(.18,3.42,8.2),"stone")
@@ -55,7 +60,6 @@ func dispatch(w,parent):
 
 func records(w,parent):
     var b = Build.new(parent,w.finishes)
-    b.box(Vector3(0,.085,-8.14),Vector3(7.85,.015,6.95),"lino")
     b.box(Vector3(0,3.13,-11.76),Vector3(8.12,.48,.23),"stone")
     b.box(Vector3(0,2.88,-11.56),Vector3(8.12,.11,.26),"brass")
     for x in [-3.87,3.87]:

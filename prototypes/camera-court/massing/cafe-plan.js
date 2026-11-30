@@ -10,6 +10,39 @@ const width = range(0),
     depth = range(1);
 const [doorX, doorZ] = office.cafeDoor;
 export const diningApron = { center: [-72.69, -10.11], width: 16.05, depth: 30.37, radius: 2.65 };
+// The timber and opal lenses sit flush with the pavement, including at the door.
+// Measure the full closed perimeter so the last two lights have the same spacing.
+const [cx,cz] = diningApron.center;
+const east = cx+diningApron.width/2, endZ = cz+diningApron.depth/2, startZ = cz-diningApron.depth/2;
+const turn = 2.15;
+function quarter(x,z,a) {
+    return Array.from({length:9},(_,i)=>{
+        const angle=a+Math.PI*i/16;
+        return [x+turn*Math.cos(angle),z+turn*Math.sin(angle)];
+    });
+}
+export const cafeBorder = {
+    width: .20,
+    paths: [[
+        [2*cx-east+turn,startZ],
+        ...quarter(east-turn,startZ+turn,-Math.PI/2),
+        ...quarter(east-turn,endZ-turn,0),
+        ...quarter(2*cx-east+turn,endZ-turn,Math.PI/2),
+        ...quarter(2*cx-east+turn,startZ+turn,Math.PI),
+    ]],
+};
+export const edgeLights = cafeBorder.paths.flatMap(path => {
+    const lights = [];
+    const length=path.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-path[i][0],z-path[i][1]),0);
+    const spacing=length/Math.round(length/3.15);
+    let next=spacing/2;
+    for (let i=1;i<path.length;i++) {
+        const [x,z]=path[i-1], dx=path[i][0]-x, dz=path[i][1]-z, len=Math.hypot(dx,dz);
+        for (;next<=len;next+=spacing) lights.push({x:x+dx*next/len,z:z+dz*next/len,dx:dx/len,dz:dz/len});
+        next-=len;
+    }
+    return lights;
+});
 const north = -20.9;
 // The October testbed plan, also used by the playable Handover in office_rooms.gd.
 // Its three arcs form a long counter, an inside corner and a short round-ended wing.

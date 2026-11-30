@@ -1,7 +1,7 @@
 import * as T from "three";
-import { paint as p, cyl, hoop } from "./kit.js";
+import { paint as p, cyl, hoop, floorFinish } from "./kit.js";
 import { shell, bevel, oval, vault } from "./sections.js";
-import { localKit, paving, ribbon, palm, lamp, shopFront } from "./quarter-kit.js";
+import { localKit, paving, perimeterKerb, ribbon, palm, lamp, shopFront } from "./quarter-kit.js";
 import { broadcast, radiogramGalleryPiers } from "./three-districts.js";
 
 function transmitter(k, x, z, h, west) {
@@ -135,6 +135,7 @@ function reflector(k) {
 export function radiogram(k0) {
     const k = localKit(k0, broadcast);
     k.put(paving(broadcast.outline), 0, 0.034, 0, 0xe4cbb4, { pavers: true });
+    perimeterKerb(k,broadcast.outline,.034);
     for (const off of [-1, 1])
         ribbon(
             k,
@@ -149,6 +150,7 @@ export function radiogram(k0) {
             0.15,
             0.055,
             p.gallery,
+            floorFinish.stone,
         );
     transmitter(k, -13, -23, 111, true);
     transmitter(k, 12.2, -22.8, 68, false);

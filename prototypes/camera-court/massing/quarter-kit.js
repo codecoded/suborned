@@ -1,5 +1,5 @@
 import * as T from "three";
-import { paint as p, cyl } from "./kit.js";
+import { paint as p, cyl, floorFinish } from "./kit.js";
 import { shell, oval } from "./sections.js";
 export function localKit(k, d) {
     const [ox, oz] = d.origin;
@@ -24,10 +24,70 @@ export function paving(outline, holes = []) {
 export function scaled(points, cx, cz, f) {
     return points.map(([x, z]) => [cx + (x - cx) * f, cz + (z - cz) * f]);
 }
-export function band(outline, cx, cz, scale, other = 1) {
-    return paving(scaled(outline, cx, cz, scale), [scaled(outline, cx, cz, other)]);
+// A cut kerb follows the actual perimeter, including concave corners. The
+// course coordinate measures the whole loop so the last stone meets the first.
+export function perimeterKerb(k, outline, top) {
+    outline=outline.filter(([x,z],i)=>{
+        const previous=outline[(i+outline.length-1)%outline.length];
+        return Math.hypot(x-previous[0],z-previous[1])>.001;
+    });
+    const edges=outline.map(([x,z],i)=>{
+        const [u,v]=outline[(i+1)%outline.length], len=Math.hypot(u-x,v-z);
+        return { length:len, nx:(v-z)/len, nz:(x-u)/len };
+    });
+    const sign=Math.sign(outline.reduce((a,[x,z],i)=>{
+        const [u,v]=outline[(i+1)%outline.length]; return a+x*v-u*z;
+    },0));
+    const rim=outline.map(([x,z],i)=>{
+        const a=edges[(i+edges.length-1)%edges.length], b=edges[i];
+        const scale=sign/Math.max(.44,1+a.nx*b.nx+a.nz*b.nz);
+        const nx=(a.nx+b.nx)*scale, nz=(a.nz+b.nz)*scale;
+        return [[x-.025*nx,top+.003,z-.025*nz],[x+.21*nx,top+.003,z+.21*nz],[x+.21*nx,-.47,z+.21*nz]];
+    });
+    const length=edges.reduce((a,b)=>a+b.length,0), units=Math.round(length/.91)/length;
+    const vertices=[], uv=[];
+    let along=0;
+    for (let i=0;i<rim.length;i++) {
+        const j=(i+1)%rim.length, next=along+edges[i].length*units;
+        for (let row=0;row<2;row++) {
+            const corners=[rim[i][row],rim[j][row],rim[j][row+1],rim[i][row+1]];
+            for (const c of sign>0 ? [0,1,2,0,2,3] : [0,2,1,0,3,2]) {
+                vertices.push(...corners[c]); uv.push(c===1||c===2 ? next : along,0);
+            }
+        }
+        along=next;
+    }
+    const geo=new T.BufferGeometry();
+    geo.setAttribute("position",new T.Float32BufferAttribute(vertices,3));
+    geo.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+    geo.computeVertexNormals();
+    k.put(geo,0,0,0,0xd4c2a6,{...floorFinish.coping,course:true});
 }
-export function ribbon(k, pts, width, y, color) {
+export function band(outline, cx, cz, scale, other = 1) {
+    const outer = scaled(outline,cx,cz,scale), inner = scaled(outline,cx,cz,other);
+    const points = [], uv = [], lengths = [0];
+    for (let i=0; i<outer.length; i++) {
+        const next = outer[(i+1)%outer.length];
+        lengths.push(lengths[i]+Math.hypot(next[0]-outer[i][0],next[1]-outer[i][1]));
+    }
+    const metre = Math.round(lengths.at(-1)/.76) / lengths.at(-1);
+    for (let i=0; i<outer.length; i++) {
+        const j=(i+1)%outer.length;
+        const corners = [outer[i],inner[i],outer[j],inner[j]];
+        const winding = (inner[i][1]-outer[i][1])*(outer[j][0]-outer[i][0]) -
+            (inner[i][0]-outer[i][0])*(outer[j][1]-outer[i][1]);
+        for (const v of winding>0 ? [0,1,2,2,1,3] : [0,2,1,2,3,1]) {
+            points.push(corners[v][0],0,corners[v][1]);
+            uv.push(lengths[i+(v>=2 ? 1 : 0)]*metre,v%2);
+        }
+    }
+    const mesh = new T.BufferGeometry();
+    mesh.setAttribute("position",new T.Float32BufferAttribute(points,3));
+    mesh.setAttribute("uv",new T.Float32BufferAttribute(uv,2));
+    mesh.computeVertexNormals();
+    return mesh;
+}
+export function ribbon(k, pts, width, y, color, finish = floorFinish.metal) {
     const v = [],
         indices = [];
     for (let i = 0; i < pts.length; i++) {
@@ -46,7 +106,7 @@ export function ribbon(k, pts, width, y, color) {
     g.setAttribute("position", new T.Float32BufferAttribute(v, 3));
     g.setIndex(indices);
     g.computeVertexNormals();
-    k.put(g, 0, 0, 0, color);
+    k.put(g, 0, 0, 0, color, finish);
 }
 export function lamp(k, x, z, h = 3.5) {
     k.put(cyl(0.08, 0.17, h, 8), x, h / 2, z, p.gallery);

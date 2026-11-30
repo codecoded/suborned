@@ -1,4 +1,4 @@
-import { paint as p, cyl } from "./kit.js";
+import { paint as p, cyl, floorFinish } from "./kit.js";
 import { oval, shell } from "./sections.js";
 import { outerPrecincts, forecourtPostOffsets } from "./rail-precincts.js";
 import { sphereLine, sunsetLine, expressHeight as h } from "./city-rail.js";
@@ -62,7 +62,7 @@ export function stationCourts(k) {
             const ax = s.x + off,
                 az = back - side * 2;
             k.block(ax, 0.3, az, 4.15, 0.6, 1.88, p.cap, 0.65);
-            k.block(ax, 0.62, az, 3.75, 0.16, 1.52, 0x748674, 0.6);
+            k.block(ax, 0.62, az, 3.75, 0.16, 1.52, 0x748674, 0.6, floorFinish.planting);
             for (const dx of [-0.9, 0.9]) {
                 k.put(cyl(0.13, 0.16, 1.7, 8), ax + dx, 1.45, az, p.stone);
                 k.put(cyl(0.32, 0.71, 1.85, 10), ax + dx, 2.76, az, 0x658675);

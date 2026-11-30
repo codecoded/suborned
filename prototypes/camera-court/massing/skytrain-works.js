@@ -1,5 +1,5 @@
 import * as T from "three";
-import { paint as p, cyl } from "./kit.js";
+import { paint as p, cyl, floorFinish } from "./kit.js";
 import { oval, shell, section } from "./sections.js";
 import {
     platformHeight as h,
@@ -152,10 +152,11 @@ function platform(k, s) {
         s.edge + inward * 0.34,
         s.platform[2] - 0.5,
         0.035,
-        0.095,
+        0.34,
         line === civicLine ? p.upper : tint,
+        0, floorFinish.boarding,
     );
-    for (const g of s.gates) k.block(g.x, h + 0.025, s.edge + inward * 0.65, 1.65, 0.046, 0.18, p.brass);
+    for (const g of s.gates) k.block(g.x, h + 0.025, s.edge + inward * 0.65, 1.65, 0.046, 0.18, p.brass, 0, floorFinish.metal);
 }
 function bridge(k, x, z0, z1, y, width, rise, bowEnd = z1) {
     const run = z1 - z0;

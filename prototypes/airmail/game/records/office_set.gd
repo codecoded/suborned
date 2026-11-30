@@ -125,6 +125,10 @@ func _ready():
     lantern.emission = lantern.albedo_color
     lantern.emission_enabled = true
     lantern.emission_energy_multiplier = FLOOR_LIGHT.data.opalLanterns.energy
+    var ground_lens = lantern.duplicate()
+    ground_lens.albedo_color = Color("#f1cf9d")
+    ground_lens.emission = Color("#ffcd83")
+    ground_lens.emission_energy_multiplier = .95
     var shop_windows = {}
     for section in FLOOR_LIGHT.data.shopWindows:
         var shop = glass.duplicate()
@@ -148,18 +152,32 @@ func _ready():
         var section=String(n.get_parent().name)
         if section=="sidewalk" or String(n.name).begins_with("pavers_"):
             n.material_override=stone
+        elif String(n.name).begins_with("floorwork_"):
+            n.material_override=preload("res://records/harbour_floor_details.tres")
+            n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         elif String(n.name).begins_with("hardware_"): n.material_override=preload("res://records/transit_trim.tres")
+        elif String(n.name).begins_with("walnut_"):
+            n.material_override=preload("res://records/cafe_walnut.tres")
+            n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         elif String(n.name).begins_with("liftglass_"): n.material_override=lift_glass
         elif String(n.name).begins_with("water_"): n.material_override=water
         elif String(n.name).begins_with("arcade_"): n.material_override=clock_glass
-        elif String(n.name).begins_with("opal_"): n.material_override=lantern
+        elif String(n.name).begins_with("opal_"):
+            n.material_override = ground_lens if section=="cafe_edge" else lantern
+            if section=="cafe_edge": n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         elif n.get_parent().name=="carriageway": n.material_override=road
         elif String(n.name).begins_with("window_"): n.material_override=shop_windows.get(section,glass)
     for mass in layout.HARBOUR.data.masses:
         var section=harbour.get_node_or_null(NodePath(mass.id))
         if section==null: section=harbour
         var r=mass.rect
-        occluders.append([section,[AABB(Vector3(r[0],0,r[1]),Vector3(r[2],mass.h,r[3]))]])
+        # Contact silhouettes can be seen directly through the café windows.
+        # Its solid upper floors and west service wall still obscure a person.
+        if mass.id=="cafe":
+            occluders.append([section,[AABB(Vector3(r[0],3.58,r[1]),Vector3(r[2],mass.h-3.58,r[3])),
+                AABB(Vector3(r[0],0,r[1]),Vector3(.22,3.58,r[3]))]])
+        else:
+            occluders.append([section,[AABB(Vector3(r[0],0,r[1]),Vector3(r[2],mass.h,r[3]))]])
     var covers=[]
     for i in layout.HARBOUR.data.decks.size():
         for r in layout.HARBOUR.data.decks[i]:
@@ -274,12 +292,12 @@ func reading_hall():
     reading_room.position.y = .75
     reading_room.hide()
     var b = Build.new(reading_room,finishes)
-    b.box(Vector3(0,.04,-8.16),Vector3(8.15,.08,7.05),"dark")
-    b.box(Vector3(0,.05,-4.0),Vector3(3.0,.10,2.15),"stone")
+    b.box(Vector3(0,.04,-8.16),Vector3(8.15,.08,7.05),"records_terrazzo")
+    b.box(Vector3(0,.05,-4.0),Vector3(3.0,.10,2.15),"records_terrazzo")
     # The exposed landing meets the original portal's six 125 mm risers.
     for i in 6:
         var rise = (6-i)*.125
-        b.box(Vector3(0,rise*.5-.75,-2.+i*.36),Vector3(4.60,rise,.36),"stone")
+        b.box(Vector3(0,rise*.5-.75,-2.+i*.36),Vector3(4.60,rise,.36),"records_terrazzo")
     # A brass index runs from the doors to the enquiry desk across the terrazzo.
     for x in [-2.82,-1.18,1.18,2.82]:
         b.box(Vector3(x,.088,-7.92),Vector3(.032,.012,5.85),"brass")
@@ -320,6 +338,18 @@ func reading_hall():
 
 func street():
     var plan = layout.PLAN.data
+    var square = plan.plots.square
+    var cover = preload("res://records/tram_inlet.tres")
+    var edge = Vector3(square[0]+square[2]*.22+cover.size.x*.5, .004, square[1]+square[3]-.37)
+    var inlet = model(self, cover, edge)
+    inlet.name = "Rocket Lane kerb drain"
+    inlet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    for mass in layout.HARBOUR.data.masses:
+        if mass.id=="dispatch":
+            var r=mass.rect
+            var channel=model(self,cover,Vector3(r[0]+r[2]+.38,.004,r[1]+.30),Vector3(4.80/cover.size.x,1.,.24/cover.size.y),PI*.5)
+            channel.name="Dispatch yard drain"
+            channel.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     car = heritage.place(self,"GetawaySedan",layout.place(plan.getaway,-.15),PI*.5)
     official_car = heritage.place(self,"OfficialSedan",layout.place(plan.official),0.)
     motor_gate = group("Motor pool barrier")

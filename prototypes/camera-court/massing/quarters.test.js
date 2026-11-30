@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import * as T from "three";
-import { batch } from "./kit.js";
+import { batch, floorFinish } from "./kit.js";
 import { radiogram } from "./broadcast-quarter.js";
 import { lidoArchitecture } from "./tidal-quarter.js";
 import { zephyrArchitecture } from "./zephyr-hall.js";
@@ -91,10 +91,11 @@ test("the modeled bathing basins, public rotunda and rocket ferry agree with the
     const route = network().route(zephyr.entry, saloon);
     expect(route?.at(-1)).toEqual(saloon);
     for (const x of [ferryBerth.x, -0.4, 1.2, 3.4]) {
-        expect(cast(zephyr, x, heights[1] + 0.2, ferryBerth.doorZ, [0, -1, 0], 0.4)[0]?.point.y).toBeCloseTo(
-            heights[1],
-            2,
-        );
+        const surfaces = cast(zephyr, x, heights[1] + 0.2, ferryBerth.doorZ, [0, -1, 0], 0.4);
+        expect(surfaces[0]?.point.y).toBeCloseTo(heights[1], 2);
+        const inside = x < ferryBerth.x + ferryBerth.cabinFloor.width / 2;
+        expect(surfaces[0].object.name.split("__")[0]).toBe(inside ? "floorwork" : "pavers");
+        if (inside) expect(surfaces[0].uv.x).toBeCloseTo(floorFinish.linoleum.floorDetail);
     }
     for (const d of quarters) {
         const p = d.places.find((p) => p.at.level === 1).at;

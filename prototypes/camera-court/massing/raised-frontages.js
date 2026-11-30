@@ -1,7 +1,8 @@
 import { SphereGeometry } from "three";
 import { paint as p, cyl } from "./kit.js";
 import { terraces, marketColumns, marketHall } from "./terraces.js";
-import { fascia, grip, joint, stanchion } from "./transit-trim.js";
+import { fascia, grip, joint } from "./transit-trim.js";
+import { railPost } from "./public-railing.js";
 import { vault } from "./sections.js";
 
 export function raisedEntrances(k) {
@@ -28,7 +29,7 @@ export function raisedEntrances(k) {
                         zz = az + (bz - az) * fraction,
                         hh = t.h * fraction,
                         post = .78 + .11 * fraction;
-                    k.block(xx, hh + post / 2, zz, .105, post, .105, p.metal, 0, stanchion);
+                    railPost(k,xx,hh,zz,post,bx-ax,bz-az);
                 }
             } else {
                 const wide = Math.abs(bx - ax),
@@ -39,7 +40,7 @@ export function raisedEntrances(k) {
                     k.rod([ax, t.h + 0.89, az], [bx, t.h + 0.89, bz], 0.063, p.metal, grip(len));
                     for (let i = 0; i < Math.ceil(len / 3); i++) {
                         const f = (i + 0.5) / Math.ceil(len / 3);
-                        k.block(ax + (bx - ax) * f, t.h + 0.68, az + (bz - az) * f, 0.10, 0.4, 0.10, p.metal, 0, stanchion);
+                        railPost(k,ax+(bx-ax)*f,t.h+.51,az+(bz-az)*f,.38,bx-ax,bz-az);
                     }
                 }
             }

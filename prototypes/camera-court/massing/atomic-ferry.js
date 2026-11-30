@@ -1,6 +1,6 @@
 import * as T from "three";
 import precinct from "../../airmail/game/roadkit/precinct.json";
-import { paint as p } from "./kit.js";
+import { paint as p, floorFinish } from "./kit.js";
 import { section } from "./sections.js";
 import { ferryBerth as berth } from "./three-districts.js";
 
@@ -297,9 +297,9 @@ for (const z of [-7.2, -5.05, -2.9, 0.3, 2.45, 4.6, 6.75]) {
 export function atomicFerry(k) {
     body(k);
     tail(k);
-    // The structural floor in the walk plan is the centre aisle. Seat bays
-    // sit outside its rails. The cross-aisle lines up with the side door.
-    k.block(berth.x, floor - 0.11, -0.58, 7.32, 0.17, 17.7, 0x886e58, 1.25);
+    // The cabin floor meets the boarding bridge flush at the door sill.
+    const cabin = berth.cabinFloor;
+    k.block(berth.x, floor - 0.085, cabin.z, cabin.width, 0.17, cabin.depth, 0xbb906b, cabin.radius, floorFinish.linoleum);
     // At either end of the saloon, enamel bulkheads screen the cockpit and rear machinery.
     for (const z of [-8.88, 8.65]) {
         k.put(
@@ -326,7 +326,7 @@ export function atomicFerry(k) {
         k.block(berth.x, floor + 1.62, z, 0.83, 0.65, 0.25, p.glazing, 0.08, { window: true });
     }
     // The flight deck sits under the wraparound bow windscreen.
-    k.block(berth.x, floor + 0.31, -12.45, 5.35, 0.26, 6.4, petrol, 1.75);
+    k.block(berth.x, floor + 0.31, -12.45, 5.35, 0.26, 6.4, petrol, 1.75, floorFinish.linoleum);
     k.block(berth.x, floor + 0.92, -14.25, 4.25, 0.58, 1.08, petrol, 0.42);
     for (const side of [-1, 1]) {
         k.block(berth.x + side * 1.03, floor + 1.14, -11.75, 0.89, 1.14, 0.35, 0xa9533e, 0.16, { pitch: -0.15 });

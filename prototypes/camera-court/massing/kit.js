@@ -20,6 +20,12 @@ export const paint = {
     upper: 0xc18a73,
     dining: 0xdfa775,
 };
+// The floor-detail material reads this constant per face. All finishes in a
+// sector share a draw, including the small metal inlays and boarding plates.
+export const floorFinish = Object.fromEntries(
+    ["ground", "planting", "coping", "mosaic", "metal", "stone", "boarding", "linoleum"].map((name, floorDetail) =>
+        [name, { floorDetail }]),
+);
 export function roundBlock(w, h, d, r = 0.7) {
     r = Math.min(r, w / 2 - 0.002, d / 2 - 0.002);
     if (r < 0.02) return new T.BoxGeometry(w, h, d);
@@ -110,6 +116,8 @@ export function batch(scene, separateRooms = false) {
         liftglass: glass(),
         hardware: transitFinish(),
         solid,
+        walnut: solid,
+        floorwork: solid,
         viaduct: solid,
         pavers: promenadeFinish(),
         water: new T.MeshStandardMaterial({ vertexColors: true, roughness: .16, metalness: .03 }),
@@ -125,7 +133,7 @@ export function batch(scene, separateRooms = false) {
         head = new T.Color(),
         sill = new T.Color();
     function put(g, x, y, z, c, options = {}) {
-        const type = options.trim !== undefined ? "hardware" : options.glass === "lift" ? "liftglass" : options.opal ? "opal" : options.arcade ? "arcade" : options.water ? "water" : options.glass
+        const type = options.floorDetail !== undefined ? "floorwork" : options.walnut ? "walnut" : options.trim !== undefined ? "hardware" : options.glass === "lift" ? "liftglass" : options.opal ? "opal" : options.arcade ? "arcade" : options.water ? "water" : options.glass
             ? "glass"
             : options.alloy
               ? "alloy"
@@ -158,6 +166,13 @@ export function batch(scene, separateRooms = false) {
                 uv.fill(0.06);
                 geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
             }
+        } else if (type === "floorwork") {
+            const finish = new Float32Array(geo.attributes.position.count * 2);
+            for (let i = 0; i < geo.attributes.position.count; i++) {
+                finish[i*2] = options.floorDetail;
+                finish[i*2+1] = options.course ? geo.attributes.uv.getX(i) : geo.attributes.position.getZ(i);
+            }
+            geo.setAttribute("uv", new T.BufferAttribute(finish, 2));
         } else if (type === "hardware") {
             trimUV(geo, options);
             bin.hasTrim = true;
@@ -166,7 +181,9 @@ export function batch(scene, separateRooms = false) {
             for (let i = 0; i < uv.count; i++)
                 uv.setXY(i, options.arcStart + uv.getX(i) * options.arcSpan,
                     options.glassBase + uv.getY(i) * options.glassHeight);
-        } else geo.deleteAttribute("uv");
+        } else if (type === "pavers") {
+            if (!options.stair) geo.setAttribute("uv",new T.BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
+        } else if (type !== "walnut") geo.deleteAttribute("uv");
         matrix.compose(
             v.set(x, y, z),
             quat.setFromEuler(euler.set(options.pitch || 0, options.yaw || 0, options.roll || 0)),

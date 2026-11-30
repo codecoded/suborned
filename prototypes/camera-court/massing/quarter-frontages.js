@@ -1,13 +1,13 @@
 // Street-scale buildings and roof gardens give each landmark an inhabited edge.
 import * as T from "three";
-import { paint as p, cyl, hoop } from "./kit.js";
+import { paint as p, cyl, hoop, floorFinish } from "./kit.js";
 import { rounded, oval, shell, section, vault } from "./sections.js";
 import { paving, localKit, cypress, palm } from "./quarter-kit.js";
 import { broadcast, tidal, zephyr, lidoGalleryPiers } from "./three-districts.js";
 
 function flowerBed(k, x, y, z, w, depth) {
     k.block(x, y + 0.24, z, w, 0.48, depth, p.cap, depth * 0.46);
-    k.block(x, y + 0.57, z, w - 0.3, 0.28, depth - 0.22, 0x65866b, depth * 0.41);
+    k.block(x, y + 0.57, z, w - 0.3, 0.28, depth - 0.22, 0x65866b, depth * 0.41, floorFinish.planting);
     for (let j = 0; j < Math.ceil(w / 1.2); j++) {
         const u = ((j + 0.5) * w) / Math.ceil(w / 1.2) - w / 2;
         k.put(
@@ -197,7 +197,7 @@ function aerodromeGardens(base) {
             [-28, 20],
         ],
     ];
-    for (const pts of lawns) k.put(paving(pts), 0, -0.095, 0, 0x8d9e79);
+    for (const pts of lawns) k.put(paving(pts), 0, -0.095, 0, 0x8d9e79, floorFinish.planting);
     for (const [x, z, h] of [
         [-32, -9, 7.5],
         [-35, -13, 9],

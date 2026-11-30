@@ -10,9 +10,14 @@ export function stairFlight(run, rise, width) {
     const inner = outer - 0.10;
     const curb = halfRiser + 0.035;
     const depth = stairSection.depth;
-    const vertices = [];
-    function quad(a, b, c, d) {
-        vertices.push(...a, ...b, ...c, ...a, ...c, ...d);
+    const vertices = [], finish = [];
+    function quad(a, b, c, d, tread = false) {
+        for (const v of [a,b,c,a,c,d]) {
+            vertices.push(...v);
+            // The first channel marks the flight and measures distance from
+            // this tread's nose. A flat landing uses zero in the same batch.
+            finish.push(tread ? 1+v[0]-a[0] : 2, v[2]);
+        }
     }
     // A point on the incline, relative to the centre of the flight.
     const point = (t, z, dy = 0) => [(t - 0.5) * run, (t - 0.5) * rise + dy, z];
@@ -21,7 +26,7 @@ export function stairFlight(run, rise, width) {
         const riserBase = i === 0 ? -depth : -halfRiser;
         const a = point(start, -inner, halfRiser), b = point(start, inner, halfRiser);
         const c = point(end, inner, -halfRiser), d = point(end, -inner, -halfRiser);
-        quad(a, b, c, d); // tread
+        quad(a, b, c, d, true);
         quad(point(start, inner, riserBase), b, a, point(start, -inner, riserBase));
         quad(a, d, point(end, -inner, curb), point(start, -inner, curb));
         quad(c, b, point(start, inner, curb), point(end, inner, curb));
@@ -39,6 +44,7 @@ export function stairFlight(run, rise, width) {
     }
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute(vertices, 3));
+    geometry.setAttribute("uv", new Float32BufferAttribute(finish, 2));
     geometry.computeVertexNormals();
     return geometry;
 }

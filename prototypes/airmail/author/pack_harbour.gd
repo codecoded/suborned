@@ -58,8 +58,22 @@ func _initialize():
                 m.albedo_color = Color(.66,.85,.87,.21)
                 m.cull_mode = BaseMaterial3D.CULL_DISABLED
             materials[kind] = m
-        var geo = ArrayMesh.new()
-        geo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+        var geo: ArrayMesh
+        if kind=="hardware" and section!="liftcar":
+            # A distant punched post can cover a single pixel. Build index LODs per
+            # existing sector so close fittings keep their eyes without city-wide cost.
+            var reducer = ImporterMesh.new()
+            reducer.add_surface(Mesh.PRIMITIVE_TRIANGLES,a,[],{},materials[kind],"",Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+            reducer.generate_lods(25.,60.,[])
+            geo = reducer.get_mesh()
+        else:
+            geo = ArrayMesh.new()
+            geo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+        if kind=="walnut":
+            var tangent_frame = SurfaceTool.new()
+            tangent_frame.create_from(geo,0)
+            tangent_frame.generate_tangents()
+            geo = tangent_frame.commit(null,Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
         geo.surface_set_material(0,materials[kind])
         if section=="liftcar":
             var car_path = dst+"/transit_cab.res"
@@ -75,6 +89,7 @@ func _initialize():
             continue
         var mesh = MeshInstance3D.new()
         mesh.mesh = geo
+        if kind=="hardware": mesh.lod_bias=.30
         mesh.name = "_".join(id.slice(2)) if section=="train" else (kind+"_"+"_".join(id.slice(2)))
         if kind in ["distant","glass","liftglass"]: mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         if section=="train":

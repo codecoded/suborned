@@ -28,7 +28,8 @@ void fragment() {
     // Explicit unwrapped derivatives keep atlas boundaries stable while panning.
     vec2 dx = dFdx(repeat_uv) * (488. / vec2(2048.,1024.));
     vec2 dy = dFdy(repeat_uv) * (488. / vec2(2048.,1024.));
-    bool upstairs = metres.y > 3.;
+    bool flight = UV.x >= .95;
+    bool upstairs = metres.y > 3. || flight;
     vec3 stone = COLOR.rgb;
     IRRADIANCE = vec4(0.);
     RADIANCE = vec4(0.);
@@ -43,13 +44,23 @@ void fragment() {
             stone = texture(courses, uv).rgb;
             surface = texture(finish, uv);
         } else {
-            int index = upstairs ? 3 : (region==1 ? 4 : (region==2 ? 7 : (region==3 ? 5 : (region==4 ? 6 : 0))));
+            int index = flight ? 0 : (upstairs ? 3 : (region==1 ? 4 : (region==2 ? 7 : (region==3 ? 5 : (region==4 ? 6 : 0)))));
             vec2 cell = vec2(float(index%4),float(index/4));
             vec2 swatch_uv = (cell*512. + 12. + fract(repeat_uv)*488.)/vec2(2048.,1024.);
             stone = textureGrad(modules, swatch_uv, dx, dy).rgb;
             surface = textureGrad(module_finish, swatch_uv, dx, dy);
         }
         vec4 chips = texture(aggregate, p/.86);
+        if (flight) {
+            float to_nose = UV.x-1.;
+            float pixel = max(fwidth(to_nose),.0002);
+            float groove = min(abs(to_nose-.032),abs(to_nose-.061));
+            float line = (1.-smoothstep(.004-pixel*.5,.004+pixel*.5,groove))*(1.-smoothstep(.045,.15,pixel));
+            float dressed = (1.-smoothstep(.075-pixel,.075+pixel,to_nose));
+            stone *= 1.+.055*dressed-.28*line;
+            surface.b = mix(.43,.60,dressed);
+            surface.a = .28;
+        }
         brass = smoothstep(.62,.91,surface.a);
         seal = clamp(surface.a/.56,0.,1.)*(1.-brass);
         if (region==0 && !upstairs && distance(p,fountain_centre)<5.) {
@@ -96,6 +107,26 @@ void fragment() {
             incident.rgb *= 1.+seal*(.5+1.45*bright)+polished*pale*(.95+3.1*bright);
             RADIANCE = incident;
         }
+    } else {
+        // Saw marks, mineral and joints carry round the front of a kerb or
+        // riser. Project independently of its slope, including rounded returns.
+        bool soffit = normal_world.y<-.60;
+        vec3 tangent = soffit ? vec3(1.,0.,0.) : normalize(vec3(normal_world.z,0.,-normal_world.x));
+        vec2 face = soffit ? metres.xz : vec2(abs(normal_world.x)>abs(normal_world.z) ? metres.z : metres.x,metres.y);
+        vec4 cut = texture(aggregate,face/vec2(.83,.44));
+        float phase = face.x/1.2;
+        float width = max(fwidth(phase),.0001);
+        float line = 1.-smoothstep(.006-width*.5,.006+width*.5,.5-abs(fract(phase)-.5));
+        line = mix(line,.012,smoothstep(.20,.8,width));
+        if (soffit) {
+            float row = face.y/2.4;
+            float footprint = max(fwidth(row),.0001);
+            float bed = 1.-smoothstep(.004-footprint*.5,.004+footprint*.5,.5-abs(fract(row)-.5));
+            line = max(line,mix(bed,.008,smoothstep(.20,.8,footprint)));
+        }
+        stone *= (.81+.31*cut.b)*(1.-.23*line);
+        surface.b = .49+.21*cut.a;
+        NORMAL = normalize(mat3(VIEW_MATRIX)*(normal_world+tangent*(cut.r-.5)*.15+vec3(0.,(cut.g-.5)*.15,0.)));
     }
     ALBEDO = stone*transmission;
     ROUGHNESS = surface.b;
