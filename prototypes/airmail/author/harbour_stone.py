@@ -12,9 +12,14 @@ SATIN = 0.39
 # Albedo lots are intentionally related. Quartz content and the block's quarry face
 # can change within a course without alternating individual tiles like a checkerboard.
 LOTS = {
-    "field": ([(196, 192, 180), (203, 198, 185), (188, 189, 182), (198, 188, 179), (193, 192, 186)], SATIN),
+    # Ten pale cuts and two deeper cuts from the same quarry. A whole slab takes one lot.
+    "field": ([
+        (207, 193, 174), (202, 186, 167), (204, 190, 175), (197, 182, 165),
+        (211, 198, 180), (200, 183, 171), (208, 194, 178), (194, 178, 161),
+        (204, 192, 177), (198, 185, 169), (164, 147, 132), (177, 150, 141),
+    ], .325),
     "jade": ([(108, 158, 147), (120, 166, 151), (112, 159, 148), (116, 163, 150)], SATIN),
-    "rim": ([(179, 180, 170), (187, 186, 175), (176, 174, 165), (185, 180, 170)], SATIN),
+    "rim": ([(182, 176, 164), (190, 184, 171), (177, 171, 160), (185, 178, 166)], .345),
     "porphyry": ([(163, 132, 116), (177, 144, 124), (150, 124, 113), (173, 146, 128)], 0.62),
     "setts": ([(115, 119, 112), (133, 129, 115), (124, 126, 119), (140, 133, 120)], 0.78),
     "gallery": ([(177, 177, 157), (199, 193, 171), (178, 176, 152), (192, 182, 163)], 0.27),
@@ -99,9 +104,11 @@ class Quarry:
             mortar = np.array([133., 135., 129.]) + 1.8 * grain[..., None]
             colour += (mortar - colour) * joint[..., None]
             relief = .00040 * grain - .006 * joint - .0016 * arris
-            satin = gloss + .022 * rough + .008 * (lot % 3 - 1)
+            # The dry finish stays above the fountain spray range. Mineral and patch
+            # differences soften the reflected sky, while mortar keeps its open grain.
+            satin = np.maximum(.315, gloss + .016 * rough + .006 * (lot % 3 - 1))
             roughness = satin + (.70 - satin) * joint
-            seal = (.59 if name == "field" else .64) * (1. - joint)
+            seal = (.76 if name == "field" else .70) * (1. - joint)
             return colour, relief, roughness, np.zeros_like(seam), seal
         joint = inside(seam - (0.016 if name == "setts" else 0.009), pixel)
         bevel = band(seam - 0.022, 0.023, pixel) * (1.0 - joint)
