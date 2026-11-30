@@ -31,6 +31,19 @@ func run(t):
     t.expect(g.apply_snapshot(JSON.parse_string(JSON.stringify(g.snapshot()))) and g.people.nodes[party].position.distance_to(before)<.1,"Resume partway up the stair")
     t.until(func():return not g.people.aims.has(party),"Reach upper landing")
     t.expect(g.people.layers[party]==1 and g.location(party).distance_to(top)<.1,"Arrive on the authored gallery")
+    var library=index+plan.stairs.find_custom(func(f):return f.name=="Library stair")
+    for source in [0,1]:
+        var target=1-source
+        var finish=g.nav.levels.sill(library,target)
+        var halfway=g.nav.levels.sill(library,source).lerp(finish,.5)
+        var old=g.snapshot()
+        old.layout=5
+        old.actors[party]=[halfway.x+5.,halfway.y]
+        old.transit.layers[party]=source
+        old.transit.rides[party]={"stage":"riding","lift":library,"source":source,"target":target,"progress":.5,"goal":[finish.x,finish.y]}
+        t.expect(g.apply_snapshot(old) and g.location(party).distance_to(halfway)<.02,"Resume the moved Library stair on its treads")
+        t.until(func():return not g.people.aims.has(party),"Finish the saved Library stair journey")
+        t.expect(g.people.layers[party]==target and g.location(party).distance_to(finish)<.1,"Leave at the current Library stair landing")
     t.reset()
     g.select(-1,false)
     var completed=true

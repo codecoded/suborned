@@ -412,7 +412,7 @@ func snapshot():
     for id in people.aims:
         var at = people.aims[id]
         aims[id] = [at.x,at.y]
-    return {"version":1,"layout":5,"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    return {"version":1,"layout":6,"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow,pitch]}
 
 func apply_snapshot(data):
@@ -435,14 +435,17 @@ func apply_snapshot(data):
             var i=int(old.lift)
             if i>=0 and i<nav.levels.lifts.size():
                 at=nav.levels.lifts[i].at if old.stage=="riding" else nav.levels.sill(i,int(old.source))
-        if vertical.restore_ride(people,transit,id,at): continue
+        if vertical.restore_ride(people,transit,id,at,previous<6): continue
         if old_layout: at = migrate_point(at,previous)
-        elif previous<5 and not nav.levels.walk.clear(at,int(people.layers[id])): at=nav.levels.walk.nearest(at,int(people.layers[id]))
+        elif previous<6: at=nav.levels.walk.nearest(at,int(people.layers[id]))
         people.nodes[id].position = people.place(at,int(people.layers[id]))
     for id in data.aims:
-        if not people.nodes.has(id): continue
+        if not people.nodes.has(id) or people.trips.has(id): continue
         var aim = Vector2(data.aims[id][0],data.aims[id][1])
-        if not people.trips.has(id): people.walk(id,migrate_point(aim,previous) if old_layout else aim,int(transit.get("goals",{}).get(id,0)))
+        var floor_level=int(transit.get("goals",{}).get(id,0))
+        if old_layout: aim=migrate_point(aim,previous)
+        elif previous<6: aim=nav.levels.walk.nearest(aim,floor_level)
+        people.walk(id,aim,floor_level)
     world.rail.restore(self,data.get("rail",{}))
     active = clampi(int(data.active),0,3)
     all_selected = data.all

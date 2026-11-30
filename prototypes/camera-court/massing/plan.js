@@ -14,7 +14,8 @@ import {
 } from "./orbit-plan.js";
 import { cafeMass, insideCafe, patioBlocked } from "./cafe-plan.js";
 import { southPlot, rocketCrossings, marketHall, tramworks, terraceBlocked, streetHeight } from "./terraces.js";
-import { liftSite, shaft, cabinPoint, stairLanding } from "./landings.js";
+import { liftSite, shaft, cabinPoint } from "./landings.js";
+import { planFlight, cutDeck } from "./stair-plan.js";
 import { buildWalkGrid } from "../src/walk-grid.js";
 import {
     upperWalk,
@@ -114,8 +115,8 @@ export const publicPassages = {
 export const stairs = [
     { name: "Arcade stair", a: pt(-88, -15), b: pt(-88, 7, 1), width: 2.6 },
     { name: "Quay stair", a: pt(-68, -23, 1), b: pt(-44, -23, 2), width: 2.9 },
-    { name: "Market stair", a: pt(-58, 19), b: pt(-36, 19, 1), width: 2.7 },
-    { name: "Palm stair", a: pt(90, 4), b: pt(90, -16, 1), width: 2.55 },
+    { name: "Market stair", a: pt(-58, 20), b: pt(-36, 20, 1), width: 2.7 },
+    { name: "Palm stair", a: pt(90, 4), b: pt(90, -13, 1), width: 2.55 },
     ...transferStairs,
     ...quarters.flatMap((d) => d.stairs),
     { name: "Postal stair", a: pt(70, -6, 1), b: pt(47, -6, 2), width: 2.65 },
@@ -128,13 +129,22 @@ export const lifts = [
     { name: "Pneumatic Post", levels: [0, 1, 2] },
 ].map(liftSite);
 const clockLift = lifts.find((l) => l.name === "Clock hall");
+const flights = stairs.map((f) => ({ ...f, ...planFlight(f, heights) }));
 export const landings = heights.map((_, level) => [
     ...lifts.filter((l) => level > 0 && l.stops.includes(level)).map((l) => l.landing),
-    ...stairs.filter((f) => f.b.level === level).map(stairLanding),
+    ...flights.filter((f) => f.a.level === level).map((f) => f.lower),
+    ...flights.filter((f) => f.b.level === level).map((f) => f.upper),
 ]);
-export const surfaces = walkways.map((r, level) =>
-    level ? [...r, ...landings[level].map((b) => b.rect)] : [...r, ...crossings],
+const wells = heights.map((_, level) => flights.map((f) => f.well(level)).filter(Boolean));
+const startingFlights = heights.map((_, level) => flights.filter((f) => f.a.level === level));
+export const stairRailExclusions = startingFlights.map((fs) => fs.map((f) => f.railExclusion));
+const deckFootprints = walkways.map((r, level) =>
+    level ? [...r, ...landings[level].map((b) => b.rect), ...startingFlights[level].map((f) => f.apron)] : [...r, ...crossings],
 );
+export const surfaces = deckFootprints.map((rects, level) =>
+    wells[level].reduce((pieces, hole) => pieces.flatMap((r) => cutDeck(r, hole)), rects),
+);
+const stairApproaches = landings.map((pads) => pads.filter((p) => p.approach).map((p) => p.approach));
 export const links = [...stairs];
 for (const { x, z, stops, name } of lifts) {
     for (let i = 0; i < stops.length; i++)
@@ -196,19 +206,20 @@ placePiers(
     heights[2],
 );
 function blockedByFlight(x, z, level) {
-    return stairs.some(({ a, b, width }) => {
-        if (a.level !== level) return false;
-        const dx = b.x - a.x,
-            dz = b.z - a.z,
-            run = Math.hypot(dx, dz);
-        const along = ((x - a.x) * dx + (z - a.z) * dz) / run;
-        const across = Math.abs((x - a.x) * dz - (z - a.z) * dx) / run;
-        return along > 0.65 && along < (2.5 * run) / (heights[b.level] - heights[a.level]) && across < width / 2 + 0.18;
+    return startingFlights[level].some(({ a, width, ux, uz, underpass }) => {
+        const along = (x - a.x) * ux + (z - a.z) * uz;
+        const across = Math.abs((x - a.x) * uz - (z - a.z) * ux);
+        return along > 0 && along < underpass && across < width / 2 + 0.18;
     });
 }
 for (const [x, z, l] of [...bridgePiers, ...gardenPiers]) placePiers([[x, z]], heights[l]);
 export function canStand(x, z, level) {
-    if (!surfaces[level]?.some((r) => contains(r, x, z, level ? 0.36 : 0))) return false;
+    if (!deckFootprints[level]) return false;
+    // Keep clearance at real edges, not along seams left by splitting a slab.
+    const approach = stairApproaches[level].some((r) => contains(r, x, z));
+    const inset = level && !approach ? 0.36 : 0;
+    if (!deckFootprints[level].some((r) => contains(r, x, z, inset))) return false;
+    if (wells[level].some((r) => contains(r, x, z, approach ? 0.001 : -inset))) return false;
     const q = quarters.find((d) => contains(d.bounds, x, z));
     if (
         q &&

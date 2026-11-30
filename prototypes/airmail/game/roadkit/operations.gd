@@ -64,19 +64,28 @@ func restore_state(p,data):
         p.goal_layers.erase(id)
         p.layers[id]=clampi(int(data.get("layers",{}).get(id,0)),0,lifts.HEIGHT.size()-1)
 
-func restore_ride(p,data,id,at):
+func restore_ride(p,data,id,at,repair_goals=false):
     var all_rides=data.get("rides",{})
     if not all_rides.has(id): return false
     var t=all_rides[id].duplicate(true)
-    if int(t.lift)<0 or int(t.lift)>=p.nav.levels.lifts.size()+p.nav.levels.stairs.size(): return false
+    var levels=p.nav.levels
+    if int(t.lift)<0 or int(t.lift)>=levels.lifts.size()+levels.stairs.size(): return false
     t.goal=Vector2(t.goal[0],t.goal[1])
     if t.has("next"): t.next=[Vector2(t.next[0],t.next[1]),int(t.next[2])]
+    if repair_goals:
+        t.goal=levels.walk.nearest(t.goal,int(t.target))
+        if t.has("next"): t.next[0]=levels.walk.nearest(t.next[0],int(t.next[1]))
     p.trips[id]=t
     p.aims[id]=t.next[0] if t.has("next") else t.goal
     p.goal_layers[id]=int(t.next[1] if t.has("next") else t.target)
-    var y=p.nav.levels.HEIGHT[int(t.source)]
-    if t.stage=="riding":
-        if t.lift<p.nav.levels.lifts.size(): y=p.nav.levels.cabins[int(t.lift)].y
-        else: y=lerpf(y,p.nav.levels.HEIGHT[int(t.target)],t.get("progress",0.))
+    var y=levels.HEIGHT[int(t.source)]
+    if t.lift>=levels.lifts.size():
+        # A rebuilt flight can move sideways. Its saved progress still identifies
+        # the exact position between the current landings in either direction.
+        var progress=clampf(t.get("progress",0.),0.,1.) if t.stage=="riding" else 0.
+        at=levels.sill(t.lift,t.source).lerp(levels.sill(t.lift,t.target),progress)
+        p.nodes[id].position=Vector3(at.x,lerpf(y,levels.HEIGHT[int(t.target)],progress)+.025,at.y)
+        return true
+    if t.stage=="riding": y=levels.cabins[int(t.lift)].y
     p.nodes[id].position=Vector3(at.x,y+.045,at.y)
     return true

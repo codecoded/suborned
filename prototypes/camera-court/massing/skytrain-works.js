@@ -13,6 +13,7 @@ import {
 import { lines, platforms, civicLine, lineOf } from "./city-rail.js";
 import { expressPiers } from "./viaduct.js";
 import { stationCourts, crownCanopy } from "./station-courts.js";
+import { rocketTransfer } from "./rail-precincts.js";
 // A sweep shares its cross-section at every sample. The train samples the same
 // centreline analytically, including the join between the two return bends.
 function sweep(poses, profile, closed, origin) {
@@ -156,14 +157,14 @@ function platform(k, s) {
     );
     for (const g of s.gates) k.block(g.x, h + 0.025, s.edge + inward * 0.65, 1.65, 0.046, 0.18, p.brass);
 }
-function bridge(k, x, z0, z1, y, width, rise) {
+function bridge(k, x, z0, z1, y, width, rise, bowEnd = z1) {
     const run = z1 - z0;
     for (const side of [-1, 1]) {
         const edge = x + side * (width / 2 + 0.12),
-            sample = (t) => [edge, y + 0.22 + 4 * rise * t * (1 - t), z0 + t * run];
+            sample = (t) => [edge, y + 0.22 + 4 * rise * t * (1 - t), z0 + t * (bowEnd - z0)];
         for (let i = 0; i < 10; i++) k.rod(sample(i / 10), sample((i + 1) / 10), 0.155, p.cap);
         for (const t of [0.18, 0.34, 0.5, 0.66, 0.82])
-            k.rod([edge, y - 0.18, z0 + t * run], sample(t), 0.065, p.gallery);
+            k.rod([edge, y - 0.18, sample(t)[2]], sample(t), 0.065, p.gallery);
         k.block(edge, y - 0.35, (z0 + z1) / 2, 0.27, 0.52, run, p.gallery);
         const arch = (t) => -0.73 - rise * 1.18 * (2 * t - 1) ** 2;
         const upper = Array.from({ length: 15 }, (_, i) => [(i / 14 - 0.5) * run, arch(i / 14)]);
@@ -193,7 +194,10 @@ export function skytrainWorks(k) {
         k.block(b.x, h + 0.5, b.z, 2.96, 0.18, 0.55, p.gallery, 0.14);
         for (const dx of [-0.98, 0.98]) k.block(b.x + dx, h + 0.22, b.z, 0.14, 0.44, 0.34, p.metal);
     }
-    bridge(k, -40.825, 4.15, 22.7, h, 5.05, 3.18);
+    // The under-deck girder carries the junction. Seat the raised bow on the
+    // approach side so it cannot run through the Rocket Market flight.
+    const junction = rocketTransfer.a.z - rocketTransfer.width / 2 - 0.24;
+    bridge(k, -40.825, 4.15, 22.7, h, 5.05, 3.18, junction);
     bridge(k, -74.675, 12.8, 22.55, 9.43, 4.35, 1.78);
     // The side bay looks along the café court without roofing its pavement.
     k.block(-82, h - 0.58, -7.6, 5.35, 0.45, 8.15, p.gallery, 0.42);

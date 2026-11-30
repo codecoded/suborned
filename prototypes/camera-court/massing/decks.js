@@ -1,9 +1,10 @@
-import { surfaces, heights, contains, lifts, stairs, columns, landings } from "./plan.js";
+import { surfaces, heights, contains, lifts, stairs, columns, landings, stairRailExclusions } from "./plan.js";
 import { liftFrame } from "./lift-fittings.js";
 import { grip, stanchion } from "./transit-trim.js";
 import { paint as p, cyl } from "./kit.js";
 import { platforms } from "./city-rail.js";
 import { stairFlight } from "./stair-flight.js";
+import { stairSection } from "./stair-plan.js";
 
 function sorted(values) {
     return [...new Set(values.map((v) => +v.toFixed(3)))].sort((a, b) => a - b);
@@ -13,18 +14,13 @@ function makeDeck(k, level) {
         h = heights[level],
         trim = level === 1 ? p.gallery : p.upper;
     const gates = landings[level].map((l) => l.gate);
+    const exclusions = stairRailExclusions[level];
     gates.push(...platforms.filter((s) => s.at.level === level).flatMap((s) => s.gates));
-    const xs = sorted([
-        ...rects.flatMap((r) => [r[0], r[0] + r[2]]),
-        ...gates.filter((g) => g.alongX).flatMap((g) => [g.x - g.halfWidth, g.x + g.halfWidth]),
-    ]);
-    const zs = sorted([
-        ...rects.flatMap((r) => [r[1], r[1] + r[3]]),
-        ...gates.filter((g) => !g.alongX).flatMap((g) => [g.z - g.halfWidth, g.z + g.halfWidth]),
-    ]);
+    const xs = sorted(rects.flatMap(([x, , w]) => [x, x + w]));
+    const zs = sorted(rects.flatMap(([, z, , d]) => [z, z + d]));
     const on = (x, z) => rects.some((r) => contains(r, x, z));
     function inGate(line, u, alongX) {
-        return gates.some(
+        return exclusions.some((r) => contains(r, alongX ? u : line, alongX ? line : u, 0.002)) || gates.some(
             (g) =>
                 g.alongX === alongX &&
                 Math.abs((alongX ? g.z : g.x) - line) < 0.002 &&
@@ -41,7 +37,7 @@ function makeDeck(k, level) {
             if (filled && begin === null) begin = xs[i];
             if (!filled && begin !== null) {
                 const w = xs[i] - begin;
-                k.block((begin + xs[i]) / 2, h - 0.3, z, w, 0.6, d, p.plaster, 0, { pavers: true });
+                k.block((begin + xs[i]) / 2, h - stairSection.deckDepth / 2, z, w, stairSection.deckDepth, d, p.plaster, 0, { pavers: true });
                 begin = null;
             }
         }
@@ -54,7 +50,7 @@ function makeDeck(k, level) {
         const x = (a[0] + b[0]) / 2,
             z = (a[1] + b[1]) / 2;
         k.block(x, h - 0.29, z, dx || 0.12, 0.19, dz || 0.12, trim);
-        k.rod([a[0], h + 0.96, a[1]], [b[0], h + 0.96, b[1]], 0.065, p.metal, grip(len));
+        k.rod([a[0], h + stairSection.railHeight, a[1]], [b[0], h + stairSection.railHeight, b[1]], 0.065, p.metal, grip(len));
         k.rod([a[0], h + 0.34, a[1]], [b[0], h + 0.34, b[1]], 0.034, trim);
         for (let i = 0; i < Math.ceil(len / 3.2); i++) {
             const t = (i + 0.5) / Math.ceil(len / 3.2);
@@ -80,8 +76,12 @@ function makeDeck(k, level) {
             }
         }
     }
-    boundaries(zs, xs, true);
-    boundaries(xs, zs, false);
+    const railXs = sorted([...xs, ...exclusions.flatMap(([x, , w]) => [x, x + w]),
+        ...gates.filter((g) => g.alongX).flatMap((g) => [g.x - g.halfWidth, g.x + g.halfWidth])]);
+    const railZs = sorted([...zs, ...exclusions.flatMap(([, z, , d]) => [z, z + d]),
+        ...gates.filter((g) => !g.alongX).flatMap((g) => [g.z - g.halfWidth, g.z + g.halfWidth])]);
+    boundaries(zs, railXs, true);
+    boundaries(xs, railZs, false);
 }
 function flight(k, f) {
     const dx = f.b.x - f.a.x,
@@ -94,7 +94,7 @@ function flight(k, f) {
     k.put(stairFlight(run, rise, f.width), ...g(0.5), p.plaster, { yaw: -Math.atan2(dz, dx), pavers: true });
     for (const sign of [-1, 1]) {
         const off = sign * (f.width / 2 - 0.05);
-        k.rod(g(0, off, 0.96), g(1, off, 0.96), 0.07, p.metal, grip(Math.hypot(run, rise)));
+        k.rod(g(0, off, stairSection.railHeight), g(1, off, stairSection.railHeight), 0.07, p.metal, grip(Math.hypot(run, rise)));
         k.rod(g(0, off, -0.22), g(1, off, -0.22), 0.16, p.gallery);
         for (let t = 0.035; t < 1; t += 0.105) k.rod(g(t, off, -0.2), g(t, off, 0.96), 0.051, p.metal, stanchion);
     }
@@ -110,7 +110,7 @@ export function infrastructure(k) {
     // Share the tall Starline and Clock Hall piers between decks. One kerb pier
     // carries the middle of the southern span. The north gallery bears on its street wall.
     for (const [x, z, bx, bz] of [
-        [-86.8, -19.8, -92.1, -19.8], [-85.7, 4.85, -92.1, 4.85],
+        [-86.8, -19.8, -92.1, -19.8], [-94.3, 4.85, -92.1, 4.85],
         [-85.7, 4.85, -85.7, 9.8], [-71, 5, -71, 9.8], [-42.8, 4.88, -42.8, 9.8],
         [-66.2, -28.15, -66.2, -24.6], [-52, -28.15, -52, -24.6], [-38, -28.15, -38, -24.6],
     ]) {

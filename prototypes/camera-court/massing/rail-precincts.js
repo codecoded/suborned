@@ -2,9 +2,10 @@
 import { sphereLine, sunsetLine, expressHeight } from "./city-rail.js";
 import { quarters, zephyr } from "./three-districts.js";
 const at = (x, z, level) => ({ x, z, level });
+export const rocketTransfer = { name: "Rocket Market transfer", a: at(-40, 21, 2), b: at(-62, 21, 3), width: 2.35 };
 export const transferStairs = [
     { name: "Clock Hall transfer", a: at(-36, -37, 2), b: at(-14, -37, 3), width: 2.35 },
-    { name: "Rocket Market transfer", a: at(-40, 21, 2), b: at(-62, 21, 3), width: 2.35 },
+    rocketTransfer,
 ];
 export const upperLinks = [
     [-14.5, -48.1, 5.1, 12.95],

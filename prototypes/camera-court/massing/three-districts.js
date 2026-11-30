@@ -72,10 +72,11 @@ export const broadcast = district({
         [-16, -12, 34, 5.3],
         [13.5, -9.2, 5.3, 5.8],
         [-16, -14.4, 4.5, 6.2],
+        [-20.4, -14, 6.4, 3.2],
     ],
     flights: [
         ["Studio stair", [16, 16], [16, -4, 1], 3.25],
-        ["Library stair", [-14, -33], [-14, -14, 1], 2.65],
+        ["Library stair", [-19, -33], [-19, -14, 1], 2.65],
     ],
     solids: [
         ["West transmitter fin", -16, -29, 6.1, 11, 116],
@@ -167,7 +168,7 @@ export const tidal = district({
     ],
     flights: [
         ["Sun deck stair", [24, 15], [24, -5, 1], 3.5],
-        ["Cabanas stair", [-19, 8], [-19, -12, 1], 2.75],
+        ["Cabanas stair", [-19, -32], [-19, -12, 1], 2.75],
     ],
     solids: [
         ["Solarium Hotel", -16, -37.5, 38, 12, 81],
@@ -179,7 +180,7 @@ export const tidal = district({
         [28, 14, 0.4],
         [28, -3, 0.35],
         [30, -20, 0.39],
-        [-23, -18, 0.34],
+        [-23, -15, 0.34],
         [-22.4, 8.7, 1.6],
         [24.3, 22, 1.8],
         [28.6, -1, 1.7],
@@ -256,9 +257,8 @@ export const zephyr = district({
         [6, -31],
         [6, -47],
         [14, -47],
-        [14, -35],
-        [21, -35],
-        [21, -28],
+        [14, -27.1],
+        [21, -27.1],
         [27, -25],
         [27, 22],
         [19, 28],
@@ -272,11 +272,12 @@ export const zephyr = district({
         [2.4, -3.4, 11.9, 5.5],
         ferryBerth.bridge,
         ferryBerth.aisle,
-        [13, -14, 7.1, 5.2],
+        [13, -14, 7.1, 11.2],
+        [11, 0, 6.6, 4],
     ],
     flights: [
-        ["Zephyr boarding stair", [12, 24], [12, 4, 1], 3.15],
-        ["Park gallery stair", [18, -33], [18, -14, 1], 2.7],
+        ["Zephyr boarding stair", [16, 24], [16, 4, 1], 3.15],
+        ["Park gallery stair", [18, -24], [18, -5, 1], 2.7],
     ],
     solids: [
         ["Port beacon", -23, 9, 6.3, 8, 89],

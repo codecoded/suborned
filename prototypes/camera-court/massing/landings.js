@@ -45,15 +45,3 @@ export const shaft = (site) => site.shaft;
 export function cabinPoint(site, side, front) {
     return { x: site.shaft.x + side * site.nz + front * site.nx, z: site.shaft.z - side * site.nx + front * site.nz };
 }
-export function stairLanding(f) {
-    return landing(
-        f.b.x,
-        f.b.z,
-        Math.sign(f.b.x - f.a.x),
-        Math.sign(f.b.z - f.a.z),
-        -0.41,
-        2.12,
-        f.width + 0.42,
-        f.width - 0.1,
-    );
-}

@@ -130,7 +130,7 @@ export function lidoArchitecture(k0) {
         [28, 14, 7.2],
         [28, -3, 6],
         [30, -20, 7.5],
-        [-23, -18, 6.4],
+        [-23, -15, 6.4],
     ])
         palm(k, x, z, h, x);
     for (const [x, z] of [

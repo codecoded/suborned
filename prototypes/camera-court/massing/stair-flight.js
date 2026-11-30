@@ -1,14 +1,15 @@
 import { BufferGeometry, Float32BufferAttribute } from "three";
+import { riserCount, stairSection } from "./stair-plan.js";
 
 // The local X axis runs uphill. Narrow stone stringers enclose the ends of the
 // treads. Their outer edges and the soffit are continuous from landing to landing.
 export function stairFlight(run, rise, width) {
-    const count = Math.ceil(rise / 0.185);
+    const count = riserCount(rise);
     const halfRiser = rise / (2 * count);
     const outer = width / 2;
     const inner = outer - 0.10;
     const curb = halfRiser + 0.035;
-    const depth = 0.46;
+    const depth = stairSection.depth;
     const vertices = [];
     function quad(a, b, c, d) {
         vertices.push(...a, ...b, ...c, ...a, ...c, ...d);
