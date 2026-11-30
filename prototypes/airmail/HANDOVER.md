@@ -62,7 +62,7 @@ python3 prototypes/airmail/author/roadkit/planetarium.py
 bun run guard blender -b --python-exit-code 1 -P prototypes/airmail/author/office_border.py
 ```
 
-After a change to the street, a public finish or the sun, rebuild the diffuse light and the district reflections. The material study includes the offline bake, the street camera, the mobile player and the measurements on the M4 Air. [Harbour floor lighting](FLOOR-LIGHTING.md)
+Rebuild the diffuse light and district reflections when geometry, reflected colours, window emission or the sun change. A roughness or sealer edit uses the existing prefiltered lighting. Regenerate the affected finish sheet to bring it into the game. The material study includes the offline bake, the street camera, the mobile player and the M4 Air measurements. [Harbour floor lighting](FLOOR-LIGHTING.md)
 
 To film a staged build, run the same 30-second move order and camera track used for the comparison. The review mode starts a fresh shift and bypasses the player's save.
 
