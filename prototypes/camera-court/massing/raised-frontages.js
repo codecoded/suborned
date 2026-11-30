@@ -5,13 +5,13 @@ import { vault } from "./sections.js";
 export function raisedEntrances(k) {
     for (const t of terraces) {
         const [x, z, w, d] = t.rect;
-        k.block(x + w / 2, t.h / 2, z + d / 2, w, t.h, d, p.stone);
-        k.block(x + w / 2, t.h - 0.07, z + d / 2, w + 0.035, 0.14, d + 0.035, p.cap);
+        k.block(x + w / 2, t.h / 2, z + d / 2, w, t.h, d, p.stone, 0, { pavers: true });
+        k.block(x + w / 2, t.h - 0.07, z + d / 2, w + 0.035, 0.14, d + 0.035, p.cap, 0, { pavers: true });
         for (const s of t.treads) {
             const [a, b, c, e] = s.rect;
-            k.block(a + c / 2, s.h / 2, b + e / 2, c, s.h, e, p.plaster);
+            k.block(a + c / 2, s.h / 2, b + e / 2, c, s.h, e, p.plaster, 0, { pavers: true });
             // The nosing is flush with its tread. The alternating lit edges are visible at squad zoom.
-            k.block(a + c / 2, s.h - 0.025, b + e / 2, c + 0.014, 0.046, e + 0.014, p.cap);
+            k.block(a + c / 2, s.h - 0.025, b + e / 2, c + 0.014, 0.046, e + 0.014, p.cap, 0, { pavers: true });
         }
         for (const { ax, az, bx, bz, flight } of t.walls) {
             const len = Math.hypot(bx - ax, bz - az),

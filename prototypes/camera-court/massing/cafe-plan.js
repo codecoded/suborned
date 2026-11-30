@@ -9,6 +9,7 @@ const range = (axis) => {
 const width = range(0),
     depth = range(1);
 const [doorX, doorZ] = office.cafeDoor;
+export const diningApron = { center: [-72.69, -10.11], width: 16.05, depth: 30.37, radius: 2.65 };
 const north = -20.9;
 // The October testbed plan, also used by the playable Handover in office_rooms.gd.
 // Its three arcs form a long counter, an inside corner and a short round-ended wing.

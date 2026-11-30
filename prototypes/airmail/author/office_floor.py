@@ -1,110 +1,233 @@
-"""Bake the Harbour plan's pedestrian stone courses, fountain inlays and doorstep wear."""
+"""Lay the Harbour floor modules onto the playable massing plan. Run from any directory."""
 
 import json
-import math
-import random
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter
-from terrace_finish import finish_stone
+import numpy as np
+from court_masonry import along_return, courses
+from harbour_stone import PERIOD, Quarry, Surface, band, inside, radial_blocks, rect
+from PIL import Image
 
-game = Path(__file__).resolve().parents[1] / "game"
-plan = json.loads((game / "records/office_precinct.json").read_text())
-size = (3264, 2040)
-density = 24
-rng = random.Random(1947)
-
-
-def px(x, z):
-    return round((x + 104) * density), round((z + 61) * density)
+GAME = Path(__file__).resolve().parents[1] / "game"
+DENSITY = 20  # address map pixels/m; the shared mineral tile supplies close detail
 
 
-def tiled(asset, tile):
-    source = Image.open(game / "assets" / asset).convert("RGB")
-    if asset == "paving_course.jpg":
-        source = source.crop((0, 0, source.width // 2, source.height // 2))
-    source = source.resize((tile, tile), Image.Resampling.LANCZOS)
-    result = Image.new("RGB", size)
-    for row in range(math.ceil(size[1] / tile)):
-        for col in range(-1, math.ceil(size[0] / tile) + 1):
-            result.paste(source, (col * tile + row % 2 * tile // 3, row * tile))
-    return result
+def rect_mask(s, bounds, radius=0.0):
+    return inside(rect(s.x, s.z, bounds, radius), s.pixel)
 
 
-image = tiled("pavement.jpg", 182)
-service = tiled("paving_course.jpg", 156)
-mask = Image.new("L", size)
-m = ImageDraw.Draw(mask)
-m.rounded_rectangle([px(-19.4, -47), px(15.9, -24.1)], radius=14, fill=240)
-m.rectangle([px(11.9, -25), px(16, -6)], fill=255)
-image.paste(service, mask=mask)
-draw = ImageDraw.Draw(image, "RGBA")
+def apron(s, plan):
+    a = plan["paving"]["diningApron"]
+    cx, cz = a["center"]
+    bounds = (cx - a["width"] * 0.5, cz - a["depth"] * 0.5, a["width"], a["depth"])
+    edge = rect(s.x, s.z, bounds, a["radius"])
+    s.place(inside(edge, s.pixel), "jade", lambda x, z: courses(x - cx, z - cz, 1.8, 1.8, 0.0))
+    # A double-width bronze divider follows the cast perimeter and turns into the door.
+    s.bronze(edge + 0.17, 0.065)
+    door_x, door_z = plan["cafe"]["doorX"], plan["cafe"]["doorZ"]
+    return_edge = rect(s.x, s.z, (door_x - 2.47, door_z - 1.31, 4.55, 2.62), 0.47)
+    s.place(inside(return_edge, s.pixel), "rim")
+    s.bronze(return_edge + 0.065, 0.055)
+    # Burnished approaches are broad changes in gloss; individual tables only darken their feet.
+    aisle = np.exp(-(((s.z - door_z) / 1.03) ** 2)) * inside(edge, s.pixel)
+    s.rough -= 0.074 * aisle
+    for tx, tz in plan["paving"]["tables"]:
+        foot = np.exp(-((s.x - tx) ** 2 + (s.z - tz) ** 2) / 0.21)
+        s.patina(foot, 12.0, 0.09)
 
 
-def line(points, colour, width):
-    draw.line(
-        [px(*p) for p in points],
-        fill=colour,
-        width=max(1, round(width * density)),
-        joint="curve",
+def basin(s, centre):
+    x, z = s.x - centre[0], s.z - centre[1]
+    radius = np.hypot(x, z)
+    inner, width = 3.62, 0.58
+    s.place(
+        inside(radius - inner - width * 2, s.pixel),
+        "rim",
+        lambda x, z: radial_blocks(x, z, centre, inner, width, 52),
     )
+    s.bronze(radius - inner - width * 2 + 0.035, 0.055)
+    splash = np.exp(-(((radius - 3.78) / 0.31) ** 2))
+    s.patina(splash, 11.0, -0.14)
 
 
-def ellipse(x, z, r, c, outline=False):
-    box = [px(x - r, z - r), px(x + r, z + r)]
-    if outline:
-        draw.ellipse(box, outline=c, width=2)
-    else:
-        draw.ellipse(box, fill=c)
+def kerbs(s, plots):
+    for bounds in plots:
+        left, top, w, h = bounds
+        if not (s.x.max() >= left and s.x.min() <= left + w and s.z.max() >= top and s.z.min() <= top + h):
+            continue
+        edge = -rect(s.x, s.z, bounds, 1.30)
+        border = inside(-edge, s.pixel) * inside(edge - 0.49, s.pixel)
+        if not np.any(border):
+            continue
+
+        def curb_cut(x, z, plot=bounds):
+            left, top, w, h = plot
+            u = along_return(x - left - w * 0.5, z - top - h * 0.5, w * 0.5, h * 0.5, 1.30)
+            return courses(u, np.full_like(z, 0.24), 1.05, 0.50)
+
+        s.place(border, "rim", curb_cut)
+        s.patina(band(edge - 0.53, 0.034, s.pixel), 27.0, 0.17)
+        s.patina(np.exp(-(((edge - 0.70) / 0.24) ** 2)) * inside(-edge, s.pixel), 7.0, 0.045)
 
 
-def arc(x, z, r, lo, hi, colour, width):
-    line(
-        [
-            (x + r * math.cos(math.radians(i)), z + r * math.sin(math.radians(i)))
-            for i in range(lo, hi + 1, 2)
-        ],
-        colour,
-        width,
+def steps(s, terraces):
+    for i, t in enumerate(terraces):
+        bounds = t["rect"]
+        mat = ("rim", "rim", "porphyry", "rim")[i]
+        s.place(rect_mask(s, bounds), mat)
+        lip = rect(s.x, s.z, bounds)
+        s.bronze(lip + 0.34, 0.043)
+        for f in t["flights"]:
+            tread = 0.43 if i == 1 else 0.36
+            cross_x = f["crossX"]
+
+            # The real treads determine the direction and the terminal nosing.
+            def cut(xx, zz, flight=f, spacing=tread):
+                across, along = (xx, zz) if flight["crossX"] else (zz, xx)
+                return courses(
+                    across - flight["at"], (along - flight["foot"]) * -flight["sign"], 1.42, spacing, 0.0
+                )
+
+            s.place(rect_mask(s, f["area"]), "rim", cut)
+            along = (s.z if cross_x else s.x) - f["foot"]
+            across = (s.x if cross_x else s.z) - f["at"]
+            inside_width = inside(abs(across) - f["span"] * 0.5 + 0.11, s.pixel)
+            for offset in (0.13, 0.24):
+                strip = band(along - f["sign"] * offset, 0.026, s.pixel) * inside_width
+                s.insert(strip, (155, 130, 87), 0.001, 0.46, 0.45)
+            if i == 0:
+                # A paired terrazzo return opens out from the Records stair, stopping before the kerb.
+                travel = along * f["sign"]
+                t = np.clip(travel / 2.65, 0.0, 1.0)
+                sweep = abs(across) - (1.48 + 0.88 * t * t * (3.0 - 2.0 * t))
+                ends = inside(np.maximum(-travel, travel - 2.65), s.pixel)
+                s.insert(band(sweep, 0.105, s.pixel) * ends, (124, 149, 133), 0.0, 0.38)
+                s.insert(band(sweep - 0.17, 0.026, s.pixel) * ends, (169, 144, 96), 0.001, 0.33, 0.58)
+
+
+def garden_walk(s, aisle):
+    # Match the existing bronze rails and growing bays in the Palm House nave.
+    left, centre, length = aisle
+    span = rect_mask(s, (left, centre - 2.40, length, 4.80))
+    s.place(span, "rim", lambda x, z: courses(x - left, z - centre, 3.06, 1.20, 0.0))
+    margin = band(abs(s.z - centre) - 2.16, 0.20, s.pixel) * span
+    s.place(margin, "jade", lambda x, z: courses(x - left, z - centre, 0.51, 0.60, 0.0))
+
+
+def tram_gutter(s, square):
+    x, z, w, h = square
+    edge = z + h
+    # A single slotted inlet upstream of the western Rocket Lane crossing.
+    start = x + w * 0.22
+    d = rect(s.x, s.z, (start, edge - 0.49, 2.76, 0.24), 0.07)
+    s.patina(np.exp(-np.maximum(abs(d) - 0.05, 0.0) / 0.20), 13.0, -0.09)
+    s.insert(inside(d, s.pixel), (103, 99, 83), -0.004, 0.62, 0.35)
+    slots = band((s.x - start) % 0.22 - 0.11, 0.044, s.pixel)
+    s.insert(slots * inside(d + 0.045, s.pixel), (56, 63, 60), -0.012, 0.80)
+
+
+def service(s, office, dispatch):
+    # Rolled carts use tightly laid setts around Dispatch. The inspection lid serves its feed.
+    left, back, width, depth = dispatch
+    east = left + width
+    bound = (east - 0.70, back - 3.1, 5.55, depth + 5.7)
+    edge = rect(s.x, s.z, bound, 0.76)
+    s.place(inside(edge, s.pixel), "setts")
+    s.place(band(edge - 0.11, 0.115, s.pixel), "rim")
+    channel_x = east + 0.38
+    spill = np.exp(-(((s.x - channel_x) / 0.45) ** 2)) * rect_mask(s, bound, 0.7)
+    s.patina(spill, 19.0, 0.10)
+    # One slotted drain following the low side, ending short of both doors.
+    run = rect_mask(s, (channel_x - 0.09, back - 2.1, 0.18, 4.8), 0.058)
+    s.insert(run, (118, 104, 82), -0.001, 0.56, 0.46)
+    slots = band((s.z / 0.24 + 0.5) % 1.0 - 0.5, 0.28, s.pixel / 0.24)
+    s.insert(slots * run * band(s.x - channel_x, 0.060, s.pixel), (65, 69, 65), -0.013, 0.74, 0.08)
+    cx, cz = office["cabinet"]
+    # The meter cover and its two hinge pins belong to the existing lamp control cabinet.
+    edge = rect(s.x, s.z, (cx + 0.40, cz - 0.37, 0.47, 0.74), 0.044)
+    s.insert(inside(edge, s.pixel), (123, 116, 95), -0.002, 0.58, 0.41)
+    s.insert(band(edge + 0.049, 0.017, s.pixel), (78, 77, 65), -0.007, 0.70, 0.24)
+    for dz in (-0.23, 0.23):
+        s.bronze(np.hypot(s.x - cx - 0.48, s.z - cz - dz), 0.072)
+
+
+def crossings(s, office):
+    for x, z in office["crossings"]:
+        sign = -1 if x == -33 else 1
+        into = (s.x - x) * sign
+        width = 3.8
+        landing = inside(np.maximum.reduce((abs(s.z - z) - width / 2, 0.47 - into, into - 1.30)), s.pixel)
+        s.place(landing, "rim", lambda x, z: courses(x, z, 0.55, 0.55, 0.0))
+        # Lines of flush bronze guide studs land on the kerb and stop at its edges.
+        dx = (into - 0.72 + 0.145) % 0.29 - 0.145
+        dz = (s.z - z + 0.145) % 0.29 - 0.145
+        studs = inside(np.hypot(dx, dz) - 0.036, s.pixel) * landing
+        s.insert(studs, (154, 128, 84), 0.002, 0.41, 0.54)
+
+
+def build_city(quarry, plan, office, dest):
+    x0, z0, w, h = plan["paving"]["bounds"]
+    width, height = int(w * DENSITY), int(h * DENSITY)
+    colour = Image.new("RGB", (width, height))
+    finish = Image.new("RGBA", (width, height))
+    u = x0 + (np.arange(width, dtype="f") + 0.5) / DENSITY
+    dispatch = next(m["rect"] for m in plan["masses"] if m["id"] == "dispatch")
+    # One row of overlap gives both sides of each strip the same normal derivative.
+    for row in range(0, height, 96):
+        end = min(row + 96, height)
+        start0, end0 = max(row - 1, 0), min(end + 1, height)
+        v = z0 + (np.arange(start0, end0, dtype="f") + 0.5) / DENSITY
+        x, z = np.meshgrid(u, v)
+        s = Surface(quarry, x, z, 1.0 / DENSITY)
+        apron(s, plan)
+        basin(s, office["fountain"])
+        steps(s, plan["terraces"])
+        garden_walk(s, plan["paving"]["cropAisle"])
+        service(s, office, dispatch)
+        kerbs(s, plan["paving"]["plots"])
+        tram_gutter(s, office["plots"]["square"])
+        crossings(s, office)
+        # Two replacement stones where the dispatch trolley turns onto the yard.
+        for bx, bz in [(-12.4, -24.8), (-11.54, -24.8)]:
+            patch = (bx, bz, 0.84, 0.62)
+            s.place(
+                rect_mask(s, patch), "rim", lambda x, z, ox=bx, oz=bz: courses(x - ox, z - oz, 0.84, 0.62, 0.0)
+            )
+        for out, part in zip((colour, finish), s.images()):
+            out.paste(part.crop((0, row - start0, width, end - start0)), (0, row))
+    colour.save(dest / "civic_paving.jpg", quality=92, subsampling=0, optimize=True)
+    # Downsample data as independent linear channels; alpha carries metal, not opacity.
+    planes = [p.resize((width // 2, height // 2), Image.Resampling.BOX) for p in finish.split()]
+    Image.merge("RGBA", planes).save(dest / "terrace_finish.png", optimize=True)
+
+
+def build_repeat(quarry, dest):
+    # Four repeating 7.2 m modules in a 2x2 atlas. A wrap gutter protects their mip edges.
+    dim, guard = 512, 12
+    n = dim - 2 * guard
+    u = (np.arange(n, dtype="f") + 0.5) * (PERIOD / n)
+    x, z = np.meshgrid(u, u)
+    sheets = [Image.new("RGB", (dim * 2, dim * 2)), Image.new("RGBA", (dim * 2, dim * 2))]
+    for i, mat in enumerate(("field", "porphyry", "setts", "gallery")):
+        s = Surface(quarry, x, z, PERIOD / n, mat)
+        if mat == "gallery":
+            strip = band(z - PERIOD * 0.5, 0.078, s.pixel)
+            s.insert(strip, (124, 149, 134), 0.0, 0.38)
+            s.bronze(abs(z - PERIOD * 0.5) - 0.16, 0.045)
+        for dst, tile in zip(sheets, s.images(wrap=True)):
+            wrapped = np.pad(np.asarray(tile), ((guard, guard), (guard, guard), (0, 0)), mode="wrap")
+            dst.paste(Image.fromarray(wrapped), ((i % 2) * dim, (i // 2) * dim))
+    sheets[0].save(dest / "harbour_courses.jpg", quality=93, subsampling=0, optimize=True)
+    sheets[1].save(dest / "harbour_course_finish.png", optimize=True)
+
+
+if __name__ == "__main__":
+    target = GAME / "records"
+    quarry = Quarry(GAME.parent / "art")
+    build_city(
+        quarry,
+        json.loads((target / "harbour_plan.json").read_text()),
+        json.loads((target / "office_precinct.json").read_text()),
+        target,
     )
-
-
-for inset, c in [(0.35, (71, 102, 91, 175)), (0.53, (143, 132, 99, 170))]:
-    for x, z, w, h in plan["plots"].values():
-        draw.rounded_rectangle(
-            [px(x + inset, z + inset), px(x + w - inset, z + h - inset)],
-            radius=24,
-            outline=c,
-            width=3,
-        )
-for poly in plan["beds"]:
-    draw.polygon([px(*p) for p in poly], fill=(90, 110, 76, 235))
-fx, fz = plan["fountain"]
-for r in [3.82, 4.04, 5.28]:
-    ellipse(fx, fz, r, (86, 117, 99, 175), True)
-for offset in [-1, 1]:
-    for inset in [1.73, 1.96]:
-        z = fz + offset * inset
-        line(
-            [(-72.35, z), (-65.3, z), (-62.8, z + offset * 1.64)],
-            (76, 112, 101, 200),
-            0.085,
-        )
-        line(
-            [(-52.2, z + offset * 1.64), (-49.7, z), (-33.28, z)],
-            (76, 112, 101, 200),
-            0.085,
-        )
-    for radius in [2.72, 2.91]:
-        arc(0, -3.5, radius, 25, 155, (73, 115, 98, 195), 0.1)
-for r in [2.1, 3.2]:
-    arc(10.8, -9, r, 0, 83, (88, 77, 67, 65), 0.16)
-for x, z in [(-13.56, -29.5), (-74.3, -15)]:
-    line([(x - 0.42, z - 0.84), (x - 0.42, z + 0.84)], (141, 113, 73, 181), 0.11)
-contact = Image.new("L", size)
-ink = ImageDraw.Draw(contact)
-for x, z, w, h in [(-8.5, -24.5, 17, 21), (-18.5, -33.6, 4.9, 8.3)]:
-    ink.rounded_rectangle([px(x, z), px(x + w, z + h)], radius=11, fill=58)
-ink.ellipse([px(fx - 3.42, fz - 3.42), px(fx + 3.42, fz + 3.42)], fill=70)
-image.paste((76, 70, 56), mask=contact.filter(ImageFilter.GaussianBlur(8)))
-finish_stone(image, game, plan, px)
+    build_repeat(quarry, target)

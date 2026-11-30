@@ -39,7 +39,7 @@ function makeDeck(k, level) {
             if (filled && begin === null) begin = xs[i];
             if (!filled && begin !== null) {
                 const w = xs[i] - begin;
-                k.block((begin + xs[i]) / 2, h - 0.3, z, w, 0.6, d, p.plaster);
+                k.block((begin + xs[i]) / 2, h - 0.3, z, w, 0.6, d, p.plaster, 0, { pavers: true });
                 begin = null;
             }
         }

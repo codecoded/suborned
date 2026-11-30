@@ -3,15 +3,17 @@ uniform sampler2D daylight : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D harbour : source_color, filter_linear_mipmap, repeat_disable;
 uniform sampler2D reflections : source_color, filter_linear_mipmap, repeat_enable;
 
+uniform vec3 sunward = vec3(.73,.67,-.15);
+
 void sky() {
     float y = EYEDIR.y;
-    vec3 horizon = vec3(.72,.80,.77);
-    vec3 air = mix(horizon,vec3(.44,.66,.83),smoothstep(-.025,.50,y));
+    vec3 horizon = vec3(.75,.79,.82);
+    vec3 air = mix(horizon,vec3(.42,.62,.83),smoothstep(-.025,.50,y));
     vec3 cloud = texture(daylight,SKY_COORDS).rgb;
     cloud = cloud / (vec3(.65)+cloud);
     air = mix(air,cloud,.25*smoothstep(.004,.26,y));
-    float west = pow(max(dot(normalize(vec3(-.88,.22,-.30)),EYEDIR),0.),8.);
-    air += vec3(.19,.095,.031)*west;
+    float towards_sun = max(dot(normalize(sunward),EYEDIR),0.);
+    air += vec3(.24,.14,.045)*pow(towards_sun,8.);
     float azimuth = atan(EYEDIR.z,EYEDIR.x)/TAU*2.5+.5;
     float u = mix(fract(azimuth),1.-fract(azimuth),mod(floor(azimuth),2.));
     float level = clamp((y+.028)/.24,0.,1.);

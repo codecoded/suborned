@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { Vector3 } from "three";
-import { heights, lifts, stairs, start, masses, sites, canStand, floorNames, surfaces } from "./plan.js";
+import { heights, lifts, stairs, start, masses, sites, canStand, floorNames, surfaces, plots } from "./plan.js";
 import { terraces, streetTops } from "./terraces.js";
 import { regions } from "./rail-precincts.js";
 import { quarters } from "./three-districts.js";
@@ -8,7 +8,8 @@ import { lines } from "./city-rail.js";
 import { createSkytrain } from "./skytrain-service.js";
 import { carriagePitch } from "./skytrain-route.js";
 import { localTowers, skylineSites } from "./tower-sites.js";
-import { cafeMass } from "./cafe-plan.js";
+import { cafeMass, diningApron, tables } from "./cafe-plan.js";
+import { cropAisle } from "./orbit-plan.js";
 import { surveyBounds } from "./survey-camera.js";
 import { outlooks } from "./landmark-views.js";
 import { walkLens, openingView, startingFocus } from "./view.js";
@@ -66,6 +67,10 @@ export function writeLayout(path) {
         start,
         masses,
         cafe: cafeMass,
+        paving: {
+            bounds: [-92, -50, 200, 96],
+            plots, diningApron, cropAisle, tables: tables.map(({ x, z }) => [x, z]),
+        },
         sites,
         terraces: terraces.map(({ rect, h, flights }) => ({ rect, h, flights })),
         towers: [...localTowers, ...skylineSites],

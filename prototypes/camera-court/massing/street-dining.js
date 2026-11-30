@@ -1,6 +1,6 @@
 import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
-import { cafeMass, tables, patioBeds } from "./cafe-plan.js";
+import { cafeMass, diningApron, tables, patioBeds } from "./cafe-plan.js";
 
 const coral = 0xdc8a77;
 function parasol(k, x, z, colour) {
@@ -42,10 +42,11 @@ function patron(k, c, coat, i) {
     }
 }
 export function streetDining(k) {
-    const midX = -72.69,
-        midZ = -10.11;
+    const [midX, midZ] = diningApron.center;
     k.block(midX, 0.005, midZ, 16.4, 0.01, 30.72, 0x82a39b, 2.8);
-    k.block(midX, 0.012, midZ, 16.05, 0.008, 30.37, 0xdfd1bb, 2.65);
+    k.block(midX, 0.012, midZ, diningApron.width, 0.008, diningApron.depth, 0xdfd1bb, diningApron.radius, {
+        pavers: true,
+    });
     const end = midX + 8.02,
         start = cafeMass.doorBack;
     for (const dz of [-1.36, 1.36])

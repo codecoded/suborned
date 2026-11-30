@@ -97,14 +97,28 @@ func _ready():
     stone.shader=preload("res://records/harbour_paving.gdshader")
     stone.set_shader_parameter("courses",preload("res://records/civic_paving.jpg"))
     stone.set_shader_parameter("finish",preload("res://records/terrace_finish.png"))
-    stone.set_shader_parameter("paving",preload("res://assets/pavement.jpg"))
+    stone.set_shader_parameter("modules",preload("res://records/harbour_courses.jpg"))
+    stone.set_shader_parameter("module_finish",preload("res://records/harbour_course_finish.png"))
+    stone.set_shader_parameter("aggregate",preload("res://assets/finish_pavement.png"))
+    stone.set_shader_parameter("cafe_glazing",preload("res://records/cafe_reflection.jpg"))
+    var cafe=layout.HARBOUR.data.cafe
+    stone.set_shader_parameter("cafe_door",Vector2(cafe.doorX,cafe.doorZ))
+    var bounds=layout.HARBOUR.data.paving.bounds
+    stone.set_shader_parameter("city_bounds",Vector4(bounds[0],bounds[1],bounds[2],bounds[3]))
+    var district_stone={}
+    for name_and_course in [["Sunset_Lido",1],["Zephyr_Hall",2]]:
+        var mat=stone.duplicate()
+        mat.set_shader_parameter("district_course",name_and_course[1])
+        district_stone[name_and_course[0]]=mat
     var glass=ShaderMaterial.new()
     glass.shader=preload("res://records/harbour_windows.gdshader")
     glass.set_shader_parameter("room_atlas",preload("res://records/salon_windows.jpg"))
     glass.set_shader_parameter("reflection",preload("res://assets/arcade_reflection.jpg"))
     var road=preload("res://roadkit/finishes.gd").new().asphalt
     for n in harbour.find_children("*","MeshInstance3D",true,false):
-        if n.get_parent().name=="sidewalk": n.material_override=stone
+        var section=String(n.get_parent().name)
+        if section=="sidewalk" or String(n.name).begins_with("pavers_"):
+            n.material_override=district_stone.get(section,stone)
         elif n.get_parent().name=="carriageway": n.material_override=road
         elif String(n.name).begins_with("window_"): n.material_override=glass
     for mass in layout.HARBOUR.data.masses:
@@ -139,34 +153,39 @@ func lighting():
     env.background_mode = Environment.BG_SKY
     env.fog_enabled = true
     env.fog_mode = Environment.FOG_MODE_DEPTH
-    env.fog_depth_begin = 115.
-    env.fog_depth_end = 1250.
+    env.fog_depth_begin = 90.
+    env.fog_depth_end = 1050.
     env.fog_density = .70
     env.fog_depth_curve = .96
-    env.fog_light_color = Color("#adc5c3")
+    env.fog_light_color = Color("#b1c2d1")
     env.fog_sky_affect = .0
     env.background_energy_multiplier = .97
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color("#c0d3df")
-    env.ambient_light_energy = .54
+    env.ambient_light_color = Color("#b9cbe1")
+    env.ambient_light_energy = .64
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-    env.tonemap_mode = Environment.TONE_MAPPER_ACES
+    env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
     env.tonemap_exposure = .77
+    env.adjustment_enabled = true
+    env.adjustment_saturation = 1.06
+    env.adjustment_contrast = 1.026
+    env.adjustment_color_correction = preload("res://records/harbour_daylight.tres")
     env.tonemap_white = 5.5
     var world = WorldEnvironment.new()
     world.environment = env
     add_child(world)
     var sun = DirectionalLight3D.new()
-    sun.rotation_degrees = Vector3(-54,40,0)
-    sun.light_color = Color("#ffe3c2")
-    sun.light_energy = .51
+    sun.rotation_degrees = Vector3(-42,102,0)
+    sun.light_color = Color("#ffd7a4")
+    sun.light_energy = .54
     sun.shadow_enabled = true
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
     sun.directional_shadow_max_distance = 92.
     sun.directional_shadow_split_1 = .32
-    sun.shadow_bias = .065
-    sun.shadow_normal_bias = .85
+    sun.shadow_bias = .12
+    sun.shadow_normal_bias = 1.45
     add_child(sun)
+    sky_mat.set_shader_parameter("sunward",sun.transform.basis.z)
 
 func reading_hall():
     reading_room = group("Public reading room")
