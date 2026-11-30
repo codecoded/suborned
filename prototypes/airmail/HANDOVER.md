@@ -56,6 +56,8 @@ bun run guard blender -b --python-exit-code 1 -P prototypes/airmail/author/offic
 
 The Harbour floor kit uses the street plan to lay the café apron, radial fountain stones, crossing studs, kerbs, public stairs and Dispatch setts. The same stone, aggregate and metal finishes extend to the market, Palm House and upper walkways. The authoring pass bakes colour, surface slope, roughness and metal into texture sheets. The street uses one directional light and a 256-sample colour curve.
 
+Fountain Square has a grid of 1.2 m honed limestone slabs with pale shell, pearl-grey and blush tones. Two courses of wedge-cut stones follow the basin. [Compare the paving with the district concept](https://396d0fb6.suborned-controls.pages.dev/slabs)
+
 Rebuild the paving from the checked-in quarry scans and the exported Harbour plan. The other commands regenerate the planetarium and garden border.
 
 ```sh
