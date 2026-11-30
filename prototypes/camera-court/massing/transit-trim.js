@@ -3,16 +3,25 @@
 import * as T from "three";
 
 const WIDTH = 512, HEIGHT = 256;
-const GRIP = 0, POST = 1, FASCIA = 2, TREAD = 3;
+const GRIP = 0, POST = 1, FASCIA = 2, TREAD = 3, GOLD_CASE = 4, GOLD_RIB = 5, CHROME = 6;
+// The sill grooves run across the sheet. One quarter of their old strip is
+// sufficient. The other quarters hold the lift finishes, each with a filtering gutter.
+const PANEL = WIDTH / 4, GUTTER = 4;
 export const grip = (metres) => ({ trim: GRIP, repeats: metres / 2.6 });
 export const stanchion = { trim: POST, repeats: 1 };
 export const fascia = (metres) => ({ trim: FASCIA, repeats: metres / 1.55 });
 export const tread = { trim: TREAD, repeats: 1 };
 export const joint = { trim: GRIP, repeats: 0, endPiece: true };
+export const liftFinish = {
+    case: { trim: GOLD_CASE }, rib: { trim: GOLD_RIB }, globe: { trim: CHROME },
+};
 const silver = [184, 198, 199, 220], nickel = [123, 145, 149, 192];
 const enamel = [53, 123, 120, 22], dark = [29, 53, 56, 14];
 const bronze = [169, 137, 94, 193], pearl = [213, 212, 189, 28];
 const satin = [146, 158, 153, 157];
+const gilding = [229, 178, 93, 215], paleGold = [241, 209, 144, 239];
+const champagne = [224, 201, 154, 209];
+const brass = [189, 134, 62, 225], reveal = [110, 76, 43, 198], chrome = [205, 210, 210, 255];
 
 function finish(row, x, y) {
     if (row === GRIP) {
@@ -41,6 +50,19 @@ function finish(row, x, y) {
         if (y > .72 && y < .755) return pearl;
         return enamel;
     }
+    if (row === GOLD_CASE) {
+        if (y < .075 || (y > .22 && y < .26)) return reveal;
+        if (y < .15 || y > .88) return paleGold;
+        if (y < .31) return brass;
+        return gilding;
+    }
+    if (row === GOLD_RIB) {
+        // The posts are drawn brass. A turned collar terminates each upright.
+        if (x < .018 || x > .982) return reveal;
+        if (x < .07 || x > .93) return paleGold;
+        return champagne;
+    }
+    if (row === CHROME) return chrome;
     // Machined threshold with broad slip-resistant channels and two plain margins.
     if (y < .045) return pearl;
     if (y < .09 || y > .91) return nickel;
@@ -58,7 +80,10 @@ export function trimTexture() {
         const y = T.MathUtils.clamp(((j % 64) - 5) / 53, 0, 1);
         for (let i = 0; i < WIDTH; i++) {
             const x = (i + .5) / WIDTH;
-            const ink = finish(row, x, y);
+            const panel = Math.floor(i / PANEL);
+            const profile = row === TREAD ? TREAD + panel : row;
+            const along = row === TREAD ? T.MathUtils.clamp((i % PANEL - GUTTER) / (PANEL - 1 - 2 * GUTTER), 0, 1) : x;
+            const ink = finish(profile, along, y);
             const brushed = Math.sin(j * 2.8 + .55 * Math.sin(x * Math.PI * 6))
                 + .55 * Math.cos(x * Math.PI * 12 + j * .7);
             const offset = (j * WIDTH + i) * 4;
@@ -76,6 +101,11 @@ export function trimTexture() {
     return sheet;
 }
 
+function panelUV(uv, i, profile, along, across) {
+    const x = (profile - TREAD) * PANEL + GUTTER + .5 + (PANEL - 1 - 2 * GUTTER) * along;
+    uv.setXY(i, x / WIDTH, (TREAD * 64 + 5.5 + 53 * across) / HEIGHT);
+}
+
 // Keep the mill profile across the part and repeat couplings along its length.
 // Cylinder UVs survive rotation onto the actual rail, including sloped flights.
 export function trimUV(geo, opt) {
@@ -86,21 +116,27 @@ export function trimUV(geo, opt) {
             uv.setXY(i, .36 + .08 * u, (5.5 + 53 * v) / HEIGHT);
             continue;
         }
-        if (opt.trim === TREAD && opt.sillDepth) {
-            u = geo.attributes.position.getX(i) / opt.sillWidth + .5;
-            v = T.MathUtils.clamp(geo.attributes.position.getZ(i) / opt.sillDepth + .5, 0, 1);
+        if (opt.trim >= TREAD) {
+            const cap = Math.abs(geo.attributes.normal.getY(i)) > .85;
+            if (opt.sillDepth) {
+                u = geo.attributes.position.getX(i) / opt.sillWidth + .5;
+                v = T.MathUtils.clamp(geo.attributes.position.getZ(i) / opt.sillDepth + .5, 0, 1);
+            }
+            if (opt.trim === GOLD_RIB) [u, v] = [v, u];
+            const floor = cap && opt.floorCap && geo.attributes.normal.getY(i) > 0;
+            panelUV(uv, i, floor ? TREAD : opt.trim, u, cap && !floor && opt.trim === GOLD_CASE ? .61 : v);
+            continue;
         }
         const tube = (opt.trim === GRIP && !opt.ring) || opt.trim === POST;
         const cap = opt.trim === FASCIA && Math.abs(geo.attributes.normal.getY(i)) > .85;
-        if (cap && !opt.floorCap) {
-            if (opt.pearlCap || geo.attributes.normal.getY(i) < 0)
-                uv.setXY(i, u, (TREAD * 64 + 6.5) / HEIGHT);
+        if (cap) {
+            if (geo.attributes.normal.getY(i) < 0)
+                panelUV(uv, i, TREAD, u, .02);
             else uv.setXY(i, .15 + .65 * u, (FASCIA * 64 + 34) / HEIGHT);
             continue;
         }
-        const row = cap ? TREAD : opt.trim;
         const along = (tube ? v : u) * opt.repeats;
-        uv.setXY(i, along, (row * 64 + 5.5 + 53 * (tube ? u : v)) / HEIGHT);
+        uv.setXY(i, along, (opt.trim * 64 + 5.5 + 53 * (tube ? u : v)) / HEIGHT);
     }
 }
 

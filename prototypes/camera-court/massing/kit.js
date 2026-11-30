@@ -57,7 +57,20 @@ export function glass(perPaneTint = false) {
     m.onBeforeCompile = (s) => {
         s.fragmentShader = s.fragmentShader.replace(
             "#include <opaque_fragment>",
-            "float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.1);\nvec3 exterior = inverseTransformDirection(normal, viewMatrix);\nfloat glint = pow(max(0.0, dot(exterior, normalize(vec3(0.62,0.12,0.76)))), 34.0);\nfloat smoke = 0.0;\n#ifdef USE_COLOR\nsmoke = 1.0 - vColor.r;\n#endif\nvec3 pane = mix(vec3(.15,.42,.43),vec3(.026,.118,.15),smoke);\noutgoingLight = mix(pane,vec3(.90,.97,.94), min(1.0,.75*rim+.90*glint));\ndiffuseColor.a *= .15+.43*rim+.27*glint+smoke*.40*(1.-rim);\n#include <opaque_fragment>",
+            `float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.1);
+            vec3 exterior = inverseTransformDirection(normal, viewMatrix);
+            float glint = pow(max(0.0, dot(exterior, normalize(vec3(.62,.12,.76)))), 34.0);
+            #ifdef USE_COLOR
+                float smoke = 1.0 - vColor.r;
+                vec3 pane = mix(vec3(.15,.42,.43),vec3(.026,.118,.15),smoke);
+                float tint = .15 + smoke * .40 * (1. - rim);
+            #else
+                vec3 pane = vec3(.31,.33,.34);
+                float tint = .072;
+            #endif
+            outgoingLight = mix(pane,vec3(.90,.97,.94), min(1.0,.75*rim+.90*glint));
+            diffuseColor.a *= tint+.43*rim+.27*glint;
+            #include <opaque_fragment>`,
         );
     };
     return m;
@@ -94,7 +107,7 @@ export function batch(scene, separateRooms = false) {
     const facades = facadeMaterial();
     const materials = {
         glass: glazing,
-        liftglass: glazing,
+        liftglass: glass(),
         hardware: transitFinish(),
         solid,
         viaduct: solid,

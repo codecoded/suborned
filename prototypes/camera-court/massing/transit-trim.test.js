@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { Raycaster, Scene, Vector3 } from "three";
 import { batch, paint } from "./kit.js";
 import { grip } from "./transit-trim.js";
-import { liftCar } from "./lift-fittings.js";
+import { liftCar, liftFrame } from "./lift-fittings.js";
+import { heights, lifts } from "./plan.js";
 import { raisedEntrances } from "./raised-frontages.js";
 import { terraces } from "./terraces.js";
 
@@ -32,6 +33,32 @@ test("the shared car has a clear boarding opening below the roof and an enclosed
     expect(hits.length).toBeGreaterThan(0);
     expect(hits.every(hit => hit.point.z < -1.1)).toBe(true);
     expect(car.geometry.groups).toHaveLength(0);
+});
+
+test("the Exchange roof and moving car sample gold, with a silver globe on the crown", () => {
+    const lift = lifts.find(site => site.name === "Exchange");
+    const scene = new Scene(), kit = batch(scene);
+    liftFrame(kit, lift, heights);
+    kit.finish();
+    const metal = scene.children.filter(mesh => mesh.name.startsWith("hardware__"));
+    const { x, z } = lift.shaft, above = heights[lift.stops.at(-1)] + 6;
+    const down = new Vector3(0, -1, 0);
+    function pigment(meshes, start, direction) {
+        const hit = new Raycaster(start, direction).intersectObjects(meshes)[0];
+        const { data, width, height } = hit.object.material.map.image;
+        const i = 4 * (Math.floor(hit.uv.y * height) * width + Math.floor(hit.uv.x * width));
+        return Array.from(data.slice(i, i + 4));
+    }
+    const roof = pigment(metal, new Vector3(x + .8, above, z), down);
+    const car = pigment([liftCar()], new Vector3(0, .32, 2), new Vector3(0, 0, -1));
+    for (const [red, green, blue, metalness] of [roof, car]) {
+        expect(red).toBeGreaterThan(green * 1.2);
+        expect(green).toBeGreaterThan(blue * 1.5);
+        expect(metalness).toBeGreaterThan(205);
+    }
+    const [r, g, b, polish] = pigment(metal, new Vector3(x, above, z + .1), down);
+    expect(Math.max(r,g,b) - Math.min(r,g,b)).toBeLessThan(12);
+    expect(polish).toBe(255);
 });
 
 test("each raised stair grip meets the landing rail height at its shoulder", () => {

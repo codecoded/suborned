@@ -26,12 +26,14 @@ void fragment() {
         vec3 r = reflect(-eye, n);
         vec2 panorama = vec2(atan(r.z, r.x) / TAU + .5, acos(clamp(r.y, -.9999, .9999)) / PI);
         float metal = trim.a;
+        float polish = smoothstep(.87, 1., metal);
         float grazing = 1.0 - clamp(dot(n, eye), 0.0, 1.0);
-        vec3 reflected = textureLod(neighbourhood, panorama, mix(3.4, 2.2, metal)).rgb;
+        vec3 reflected = textureLod(neighbourhood, panorama, mix(3.4, 2.2, metal) - .42 * polish).rgb;
+        // Gold reflects a warm window even in shade. The silver finial takes its colour from the street.
+        vec3 tint = trim.rgb / max(max(trim.r, trim.g), max(trim.b, .01));
         ALBEDO = trim.rgb;
-        ROUGHNESS = mix(.36, .225, metal);
-        METALLIC = .78 * metal;
-        // Baked neighbourhood for the plated grips and beads, including in open shade.
-        EMISSION = reflected * (.025 + .38 * metal + .09 * grazing * grazing);
+        ROUGHNESS = mix(.36, .225, metal) - .105 * polish;
+        METALLIC = .78 * metal + .14 * polish;
+        EMISSION = reflected * mix(vec3(1.), tint, polish) * (.025 + .38 * metal + .35 * polish + .09 * grazing * grazing);
     }
 }

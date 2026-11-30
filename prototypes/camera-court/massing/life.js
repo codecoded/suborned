@@ -3,7 +3,8 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { gardenErrand, gardenProps } from "./garden-life.js";
 import { screened } from "./sight.js";
 import { heights, shaft, floorHeight } from "./plan.js";
-import { roundBlock, cyl, hoop, sleeve, glass, paint } from "./kit.js";
+import { roundBlock, cyl, sleeve, glass, paint } from "./kit.js";
+import { liftCar } from "./lift-fittings.js";
 import { attendants } from "./quarter-interests.js";
 import { quarters } from "./three-districts.js";
 import { stationPromenades } from "./rail-precincts.js";
@@ -284,18 +285,9 @@ export function populate(scene, grid, cell) {
         radius = 1.39;
     const portals = cell.cars.flatMap((c, i) => c.site.stops.map((level) => ({ carIndex: i, level })));
     const panelCount = rides + portals.length;
-    const cabinBase = pool(
-        coloured([
-            [cyl(radius, radius - 0.09, 0.17, 28), 0, -0.045, 0, 0xc5c6b4],
-            [hoop(radius, 0.047), 0, 0.07, 0, 0xb89b70],
-            [cyl(radius, radius, 0.13, 28), 0, 2.36, 0, 0xc6c5b3],
-            [hoop(radius, 0.05), 0, 2.26, 0, 0xb49975],
-        ]),
-        mat,
-        rides,
-    );
-    const cabinWalls = pool(sleeve(radius, 2.24), glazing, rides, 3),
-        doorL = pool(sleeve(radius + 0.025, 2.22, 0, 0.68), glazing, panelCount, 4),
+    const carBody = liftCar();
+    const cabinBase = pool(carBody.geometry, carBody.material, rides);
+    const doorL = pool(sleeve(radius + 0.025, 2.22, 0, 0.68), glazing, panelCount, 4),
         doorR = pool(sleeve(radius + 0.025, 2.22, -0.68, 0.68), glazing, panelCount, 4);
     const doorEdges = pool(cyl(0.026, 0.026, 2.25, 8), plain, panelCount * 2);
     const vehicle = coloured([
@@ -397,8 +389,7 @@ export function populate(scene, grid, cell) {
         cell.cars.forEach((c, i) => {
             const s = shaft(c.site),
                 y = c.y;
-            place(cabinBase, i, s.x, y, s.z);
-            place(cabinWalls, i, s.x, y + 1.19, s.z, c.site.yaw);
+            place(cabinBase, i, s.x, y, s.z, c.site.yaw);
             const angle = c.door * 0.72;
             place(doorL, i, s.x, y + 1.18, s.z, c.site.yaw + angle);
             place(doorR, i, s.x, y + 1.18, s.z, c.site.yaw - angle);
@@ -439,7 +430,6 @@ export function populate(scene, grid, cell) {
             ...hidden,
             rings,
             cabinBase,
-            cabinWalls,
             doorL,
             doorR,
             doorEdges,

@@ -27,8 +27,8 @@ void fragment() {
     float sky = smoothstep(.01, .28, r.y) * (1. - smoothstep(.4, .77, r.y));
     vec2 azimuth = r.xz / max(length(r.xz), .001);
     float window = smoothstep(.88, .985, dot(azimuth, vec2(.832, -.555)));
-    ALBEDO = mix(vec3(.12, .34, .34), reflection * .85 + vec3(.11, .17, .18) * sky, .64 + .32 * fresnel);
+    ALBEDO = mix(vec3(.31, .33, .34), reflection * .90 + vec3(.14, .16, .18) * sky, .64 + .32 * fresnel);
     ALBEDO = mix(ALBEDO, vec3(.69, .84, .85), window * .68);
     ALBEDO = mix(ALBEDO, vec3(.74, .84, .78), etch * .83);
-    ALPHA = clamp(.095 + .40 * fresnel + .075 * sky + .19 * window + .39 * etch, .04, .70);
+    ALPHA = clamp(.072 + .40 * fresnel + .075 * sky + .19 * window + .39 * etch, .04, .70);
 }
