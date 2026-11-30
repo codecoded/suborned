@@ -18,7 +18,7 @@ The street, gallery, concourse and city rail are at 0, 9.43, 24 and 36 metres. E
 
 The café gallery shares the tall Starline piers. At Zephyr Hall the middle roof rib spans between the two end portals, opening the crossing below. [Compare the walkways from above and at squad height](https://9bce1ccd.suborned-controls.pages.dev/walkways)
 
-The stair and gallery handrails have polished nickel grips, seafoam enamel posts and narrow bronze collars. All eleven glass lifts have a rounded enamel car, an open doorway and a grooved metal sill. Etched bands mark each landing the lift serves. [Compare the fittings and watch the Exchange Gallery ride](https://5fb607bb.suborned-controls.pages.dev/fittings)
+The eleven glass lifts follow the Fountain Square painting. Brushed gold bands mark the landings, champagne uprights frame the car, and a polished silver globe crowns each shaft. The open doorway has a grooved metal sill. The surrounding handrails retain their nickel grips and seafoam enamel posts. [See the concept, compare the two finishes and ride the Exchange lift](https://f29397ee.suborned-controls.pages.dev/fittings)
 
 The architecture and pedestrian grids come from the Civic Records massing study. The L-shaped café opens onto its pavement tables. The Records tower rises 118 metres behind the raised entrance. Rocket Market, Orbit Gardens, Radiogram House, Sunset Lido and Zephyr Hall keep their authored positions and connections. The comparison gallery shows both engines from equal camera positions and orthographic plan extents. [Matched views](https://records-office.suborned-controls.pages.dev/layout.html#compare)
 
@@ -87,7 +87,7 @@ bun run guard godot --headless --path prototypes/airmail/game --script "$PWD/pro
 cp "$scratch/harbour_plan.json" prototypes/airmail/game/records/
 ```
 
-The railings, lift frames and moving cars share a 512 × 256 trim sheet. Its four strips cover the grip, post, skirt and sill. RGB stores colour and alpha controls how much metal shows through. Grips repeat over 2.6 metres and the skirt repeats over 1.55 metres. Each post uses one complete strip so its plated foot stays at floor level. The exporter maps these strips onto the city batches and packs one car mesh for all eleven lifts. [Fittings measurements on the M4 Air and Studio](transit-fittings-results.json)
+The railings, lift frames and moving cars share a 512 × 256 trim sheet. Three full-width strips supply the handgrip, enamel posts and terrace fascia. Four panels in the last strip supply the grooved sill, gold bands, champagne uprights and silver globe. RGB stores colour and alpha controls the exposed metal and polish. The public handgrip repeats over 2.6 metres and each post uses one complete strip so its plated foot stays at floor level. The exporter packs the fixed metalwork into the city batches and shares one moving car mesh across the eleven lifts. [Gold lift measurements](gold-lift-results.json) · [Earlier rail and enamel measurements](transit-fittings-results.json)
 
 Pass `--check` after the packer’s two paths to compare the native surface arrays, transforms, lift car and trim pixels with the checked-in assets.
 

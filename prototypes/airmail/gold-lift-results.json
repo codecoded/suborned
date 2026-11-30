@@ -1,0 +1,96 @@
+{
+  "source": "8e6a732bcbc646526c69d680572d221ff1fa8cb4",
+  "previousSource": "a646eb189",
+  "concept": "paid/383-civic-fidelity/codex/civic-street.png",
+  "release": {
+    "play": "https://f29397ee.suborned-controls.pages.dev/",
+    "compare": "https://f29397ee.suborned-controls.pages.dev/fittings",
+    "phoneRide": "https://f29397ee.suborned-controls.pages.dev/fittings/ride.mp4",
+    "previous": "https://5fb607bb.suborned-controls.pages.dev/",
+    "gamePackSha256": "f3fc02613f5ac04c34496ee0e7012721a0bea92e25eb4c363bfa6db83ea77e64",
+    "arm64ZipSha256": "b36677e8d2510211617c4967c7138fe3c1c6bdb5744d4f8cefa0a2c59b2be33f"
+  },
+  "kit": {
+    "shafts": 11,
+    "sharedCarTriangles": 1168,
+    "trimSize": "512 × 256",
+    "staticCityBatches": 302,
+    "rollingStockBatches": 7,
+    "sourceTrianglesWithOneCar": 394574,
+    "previousSourceTrianglesWithOneCar": 386918
+  },
+  "nativeDrawsInEachBuild": {
+    "court": 440,
+    "street": 501,
+    "gallery": 298,
+    "terrace": 201,
+    "grip": 464,
+    "square": 434
+  },
+  "m4Air": {
+    "scene": "Exchange Gallery camera turn, Chrome WebGL2, 1280 × 720, 4× MSAA, 90 warm-up frames and 360 drawn frames per run",
+    "vsyncSeafoam": {
+      "meanFps": 58.38,
+      "p95FrameMs": 16.8,
+      "gpuMedianMs": 13.269,
+      "framesOver25Ms": 4,
+      "medianDraws": 708
+    },
+    "vsyncGold": {
+      "meanFps": 58.22,
+      "p95FrameMs": 16.8,
+      "gpuMedianMs": 16.843,
+      "framesOver25Ms": 4,
+      "medianDraws": 708
+    },
+    "uncappedOrder": "Gold, seafoam, seafoam, gold. Frame intervals and GPU timer queries measure different parts of the render loop.",
+    "uncappedSeafoam": [
+      {
+        "meanFps": 174.95,
+        "p95FrameMs": 6.4,
+        "gpuMedianMs": 8.894,
+        "framesOver25Ms": 5,
+        "medianDraws": 708
+      },
+      {
+        "meanFps": 165.27,
+        "p95FrameMs": 7.3,
+        "gpuMedianMs": 8.655,
+        "framesOver25Ms": 5,
+        "medianDraws": 708
+      }
+    ],
+    "uncappedGold": [
+      {
+        "meanFps": 152.85,
+        "p95FrameMs": 8.9,
+        "gpuMedianMs": 8.471,
+        "framesOver25Ms": 9,
+        "medianDraws": 708
+      },
+      {
+        "meanFps": 145.87,
+        "p95FrameMs": 9.9,
+        "gpuMedianMs": 8.624,
+        "framesOver25Ms": 7,
+        "medianDraws": 708
+      }
+    ]
+  },
+  "verification": {
+    "massingTestsPassed": 46,
+    "assertions": 27198,
+    "exchangeLiftArrivalMetres": 9.43,
+    "handoverRoutesPassed": [
+      "M4 Air native",
+      "Studio native",
+      "Studio Chromium"
+    ],
+    "phoneReviewPassed": [
+      "WebKit (iPhone 15 Pro emulation)",
+      "Chromium (Pixel 7 emulation)"
+    ],
+    "movieDurationSeconds": 8,
+    "publishedFileHashesMatched": 39
+  }
+}
