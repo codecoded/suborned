@@ -1,9 +1,9 @@
 {
   "date": "2026-11-30",
   "godot": "4.7.2.stable.official.ed1daf0bf",
-  "packSha256": "c0596d3864a3c0cb22893600e41046b75ec90d590830233c12375b2bb5d816ec",
+  "packSha256": "bb8c6f18d2b958194ce4a22256a554f99f8474b75942cdf08492950e7d4710ff",
   "packBytes": 56269848,
-  "webCompressedPackBytes": 35058034,
+  "webCompressedPackBytes": 35510425,
   "webPackParts": 2,
   "architecture": {
     "source": "9b1f34914",
@@ -76,13 +76,13 @@
   ],
   "nativeStudio": {
     "method": "Uncapped native approach to Dispatch at 1280 × 720, warmed. Times are real frame intervals.",
-    "drawsMedian": 479,
+    "drawsMedian": 475,
     "frames": 360,
     "gpu": "Apple M5 Max",
-    "meanFps": 284.272168491273,
-    "medianUs": 3451,
-    "p95Us": 3921,
-    "primitivesMedian": 867445,
+    "meanFps": 240.207379037235,
+    "medianUs": 4140,
+    "p95Us": 4442,
+    "primitivesMedian": 868941,
     "resolution": [
       1280,
       720
@@ -93,7 +93,7 @@
     "studio": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
       "frames": 360,
-      "meanFps": 59.836447044744325,
+      "meanFps": 59.67180507210337,
       "p95Ms": 16.700000000000728,
       "medianWebGLDraws": 624,
       "drawingBuffer": [
@@ -103,36 +103,36 @@
       "errors": []
     },
     "m4Air": {
-      "url": "https://396d0fb6.suborned-controls.pages.dev/",
+      "url": "https://3d3b5023.suborned-controls.pages.dev/",
       "mode": "vsync",
       "gpuTimer": true,
       "gpuSamples": 357,
-      "gpuMedianMs": 17.035083,
-      "gpuP95Ms": 23.823958,
-      "medianMs": 16.69999999999891,
+      "gpuMedianMs": 15.414291,
+      "gpuP95Ms": 25.151625,
+      "medianMs": 16.699999999999818,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
       "width": 1280,
       "height": 720,
       "frames": 360,
-      "meanFps": 59.343267835948836,
+      "meanFps": 59.50708299585103,
       "p95Ms": 16.799999999999272,
       "draws": 595,
       "errors": []
     },
     "m4AirUncapped": {
-      "url": "https://396d0fb6.suborned-controls.pages.dev/",
+      "url": "https://3d3b5023.suborned-controls.pages.dev/",
       "mode": "uncapped",
       "gpuTimer": true,
       "gpuSamples": 357,
-      "gpuMedianMs": 11.846166,
-      "gpuP95Ms": 19.891874,
-      "medianMs": 6.800000000000182,
+      "gpuMedianMs": 9.492541,
+      "gpuP95Ms": 13.090583,
+      "medianMs": 6.600000000000364,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
       "width": 1280,
       "height": 720,
       "frames": 360,
-      "meanFps": 132.84132841328415,
-      "p95Ms": 9.800000000000182,
+      "meanFps": 139.41600185887998,
+      "p95Ms": 9.300000000000182,
       "draws": 624,
       "errors": []
     },
@@ -167,7 +167,7 @@
   "nativeAir": {
     "platform": "Apple silicon",
     "signatureVerified": true,
-    "installedPackSha256": "c0596d3864a3c0cb22893600e41046b75ec90d590830233c12375b2bb5d816ec",
+    "installedPackSha256": "bb8c6f18d2b958194ce4a22256a554f99f8474b75942cdf08492950e7d4710ff",
     "threeRouteTest": "pass",
     "galleryAndTrafficChecks": "pass",
     "roomAndCircuitChecks": "pass",
@@ -176,36 +176,36 @@
   },
   "release": {
     "browser": "https://records-office.suborned-controls.pages.dev/",
-    "immutable": "https://396d0fb6.suborned-controls.pages.dev/",
-    "macArchiveSha256": "79df2f90fdf6d538baba5d7469448963b9b331f3a7f63c0b8a1361efdcb3dd00",
-    "macArchiveBytes": 63048733,
+    "immutable": "https://e6a25259.suborned-controls.pages.dev/",
+    "macArchiveSha256": "9dc304c9b51695e5efd7204a29cf5af00ee2f1e8d419184829d66b706c765f25",
+    "macArchiveBytes": 63496791,
     "review": "https://records-office.suborned-controls.pages.dev/slabs",
-    "matchedViews": 3,
+    "matchedViews": 4,
     "floorGalleryMatchedViews": 12,
     "phoneViewportWidth": 390,
     "flybySeconds": 36,
     "phonePlayer": "https://records-office.suborned-controls.pages.dev/watch",
     "phonePreviewSeconds": 18,
-    "phoneDownloadBytes": 1392502,
+    "phoneDownloadBytes": 1394202,
     "mobileSources": [
       "9 two-second HLS segments",
       "fast-start H.264 Baseline/AAC MP4",
       "9-second animated WebP"
     ],
-    "benchmarkDeployment": "https://396d0fb6.suborned-controls.pages.dev/",
+    "benchmarkDeployment": "https://3d3b5023.suborned-controls.pages.dev/",
     "phonePlaybackChecks": [
       "The phone film opens on Exchange Gallery, then shows Zephyr Hall and Sunset Lido. Public HLS played to the end and the animated fallback decoded in the iPhone WebKit and Android Chromium profiles."
     ],
     "walkwayReview": "Seven matched Godot views and a 10.4-second flyby in each build. The comparison and both clips passed in the iPhone 15 Pro WebKit and Pixel 7 Chromium profiles.",
     "walkwayReviewURL": "https://9bce1ccd.suborned-controls.pages.dev/walkways",
-    "limestoneReview": "Three matched gameplay angles, including an overhead view, with the existing district concept and an eight-second film. Mobile WebKit and Chromium loaded every image and played the film through its end."
+    "limestoneReview": "Four matched gameplay angles and an eight-second café turn in each build. Both mobile browser profiles opened all eight images and retained the playhead when switching finishes while paused and while playing."
   },
   "previousRelease": {
-    "source": "d1a8d04e2",
-    "packSha256": "4fef2bfd26b122f46b3768c6aa759821c6b26e66028825c1ec79e450d7ee014c",
-    "packBytes": 56269624,
-    "results": "https://github.com/codecoded/suborned/blob/d1a8d04e2/prototypes/airmail/handover-results.json",
-    "immutable": "https://9bce1ccd.suborned-controls.pages.dev/"
+    "source": "2fd0e6b12",
+    "packSha256": "c0596d3864a3c0cb22893600e41046b75ec90d590830233c12375b2bb5d816ec",
+    "packBytes": 56269848,
+    "results": "https://github.com/codecoded/suborned/blob/2fd0e6b12/prototypes/airmail/handover-results.json",
+    "immutable": "https://396d0fb6.suborned-controls.pages.dev/"
   },
   "paving": {
     "macroMapMetres": [
@@ -243,17 +243,20 @@
       1536
     ],
     "civicLimestone": {
-      "source": "ecbc51242",
-      "previousCourses": "2.4 × 0.9 m, half-staggered",
-      "courses": "1.2 m × 1.2 m square grid, 20 mm joints, quarter-turned quarry faces",
+      "source": "c7509da9d",
+      "courses": "1.2 × 1.2 m squares, 20 mm joints and quarter-turned quarry faces. The field uses ten warm ivory and cream lots, one darker taupe and one dusty rose.",
       "fountain": "Two concentric courses of 32 wedge-cut stones. The inner course carries the spray.",
       "fountainWalkCamera": "Focus (−58.8, 0.32, −6.8), distance 13.4 m, yaw 139°, elevation 36°, vertical FOV 48°. Both Godot builds were captured at 1280 × 800 with a fixed 30 Hz simulation.",
-      "runtime": "The paving mesh, shader, number of samplers and texture dimensions are identical to the previous build. The shared repeat changes only its limestone swatch.",
-      "airTest": "M4 Air Chrome, 1280 × 720, same café turn, 360 drawn frames per build.",
-      "previousMeanFps": 59.84,
+      "runtime": "The existing reflection shader uses a fresh bake of the fourteen district locations. Meshes, reflection passes, normal channels and texture dimensions match the previous build.",
+      "airTest": "M4 Air Chrome, 1280 × 720, 360 frames for each café turn at the display refresh rate. Both runs issued a median of 773 draws per frame.",
+      "previousMeanFps": 60.0,
       "currentMeanFps": 60.0,
       "previousP95Ms": 16.7,
-      "currentP95Ms": 16.7
+      "currentP95Ms": 16.8,
+      "previousFinish": "Five pale quarry lots with field roughness 0.39 and sealer 0.59.",
+      "finish": "Field roughness 0.325 with a 0.315 dry minimum and sealer 0.76. The rim uses 0.345 and 0.70. Joints have roughness 0.70.",
+      "turn": "Both films turn from 140° to 78° at elevation 30°, distance 13.4 m and vertical FOV 48°. Focus is (−59.7, 0.30, −6.5).",
+      "highlightCheck": "With the same new colour maps and radiance atlas, the revised finish raised displayed luma by 6.5 median and 19.2 at p95 on an 8-bit scale across 15,260 dry pavement pixels below the café windows."
     }
   },
   "floorLighting": {
