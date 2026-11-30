@@ -16,6 +16,8 @@ The café, dispatch sorting office and Records reception are open throughout the
 
 The street, gallery, concourse and city rail are at 0, 9.43, 24 and 36 metres. Eleven glass lifts and the district stairs connect the walking surfaces. Click an upper walkway to send the selected agents there. Choose **City & rail** to look at a landmark or book a train. The selected party walks to the platform, boards together and alights at the destination. Crown Circus connects the Sphere and Sunset lines.
 
+The café gallery shares the tall Starline piers. At Zephyr Hall the middle roof rib spans between the two end portals, opening the crossing below. [Compare the walkways from above and at squad height](https://9bce1ccd.suborned-controls.pages.dev/walkways)
+
 The architecture and pedestrian grids come from the Civic Records massing study. The L-shaped café opens onto its pavement tables. The Records tower rises 118 metres behind the raised entrance. Rocket Market, Orbit Gardens, Radiogram House, Sunset Lido and Zephyr Hall keep their authored positions and connections. The comparison gallery shows both engines from equal camera positions and orthographic plan extents. [Matched views](https://records-office.suborned-controls.pages.dev/layout.html#compare)
 
 Six story residents share Civic Records with the street crowd, skywalk commuters, a postal runner, a hospitality clerk, a freight porter and a patrol robot. The outer districts use their own walking circuits. The Tech can hold or restore the three camera circuits and use the Records cabinet to send the patrol to the dispatch siding. Street traffic yields at the crossings.
