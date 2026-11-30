@@ -1,0 +1,156 @@
+{
+  "date": "2026-11-30",
+  "engine": "Godot 4.7.2 Compatibility",
+  "source": "00c1afa16464d4fa018632d4c97a3165ff774e79",
+  "previousSource": "046260cd07e7c3a395727a6b5d5796aacccec6ed",
+  "release": {
+    "game": "https://5fb607bb.suborned-controls.pages.dev/",
+    "comparison": "https://5fb607bb.suborned-controls.pages.dev/fittings",
+    "ride": "https://5fb607bb.suborned-controls.pages.dev/fittings/ride.mp4",
+    "previousGame": "https://e6a25259.suborned-controls.pages.dev/",
+    "pck": {
+      "rawBytes": 55962568,
+      "gzipBytes": 35029247,
+      "sha256": "87c0ff41f06518a27dcf9f865d889131b5402df0923d64abbd5bfaf359671ec4"
+    },
+    "macArm64": {
+      "bytes": 63017771,
+      "sha256": "5108ffc3808b6c4cafa637cae66362ed98d1911313c78cc7a5ed99f357996dfb"
+    }
+  },
+  "kit": {
+    "trimWidth": 512,
+    "trimHeight": 256,
+    "trimStrips": 4,
+    "lifts": 11,
+    "deckStairs": 13,
+    "raisedTerraces": 4,
+    "sharedCarTriangles": 1168,
+    "cityBatches": 302,
+    "rollingStockBatches": 7,
+    "trianglesIncludingCityTrainsAndOneCar": 386918
+  },
+  "m4Air": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "drawingBuffer": [
+      1280,
+      720
+    ],
+    "msaaSamples": 4,
+    "warmupFrames": 90,
+    "measuredFramesPerRun": 360,
+    "method": "Physical M4 Air, Chrome, full floor reflections and a scripted camera turn. Frame intervals use callbacks with WebGL draws. GPU times use EXT_disjoint_timer_query_webgl2. Each entry is one run.",
+    "cafeVsync": {
+      "previous": {
+        "meanFps": 60.0,
+        "p95FrameIntervalMs": 16.8,
+        "framesOver25ms": 0,
+        "medianDraws": 772,
+        "medianGpuQueryMs": 16.273,
+        "p95GpuQueryMs": 24.043
+      },
+      "fittings": {
+        "meanFps": 60.0,
+        "p95FrameIntervalMs": 16.7,
+        "framesOver25ms": 0,
+        "medianDraws": 772,
+        "medianGpuQueryMs": 16.519,
+        "p95GpuQueryMs": 24.952
+      }
+    },
+    "exchangeGalleryVsync": {
+      "previous": {
+        "meanFps": 58.38,
+        "p95FrameIntervalMs": 16.8,
+        "framesOver25ms": 5,
+        "medianDraws": 709,
+        "medianGpuQueryMs": 16.987,
+        "p95GpuQueryMs": 27.122
+      },
+      "fittings": {
+        "meanFps": 58.7,
+        "p95FrameIntervalMs": 16.7,
+        "framesOver25ms": 4,
+        "medianDraws": 708,
+        "medianGpuQueryMs": 17.981,
+        "p95GpuQueryMs": 26.328
+      }
+    },
+    "cafeUncapped": {
+      "previous": {
+        "meanFps": 203.34,
+        "p95FrameIntervalMs": 5.8,
+        "framesOver25ms": 0,
+        "medianDraws": 772,
+        "medianGpuQueryMs": 7.545,
+        "p95GpuQueryMs": 10.195
+      },
+      "fittings": {
+        "meanFps": 218.13,
+        "p95FrameIntervalMs": 5.3,
+        "framesOver25ms": 0,
+        "medianDraws": 772,
+        "medianGpuQueryMs": 7.363,
+        "p95GpuQueryMs": 9.71
+      }
+    }
+  },
+  "studio": {
+    "renderer": "Apple M5 Max",
+    "fixedViewSize": [
+      1280,
+      720
+    ],
+    "nativeDrawsPreviousAndFittings": {
+      "street": [
+        501,
+        501
+      ],
+      "gallery": [
+        310,
+        310
+      ],
+      "terrace": [
+        195,
+        195
+      ],
+      "grip": [
+        473,
+        473
+      ],
+      "square": [
+        431,
+        432
+      ]
+    },
+    "dispatchWeb": {
+      "frames": 360,
+      "meanFps": 59.84,
+      "p95FrameIntervalMs": 16.8
+    }
+  },
+  "checks": {
+    "massingTestsPassed": 45,
+    "assertions": 27190,
+    "generatedSurfaceAndAtlasComparison": "pass",
+    "handoverRoutesPassedOn": [
+      "Studio native",
+      "M4 Air native",
+      "Studio Chromium"
+    ],
+    "exchangeRideArrivalMetres": 9.43,
+    "servedFloorReached": 1,
+    "phoneViewers": [
+      "iPhone 15 Pro (webkit emulation)",
+      "Pixel 7 (chromium emulation)"
+    ],
+    "phoneStillsPerDevice": 10,
+    "synchronizedMoviesPerDevice": 2,
+    "movieSize": [
+      576,
+      720
+    ],
+    "movieSeconds": 8,
+    "publishedAssetHashesMatched": 35
+  }
+}

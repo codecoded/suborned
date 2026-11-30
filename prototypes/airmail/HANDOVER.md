@@ -18,6 +18,8 @@ The street, gallery, concourse and city rail are at 0, 9.43, 24 and 36 metres. E
 
 The café gallery shares the tall Starline piers. At Zephyr Hall the middle roof rib spans between the two end portals, opening the crossing below. [Compare the walkways from above and at squad height](https://9bce1ccd.suborned-controls.pages.dev/walkways)
 
+The stair and gallery handrails have polished nickel grips, seafoam enamel posts and narrow bronze collars. All eleven glass lifts have a rounded enamel car, an open doorway and a grooved metal sill. Etched bands mark each landing the lift serves. [Compare the fittings and watch the Exchange Gallery ride](https://5fb607bb.suborned-controls.pages.dev/fittings)
+
 The architecture and pedestrian grids come from the Civic Records massing study. The L-shaped café opens onto its pavement tables. The Records tower rises 118 metres behind the raised entrance. Rocket Market, Orbit Gardens, Radiogram House, Sunset Lido and Zephyr Hall keep their authored positions and connections. The comparison gallery shows both engines from equal camera positions and orthographic plan extents. [Matched views](https://records-office.suborned-controls.pages.dev/layout.html#compare)
 
 Six story residents share Civic Records with the street crowd, skywalk commuters, a postal runner, a hospitality clerk, a freight porter and a patrol robot. The outer districts use their own walking circuits. The Tech can hold or restore the three camera circuits and use the Records cabinet to send the patrol to the dispatch siding. Street traffic yields at the crossings.
@@ -85,6 +87,8 @@ bun run guard godot --headless --path prototypes/airmail/game --script "$PWD/pro
 cp "$scratch/harbour_plan.json" prototypes/airmail/game/records/
 ```
 
-Pass `--check` after the packer’s two paths to compare every exported native surface array and transform with the checked-in scenes.
+The railings, lift frames and moving cars share a 512 × 256 trim sheet. Its four strips cover the grip, post, skirt and sill. RGB stores colour and alpha controls how much metal shows through. Grips repeat over 2.6 metres and the skirt repeats over 1.55 metres. Each post uses one complete strip so its plated foot stays at floor level. The exporter maps these strips onto the city batches and packs one car mesh for all eleven lifts. [Fittings measurements on the M4 Air and Studio](transit-fittings-results.json)
+
+Pass `--check` after the packer’s two paths to compare the native surface arrays, transforms, lift car and trim pixels with the checked-in assets.
 
 The native mission test measures the Records crown, checks the district addresses and lift landings, resumes the squad mid-stair and mid-train, and rides from Civic Records through the three outer districts and back. The camera study’s tests cover the source layout. Run them with `cd prototypes/camera-court && bun test massing/*.test.js`.
