@@ -108,6 +108,7 @@ func _ready():
     set_floor_light(stone)
     var bounds=layout.HARBOUR.data.paving.bounds
     stone.set_shader_parameter("city_bounds",Vector4(bounds[0],bounds[1],bounds[2],bounds[3]))
+    stone.set_shader_parameter("fountain_centre",layout.point(layout.PLAN.data.fountain))
     var glass=ShaderMaterial.new()
     glass.shader=preload("res://records/harbour_windows.gdshader")
     glass.set_shader_parameter("room_atlas",preload("res://records/salon_windows.jpg"))
@@ -139,7 +140,7 @@ func _ready():
     var water=ShaderMaterial.new()
     water.shader=preload("res://records/harbour_water.gdshader")
     set_floor_light(water)
-    street_surfaces = [stone,road,water]
+    street_surfaces = [stone,water]
     for n in harbour.find_children("*","MeshInstance3D",true,false):
         var section=String(n.get_parent().name)
         if section=="sidewalk" or String(n.name).begins_with("pavers_"):

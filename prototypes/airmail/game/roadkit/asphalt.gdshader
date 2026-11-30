@@ -39,7 +39,7 @@ void fragment(){
             IRRADIANCE=indirect_light(world_point,region);
             vec3 n=normalize(world_normal+vec3(bump.r-.5,0.,bump.g-.5)*.25);
             vec3 eye=PROJECTION_MATRIX[3][3]>.5 ? INV_VIEW_MATRIX[2].xyz : normalize(CAMERA_POSITION_WORLD-world_point);
-            RADIANCE=street_radiance(local_radiance(world_point,reflect(-eye,n),ROUGHNESS,region),world_point,n,ROUGHNESS,max(wear.b,wear.g),region);
+            RADIANCE=local_radiance(world_point,reflect(-eye,n),ROUGHNESS,region);
         }
     }
 }

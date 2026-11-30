@@ -11,6 +11,7 @@ Bright retro-future: a 1950s world that discovered atomic power centuries ago. 1
 - **Planting:** the testbed's, with its own LODs, and see-through for sight. The cushion and dome designs are retired from the kit.
 - **Figures:** the cell 30k triangles, 2K, 52 bones; the crowd about 12k, 4.5k and 1.5k, 1K, 22 bones, worn props merged.
 - **Civic block:** cream stone, seafoam and deep teal enamel bands, chrome spheres, banners, planted terraces, pale paving with teal bands.
+- Use Exchange Gallery as the reference for dry public paving. Satin stone and terrazzo catch a broad wash of light, with grain and joints visible through it. Wet edges, glass and metal can carry sharper highlights.
 - **Brass is a thin line** at street level and on ordinary facades (frames, beads, hairlines, SF-21), never a large surface there. Gold may be a large surface on landmarks (Sky, 2026-10-30: "gold works"; the old gold HQ tower), and skyline crowns keep gold.
 - **Materials:** honed limestone, granite kerbs, vitreous enamel panels, chrome and brushed silver, white vinyl, clear acrylic. **Less shine:** chrome, steel and the fountain's gold and silver take no sun specular and keep their mirror reflections; leaf and petal gloss is halved.
 - **Two looks:** the play camera has its own crisp grade and light, no fog, depth of field or flare, bloom clamped at 4. Presentation cameras (flyby, golden view) keep the old stage and the vintage sky and haze.

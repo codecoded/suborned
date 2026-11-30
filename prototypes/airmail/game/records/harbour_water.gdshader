@@ -24,7 +24,7 @@ void fragment() {
     RADIANCE=vec4(0.);
     if(region>=0){
         IRRADIANCE=indirect_light(position_world,region);
-        vec4 incident=street_radiance(local_radiance(position_world,reflect(-eye,n),.13,region),position_world,n,.13,.93,region);
+        vec4 incident=street_radiance(local_radiance(position_world,reflect(-eye,n),.13,region),position_world,n,.13,.93);
         RADIANCE=vec4(incident.rgb*1.55,incident.a);
     }
 }

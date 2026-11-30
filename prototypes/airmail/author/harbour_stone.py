@@ -7,19 +7,21 @@ from court_masonry import bed, courses, herringbone, quarry_uv
 from PIL import Image
 
 PERIOD = 7.2
+# A honed cut is the default for public stone. Exchange Gallery is the visual reference.
+SATIN = 0.39
 # Albedo lots are intentionally related. Quartz content and the block's quarry face
 # can change within a course without alternating individual tiles like a checkerboard.
 LOTS = {
     "field": ([(192, 171, 150), (199, 181, 161), (186, 159, 143), (195, 172, 152), (202, 182, 160)], 0.42),
-    "jade": ([(108, 158, 147), (120, 166, 151), (112, 159, 148), (116, 163, 150)], 0.36),
-    "rim": ([(197, 178, 148), (208, 191, 162), (188, 169, 146), (194, 176, 156)], 0.38),
+    "jade": ([(108, 158, 147), (120, 166, 151), (112, 159, 148), (116, 163, 150)], SATIN),
+    "rim": ([(197, 178, 148), (208, 191, 162), (188, 169, 146), (194, 176, 156)], SATIN),
     "porphyry": ([(163, 132, 116), (177, 144, 124), (150, 124, 113), (173, 146, 128)], 0.62),
     "setts": ([(115, 119, 112), (133, 129, 115), (124, 126, 119), (140, 133, 120)], 0.78),
     "gallery": ([(177, 177, 157), (199, 193, 171), (178, 176, 152), (192, 182, 163)], 0.27),
     "verde": ([(84,119,111),(96,132,121),(104,139,127),(90,122,117)], .19),
-    "travertine": ([(205,180,147),(215,194,159),(199,174,148),(210,185,157)], .32),
-    "basalt": ([(88,105,108),(99,112,113),(103,119,121),(89,102,105)], .19),
-    "rose": ([(173,128,117),(164,124,116),(182,137,124),(174,134,121)], .39),
+    "travertine": ([(205,180,147),(215,194,159),(199,174,148),(210,185,157)], SATIN),
+    "basalt": ([(88,105,108),(99,112,113),(103,119,121),(89,102,105)], SATIN),
+    "rose": ([(173,128,117),(164,124,116),(182,137,124),(174,134,121)], SATIN),
 }
 
 
@@ -82,10 +84,10 @@ class Quarry:
         polished = name == "jade"
         relief = np.clip(grain * (0.00018 if polished else 0.00085), -0.002, 0.002) - 0.007 * joint
         seal = {"jade":.58,"verde":.94,"gallery":.77,"rose":.61,"rim":.64,"field":.48,
-                "travertine":.54,"basalt":.91}.get(name,0.) * (1.-joint)
+                "travertine":.54,"basalt":.65}.get(name,0.) * (1.-joint)
         microsurface = gloss + rough * (.017 if polished else .040) + (.32 if polished else .17) * joint
         if name in ("field","rim"):
-            hone = (.06 + .13*(lot%3)/2.)*(1.-joint)
+            hone = (.02 + .04*(lot%3)/2.)*(1.-joint)
             microsurface -= hone
             seal += hone*.70
         return colour, relief, np.clip(microsurface,.085,.92), np.zeros_like(seam), seal

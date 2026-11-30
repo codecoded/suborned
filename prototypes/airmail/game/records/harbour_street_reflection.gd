@@ -1,6 +1,5 @@
 extends Node
-# One small camera serves districts with glossy street surfaces. Honed Crown stone
-# and the upper decks take their reflections from the baked district captures.
+# Dry public surfaces use baked light. The mirror serves visible water and its splash rim.
 const LAYER = 18
 const LAYER_MASK = 1 << (LAYER-1)
 var target: SubViewport
@@ -12,16 +11,12 @@ var age = 1.
 var active = false
 var enabled = true
 var last_eye = Transform3D.IDENTITY
-var live_districts: Array[Rect2] = []
+var water_bounds: Array[AABB] = []
 
 func setup(office, finishes):
     game = office
     materials = finishes
     if DisplayServer.get_name()=="headless" or "--atlas-only" in OS.get_cmdline_user_args(): return
-    for district in game.nav.HARBOUR.data.regions:
-        if district.id == "crown": continue
-        var r = district.bounds
-        live_districts.append(Rect2(r[0],r[1],r[2],r[3]))
     target = SubViewport.new()
     mirror = Camera3D.new()
     proxy = preload("res://records/harbour_mirrors.scn").instantiate()
@@ -30,7 +25,11 @@ func setup(office, finishes):
     for n in game.world.harbour.find_children("*","MeshInstance3D",true,false):
         var section = String(n.get_parent().name)
         var kind = String(n.name).get_slice("_",0)
-        if section in ["sidewalk","carriageway"] or kind in ["pavers","distant","glass","water"]: continue
+        if kind=="water":
+            var extent: AABB = n.global_transform * n.get_aabb()
+            water_bounds.append(extent.grow(2.25)) # Includes the wet mosaic and the fountain spray.
+            continue
+        if section in ["sidewalk","carriageway"] or kind in ["pavers","distant","glass"]: continue
         if section!="city" or kind in ["viaduct","arcade","opal"]:
             n.set_layer_mask_value(LAYER,true)
     for child in game.world.harbour.get_node("cafe").get_children():
@@ -55,14 +54,26 @@ func setup(office, finishes):
     for m in materials: m.set_shader_parameter("street_image",target.get_texture())
     process_priority = 100
 
-func near_live_district(eye: Camera3D, view_size: Vector2, depth: float) -> bool:
-    # Enclose the mirrored frustum down to its far corners, including wide or portrait lenses.
-    var aspect = maxf(view_size.x/view_size.y,view_size.y/view_size.x)
-    var slope = tan(deg_to_rad(eye.fov*.5))
-    var reach = depth*sqrt(1.+slope*slope*(1.+aspect*aspect))
-    var p = Vector2(eye.global_position.x,eye.global_position.z)
-    for bounds in live_districts:
-        if bounds.grow(reach).has_point(p): return true
+func water_in_view(eye: Camera3D, depth: float) -> bool:
+    var mirror_eye = eye.global_position
+    var forward = -eye.global_basis.z
+    mirror_eye.y *= -1.
+    forward.y *= -1.
+    var planes: Array[Plane] = []
+    for bounds in water_bounds:
+        var centre = bounds.get_center()
+        var half_size = bounds.size*.5
+        var z = forward.dot(centre-mirror_eye)
+        var radius = forward.abs().dot(half_size)
+        if z+radius<0. or z-radius>depth: continue
+        # Only a receiver visible to the player's lens can use a mirror update.
+        if planes.is_empty(): planes = eye.get_frustum()
+        var visible = true
+        for plane in planes:
+            if plane.distance_to(centre)>plane.normal.abs().dot(half_size):
+                visible = false
+                break
+        if visible: return true
     return false
 
 func _process(delta):
@@ -71,9 +82,8 @@ func _process(delta):
     var eye = game.get_viewport().get_camera_3d()
     if eye: eye.set_cull_mask_value(LAYER,false)
     var use = enabled and eye and eye.projection==Camera3D.PROJECTION_PERSPECTIVE and eye.global_position.y<23. and eye.global_position.y>.4 and eye.global_basis.z.y<.91
-    var viewport_size = game.get_viewport().get_visible_rect().size.max(Vector2.ONE)
     var depth = clampf(eye.global_position.y*2.25+34.,38.,76.) if use else 0.
-    if use: use = near_live_district(eye,viewport_size,depth)
+    if use: use = water_in_view(eye,depth)
     if use != active:
         active = use
         for m in materials: m.set_shader_parameter("street_enabled",active)
@@ -86,6 +96,7 @@ func _process(delta):
     if age < interval: return
     age = fmod(age,interval)
     last_eye = eye.global_transform
+    var viewport_size = game.get_viewport().get_visible_rect().size.max(Vector2.ONE)
     var height = clampi(roundi(384.*viewport_size.y/maxf(viewport_size.x,1.)),128,512)
     target.size = Vector2i(384,height)
     mirror.fov = eye.fov

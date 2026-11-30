@@ -6,8 +6,8 @@ import subprocess
 import tempfile
 
 # Source chapters in harbour_light_film.gd. Each camera move lasts three seconds.
-CHAPTERS = [(7, "Exchange Gallery"), (3, "Crown Circus"), (4, "Zephyr Hall"),
-            (1, "Café arcade"), (2, "Sunset Lido"), (8, "Civic Records")]
+CHAPTERS = [(7, "Exchange Gallery"), (4, "Zephyr Hall"), (2, "Sunset Lido"),
+            (1, "Café arcade"), (3, "Crown Circus"), (8, "Civic Records")]
 
 
 def run(*args):

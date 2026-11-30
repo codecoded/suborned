@@ -12,7 +12,6 @@ uniform sampler2D street_image : filter_linear, repeat_disable;
 uniform mat4 street_projector;
 uniform float street_depth = 76.;
 
-const int CROWN_CIRCUS = 2; // Region order follows the baked district charts.
 const vec4 FLOOR_CHARTS[5] = {
     vec4(0.,0.,1024.,512.), vec4(1024.,0.,512.,256.), vec4(1536.,0.,512.,256.),
     vec4(1024.,256.,512.,256.), vec4(1536.,256.,512.,256.)
@@ -82,8 +81,8 @@ vec4 local_radiance(vec3 p, vec3 reflected, float roughness, int region) {
     return vec4(light,weight*reflection_weight);
 }
 
-vec4 street_radiance(vec4 baked,vec3 p,vec3 n,float roughness,float polish,int region) {
-    if (!street_enabled || region==CROWN_CIRCUS || reflection_weight<=0. || p.y>1.25 || polish<.06 || roughness>.54) return baked;
+vec4 street_radiance(vec4 baked,vec3 p,vec3 n,float roughness,float wet) {
+    if (!street_enabled || reflection_weight<=0. || p.y>1.25 || wet<.06 || roughness>.54) return baked;
     // Reproject world space with the matrix from the last capture, also while the player turns.
     vec4 clip = street_projector*vec4(p+vec3(n.x,0.,n.z)*.65,1.);
     if (clip.w<.1 || clip.w>=street_depth) return baked;
@@ -97,7 +96,7 @@ vec4 street_radiance(vec4 baked,vec3 p,vec3 n,float roughness,float polish,int r
         sample_colour = (sample_colour*2. + texture(street_image,uv+spread) + texture(street_image,uv-spread)
             + texture(street_image,uv+vec2(-spread.x,spread.y)) + texture(street_image,uv+vec2(spread.x,-spread.y)))/6.;
     }
-    float cover = edge*sample_colour.a*polish*(1.-smoothstep(.22,.54,roughness));
+    float cover = edge*sample_colour.a*wet*(1.-smoothstep(.22,.54,roughness));
     // The low exposure preserves bright glazing in an 8-bit Compatibility render target.
     vec3 c = sample_colour.rgb/max(sample_colour.a,.01);
     vec3 linear_light = mix(c/12.92,pow(max((c+.055)/1.055,vec3(0.)),vec3(2.4)),step(vec3(.04045),c))/.32;
