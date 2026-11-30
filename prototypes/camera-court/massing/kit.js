@@ -1,5 +1,6 @@
 import * as T from "three";
 import { promenadeFinish, brushedAlloy } from "./quarter-materials.js";
+import { transitFinish, trimUV } from "./transit-trim.js";
 import { facadeMaterial } from "./facade.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
@@ -93,6 +94,8 @@ export function batch(scene, separateRooms = false) {
     const facades = facadeMaterial();
     const materials = {
         glass: glazing,
+        liftglass: glazing,
+        hardware: transitFinish(),
         solid,
         viaduct: solid,
         pavers: promenadeFinish(),
@@ -109,7 +112,7 @@ export function batch(scene, separateRooms = false) {
         head = new T.Color(),
         sill = new T.Color();
     function put(g, x, y, z, c, options = {}) {
-        const type = options.opal ? "opal" : options.arcade ? "arcade" : options.water ? "water" : options.glass
+        const type = options.trim !== undefined ? "hardware" : options.glass === "lift" ? "liftglass" : options.opal ? "opal" : options.arcade ? "arcade" : options.water ? "water" : options.glass
             ? "glass"
             : options.alloy
               ? "alloy"
@@ -124,11 +127,14 @@ export function batch(scene, separateRooms = false) {
                       : options.distant
                         ? "distant"
                         : "solid";
+        // Fittings ride in the existing opaque sector draw. Plain triangles in that
+        // sector take a sentinel UV and keep their original vertex-painted finish.
+        const binType = type === "hardware" ? "solid" : type;
         const sector = type === "distant" ? 320 : type === "viaduct" ? 112 : type === "tower" ? 96 : 38;
-        const id = [type, room || "city", Math.floor(x / sector), Math.floor(z / sector)].join("__");
+        const id = [binType, room || "city", Math.floor(x / sector), Math.floor(z / sector)].join("__");
         let bin = bins.get(id);
         if (!bin) {
-            bin = { type, items: [] };
+            bin = { type: binType, items: [], hasTrim: false };
             bins.set(id, bin);
         }
         const geo = g.index ? g.toNonIndexed() : g;
@@ -139,6 +145,14 @@ export function batch(scene, separateRooms = false) {
                 uv.fill(0.06);
                 geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
             }
+        } else if (type === "hardware") {
+            trimUV(geo, options);
+            bin.hasTrim = true;
+        } else if (type === "liftglass") {
+            const uv = geo.attributes.uv;
+            for (let i = 0; i < uv.count; i++)
+                uv.setXY(i, options.arcStart + uv.getX(i) * options.arcSpan,
+                    options.glassBase + uv.getY(i) * options.glassHeight);
         } else geo.deleteAttribute("uv");
         matrix.compose(
             v.set(x, y, z),
@@ -149,7 +163,7 @@ export function batch(scene, separateRooms = false) {
         const pos = geo.attributes.position,
             rgb = new Float32Array(pos.count * 3);
         // Clear lift panels and smoked passenger windows can share a batch.
-        color.set(type === "glass" ? (options.glass === "smoked" ? 0x54838b : 0xffffff) : c);
+        color.set(type === "liftglass" ? 0xffffff : type === "glass" ? (options.glass === "smoked" ? 0x54838b : 0xffffff) : c);
         if (type === "window") {
             geo.computeBoundingBox();
             sill.copy(color).lerp(sillTint, 0.33);
@@ -180,19 +194,27 @@ export function batch(scene, separateRooms = false) {
     function finish() {
         const opaque = [];
         const clay = new T.MeshStandardMaterial({ color: 0xd8d1c2, roughness: 0.91 });
-        for (const [id, { items, type }] of bins) {
+        for (const [id, { items, type, hasTrim }] of bins) {
+            if (hasTrim) {
+                for (const part of items) {
+                    if (part.attributes.uv) continue;
+                    const sentinel = new Float32Array(part.attributes.position.count * 2).fill(-1);
+                    part.setAttribute("uv", new T.BufferAttribute(sentinel, 2));
+                }
+            }
             const geo = mergeGeometries(items);
             if (!geo) throw Error("Incompatible architectural geometry");
             for (const g of items) g.dispose();
             geo.computeBoundingSphere();
-            const mesh = new T.Mesh(geo, materials[type]);
-            mesh.name = id;
-            mesh.castShadow = type !== "glass" && type !== "distant";
+            const mesh = new T.Mesh(geo, hasTrim ? materials.hardware : materials[type]);
+            mesh.name = hasTrim ? id.replace(/^solid__/, "hardware__") : id;
+            const transparent = type === "glass" || type === "liftglass";
+            mesh.castShadow = !transparent && type !== "distant";
             mesh.receiveShadow = mesh.castShadow;
             mesh.matrixAutoUpdate = false;
-            if (type === "glass") mesh.renderOrder = 2;
+            if (transparent) mesh.renderOrder = 2;
             scene.add(mesh);
-            if (type !== "glass") opaque.push([mesh, mesh.material]);
+            if (!transparent) opaque.push([mesh, mesh.material]);
         }
         bins.clear();
         return (enabled) => {

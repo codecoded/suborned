@@ -12,6 +12,17 @@ func _initialize():
     var img = Image.create_from_data(int(dims[0]),int(dims[1]),false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(src+"/facade.rgba"))
     img.generate_mipmaps()
     var texture = ImageTexture.create_from_image(img)
+    var trim_dims = JSON.parse_string(FileAccess.get_file_as_string(src+"/transit-trim.json"))
+    var trim = Image.create_from_data(int(trim_dims[0]),int(trim_dims[1]),false,Image.FORMAT_RGBA8,FileAccess.get_file_as_bytes(src+"/transit-trim.rgba"))
+    var trim_path = dst+"/transit_trim.png"
+    if "--check" in args:
+        if Image.load_from_file(trim_path).get_data()!=trim.get_data():
+            push_error("Transit trim atlas differs")
+            quit(1)
+            return
+    elif trim.save_png(trim_path)!=OK:
+        quit(1)
+        return
     var materials = {}
     var city = Node3D.new()
     city.name = "Harbour"
@@ -39,10 +50,10 @@ func _initialize():
             if kind in ["tower","distant"]:
                 m.albedo_texture = texture
                 m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-            if kind in ["window","glass","alloy"]:
+            if kind in ["window","glass","liftglass","alloy"]:
                 m.metallic = .34 if kind=="window" else .48
                 m.roughness = .23
-            if kind=="glass":
+            if kind in ["glass","liftglass"]:
                 m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
                 m.albedo_color = Color(.66,.85,.87,.21)
                 m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -50,10 +61,22 @@ func _initialize():
         var geo = ArrayMesh.new()
         geo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
         geo.surface_set_material(0,materials[kind])
+        if section=="liftcar":
+            var car_path = dst+"/transit_cab.res"
+            if "--check" in args:
+                var other = load(car_path) as ArrayMesh
+                if not other or geo.surface_get_arrays(0)!=other.surface_get_arrays(0):
+                    push_error("Lift car geometry differs")
+                    quit(1)
+                    return
+            elif ResourceSaver.save(geo,car_path,ResourceSaver.FLAG_COMPRESS)!=OK:
+                quit(1)
+                return
+            continue
         var mesh = MeshInstance3D.new()
         mesh.mesh = geo
         mesh.name = "_".join(id.slice(2)) if section=="train" else (kind+"_"+"_".join(id.slice(2)))
-        if kind in ["distant","glass"]: mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        if kind in ["distant","glass","liftglass"]: mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         if section=="train":
             trains.add_child(mesh)
             mesh.owner=trains

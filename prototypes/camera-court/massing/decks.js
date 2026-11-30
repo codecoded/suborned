@@ -1,6 +1,7 @@
-import { surfaces, heights, contains, lifts, shaft, stairs, columns, landings } from "./plan.js";
-import { cabinPoint } from "./landings.js";
-import { paint as p, cyl, sleeve, hoop } from "./kit.js";
+import { surfaces, heights, contains, lifts, stairs, columns, landings } from "./plan.js";
+import { liftFrame } from "./lift-fittings.js";
+import { grip, stanchion } from "./transit-trim.js";
+import { paint as p, cyl } from "./kit.js";
 import { platforms } from "./city-rail.js";
 import { stairFlight } from "./stair-flight.js";
 
@@ -53,11 +54,11 @@ function makeDeck(k, level) {
         const x = (a[0] + b[0]) / 2,
             z = (a[1] + b[1]) / 2;
         k.block(x, h - 0.29, z, dx || 0.12, 0.19, dz || 0.12, trim);
-        k.rod([a[0], h + 0.96, a[1]], [b[0], h + 0.96, b[1]], 0.065, p.metal);
+        k.rod([a[0], h + 0.96, a[1]], [b[0], h + 0.96, b[1]], 0.065, p.metal, grip(len));
         k.rod([a[0], h + 0.34, a[1]], [b[0], h + 0.34, b[1]], 0.034, trim);
         for (let i = 0; i < Math.ceil(len / 3.2); i++) {
             const t = (i + 0.5) / Math.ceil(len / 3.2);
-            k.block(a[0] + dx * t, h + 0.48, a[1] + dz * t, 0.085, 0.96, 0.085, p.metal);
+            k.block(a[0] + dx * t, h + 0.48, a[1] + dz * t, 0.105, 0.96, 0.105, p.metal, 0, stanchion);
         }
     }
     // Merge consecutive boundary spans, so unrelated grid cuts never multiply rail joints.
@@ -93,9 +94,9 @@ function flight(k, f) {
     k.put(stairFlight(run, rise, f.width), ...g(0.5), p.plaster, { yaw: -Math.atan2(dz, dx), pavers: true });
     for (const sign of [-1, 1]) {
         const off = sign * (f.width / 2 - 0.05);
-        k.rod(g(0, off, 0.96), g(1, off, 0.96), 0.07, p.metal);
+        k.rod(g(0, off, 0.96), g(1, off, 0.96), 0.07, p.metal, grip(Math.hypot(run, rise)));
         k.rod(g(0, off, -0.22), g(1, off, -0.22), 0.16, p.gallery);
-        for (let t = 0.035; t < 1; t += 0.105) k.rod(g(t, off, -0.2), g(t, off, 0.96), 0.043, p.metal);
+        for (let t = 0.035; t < 1; t += 0.105) k.rod(g(t, off, -0.2), g(t, off, 0.96), 0.051, p.metal, stanchion);
     }
 }
 export function infrastructure(k) {
@@ -119,34 +120,5 @@ export function infrastructure(k) {
     }
     k.block(-61.9, 8.64, 9.8, 60.4, 0.55, 0.65, p.plaster);
     for (const f of stairs) flight(k, f);
-    for (const l of lifts) {
-        const s = shaft(l),
-            top = heights[l.stops.at(-1)] + 3.25;
-        k.put(sleeve(s.r, top), s.x, top / 2, s.z, p.water, { glass: true, yaw: l.yaw });
-        for (let j = 0; j < l.stops.length; j++) {
-            const y = heights[l.stops[j]],
-                next = j + 1 < l.stops.length ? heights[l.stops[j + 1]] : top;
-            if (next - y > 2.75)
-                k.put(sleeve(s.r, next - y - 2.55, -0.68, 1.36), s.x, (next + y + 2.55) / 2, s.z, p.water, {
-                    glass: true,
-                    yaw: l.yaw,
-                });
-            k.put(hoop(s.r, 0.066), s.x, y + 0.12, s.z, p.brass);
-            k.put(hoop(s.r, 0.06), s.x, y + 2.52, s.z, p.metal);
-            // Flat threshold meets the sliding doors on the public side.
-            const sill = cabinPoint(l, 0, 1.6);
-            k.block(sill.x, y - 0.046, sill.z, 1.88, 0.1, 1.03, p.cap, 0.07, { yaw: l.yaw });
-        }
-        for (const a of [-2.45, -1.05, 1.05, 2.45]) {
-            const { x, z } = cabinPoint(l, (s.r - 0.03) * Math.sin(a), (s.r - 0.03) * Math.cos(a));
-            k.put(cyl(0.047, 0.06, top, 8), x, top / 2, z, p.metal);
-        }
-        for (const side of [-1, 1]) {
-            const jamb = cabinPoint(l, side * 1.03, 1.3);
-            k.put(cyl(0.085, 0.095, top, 8), jamb.x, top / 2, jamb.z, p.metal);
-        }
-        k.put(cyl(s.r + 0.32, s.r + 0.24, 0.24, 40), s.x, top + 0.06, s.z, p.cap);
-        k.put(hoop(s.r + 0.25, 0.052), s.x, top - 0.06, s.z, p.brass);
-        k.put(cyl(s.r + 0.12, s.r + 0.24, 0.14, 32), s.x, 0.05, s.z, p.stone);
-    }
+    for (const lift of lifts) liftFrame(k, lift, heights);
 }

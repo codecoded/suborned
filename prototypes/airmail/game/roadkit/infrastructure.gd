@@ -1,17 +1,16 @@
 extends RefCounted
 
-const Arcades = preload("res://roadkit/arcades.glb")
+const CABIN = preload("res://records/transit_cab.res")
+const TRIM = preload("res://records/transit_trim.tres")
 var cabs = []
 var levels
 
 func build(w):
     levels=w.layout.levels
-    var old_kit=Arcades.instantiate()
-    var prototype=old_kit.find_child("CabinCar",true,false)
-    var cab_material=preload("res://roadkit/finishes.gd").new().hardware
     for lift in levels.lifts:
-        var cab=prototype.duplicate()
-        cab.material_override=cab_material
+        var cab=MeshInstance3D.new()
+        cab.mesh=CABIN
+        cab.material_override=TRIM
         w.add_child(cab)
         cab.position=Vector3(lift.at.x,0,lift.at.y)
         cab.rotation.y=lift.yaw
@@ -19,7 +18,6 @@ func build(w):
         for level in lift.levels:
             var pos=Vector3(lift.sill.x,levels.HEIGHT[level]+1.64,lift.sill.y)
             w.letter(w,lift.name.to_upper(),pos,.13,"#fff0c6",lift.yaw)
-    old_kit.free()
 
 func update():
     for i in cabs.size(): cabs[i].position.y=levels.cabins[i].y

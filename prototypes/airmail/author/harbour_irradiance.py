@@ -46,7 +46,7 @@ def read_geometry(path, recipe):
             c = np.frombuffer(take(),"<f4").reshape(-1,4)
             take()
             ix = np.frombuffer(take(),"<i4").reshape(-1,3)
-            if kind=="glass" or section=="train":
+            if kind in ("glass", "liftglass") or section in ("train", "liftcar"):
                 continue
             tri = p[ix]
             triangles.append(tri)

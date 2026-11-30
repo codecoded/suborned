@@ -13,7 +13,7 @@ func _initialize():
     var sectors = {}
     for node in city.get_node("city").get_children():
         var id = String(node.name)
-        if id.get_slice("_",0) not in ["solid","window","tower","alloy"]: continue
+        if id.get_slice("_",0) not in ["solid","hardware","window","tower","alloy"]: continue
         var sector = id.substr(id.find("_")+1)
         var arrays = node.mesh.surface_get_arrays(0)
         var vertices:PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]

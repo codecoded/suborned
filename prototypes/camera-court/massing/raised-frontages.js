@@ -1,5 +1,7 @@
+import { SphereGeometry } from "three";
 import { paint as p, cyl } from "./kit.js";
 import { terraces, marketColumns, marketHall } from "./terraces.js";
+import { fascia, grip, joint, stanchion } from "./transit-trim.js";
 import { vault } from "./sections.js";
 
 export function raisedEntrances(k) {
@@ -18,23 +20,26 @@ export function raisedEntrances(k) {
                 cx = (ax + bx) / 2,
                 cz = (az + bz) / 2;
             if (flight) {
-                k.rod([ax, 0.78, az], [bx, t.h + 0.78, bz], 0.057, p.metal);
+                const shoulder = t.h + .89;
+                k.rod([ax, .78, az], [bx, shoulder, bz], .065, p.metal, grip(Math.hypot(len, shoulder - .78)));
+                k.put(new SphereGeometry(.071, 10, 6), bx, shoulder, bz, p.metal, joint);
                 for (const fraction of [0.08, 0.92]) {
                     const xx = ax + (bx - ax) * fraction,
                         zz = az + (bz - az) * fraction,
-                        hh = t.h * fraction;
-                    k.block(xx, hh + 0.38, zz, 0.085, 0.76, 0.085, p.metal);
+                        hh = t.h * fraction,
+                        post = .78 + .11 * fraction;
+                    k.block(xx, hh + post / 2, zz, .105, post, .105, p.metal, 0, stanchion);
                 }
             } else {
                 const wide = Math.abs(bx - ax),
                     deep = Math.abs(bz - az);
                 k.block(cx, t.h + 0.22, cz, wide || 0.32, 0.44, deep || 0.32, p.plaster);
-                k.block(cx, t.h + 0.48, cz, wide || 0.39, 0.085, deep || 0.39, p.gallery);
+                k.block(cx, t.h + 0.48, cz, wide || 0.39, 0.12, deep || 0.39, p.gallery, 0, fascia(len));
                 if (len > 1.6) {
-                    k.rod([ax, t.h + 0.89, az], [bx, t.h + 0.89, bz], 0.055, p.metal);
+                    k.rod([ax, t.h + 0.89, az], [bx, t.h + 0.89, bz], 0.063, p.metal, grip(len));
                     for (let i = 0; i < Math.ceil(len / 3); i++) {
                         const f = (i + 0.5) / Math.ceil(len / 3);
-                        k.block(ax + (bx - ax) * f, t.h + 0.68, az + (bz - az) * f, 0.074, 0.4, 0.074, p.metal);
+                        k.block(ax + (bx - ax) * f, t.h + 0.68, az + (bz - az) * f, 0.10, 0.4, 0.10, p.metal, 0, stanchion);
                     }
                 }
             }

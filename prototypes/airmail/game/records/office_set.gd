@@ -141,10 +141,15 @@ func _ready():
     water.shader=preload("res://records/harbour_water.gdshader")
     set_floor_light(water)
     street_surfaces = [stone,water]
+    var lift_glass = ShaderMaterial.new()
+    lift_glass.shader = preload("res://records/lift_glass.gdshader")
+    lift_glass.set_shader_parameter("neighbourhood",preload("res://assets/arcade_reflection.jpg"))
     for n in harbour.find_children("*","MeshInstance3D",true,false):
         var section=String(n.get_parent().name)
         if section=="sidewalk" or String(n.name).begins_with("pavers_"):
             n.material_override=stone
+        elif String(n.name).begins_with("hardware_"): n.material_override=preload("res://records/transit_trim.tres")
+        elif String(n.name).begins_with("liftglass_"): n.material_override=lift_glass
         elif String(n.name).begins_with("water_"): n.material_override=water
         elif String(n.name).begins_with("arcade_"): n.material_override=clock_glass
         elif String(n.name).begins_with("opal_"): n.material_override=lantern

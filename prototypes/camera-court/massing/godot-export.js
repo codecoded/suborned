@@ -7,6 +7,8 @@ import { buildDistrict } from "./district.js";
 import { districtInterests } from "./quarter-interests.js";
 import { facadeMaterial } from "./facade.js";
 import { skytrainCars } from "./skytrain-model.js";
+import { liftCar } from "./lift-fittings.js";
+import { trimTexture } from "./transit-trim.js";
 import { coloured } from "./life.js";
 import { writeLayout } from "./godot-layout.js";
 
@@ -40,9 +42,10 @@ function array(a) {
     count(b.length);
     writeSync(file, b);
 }
-count(buildings.length + train.length);
+const car = liftCar();
+count(buildings.length + train.length + 1);
 let triangles = 0;
-for (const [i, mesh] of [...buildings, ...train].entries()) {
+for (const [i, mesh] of [...buildings, ...train, car].entries()) {
     array(Buffer.from(mesh.name || "solid__city__interest" + i));
     const input = mesh.geometry;
     input.applyMatrix4(mesh.matrixWorld);
@@ -69,5 +72,8 @@ closeSync(file);
 const atlas = facadeMaterial().map.image;
 writeFileSync(join(dir, "facade.rgba"), atlas.data);
 writeFileSync(join(dir, "facade.json"), JSON.stringify([atlas.width, atlas.height]));
+const trim = trimTexture().image;
+writeFileSync(join(dir, "transit-trim.rgba"), trim.data);
+writeFileSync(join(dir, "transit-trim.json"), JSON.stringify([trim.width, trim.height]));
 writeLayout(join(dir, "harbour_plan.json"));
 console.log(buildings.length, "city batches,", triangles, "source triangles");
