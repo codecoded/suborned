@@ -144,6 +144,14 @@ func _ready():
     var water=ShaderMaterial.new()
     water.shader=preload("res://records/harbour_water.gdshader")
     set_floor_light(water)
+    var basin_areas=PackedVector4Array()
+    for basin in FLOOR_LIGHT.data.waterBasins:
+        var a=basin.area
+        basin_areas.append(Vector4(a[0],a[1],a[2],a[3]))
+    water.set_shader_parameter("basin_areas",basin_areas)
+    water.set_shader_parameter("basin_grid",int(FLOOR_LIGHT.data.waterGrid))
+    water.set_shader_parameter("basin_radiance",preload("res://records/water_radiance.png"))
+    water.set_shader_parameter("fountain_mosaic",preload("res://records/fountain_mosaic.png"))
     street_surfaces = [stone,water]
     var lift_glass = ShaderMaterial.new()
     lift_glass.shader = preload("res://records/lift_glass.gdshader")
@@ -167,6 +175,7 @@ func _ready():
             if section=="cafe_edge": n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         elif n.get_parent().name=="carriageway": n.material_override=road
         elif String(n.name).begins_with("window_"): n.material_override=shop_windows.get(section,glass)
+    preload("res://records/civic_fountain.gd").place(self)
     for mass in layout.HARBOUR.data.masses:
         var section=harbour.get_node_or_null(NodePath(mass.id))
         if section==null: section=harbour

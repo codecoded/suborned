@@ -22,7 +22,7 @@ import { zephyrArchitecture } from "./zephyr-hall.js";
 import { quarterEdges } from "./quarter-edges.js";
 import { quarterFrontages } from "./quarter-frontages.js";
 
-function streets(k) {
+function streets(k, originalFountain) {
     k.section?.("city_ground");
     k.put(new T.PlaneGeometry(2850, 2750).rotateX(-Math.PI / 2), -140, -.49, -100, 0xa79a83, floorFinish.ground);
     k.section?.("carriageway");
@@ -73,6 +73,22 @@ function streets(k) {
                 k.put(cyl(0.12, 0.13, 0.04, 10), xx, -0.125, line, p.brass, floorFinish.metal);
     }
     const [fx, fz] = office.fountain;
+    if (originalFountain) {
+        // The Records player places the original sculpture here. Keep its water and
+        // the raised 12 mm meniscus in the street's existing water batch.
+        const hole = .546, seam = .045;
+        k.put(new T.RingGeometry(hole+seam,2.94,64).rotateX(-Math.PI/2),fx,.39,fz,p.water,{water:true});
+        const profile = [[hole-.018,.402],[hole-.005,.396],[hole+.012,.3915],[hole+seam,.39]];
+        const lip = new T.LatheGeometry(profile.map(([r,h])=>new T.Vector2(r,h)),64);
+        const index=lip.index, normal=lip.attributes.normal;
+        for (let i=0;i<index.count;i+=3) {
+            const b=index.getX(i+1);
+            index.setX(i+1,index.getX(i+2)); index.setX(i+2,b);
+        }
+        for(let i=0;i<normal.count;i++) normal.setXYZ(i,-normal.getX(i),-normal.getY(i),-normal.getZ(i));
+        k.put(lip,fx,0,fz,p.water,{water:true});
+        return;
+    }
     k.put(cyl(3.61, 3.76, 0.45, 40), fx, 0.2, fz, p.cap, floorFinish.stone);
     k.put(cyl(3.28, 3.28, 0.08, 40), fx, 0.44, fz, p.water, { water: true });
     k.put(cyl(0.38, 0.92, 1.35), fx, 1.07, fz, p.shade);
@@ -131,9 +147,9 @@ export function cityBuildings(k) {
     quarterFrontages(k);
     quarterEdges(k);
 }
-export function buildDistrict(scene, separateRooms = false, { furnishedCafe = false } = {}) {
+export function buildDistrict(scene, separateRooms = false, { furnishedCafe = false, originalFountain = false } = {}) {
     const k = batch(scene, separateRooms);
-    streets(k);
+    streets(k, originalFountain);
     raisedEntrances(k);
     rocketMarket(k);
     streetDining(k, furnishedCafe);

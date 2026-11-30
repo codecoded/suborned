@@ -5,17 +5,31 @@ const UPS = [Vector3.UP,Vector3.UP,Vector3.FORWARD,Vector3.BACK,Vector3.UP,Vecto
 var game
 var camera = Camera3D.new()
 
+func water_positions(recipe):
+    var positions = []
+    var grid = int(recipe.waterGrid)
+    for basin in recipe.waterBasins:
+        var a = basin.area
+        for z in grid:
+            for x in grid:
+                var at = [lerpf(a[0],a[2],float(x)/(grid-1)),basin.height,lerpf(a[1],a[3],float(z)/(grid-1))]
+                positions.append({"name":"%s-%d-%d"%[basin.name,x,z],"at":at})
+    return positions
+
 func _initialize():
     call_deferred("capture")
 
 func capture():
-    var output = OS.get_cmdline_user_args()[-1]
+    var args = OS.get_cmdline_user_args()
+    var output = args[-1]
+    var water_only = "--water" in args
     game = load("res://records/office.tscn").instantiate()
     game.reviewing = true
     root.add_child(game)
     game.silence()
     game.set_process(false)
-    if "street_reflections" in game: game.street_reflections.enabled = false
+    game.street_reflections.enabled = false
+    game.street_reflections.set_process(false)
     game.ui.root.hide()
     # Only the authored street can appear in a fixed capture. The cell, rolling stock,
     # labels and lived-in routes remain dynamic in the game.
@@ -27,13 +41,32 @@ func capture():
     for child in game.find_children("*","Label3D",true,false): child.hide()
     for n in game.world.harbour.find_children("*","MeshInstance3D",true,false):
         var material = n.material_override as ShaderMaterial
+        if material and material.shader.resource_path == "res://records/atom_fountain.gdshader":
+            material.set_shader_parameter("bake_static",true)
+            material.set_shader_parameter("reflection_weight",0.)
+        if material and material.shader.resource_path == "res://records/fountain_jets.gdshader":
+            n.hide()
         if material in game.world.street_surfaces:
             # Prevent previously baked floor light from feeding a later bake.
             material.set_shader_parameter("indirect_weight",0.)
             material.set_shader_parameter("reflection_weight",0.)
             if material.shader.resource_path == "res://records/harbour_water.gdshader":
                 material.set_shader_parameter("freeze_waves", true)
+                if water_only: n.hide()
     var env = game.find_children("*","WorldEnvironment",true,false)[0].environment
+    if water_only:
+        if not game.street_reflections.mirror:
+            push_error("Add --live-water to capture the reference camera's static geometry")
+            quit(1)
+            return
+        # The reference camera supplies only nearby street silhouettes over the
+        # district reflection. Preserve that coverage in the fourth atlas channel.
+        game.street_reflections.proxy.show()
+        camera.cull_mask = game.street_reflections.mirror.cull_mask
+        camera.far = 60.
+        env = game.street_reflections.mirror.environment.duplicate()
+        camera.environment = env
+        root.transparent_bg = true
     env.adjustment_enabled = false
     env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
     root.add_child(camera)
@@ -43,14 +76,16 @@ func capture():
     camera.current = true
     camera.fov = 90.
     camera.near = .05
-    camera.far = 1100.
+    if not water_only: camera.far = 1100.
     var recipe = load("res://records/harbour_floor_light.json").data
-    for probe in recipe.probes+recipe.skylines:
+    var probes = water_positions(recipe) if water_only else recipe.probes+recipe.skylines
+    var exposures = [.32] if water_only else [1.,.25,.03125]
+    for probe in probes:
         camera.position = Vector3(probe.at[0],probe.at[1],probe.at[2])
         var directory = output.path_join(probe.name)
         DirAccess.make_dir_recursive_absolute(directory)
-        for stop in 3:
-            env.tonemap_exposure = [1.,.25,.03125][stop]
+        for stop in exposures.size():
+            env.tonemap_exposure = exposures[stop]
             for i in 6:
                 camera.look_at(camera.position+DIRECTIONS[i],UPS[i])
                 for j in 3: await RenderingServer.frame_post_draw

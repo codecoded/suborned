@@ -32,7 +32,8 @@ def load_cube(directory):
         mix = np.clip((bright.max(axis=2, keepdims=True) - .78) / .18, 0, 1)
         hot_mix = np.clip((dark.max(axis=2,keepdims=True) - .78) / .18, 0, 1)
         unbounded = dark * 4. * (1 - hot_mix) + hot * 32. * hot_mix
-        faces.append(bright * (1 - mix) + unbounded * mix)
+        rgb = bright * (1 - mix) + unbounded * mix
+        faces.append(rgb)
     return np.stack(faces)
 
 
@@ -51,11 +52,11 @@ def sample_cube(cube, directions):
     ax, ay = (x - x0)[:,None], (y - y0)[:,None]
     top = cube[side,y0,x0] * (1 - ax) + cube[side,y0,x1] * ax
     low = cube[side,y1,x0] * (1 - ax) + cube[side,y1,x1] * ax
-    return (top * (1 - ay) + low * ay).astype("f").reshape(directions.shape)
+    return (top * (1 - ay) + low * ay).astype("f").reshape(*directions.shape[:-1],cube.shape[-1])
 
 
-def octahedron():
-    grid = np.linspace(-1,1,TILE-2*BORDER,dtype="f")
+def octahedron(tile=TILE):
+    grid = np.linspace(-1,1,tile-2*BORDER,dtype="f")
     x,y = np.meshgrid(grid,grid)
     z = 1. - abs(x) - abs(y)
     fold_x = (1.-abs(y)) * np.where(x<0,-1.,1.)
@@ -86,11 +87,40 @@ def prefilter(cube, normals, roughness, samples):
         s = slice(start,start+320)
         dirs = tangent[s,None,:]*lx[None,valid,None] + bitangent[s,None,:]*ly[None,valid,None] + n[s,None,:]*lz[None,valid,None]
         chunks.append((sample_cube(cube,dirs)*weights[None,:,None]).sum(axis=1))
-    return np.concatenate(chunks).reshape(normals.shape)
+    return np.concatenate(chunks).reshape(*normals.shape[:-1],cube.shape[-1])
 
 
-def build(directory, output, samples):
+def water_sheet(directory, output, recipe):
+    grid, tile = recipe["waterGrid"], 128
+    basins = recipe["waterBasins"]
+    normals = octahedron(tile)
+    sheet = np.zeros((grid*tile,len(basins)*grid*tile,4),dtype="uint8")
+    for i,basin in enumerate(basins):
+        for z in range(grid):
+            for x in range(grid):
+                capture = directory / f"{basin['name']}-{x}-{z}"
+                faces = []
+                for face in range(6):
+                    raw = np.asarray(Image.open(capture / f"0-{face}.png").convert("RGBA"),dtype="f")
+                    alpha = raw[:,:,3:4]/255.
+                    rgb = linear(raw[:,:,:3]/np.maximum(alpha,.01))*alpha/.32
+                    faces.append(np.concatenate((rgb,alpha),axis=2))
+                # The reference mirror uses a single colour lookup on water. Band-limit
+                # the sharper near-field capture before reducing it to 124 angular texels.
+                light = prefilter(np.stack(faces),normals,.075,16)
+                light[:,:,:3] = np.sqrt(np.clip(light[:,:,:3]/4.,0.,1.))
+                encoded = np.rint(np.clip(light,0.,1.)*255.).astype("uint8")
+                col = (i*grid+x)*tile
+                sheet[z*tile:(z+1)*tile,col:col+tile] = np.pad(encoded,((BORDER,BORDER),(BORDER,BORDER),(0,0)),mode="edge")
+        print(basin["name"],flush=True)
+    Image.fromarray(sheet).save(output,optimize=True)
+
+
+def build(directory, output, samples, water=False):
     recipe=json.loads(RECIPE.read_text())
+    if water:
+        water_sheet(directory,output,recipe)
+        return
     probes=recipe["probes"]+recipe["skylines"]
     sheet = np.zeros((len(ROUGHNESS)*TILE,len(probes)*TILE,3),dtype="uint8")
     normals = octahedron()
@@ -109,5 +139,6 @@ if __name__=="__main__":
     parser.add_argument("captures",type=Path)
     parser.add_argument("output",type=Path)
     parser.add_argument("--samples",type=int,default=128)
+    parser.add_argument("--water",action="store_true",help="Bake the local water reflection field from static street captures")
     args=parser.parse_args()
-    build(args.captures,args.output,args.samples)
+    build(args.captures,args.output,args.samples,args.water)

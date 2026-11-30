@@ -83,9 +83,28 @@ func doors_and_panels():
     expect(g.L.ANCHORS.public.distance_to(g.L.Rooms.CAFE_DOOR)>70.,"Separate civic plots")
     print("OFFICE ROOM AND CIRCUIT CHECKS ",errors)
 
+func fountain():
+    var original = g.world.harbour.get_node_or_null("Atom Fountain")
+    expect(original!=null,"Civic Records must place the original atom fountain")
+    if not original: return
+    var play = original.get_node_or_null("BodyPlay") as MeshInstance3D
+    var close = original.get_node_or_null("BodyNear") as MeshInstance3D
+    var jets = original.get_node_or_null("Streams") as MeshInstance3D
+    expect(play!=null and close!=null and jets!=null,"Atom fountain body tiers and jets")
+    if not play or not close or not jets: return
+    expect(is_equal_approx(play.visibility_range_begin,close.visibility_range_end) and play.visibility_range_begin>0.,
+        "The authored body tiers must meet at one distance")
+    expect(play.mesh.get_surface_count()==1 and jets.mesh.get_surface_count()==1,"Merged shell and jet draws")
+    var tags = {}
+    for uv in play.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]: tags[roundi(uv.x)]=true
+    expect(tags.has(10) and tags.has(18) and tags.has(26),"All three gold orbits retain their motion tags")
+    expect(absf(play.get_aabb().size.x-6.6)<.02 and not g.nav.clear(Vector2(original.position.x,original.position.z)),
+        "Original 6.6 metre basin occupies the blocked fountain footprint")
+
 func run(city):
     g = city
     reset()
+    fountain()
     var legacy = g.snapshot()
     legacy.erase("layout")
     legacy.transit = null

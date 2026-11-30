@@ -22,6 +22,12 @@
     {"name": "lido", "at": [26, 1.45, 125], "min": [-2, -0.4, 94], "max": [53, 16, 155]},
     {"name": "zephyr", "at": [-274, 1.45, 188], "min": [-287, -0.3, 175], "max": [-233, 16, 220]}
   ],
+  "waterGrid": 4,
+  "waterBasins": [
+    {"name":"fountain-water","area":[-60.51,-17.01,-54.49,-10.99],"height":0.415},
+    {"name":"lido-diving-water","area":[8.7,103.4,34.24,121.73],"height":-0.12},
+    {"name":"lido-bathing-water","area":[27.45,126.42,40.83,135.26],"height":-0.12}
+  ],
   "skylines": [
     {"name":"civic-sky","at":[-43,27,-17]},
     {"name":"boulevard-sky","at":[-53,28,-203]},

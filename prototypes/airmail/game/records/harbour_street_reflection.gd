@@ -1,5 +1,5 @@
 extends Node
-# Dry public surfaces use baked light. The mirror serves visible water and its splash rim.
+# Optional reference camera for comparing the baked water with moving street reflections.
 const LAYER = 18
 const LAYER_MASK = 1 << (LAYER-1)
 var target: SubViewport
@@ -16,10 +16,13 @@ var water_bounds: Array[AABB] = []
 func setup(office, finishes):
     game = office
     materials = finishes
-    if DisplayServer.get_name()=="headless" or "--atlas-only" in OS.get_cmdline_user_args(): return
+    var args = OS.get_cmdline_user_args()
+    if DisplayServer.get_name()=="headless" or "--live-water" not in args or "--atlas-only" in args:
+        set_process(false)
+        return
     target = SubViewport.new()
     mirror = Camera3D.new()
-    proxy = preload("res://records/harbour_mirrors.scn").instantiate()
+    proxy = load("res://records/harbour_mirrors.scn").instantiate()
     proxy.hide()
     game.world.add_child(proxy)
     for n in game.world.harbour.find_children("*","MeshInstance3D",true,false):

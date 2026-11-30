@@ -33,6 +33,27 @@ def light_color(record):
     return linear(np.frombuffer(bytes.fromhex(record["color"][1:]), dtype=np.uint8).astype("f")/255.) * record["energy"]
 
 
+def fixed_fountain():
+    # The original is an independent native prop. Include its permanent geometry
+    # when baking bounce under the rim and exclude the turning gold orbits.
+    data = (RECORDS/"atom_fountain.glb").read_bytes()
+    size = struct.unpack_from("<I",data,12)[0]
+    gl = json.loads(data[20:20+size])
+    primitive = next(m for m in gl["meshes"] if m["name"]=="BodyPlay")["primitives"][0]
+    def attribute(index, dtype, components):
+        a = gl["accessors"][index]
+        v = gl["bufferViews"][a["bufferView"]]
+        offset = 28+size+v.get("byteOffset",0)+a.get("byteOffset",0)
+        return np.frombuffer(data,dtype,count=a["count"]*components,offset=offset).reshape(-1,components)
+    xyz = attribute(primitive["attributes"]["POSITION"],"<f4",3)
+    tags = attribute(primitive["attributes"]["TEXCOORD_1"],"<f4",2)[:,0].astype(int)
+    indices = attribute(primitive["indices"],"<u2",1).reshape(-1,3)
+    static = indices[tags[indices[:,0]]<8]
+    x,z = json.loads((RECORDS/"office_precinct.json").read_text())["fountain"]
+    colours = linear([[.81,.79,.73],[.17,.44,.41],[.17,.15,.08],[.16,.16,.16],[.58,.83,.77]])
+    return xyz[static]+np.array([x,0,z],dtype="f"), colours[tags[static[:,0]]]
+
+
 def read_geometry(path, recipe):
     lit_windows = recipe["shopWindows"]
     triangles, receivers, diffuse, emission = [], [], [], []
@@ -62,6 +83,10 @@ def read_geometry(path, recipe):
             elif kind=="opal":
                 le[:] = light_color(recipe["opalLanterns"])
             emission.append(le)
+    fountain, finishes = fixed_fountain()
+    triangles.append(fountain)
+    diffuse.append(finishes)
+    emission.append(np.zeros_like(finishes))
     def accel(parts):
         scene = EmbreeScene()
         verts = np.concatenate(parts).reshape(-1,3).astype("f",copy=False)
