@@ -1,16 +1,16 @@
 {
   "date": "2026-11-30",
   "godot": "4.7.2.stable.official.ed1daf0bf",
-  "packSha256": "cb88f2fca1e75948fa1ea3c8975cd4ae998a8a40e8eb1817edafead660806d8c",
-  "packBytes": 44051676,
-  "webCompressedPackBytes": 30131983,
+  "packSha256": "2649c7de2301ccbe2871de893cc68438d884a751e1ba80003fcad6f9e8f99ea6",
+  "packBytes": 47653008,
+  "webCompressedPackBytes": 32867479,
   "webPackParts": 2,
   "architecture": {
     "source": "46538e3b9",
     "sourceDirectory": "prototypes/camera-court/massing",
-    "nativeCityBatches": 264,
+    "nativeCityBatches": 287,
     "nativeRollingStockBatches": 7,
-    "meshCheck": "All native surface arrays and transforms match the authoring export. The walking grid, train schedule and survey cameras match the source study.",
+    "meshCheck": "All 287 native city batches and 7 rolling-stock batches match the current authoring export. Regrouping by paving finish preserves all 391,282 source triangles, normals, vertex colours and winding across all 25 sections. Original plan data is identical after excluding the new paving addresses.",
     "recordsTowerMetres": 118,
     "walkableLevelsMetres": [
       0,
@@ -63,30 +63,45 @@
     "Play both 30-second films through the public phone viewer.",
     "Run all three routes on the signed Air app and the Studio web export. Open the journal and measure rendered frames on both GPUs.",
     "Check the eleven lifts at all served floors and every named outer district address in the native scene.",
-    "Route a four-person party to City Rail, save on stairs and on a moving train, visit the outer districts and return to Civic Records."
+    "Route a four-person party to City Rail, save on stairs and on a moving train, visit the outer districts and return to Civic Records.",
+    "A ray from above the dining apron, Rocket Market and an elevated walkway hits the paving material on the visible surface.",
+    "All 41 layout tests pass. The 11 camera pairs and H.264 film load in the public mobile gallery at 390 pixels."
   ],
   "nativeStudio": {
     "method": "Uncapped, warmed native benchmark. Real frame intervals over the 360-frame approach to dispatch at 1280 by 720. Godot rendering monitors include the shadow pass.",
-    "drawsMedian": 333,
+    "drawsMedian": 347,
     "frames": 360,
     "gpu": "Apple M5 Max",
-    "meanFps": 369.209563348156,
-    "medianUs": 2672,
-    "p95Us": 3088,
-    "primitivesMedian": 646607,
+    "meanFps": 284.691880350329,
+    "medianUs": 3486,
+    "p95Us": 4035,
+    "primitivesMedian": 636543,
     "resolution": [
       1280,
       720
-    ]
+    ],
+    "beforeOnSameDay": {
+      "drawsMedian": 333,
+      "frames": 360,
+      "gpu": "Apple M5 Max",
+      "meanFps": 301.453003476758,
+      "medianUs": 3323,
+      "p95Us": 3801,
+      "primitivesMedian": 646607,
+      "resolution": [
+        1280,
+        720
+      ]
+    }
   },
   "web": {
     "method": "Warmed hardware WebGL in Chrome. 360 frames containing draws, at 1280 by 720. Studio used loopback. M4 Air loaded the public deployment.",
     "studio": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
       "frames": 360,
-      "meanFps": 59.83545250560953,
-      "p95Ms": 16.799999999999727,
-      "medianWebGLDraws": 521,
+      "meanFps": 59.83545250560957,
+      "p95Ms": 16.799999999999272,
+      "medianWebGLDraws": 532,
       "drawingBuffer": [
         1280,
         720
@@ -94,21 +109,87 @@
       "errors": []
     },
     "m4Air": {
-      "url": "https://6566d0f2.suborned-controls.pages.dev/",
+      "url": "https://a552a47b.suborned-controls.pages.dev/",
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
       "width": 1280,
       "height": 720,
       "frames": 360,
       "meanFps": 59.50708299585103,
       "p95Ms": 16.700000000000728,
-      "draws": 520,
+      "draws": 536,
       "errors": []
+    },
+    "m4AirPaired": {
+      "order": [
+        "before",
+        "after",
+        "after",
+        "before"
+      ],
+      "method": "Two runs of each immutable release on the same Air. Each reading measures 360 drawn frames after warm-up; the display caps both builds near 60 FPS.",
+      "runs": [
+        {
+          "url": "https://6566d0f2.suborned-controls.pages.dev/",
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+          "width": 1280,
+          "height": 720,
+          "frames": 360,
+          "meanFps": 59.506099375185954,
+          "p95Ms": 16.799999999999272,
+          "draws": 520,
+          "errors": []
+        },
+        {
+          "url": "https://a552a47b.suborned-controls.pages.dev/",
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+          "width": 1280,
+          "height": 720,
+          "frames": 360,
+          "meanFps": 59.50708299585103,
+          "p95Ms": 16.700000000000728,
+          "draws": 536,
+          "errors": []
+        },
+        {
+          "url": "https://a552a47b.suborned-controls.pages.dev/",
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+          "width": 1280,
+          "height": 720,
+          "frames": 360,
+          "meanFps": 59.50708299585104,
+          "p95Ms": 16.799999999999272,
+          "draws": 536,
+          "errors": []
+        },
+        {
+          "url": "https://6566d0f2.suborned-controls.pages.dev/",
+          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+          "width": 1280,
+          "height": 720,
+          "frames": 360,
+          "meanFps": 59.506099375185954,
+          "p95Ms": 16.700000000000728,
+          "draws": 520,
+          "errors": []
+        }
+      ],
+      "initialRunDuringInstall": {
+        "url": "https://a552a47b.suborned-controls.pages.dev/",
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "frames": 360,
+        "meanFps": 57.757099310123536,
+        "p95Ms": 16.700000000000728,
+        "draws": 536,
+        "errors": []
+      }
     }
   },
   "nativeAir": {
     "platform": "Apple silicon",
     "signatureVerified": true,
-    "installedPackSha256": "cb88f2fca1e75948fa1ea3c8975cd4ae998a8a40e8eb1817edafead660806d8c",
+    "installedPackSha256": "2649c7de2301ccbe2871de893cc68438d884a751e1ba80003fcad6f9e8f99ea6",
     "threeRouteTest": "pass",
     "galleryAndTrafficChecks": "pass",
     "roomAndCircuitChecks": "pass",
@@ -117,18 +198,46 @@
   },
   "release": {
     "browser": "https://records-office.suborned-controls.pages.dev/",
-    "immutable": "https://6566d0f2.suborned-controls.pages.dev/",
-    "macArchiveSha256": "6dba8ca4886a5588ac287be416064966e161f03469ac87898ff8bc517c751f21",
-    "macArchiveBytes": 58073062,
-    "review": "https://records-office.suborned-controls.pages.dev/layout.html",
-    "matchedViews": 9,
+    "immutable": "https://a552a47b.suborned-controls.pages.dev/",
+    "macArchiveSha256": "9ee1a837a983aac980370bcda2ebf7e6ec05d5f8e62197e32801f50c2bcd106c",
+    "macArchiveBytes": 60833525,
+    "review": "https://records-office.suborned-controls.pages.dev/paving.html",
+    "matchedViews": 11,
     "phoneViewportWidth": 390,
-    "flybySeconds": 28.633333
+    "flybySeconds": 27.166667
   },
   "previousRelease": {
-    "source": "a0d93a0e7",
-    "packSha256": "1660dde6541a1397bd6fc2e223fb672c9092116c3b8535c9b4b77c2cf53865f9",
-    "packBytes": 56706480,
-    "results": "https://github.com/codecoded/suborned/blob/a0d93a0e7/prototypes/airmail/handover-results.json"
+    "source": "cca598f14",
+    "packSha256": "cb88f2fca1e75948fa1ea3c8975cd4ae998a8a40e8eb1817edafead660806d8c",
+    "packBytes": 44051676,
+    "results": "https://github.com/codecoded/suborned/blob/cca598f14/prototypes/airmail/handover-results.json"
+  },
+  "paving": {
+    "macroMapMetres": [
+      200,
+      96
+    ],
+    "addressMapPixels": [
+      4000,
+      1920
+    ],
+    "repeatModules": [
+      "sawn limestone",
+      "porphyry herringbone",
+      "quarry setts",
+      "gallery terrazzo"
+    ],
+    "repeatMetres": 7.2,
+    "localReflectionPixels": [
+      768,
+      256
+    ],
+    "grade": "Single directional light at 42 degrees, cool blue ambient fill, shared 256-sample RGB curve on the 3D world.",
+    "concept": "https://a552a47b.suborned-controls.pages.dev/paving/material-study.jpg",
+    "overheadWidthsMetres": [
+      12,
+      34,
+      72
+    ]
   }
 }

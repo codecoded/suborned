@@ -1,6 +1,6 @@
 # The Handover
 
-[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch the Harbour flyby and compare the greybox](https://records-office.suborned-controls.pages.dev/layout.html) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
+[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch the paving and daylight pass](https://records-office.suborned-controls.pages.dev/paving.html) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
 
 Bring Councillor Uros Popovic and his original file to the cell's car. The corner café opens onto Fountain Square. Walk around the fountain, cross Orbit Walk at the signal studs and take the public steps or the service entrance to Records. The café and Records doors are 75 metres apart. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
 
@@ -52,12 +52,22 @@ python3 prototypes/airmail/author/office_finishes.py "$art"
 bun run guard blender -b --python-exit-code 1 -P prototypes/airmail/author/office_landmarks.py -- "$art" unity/Assets/Suborned/Kit/Models prototypes/airmail/game/records/civic_landmarks.glb
 ```
 
-The terrace finish follows the original paving plan. The garden border reuses the civic shrubs and flowers as a single 236-triangle instance. The planetarium occupies the original Harbour plot. Rebuild these assets from the repository root.
+The Harbour floor kit uses the street plan to lay the café apron, radial fountain stones, crossing studs, kerbs, public stairs and Dispatch setts. The same stone, aggregate and metal finishes extend to the market, Palm House and upper walkways. The authoring pass bakes colour, surface slope, roughness and metal into texture sheets. The street uses one directional light and a 256-sample colour curve.
+
+Rebuild the paving from the checked-in quarry scans and the exported Harbour plan. The other commands regenerate the planetarium and garden border.
 
 ```sh
 python3 prototypes/airmail/author/office_floor.py
 python3 prototypes/airmail/author/roadkit/planetarium.py
 bun run guard blender -b --python-exit-code 1 -P prototypes/airmail/author/office_border.py
+```
+
+After changing the café façade or its lighting, bake the shopfront reflection from the staged game and rerun the staging and import steps. Capture the ground survey at 1280 × 720 for repeatable comparisons.
+
+```sh
+mkdir -p "$work/paving-frames"
+bun run guard godot --path "$work/game" --resolution 1152x384 --audio-driver Dummy --script "$PWD/prototypes/airmail/author/harbour_shopfront_probe.gd" -- --office-review "$PWD/prototypes/airmail/game/records/cafe_reflection.jpg"
+bun run guard godot --path "$work/game" --resolution 1280x720 --fixed-fps 30 --audio-driver Dummy --script "$PWD/prototypes/airmail/author/harbour_paving_film.gd" -- --office-review "$work/paving-frames" --stills
 ```
 
 To film a staged build, run the same 30-second move order and camera track used for the comparison. The review mode starts a fresh shift and bypasses the player's save.
