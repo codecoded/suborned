@@ -1,6 +1,6 @@
 # The Handover
 
-[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch the paving and daylight pass](https://records-office.suborned-controls.pages.dev/paving.html) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
+[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch on a phone](https://records-office.suborned-controls.pages.dev/watch) · [Compare the floor finishes](https://records-office.suborned-controls.pages.dev/stone.html?view=arcade) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
 
 Bring Councillor Uros Popovic and his original file to the cell's car. The corner café opens onto Fountain Square. Walk around the fountain, cross Orbit Walk at the signal studs and take the public steps or the service entrance to Records. The café and Records doors are 75 metres apart. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
 
@@ -62,13 +62,7 @@ python3 prototypes/airmail/author/roadkit/planetarium.py
 bun run guard blender -b --python-exit-code 1 -P prototypes/airmail/author/office_border.py
 ```
 
-After changing the café façade or its lighting, bake the shopfront reflection from the staged game and rerun the staging and import steps. Capture the ground survey at 1280 × 720 for repeatable comparisons.
-
-```sh
-mkdir -p "$work/paving-frames"
-bun run guard godot --path "$work/game" --resolution 1152x384 --audio-driver Dummy --script "$PWD/prototypes/airmail/author/harbour_shopfront_probe.gd" -- --office-review "$PWD/prototypes/airmail/game/records/cafe_reflection.jpg"
-bun run guard godot --path "$work/game" --resolution 1280x720 --fixed-fps 30 --audio-driver Dummy --script "$PWD/prototypes/airmail/author/harbour_paving_film.gd" -- --office-review "$work/paving-frames" --stills
-```
+After a change to the street, a public finish or the sun, rebuild the diffuse light and the district reflections. The material study includes the offline bake, the street camera, the mobile player and the measurements on the M4 Air. [Harbour floor lighting](FLOOR-LIGHTING.md)
 
 To film a staged build, run the same 30-second move order and camera track used for the comparison. The review mode starts a fresh shift and bypasses the player's save.
 

@@ -1,16 +1,16 @@
 {
   "date": "2026-11-30",
   "godot": "4.7.2.stable.official.ed1daf0bf",
-  "packSha256": "2649c7de2301ccbe2871de893cc68438d884a751e1ba80003fcad6f9e8f99ea6",
-  "packBytes": 47653008,
-  "webCompressedPackBytes": 32867479,
+  "packSha256": "8514ff2c4f9d4bb43a85e7e9ae1422ec96ad28a2e24f11c57ff70d1f777f86ec",
+  "packBytes": 56335112,
+  "webCompressedPackBytes": 36345623,
   "webPackParts": 2,
   "architecture": {
-    "source": "46538e3b9",
+    "source": "376a1a6f5",
     "sourceDirectory": "prototypes/camera-court/massing",
-    "nativeCityBatches": 287,
+    "nativeCityBatches": 305,
     "nativeRollingStockBatches": 7,
-    "meshCheck": "All 287 native city batches and 7 rolling-stock batches match the current authoring export. Regrouping by paving finish preserves all 391,282 source triangles, normals, vertex colours and winding across all 25 sections. Original plan data is identical after excluding the new paving addresses.",
+    "meshCheck": "305 static and seven rolling-stock batches match the Godot authoring export. All 391,282 source triangles, vertex colours, normals and winding match the prior geometry across 25 sections. The plan adds the pool outlines and clock arc centre as finish addresses.",
     "recordsTowerMetres": 118,
     "walkableLevelsMetres": [
       0,
@@ -59,49 +59,35 @@
     "Take all four operatives to Exchange Gallery and transfer to the Quay Concourse, resume mid-lift, redirect a rider during descent and walk under the gallery",
     "Observe shuttle departures and motor traffic yielding at the crossings",
     "Verify the native Studio and Air installs and web export use the identical game pack",
-    "Film the same cell movement from Fountain Square to the public steps on both builds and reach the target in both.",
-    "Play both 30-second films through the public phone viewer.",
     "Run all three routes on the signed Air app and the Studio web export. Open the journal and measure rendered frames on both GPUs.",
     "Check the eleven lifts at all served floors and every named outer district address in the native scene.",
     "Route a four-person party to City Rail, save on stairs and on a moving train, visit the outer districts and return to Civic Records.",
     "A ray from above the dining apron, Rocket Market and an elevated walkway hits the paving material on the visible surface.",
-    "All 41 layout tests pass. The 11 camera pairs and H.264 film load in the public mobile gallery at 390 pixels."
+    "41 source massing tests and 26,692 assertions passed. The normal mission, rail, indoor and late-handoff checks passed in the Studio build, browser export and installed M4 Air build.",
+    "Twelve matched before/current images in two aspect ratios loaded in the public gallery. Both 36-second films played. The mobile player streamed its 18-second film to completion in WebKit and Chromium and decoded the nine-second image fallback."
   ],
   "nativeStudio": {
-    "method": "Uncapped, warmed native benchmark. Real frame intervals over the 360-frame approach to dispatch at 1280 by 720. Godot rendering monitors include the shadow pass.",
-    "drawsMedian": 347,
+    "method": "Uncapped native approach to Dispatch at 1280 × 720, warmed. Times are real frame intervals.",
+    "drawsMedian": 362,
     "frames": 360,
     "gpu": "Apple M5 Max",
-    "meanFps": 284.691880350329,
-    "medianUs": 3486,
-    "p95Us": 4035,
-    "primitivesMedian": 636543,
+    "meanFps": 203.877985821419,
+    "medianUs": 4879,
+    "p95Us": 5222,
+    "primitivesMedian": 632755,
     "resolution": [
       1280,
       720
-    ],
-    "beforeOnSameDay": {
-      "drawsMedian": 333,
-      "frames": 360,
-      "gpu": "Apple M5 Max",
-      "meanFps": 301.453003476758,
-      "medianUs": 3323,
-      "p95Us": 3801,
-      "primitivesMedian": 646607,
-      "resolution": [
-        1280,
-        720
-      ]
-    }
+    ]
   },
   "web": {
-    "method": "Warmed hardware WebGL in Chrome. 360 frames containing draws, at 1280 by 720. Studio used loopback. M4 Air loaded the public deployment.",
+    "method": "Hardware Chrome. Normal gameplay opens the journal, orders an approach to Dispatch and records 360 drawn frames. GPU timer queries and display frame intervals are separate measurements. Camera comparisons use the same released PCK.",
     "studio": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
       "frames": 360,
-      "meanFps": 59.83545250560957,
+      "meanFps": 59.83644704474433,
       "p95Ms": 16.799999999999272,
-      "medianWebGLDraws": 532,
+      "medianWebGLDraws": 567,
       "drawingBuffer": [
         1280,
         720
@@ -109,87 +95,44 @@
       "errors": []
     },
     "m4Air": {
-      "url": "https://a552a47b.suborned-controls.pages.dev/",
+      "url": "https://f50af91e.suborned-controls.pages.dev/",
+      "mode": "vsync",
+      "gpuTimer": true,
+      "gpuSamples": 357,
+      "gpuMedianMs": 8.941708,
+      "gpuP95Ms": 19.809999,
+      "medianMs": 16.69999999999891,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
       "width": 1280,
       "height": 720,
       "frames": 360,
-      "meanFps": 59.50708299585103,
+      "meanFps": 59.34326783594883,
       "p95Ms": 16.700000000000728,
-      "draws": 536,
+      "draws": 553,
       "errors": []
     },
-    "m4AirPaired": {
-      "order": [
-        "before",
-        "after",
-        "after",
-        "before"
-      ],
-      "method": "Two runs of each immutable release on the same Air. Each reading measures 360 drawn frames after warm-up; the display caps both builds near 60 FPS.",
-      "runs": [
-        {
-          "url": "https://6566d0f2.suborned-controls.pages.dev/",
-          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-          "width": 1280,
-          "height": 720,
-          "frames": 360,
-          "meanFps": 59.506099375185954,
-          "p95Ms": 16.799999999999272,
-          "draws": 520,
-          "errors": []
-        },
-        {
-          "url": "https://a552a47b.suborned-controls.pages.dev/",
-          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-          "width": 1280,
-          "height": 720,
-          "frames": 360,
-          "meanFps": 59.50708299585103,
-          "p95Ms": 16.700000000000728,
-          "draws": 536,
-          "errors": []
-        },
-        {
-          "url": "https://a552a47b.suborned-controls.pages.dev/",
-          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-          "width": 1280,
-          "height": 720,
-          "frames": 360,
-          "meanFps": 59.50708299585104,
-          "p95Ms": 16.799999999999272,
-          "draws": 536,
-          "errors": []
-        },
-        {
-          "url": "https://6566d0f2.suborned-controls.pages.dev/",
-          "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-          "width": 1280,
-          "height": 720,
-          "frames": 360,
-          "meanFps": 59.506099375185954,
-          "p95Ms": 16.700000000000728,
-          "draws": 520,
-          "errors": []
-        }
-      ],
-      "initialRunDuringInstall": {
-        "url": "https://a552a47b.suborned-controls.pages.dev/",
-        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
-        "width": 1280,
-        "height": 720,
-        "frames": 360,
-        "meanFps": 57.757099310123536,
-        "p95Ms": 16.700000000000728,
-        "draws": 536,
-        "errors": []
-      }
+    "m4AirUncapped": {
+      "url": "https://f50af91e.suborned-controls.pages.dev/",
+      "mode": "uncapped",
+      "gpuTimer": true,
+      "gpuSamples": 357,
+      "gpuMedianMs": 5.774583,
+      "gpuP95Ms": 7.627125,
+      "medianMs": 4.399999999999636,
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+      "width": 1280,
+      "height": 720,
+      "frames": 360,
+      "meanFps": 227.47377732844694,
+      "p95Ms": 5,
+      "draws": 564,
+      "errors": []
     }
   },
   "nativeAir": {
     "platform": "Apple silicon",
     "signatureVerified": true,
-    "installedPackSha256": "2649c7de2301ccbe2871de893cc68438d884a751e1ba80003fcad6f9e8f99ea6",
+    "installedPackSha256": "8514ff2c4f9d4bb43a85e7e9ae1422ec96ad28a2e24f11c57ff70d1f777f86ec",
     "threeRouteTest": "pass",
     "galleryAndTrafficChecks": "pass",
     "roomAndCircuitChecks": "pass",
@@ -198,19 +141,33 @@
   },
   "release": {
     "browser": "https://records-office.suborned-controls.pages.dev/",
-    "immutable": "https://a552a47b.suborned-controls.pages.dev/",
-    "macArchiveSha256": "9ee1a837a983aac980370bcda2ebf7e6ec05d5f8e62197e32801f50c2bcd106c",
-    "macArchiveBytes": 60833525,
-    "review": "https://records-office.suborned-controls.pages.dev/paving.html",
-    "matchedViews": 11,
+    "immutable": "https://07c6e435.suborned-controls.pages.dev/",
+    "macArchiveSha256": "7830ad1a7249c676dfa3a92bdc46c3d4393058e93b3167a2ef3946e49ff0dc3c",
+    "macArchiveBytes": 64321374,
+    "review": "https://records-office.suborned-controls.pages.dev/stone.html?view=arcade",
+    "matchedViews": 12,
     "phoneViewportWidth": 390,
-    "flybySeconds": 27.166667
+    "flybySeconds": 36,
+    "phonePlayer": "https://records-office.suborned-controls.pages.dev/watch",
+    "phonePreviewSeconds": 18,
+    "phoneDownloadBytes": 1407470,
+    "mobileSources": [
+      "9 two-second HLS segments",
+      "fast-start H.264 Baseline/AAC MP4",
+      "9-second animated WebP"
+    ],
+    "benchmarkDeployment": "https://f50af91e.suborned-controls.pages.dev/",
+    "phonePlaybackChecks": [
+      "Safari on an iPhone 17 Pro simulator, iOS 27.0, opened the public film and advanced visibly from the café to Crown Circus.",
+      "WebKit and Chromium streamed the public HLS, sought and played to the end. The animated fallback decoded in both."
+    ]
   },
   "previousRelease": {
-    "source": "cca598f14",
-    "packSha256": "cb88f2fca1e75948fa1ea3c8975cd4ae998a8a40e8eb1817edafead660806d8c",
-    "packBytes": 44051676,
-    "results": "https://github.com/codecoded/suborned/blob/cca598f14/prototypes/airmail/handover-results.json"
+    "source": "db19d2e5c",
+    "packSha256": "2649c7de2301ccbe2871de893cc68438d884a751e1ba80003fcad6f9e8f99ea6",
+    "packBytes": 47653008,
+    "results": "https://github.com/codecoded/suborned/blob/db19d2e5c/prototypes/airmail/handover-results.json",
+    "previousReflectionStudy": "https://08d1c18c.suborned-controls.pages.dev/"
   },
   "paving": {
     "macroMapMetres": [
@@ -225,19 +182,45 @@
       "sawn limestone",
       "porphyry herringbone",
       "quarry setts",
-      "gallery terrazzo"
+      "gallery terrazzo and verde",
+      "broadcast travertine",
+      "lido deck",
+      "terminal basalt",
+      "rose marble"
     ],
     "repeatMetres": 7.2,
-    "localReflectionPixels": [
-      768,
-      256
-    ],
     "grade": "Single directional light at 42 degrees, cool blue ambient fill, shared 256-sample RGB curve on the 3D world.",
-    "concept": "https://a552a47b.suborned-controls.pages.dev/paving/material-study.jpg",
+    "concept": "https://records-office.suborned-controls.pages.dev/stone/material-study.jpg",
     "overheadWidthsMetres": [
       12,
       34,
       72
+    ],
+    "districtInlayPixels": [
+      1536,
+      1536
+    ],
+    "roadWearPixels": [
+      1536,
+      1536
     ]
+  },
+  "floorLighting": {
+    "measurements": "floor-light-results.json",
+    "staticLocations": 14,
+    "liveCapture16by9": [
+      384,
+      216
+    ],
+    "pairedM4UncappedGpuMedianMs": {
+      "circus": {
+        "atlas": 4.338,
+        "full": 4.522
+      },
+      "zephyr": {
+        "atlas": 4.958,
+        "full": 4.495
+      }
+    }
   }
 }

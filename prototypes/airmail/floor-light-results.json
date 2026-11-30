@@ -1,0 +1,445 @@
+{
+  "source": "376a1a6f5",
+  "packSha256": "8514ff2c4f9d4bb43a85e7e9ae1422ec96ad28a2e24f11c57ff70d1f777f86ec",
+  "atlas": {
+    "diffusePixels": [
+      2048,
+      2048
+    ],
+    "receivers": 865659,
+    "raysPerReceiver": 64,
+    "charts": {
+      "civic/0": 376688,
+      "boulevard/0": 87589,
+      "crown/0": 67413,
+      "sunset/0": 96975,
+      "park/0": 80081,
+      "civic/1": 42928,
+      "boulevard/1": 3908,
+      "crown/1": 0,
+      "sunset/1": 5393,
+      "park/1": 4894,
+      "civic/2": 58654,
+      "boulevard/2": 0,
+      "crown/2": 0,
+      "sunset/2": 0,
+      "park/2": 0,
+      "civic/3": 17022,
+      "boulevard/3": 5897,
+      "crown/3": 8225,
+      "sunset/3": 5782,
+      "park/3": 4210
+    },
+    "streetProbes": 9,
+    "districtSkylines": 5,
+    "samplesPerRoughnessBand": 128,
+    "roughnessBands": [
+      0,
+      0.12,
+      0.28,
+      0.55,
+      1
+    ],
+    "radiancePixels": [
+      2240,
+      800
+    ],
+    "cubeFacePixels": 384,
+    "exposures": [
+      1,
+      0.25,
+      0.03125
+    ]
+  },
+  "live": {
+    "screen16by9": [
+      384,
+      216
+    ],
+    "movingHz": 24,
+    "restHz": 12,
+    "farMetres": [
+      38,
+      76
+    ],
+    "proxyTriangles": 30645,
+    "proxySectors": 57,
+    "levels": "Nearby street, below 1.25 metres on the receiving material. Elevated floors use the baked city."
+  },
+  "nativeArcade": {
+    "method": "1280 × 720, identical fixed camera and frozen city. 120-frame warmup and 360 measured native frame intervals per run. The game periodically refreshes its local reflection even while standing. “once” and “live” use Godot ReflectionProbe with shadows off and the custom specular sources disabled. Rendering monitors can omit work on another viewport.",
+    "runs": {
+      "atlas1": {
+        "drawsMedian": 308,
+        "frames": 360,
+        "gpu": "Apple M5 Max",
+        "meanFps": 708.046754687368,
+        "medianUs": 1398,
+        "p95Us": 1509,
+        "primitivesMedian": 488607,
+        "resolution": [
+          1280,
+          720
+        ]
+      },
+      "full1": {
+        "drawsMedian": 308,
+        "frames": 360,
+        "gpu": "Apple M5 Max",
+        "meanFps": 690.418335976741,
+        "medianUs": 1430,
+        "p95Us": 1577,
+        "primitivesMedian": 488607,
+        "resolution": [
+          1280,
+          720
+        ]
+      },
+      "once": {
+        "drawsMedian": 308,
+        "frames": 360,
+        "gpu": "Apple M5 Max",
+        "meanFps": 736.945320704274,
+        "medianUs": 1340,
+        "p95Us": 1463,
+        "primitivesMedian": 488607,
+        "resolution": [
+          1280,
+          720
+        ]
+      },
+      "live": {
+        "drawsMedian": 308,
+        "frames": 360,
+        "gpu": "Apple M5 Max",
+        "meanFps": 244.591803456897,
+        "medianUs": 4021,
+        "p95Us": 4526,
+        "primitivesMedian": 488607,
+        "resolution": [
+          1280,
+          720
+        ]
+      },
+      "full2": {
+        "drawsMedian": 308,
+        "frames": 360,
+        "gpu": "Apple M5 Max",
+        "meanFps": 697.95711829016,
+        "medianUs": 1407,
+        "p95Us": 1591,
+        "primitivesMedian": 488607,
+        "resolution": [
+          1280,
+          720
+        ]
+      },
+      "atlas2": {
+        "drawsMedian": 308,
+        "frames": 360,
+        "gpu": "Apple M5 Max",
+        "meanFps": 603.042348648934,
+        "medianUs": 1632,
+        "p95Us": 1811,
+        "primitivesMedian": 488607,
+        "resolution": [
+          1280,
+          720
+        ]
+      }
+    }
+  },
+  "m4Orbit": {
+    "method": "Two uncapped runs per mode at each site in atlas/full/full/atlas order. Q rotates 78 degrees per simulated second. Holding simulation at 60 steps per second gives the same turn at different display rates. Each run measures 360 drawn WebGL frames after 90 warm-up frames. “atlas” skips the dedicated street camera. Times from GPU queries become available asynchronously.",
+    "runs": [
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "atlas",
+        "motion": "orbit",
+        "sync": "uncapped",
+        "site": "circus",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 4.187833,
+        "gpuP95Ms": 7.774541,
+        "medianMs": 3.300000000000182,
+        "p95Ms": 5.300000000000182,
+        "over25ms": 0,
+        "meanFps": 274.4529999237629,
+        "draws": 290,
+        "p95Draws": 871,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "full",
+        "motion": "orbit",
+        "sync": "uncapped",
+        "site": "circus",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 4.432875,
+        "gpuP95Ms": 9.24275,
+        "medianMs": 3.0999999999994543,
+        "p95Ms": 5.900000000000546,
+        "over25ms": 1,
+        "meanFps": 254.2732024297217,
+        "draws": 300,
+        "p95Draws": 882,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "full",
+        "motion": "orbit",
+        "sync": "uncapped",
+        "site": "circus",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 4.611958,
+        "gpuP95Ms": 9.203916,
+        "medianMs": 3.399999999999636,
+        "p95Ms": 6.099999999999454,
+        "over25ms": 0,
+        "meanFps": 263.1963737388507,
+        "draws": 300,
+        "p95Draws": 882,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "atlas",
+        "motion": "orbit",
+        "sync": "uncapped",
+        "site": "circus",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 4.488208,
+        "gpuP95Ms": 8.488666,
+        "medianMs": 3.300000000000182,
+        "p95Ms": 5.199999999999818,
+        "over25ms": 0,
+        "meanFps": 270.71740111294946,
+        "draws": 290,
+        "p95Draws": 871,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "full",
+        "motion": "orbit",
+        "sync": "vsync",
+        "site": "circus",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 10.749,
+        "gpuP95Ms": 21.444749,
+        "medianMs": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "over25ms": 0,
+        "meanFps": 60.00100001666695,
+        "draws": 300,
+        "p95Draws": 886,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "atlas",
+        "motion": "orbit",
+        "sync": "uncapped",
+        "site": "zephyr",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 5.027042,
+        "gpuP95Ms": 9.031958,
+        "medianMs": 3.5,
+        "p95Ms": 5.800000000000182,
+        "over25ms": 0,
+        "meanFps": 259.6091440109613,
+        "draws": 225,
+        "p95Draws": 948,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "full",
+        "motion": "orbit",
+        "sync": "uncapped",
+        "site": "zephyr",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 4.572083,
+        "gpuP95Ms": 9.903999,
+        "medianMs": 3.2000000000007276,
+        "p95Ms": 5.599999999999454,
+        "over25ms": 0,
+        "meanFps": 267.3201158387169,
+        "draws": 259,
+        "p95Draws": 969,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "full",
+        "motion": "orbit",
+        "sync": "uncapped",
+        "site": "zephyr",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 4.418749,
+        "gpuP95Ms": 9.412291,
+        "medianMs": 3.199999999999818,
+        "p95Ms": 5.399999999999636,
+        "over25ms": 0,
+        "meanFps": 279.19962773382974,
+        "draws": 259,
+        "p95Draws": 969,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "atlas",
+        "motion": "orbit",
+        "sync": "uncapped",
+        "site": "zephyr",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 4.888291,
+        "gpuP95Ms": 8.981083,
+        "medianMs": 3.4000000000005457,
+        "p95Ms": 5.699999999999818,
+        "over25ms": 0,
+        "meanFps": 267.5983052107338,
+        "draws": 225,
+        "p95Draws": 948,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "full",
+        "motion": "orbit",
+        "sync": "vsync",
+        "site": "zephyr",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 9.052791,
+        "gpuP95Ms": 18.376749,
+        "medianMs": 16.69999999999891,
+        "p95Ms": 16.799999999999272,
+        "over25ms": 3,
+        "meanFps": 59.507082995851036,
+        "draws": 260,
+        "p95Draws": 969,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      }
+    ],
+    "medianGpuCostMs": {
+      "circus": {
+        "atlas": 4.338,
+        "full": 4.522
+      },
+      "zephyr": {
+        "atlas": 4.958,
+        "full": 4.495
+      }
+    }
+  },
+  "airCafeResolution": {
+    "method": "One display-paced 360-frame orbit per actual drawing buffer on an Apple M4 Air. The physical panel is 2880 × 1864. These are short hardware-Chrome runs, not a sustained thermal test.",
+    "runs": [
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "full",
+        "motion": "orbit",
+        "sync": "vsync",
+        "site": "cafe",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 12.179499,
+        "gpuP95Ms": 17.98425,
+        "medianMs": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "over25ms": 0,
+        "meanFps": 60.00300015000751,
+        "draws": 681,
+        "p95Draws": 908,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1280,
+        "height": 720,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "full",
+        "motion": "orbit",
+        "sync": "vsync",
+        "site": "cafe",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 17.777166,
+        "gpuP95Ms": 26.975458,
+        "medianMs": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "over25ms": 0,
+        "meanFps": 60.0020000666689,
+        "draws": 681,
+        "p95Draws": 908,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 1920,
+        "height": 1200,
+        "errors": []
+      },
+      {
+        "url": "https://f50af91e.suborned-controls.pages.dev/",
+        "variant": "full",
+        "motion": "orbit",
+        "sync": "vsync",
+        "site": "cafe",
+        "frames": 360,
+        "gpuSamples": 357,
+        "gpuMedianMs": 19.760624,
+        "gpuP95Ms": 28.200416,
+        "medianMs": 16.69999999999891,
+        "p95Ms": 16.700000000000728,
+        "over25ms": 0,
+        "meanFps": 60.0020000666689,
+        "draws": 680,
+        "p95Draws": 907,
+        "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+        "width": 2880,
+        "height": 1864,
+        "errors": []
+      }
+    ]
+  }
+}
