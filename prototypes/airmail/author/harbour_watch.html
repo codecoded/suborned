@@ -25,14 +25,14 @@ h1{font:normal 1.6rem Georgia,serif;margin:0}header{margin:0 0 8px}a{color:#ffe0
 <p id="status" role="status" hidden></p>
 <nav><a href="stone/phone/harbour.mp4" download="Harbour on foot.mp4">Download MP4 · DOWNLOAD_SIZE</a><a id="alternate" href="stone/phone/arcades.webp">Watch as an animation</a></nav>
 <div class="fallback" id="fallback" hidden></div>
-<a href="stone.html?view=arcade">Compare the paving</a>
+<a href="stone.html?view=crown">Compare Crown Circus before and after</a>
 </main>
 <script>
 const video=document.querySelector('#film'), play=document.querySelector('#play'), status=document.querySelector('#status');
 const fallback=document.querySelector('#fallback');
 function animate(){
   video.pause();document.querySelector('.stage').hidden=true;fallback.hidden=false;
-  if(!fallback.firstChild){const image=new Image();image.src='stone/phone/arcades.webp';image.alt='Moving game footage of the café arcade, Crown Circus and Zephyr Hall';fallback.appendChild(image)}
+  if(!fallback.firstChild){const image=new Image();image.src='stone/phone/arcades.webp';image.alt='Moving game footage of Exchange Gallery, Crown Circus and Zephyr Hall';fallback.appendChild(image)}
 }
 document.querySelector('#alternate').onclick=e=>{e.preventDefault();animate()};
 let triedFile=false;

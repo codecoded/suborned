@@ -60,10 +60,17 @@ void fragment() {
                 : (region==3 ? vec3(.47,.79,.78) : vec3(1.49,1.37,1.12)));
             stone *= mix(vec3(1.),stone_tint,laid.r)*(1.-.35*laid.b);
             stone = mix(stone,vec3(.77,.62,.37),laid.g);
-            seal = max(seal,max(.84*laid.r,laid.b));
             brass = max(brass,.95*laid.g);
-            surface.b = mix(mix(surface.b,.16,laid.r),.10,laid.b);
-            surface.b = mix(surface.b,.22,laid.g);
+            if (region==CROWN_CIRCUS) {
+                // Both rose stones are honed. Preserve the mineral variation through the oxblood band.
+                seal = max(seal,.65*laid.r);
+                surface.b = mix(surface.b,max(.30,surface.b-.05),laid.r);
+                surface.b = mix(surface.b,.26,laid.g);
+            } else {
+                seal = max(seal,max(.84*laid.r,laid.b));
+                surface.b = mix(mix(surface.b,.16,laid.r),.10,laid.b);
+                surface.b = mix(surface.b,.22,laid.g);
+            }
         }
         float cast = seal*(upstairs ? .68 : smoothstep(.012,.095,stone.g-stone.r));
         if (cast>.01) stone *= mix(vec3(1.),texture(terrazzo,p/1.28).rgb*2.,min(1.,cast*1.45));
@@ -76,7 +83,7 @@ void fragment() {
             IRRADIANCE = indirect_light(metres,region);
             vec3 eye = PROJECTION_MATRIX[3][3] > .5 ? INV_VIEW_MATRIX[2].xyz : normalize(CAMERA_POSITION_WORLD-metres);
             vec3 ray = reflect(-eye, perturbed);
-            vec4 incident = street_radiance(local_radiance(metres,ray,surface.b,region),metres,perturbed,surface.b,max(brass,seal));
+            vec4 incident = street_radiance(local_radiance(metres,ray,surface.b,region),metres,perturbed,surface.b,max(brass,seal),region);
             // At a shallow angle the sealing layer obscures some of the mineral beneath it.
             // Limit the art-directed exposure gain to smooth finishes in light-coloured stone.
             float grazing = 1.-clamp(dot(eye,perturbed),0.,1.);

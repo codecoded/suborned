@@ -10,7 +10,9 @@ uniform float reflection_weight : hint_range(0.,1.) = 1.;
 uniform bool street_enabled = false;
 uniform sampler2D street_image : filter_linear, repeat_disable;
 uniform mat4 street_projector;
+uniform float street_depth = 76.;
 
+const int CROWN_CIRCUS = 2; // Region order follows the baked district charts.
 const vec4 FLOOR_CHARTS[5] = {
     vec4(0.,0.,1024.,512.), vec4(1024.,0.,512.,256.), vec4(1536.,0.,512.,256.),
     vec4(1024.,256.,512.,256.), vec4(1536.,256.,512.,256.)
@@ -80,14 +82,14 @@ vec4 local_radiance(vec3 p, vec3 reflected, float roughness, int region) {
     return vec4(light,weight*reflection_weight);
 }
 
-vec4 street_radiance(vec4 baked,vec3 p,vec3 n,float roughness,float polish) {
-    if (!street_enabled || reflection_weight<=0. || p.y>1.25 || polish<.06 || roughness>.54) return baked;
+vec4 street_radiance(vec4 baked,vec3 p,vec3 n,float roughness,float polish,int region) {
+    if (!street_enabled || region==CROWN_CIRCUS || reflection_weight<=0. || p.y>1.25 || polish<.06 || roughness>.54) return baked;
     // Reproject world space with the matrix from the last capture, also while the player turns.
     vec4 clip = street_projector*vec4(p+vec3(n.x,0.,n.z)*.65,1.);
-    if (clip.w<.1) return baked;
+    if (clip.w<.1 || clip.w>=street_depth) return baked;
     vec2 uv = clip.xy/clip.w*vec2(.5,-.5)+.5;
     vec2 border = min(uv,1.-uv);
-    float edge = smoothstep(0.,.04,min(border.x,border.y));
+    float edge = smoothstep(0.,.04,min(border.x,border.y))*(1.-smoothstep(street_depth-5.,street_depth,clip.w));
     if (edge==0.) return baked;
     vec4 sample_colour = texture(street_image,uv);
     if (roughness>.14) {

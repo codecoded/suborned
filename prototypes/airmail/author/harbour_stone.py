@@ -19,7 +19,7 @@ LOTS = {
     "verde": ([(84,119,111),(96,132,121),(104,139,127),(90,122,117)], .19),
     "travertine": ([(205,180,147),(215,194,159),(199,174,148),(210,185,157)], .32),
     "basalt": ([(88,105,108),(99,112,113),(103,119,121),(89,102,105)], .19),
-    "rose": ([(173,128,117),(164,124,116),(182,137,124),(174,134,121)], .17),
+    "rose": ([(173,128,117),(164,124,116),(182,137,124),(174,134,121)], .39),
 }
 
 
@@ -81,7 +81,7 @@ class Quarry:
             colour += calcite[...,None]*pale - fossil[...,None]*np.array([13.,12.,9.])
         polished = name == "jade"
         relief = np.clip(grain * (0.00018 if polished else 0.00085), -0.002, 0.002) - 0.007 * joint
-        seal = {"jade":.58,"verde":.94,"gallery":.77,"rose":.88,"rim":.64,"field":.48,
+        seal = {"jade":.58,"verde":.94,"gallery":.77,"rose":.61,"rim":.64,"field":.48,
                 "travertine":.54,"basalt":.91}.get(name,0.) * (1.-joint)
         microsurface = gloss + rough * (.017 if polished else .040) + (.32 if polished else .17) * joint
         if name in ("field","rim"):

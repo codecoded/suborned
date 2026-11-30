@@ -8,9 +8,18 @@ const sites = ["game", "cafe", "records", "market", "gardens", "gallery", "radio
 const size = /^(\d+)x(\d+)$/.exec(process.env.VIEWPORT || "1280x720");
 
 function instrumentWebGL() {
-    const state = window.harbourFrames = { draws: 0, measuring: false, gpu: [] };
+    const state = window.harbourFrames = { draws: 0, mirrorDraws: 0, measuring: false, gpu: [] };
     let context, timer;
     const pending = [];
+    // The street reflection has a dedicated 384-pixel-wide viewport. Its size is
+    // distinctive at the benchmark resolutions. The atlas-only control should record zero.
+    let mirrorViewport = false;
+    const viewport = WebGL2RenderingContext.prototype.viewport;
+    WebGL2RenderingContext.prototype.viewport = function (x, y, width, height) {
+        mirrorViewport = x === 0 && y === 0 && width === 384 && this.drawingBufferWidth !== 384 &&
+            height === Math.max(128, Math.min(512, Math.round(384 * this.drawingBufferHeight / this.drawingBufferWidth)));
+        return viewport.call(this, x, y, width, height);
+    };
     for (const name of ["drawArrays", "drawElements", "drawArraysInstanced", "drawElementsInstanced"]) {
         const draw = WebGL2RenderingContext.prototype[name];
         WebGL2RenderingContext.prototype[name] = function (...args) {
@@ -19,6 +28,7 @@ function instrumentWebGL() {
                 timer = context.getExtension("EXT_disjoint_timer_query_webgl2");
             }
             state.draws++;
+            if (mirrorViewport) state.mirrorDraws++;
             return draw.apply(this, args);
         };
     }
@@ -56,6 +66,7 @@ async function measure() {
     const state = window.harbourFrames;
     const times = [], counts = [];
     let last = 0, previous = state.draws, warm = 0;
+    let previousMirror = state.mirrorDraws, mirrorDraws = 0, mirrorFrames = 0;
     const deadline = performance.now() + 45000;
     while (times.length < 360 && performance.now() < deadline) {
         const now = await new Promise(requestAnimationFrame);
@@ -64,9 +75,12 @@ async function measure() {
             state.measuring = true;
             times.push(now - last);
             counts.push(state.draws - previous);
+            mirrorDraws += state.mirrorDraws - previousMirror;
+            if (state.mirrorDraws > previousMirror) mirrorFrames++;
         }
         last = now;
         previous = state.draws;
+        previousMirror = state.mirrorDraws;
     }
     state.measuring = false;
     if (times.length !== 360) throw Error("Rendered only " + times.length + " frames");
@@ -77,7 +91,7 @@ async function measure() {
         frames: times.length, gpuSamples: state.gpu.length, gpuMedianMs: percentile(state.gpu, .5),
         gpuP95Ms: percentile(state.gpu, .95), medianMs: percentile(times, .5), p95Ms: percentile(times, .95),
         over25ms: times.filter(ms => ms > 25).length, meanFps: 1000 * times.length / times.reduce((a, b) => a + b),
-        draws: percentile(counts, .5), p95Draws: percentile(counts, .95),
+        draws: percentile(counts, .5), p95Draws: percentile(counts, .95), mirrorDraws, mirrorFrames,
         gpu: gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER),
         width: gl.drawingBufferWidth, height: gl.drawingBufferHeight,
     };
