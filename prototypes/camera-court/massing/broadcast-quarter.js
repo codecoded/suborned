@@ -2,7 +2,7 @@ import * as T from "three";
 import { paint as p, cyl, hoop } from "./kit.js";
 import { shell, bevel, oval, vault } from "./sections.js";
 import { localKit, paving, ribbon, palm, lamp, shopFront } from "./quarter-kit.js";
-import { broadcast } from "./three-districts.js";
+import { broadcast, radiogramGalleryPiers } from "./three-districts.js";
 
 function transmitter(k, x, z, h, west) {
     const sign = west ? -1 : 1;
@@ -159,16 +159,12 @@ export function radiogram(k0) {
     shopFront(k, 0, -17, 10.2, 5.4);
     k.block(0, 2.7, -19.2, 10.6, 5.4, 4.65, p.plaster, 2);
     k.block(0, 6.1, -18.7, 11.3, 0.54, 6.5, p.cap, 2.8);
-    for (const x of [-12, -5, 3, 10]) {
+    for (const x of radiogramGalleryPiers) {
         k.put(cyl(0.38, 0.6, 8.8, 12), x, 4.4, -10.6, p.cap);
         k.put(hoop(0.55, 0.09, 16), x, 1.05, -10.6, p.brass);
     }
-    for (const [a, b] of [
-        [-12, -5],
-        [-5, 3],
-        [3, 10],
-    ])
-        k.put(vault(b - a + 0.72, 2.8, 0.38, 1.02), (a + b) / 2, 5.86, -10.6, p.cap);
+    const [a, b] = radiogramGalleryPiers;
+    k.put(vault(b - a + 0.72, 3.04, 0.58, 1.25), (a + b) / 2, 5.86, -10.6, p.cap);
     // The gallery slab is part of the walking mesh. Its visor is high enough for the public balcony.
     k.block(-0.5, 13.15, -9.35, 30.1, 0.36, 4.75, p.gallery, 2.1);
     for (const x of [-14, -7, 0, 7, 13]) k.block(x, 11.33, -11.75, 0.23, 3.65, 0.32, p.brass);

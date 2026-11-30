@@ -1,6 +1,6 @@
 import { paint as p, cyl } from "./kit.js";
 import { oval, shell } from "./sections.js";
-import { outerPrecincts } from "./rail-precincts.js";
+import { outerPrecincts, forecourtPostOffsets } from "./rail-precincts.js";
 import { sphereLine, sunsetLine, expressHeight as h } from "./city-rail.js";
 // The two faces of the Crown island share one butterfly roof and a central spine.
 export function crownCanopy(k) {
@@ -51,7 +51,7 @@ export function stationCourts(k) {
         // A sheltered public frontage at the far side leaves the main lift-to-street axis clear.
         const archX = exit.x + 12,
             archZ = back - side * 1.75;
-        for (const dx of [-7, -3.5, 0, 3.5, 7]) {
+        for (const dx of forecourtPostOffsets) {
             k.put(cyl(0.23, 0.42, 3.45, 10), archX + dx, 1.725, archZ, p.stone);
             k.block(archX + dx, 3.28, archZ, 0.94, 0.46, 1.3, p.cap, 0.23);
         }

@@ -55,6 +55,7 @@ export const circusWalks = [
     [-285, -157, 24, 8],
     [-275, -153, 15, 7],
 ];
+export const forecourtPostOffsets = [-7, 0, 7];
 export function stationObstructs(x, z, level) {
     const r = outerPrecincts.find((r) => Math.abs(x - r.stop.x) < 37 && Math.abs(z - r.stop.z) < 53);
     if (!r) return false;
@@ -65,7 +66,7 @@ export function stationObstructs(x, z, level) {
     if (level !== 0) return false;
     if (r.id === "crown" && Math.hypot(x + 282, z + 153) < 3.68) return true;
     if ([-21, -13].some((o) => Math.abs(x - s.x - o) < 2.36 && Math.abs(z - back + side * 2) < 1.2)) return true;
-    if ([-7, -3.5, 0, 3.5, 7].some((o) => Math.hypot(x - r.exit.x - 12 - o, z - back + side * 1.75) < 0.71))
+    if (forecourtPostOffsets.some((o) => Math.hypot(x - r.exit.x - 12 - o, z - back + side * 1.75) < 0.71))
         return true;
     if ([-16, 15].some((o) => Math.hypot(x - s.x - o, z - s.z - side * 6.9) < 1.37)) return true;
     return r.id === "crown" && [-18, 18].some((o) => Math.hypot(x - s.x - o, z + 182) < 1.8);

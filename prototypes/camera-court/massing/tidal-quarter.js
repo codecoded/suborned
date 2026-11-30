@@ -2,7 +2,7 @@ import * as T from "three";
 import { paint as p, cyl, hoop, sleeve } from "./kit.js";
 import { shell, rounded, section } from "./sections.js";
 import { paving, localKit, scaled, band, palm, lamp, shopFront } from "./quarter-kit.js";
-import { tidal, pools } from "./three-districts.js";
+import { tidal, pools, lidoGalleryPiers } from "./three-districts.js";
 
 function coping(k, ring, cx, cz) {
     k.put(band(ring, cx, cz, 1.093, 0.984), 0, 0.16, 0, p.cap);
@@ -85,9 +85,10 @@ function diving(k) {
         for (const y of [1.2, 2.1, 3.0]) k.block(x - 0.88, y, z, 0.16, 0.12, 1.04, p.brass);
     }
     k.block(-22, 2.7, -8, 3.9, 5.4, 6.8, p.gallery, 1);
-    for (const [i, x] of [-17, -7, 3, 13, 24].entries()) {
+    for (const x of lidoGalleryPiers)
         k.put(cyl(0.27, 0.52, 9.15, 12), x, 4.57, -18, p.cap);
-        if (i < 4) {
+    for (const x of [-17, -7, 3, 13, 24]) {
+        if (x < 24) {
             k.block(x + 4.7, 13.65, -19.5, 10.2, 0.42, 5.7, p.cap, 2.15);
             k.block(x + 4.7, 13.89, -19.6, 7.6, 0.11, 3.8, p.gallery, 1.8);
         }

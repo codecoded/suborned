@@ -3,7 +3,7 @@ import { paint as p, cyl, hoop } from "./kit.js";
 import { shell, rounded, vault } from "./sections.js";
 import { paving, localKit, ribbon, cypress, lamp, shopFront } from "./quarter-kit.js";
 import { atomicFerry } from "./atomic-ferry.js";
-import { zephyr } from "./three-districts.js";
+import { zephyr, zephyrPortals } from "./three-districts.js";
 
 const coral = 0xcd7059;
 
@@ -122,7 +122,7 @@ export function zephyrArchitecture(k0) {
     const k = localKit(k0, zephyr);
     park(k);
     mast(k);
-    for (const z of [-11.3, 0, 11.3]) {
+    for (const z of zephyrPortals) {
         k.put(vault(27.45, 24, 1.4, 1.35), 0, 0, z, p.cap);
         k.put(vault(26.6, 23.52, 0.25, 1.42), 0, 0, z, p.gallery);
         for (const x of [-12.9, 12.9]) {
@@ -140,9 +140,12 @@ export function zephyrArchitecture(k0) {
             k.block(x, 1.44, z, 2.05, 0.19, 2.19, p.brass, 0.32);
         }
     }
-    // Tie the arch crowns together above the roofline; keep the saloon in view from the gallery.
+    // The middle roof rib bears on two high beams between the end portals,
+    // leaving the lateral crossing under the passenger gallery open.
     for (const side of [-1, 1])
-        k.rod([side * 4.4, 22.08, -11.6], [side * 4.4, 22.08, 11.6], 0.095, p.brass, { alloy: true });
+        k.block(side * 8.15, 18.15, 0, 0.74, 0.85, zephyrPortals[1] - zephyrPortals[0] + 0.9, p.cap, 0.16);
+    k.put(vault(17.05, 5.63, 0.85, 0.96), 0, 18.37, 0, p.cap);
+    k.put(vault(16.61, 5.35, 0.2, 0.99), 0, 18.37, 0, p.gallery);
     atomicFerry(k);
     memorial(k, -16.68, 13);
     k.block(20.8, 3.55, -0.75, 7.25, 7.1, 9.1, p.plaster, 2.65);

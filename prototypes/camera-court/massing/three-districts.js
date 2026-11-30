@@ -44,6 +44,9 @@ function district(d) {
         loops: d.routes.map(([level, count, path]) => ({ level, count, path: path.map(([x, z]) => [x + ox, z + oz]) })),
     };
 }
+export const radiogramGalleryPiers = [-12, 10];
+export const lidoGalleryPiers = [-17, 3, 24];
+export const zephyrPortals = [-11.3, 11.3];
 export const broadcast = district({
     id: "radio",
     area: "boulevard",
@@ -92,10 +95,7 @@ export const broadcast = district({
         [9, -32, 1.8],
     ],
     posts: [
-        [-12, -10.6, 0.58],
-        [-5, -10.6, 0.58],
-        [3, -10.6, 0.58],
-        [10, -10.6, 0.58],
+        ...radiogramGalleryPiers.map((x) => [x, -10.6, 0.58]),
         [-12, 5, 1.45],
     ],
     addresses: [
@@ -185,11 +185,7 @@ export const tidal = district({
         [28.6, -1, 1.7],
     ],
     posts: [
-        [-17, -18, 0.63],
-        [-7, -18, 0.63],
-        [3, -18, 0.63],
-        [13, -18, 0.63],
-        [24, -18, 0.63],
+        ...lidoGalleryPiers.map((x) => [x, -18, 0.63]),
         [-20.3, -2, 1.35],
         [-21.5, 3, 0.9],
     ],
@@ -297,7 +293,7 @@ export const zephyr = district({
         [-8.95, 5.55, 0.94],
     ],
     posts: [
-        ...[-11.3, 0, 11.3].flatMap((z) => [
+        ...zephyrPortals.flatMap((z) => [
             [-12.9, z, 1.15],
             [12.9, z, 1.15],
         ]),

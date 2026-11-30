@@ -8,7 +8,7 @@ import { forecourtBeds } from "./skytrain-route.js";
 import { platforms, lines } from "./city-rail.js";
 import { railAtlas } from "./rail-atlas.js";
 import { ferryOutline } from "./atomic-ferry.js";
-import { quarters, tidal, zephyr, pools } from "./three-districts.js";
+import { quarters, tidal, zephyr, zephyrPortals, pools } from "./three-districts.js";
 import { surveyBounds } from "./survey-camera.js";
 const ink = "#264344",
     levels = ["#b3c1b6", "#68a496", "#cd906d", "#729f9a"];
@@ -142,7 +142,7 @@ export function planView(canvas, cell, showCircuit = false, gardens = false) {
                     "#e0c8a6",
                     "#7c8f88",
                 );
-                for (const z of [-11.3, 0, 11.3])
+                for (const z of zephyrPortals)
                     path(
                         [
                             [ox - 13, oz + z],

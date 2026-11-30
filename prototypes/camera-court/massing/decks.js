@@ -106,16 +106,18 @@ export function infrastructure(k) {
         k.put(cyl(0.4, 0.53, h - 0.35, 12), x, (h - 0.35) / 2, z, p.stone);
         k.put(cyl(0.96, 0.4, 0.65, 16), x, h - 0.78, z, p.plaster);
     }
-    // The west gallery cantilevers from the Starline kerb. Its supports are
-    // on the service side of the café, beside the stair.
-    for (const z of [-22.4, -8.5]) {
-        k.rod([-89.96, 6.05, z], [-93.28, 8.94, z], 0.23, p.stone);
-        k.block(-91.88, 8.87, z, 4.2, 0.39, 0.55, p.stone);
+    // Share the tall Starline and Clock Hall piers between decks. One kerb pier
+    // carries the middle of the southern span. The north gallery bears on its street wall.
+    for (const [x, z, bx, bz] of [
+        [-86.8, -19.8, -92.1, -19.8], [-85.7, 4.85, -92.1, 4.85],
+        [-85.7, 4.85, -85.7, 9.8], [-71, 5, -71, 9.8], [-42.8, 4.88, -42.8, 9.8],
+        [-66.2, -28.15, -66.2, -24.6], [-52, -28.15, -52, -24.6], [-38, -28.15, -38, -24.6],
+    ]) {
+        k.rod([x, 6.55, z], [bx, 8.83, bz], 0.27, p.stone);
+        k.block((x + bx) / 2, 8.76, (z + bz) / 2,
+            Math.abs(x - bx) + 0.59, 0.44, Math.abs(z - bz) + 0.59, p.stone);
     }
-    for (const x of [-83.3, -71, -50.5, -41.7]) {
-        k.rod([x, 6.3, 5], [x, 8.91, 10.7], 0.32, p.stone);
-        k.block(x, 8.83, 7.9, 0.67, 0.46, 6.2, p.stone);
-    }
+    k.block(-61.9, 8.64, 9.8, 60.4, 0.55, 0.65, p.plaster);
     for (const f of stairs) flight(k, f);
     for (const l of lifts) {
         const s = shaft(l),

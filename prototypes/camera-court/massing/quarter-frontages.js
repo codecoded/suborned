@@ -3,7 +3,7 @@ import * as T from "three";
 import { paint as p, cyl, hoop } from "./kit.js";
 import { rounded, oval, shell, section, vault } from "./sections.js";
 import { paving, localKit, cypress, palm } from "./quarter-kit.js";
-import { broadcast, tidal, zephyr } from "./three-districts.js";
+import { broadcast, tidal, zephyr, lidoGalleryPiers } from "./three-districts.js";
 
 function flowerBed(k, x, y, z, w, depth) {
     k.block(x, y + 0.24, z, w, 0.48, depth, p.cap, depth * 0.46);
@@ -141,13 +141,10 @@ function bathingTerrace(base) {
         );
     for (const x of [5.8, 8.5, 11.4, 13.62])
         k.put(cyl(0.45, 0.46, 0.08, 16), x - 21.7, 10.98 + Math.min(0.29, (x - 5) * 0.04), 3, 0xf7cb8b);
-    for (const [a, b] of [
-        [-17, -7],
-        [-7, 3],
-        [3, 13],
-        [13, 24],
-    ])
-        k.put(vault(b - a + 0.53, 3.2, 0.68, 1.18), (a + b) / 2, 5.52, -18, p.plaster);
+    for (let i = 1; i < lidoGalleryPiers.length; i++) {
+        const a = lidoGalleryPiers[i - 1], b = lidoGalleryPiers[i];
+        k.put(vault(b - a + 0.53, 3.38, 0.72, 1.18), (a + b) / 2, 5.52, -18, p.plaster);
+    }
     for (const x of [-14.8, -3.6, 7.5, 18.7]) flowerBed(k, x, 9.44, -20.3, 3.4, 1.02);
     for (const x of [-11, 1, 13.8]) parasol(k, x, 9.44, -17.4, 1.12);
     for (const [x, z] of [

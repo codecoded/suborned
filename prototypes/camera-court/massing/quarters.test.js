@@ -7,6 +7,7 @@ import { zephyrArchitecture } from "./zephyr-hall.js";
 import { quarterFrontages } from "./quarter-frontages.js";
 import { districtInterests } from "./quarter-interests.js";
 import { infrastructure } from "./decks.js";
+import { stationCourts } from "./station-courts.js";
 import { network, canStand, links, heights } from "./plan.js";
 import { quarters, broadcast, tidal, zephyr, ferryBerth } from "./three-districts.js";
 import { outerPrecincts } from "./rail-precincts.js";
@@ -39,7 +40,7 @@ test("both public stairs in each quarter offer an independent route to its upper
 test("the modeled bathing basins, public rotunda and rocket ferry agree with the walking plan", () => {
     const scene = new T.Scene(),
         k = batch(scene);
-    for (const build of [radiogram, lidoArchitecture, zephyrArchitecture, quarterFrontages, infrastructure]) build(k);
+    for (const build of [radiogram, lidoArchitecture, zephyrArchitecture, quarterFrontages, infrastructure, stationCourts]) build(k);
     k.finish();
     districtInterests(scene);
     scene.updateMatrixWorld(true);
@@ -49,6 +50,25 @@ test("the modeled bathing basins, public rotunda and rocket ferry agree with the
             scene.children,
         );
     };
+    // The pathfinder and the rendered street must both open the former pier sites.
+    const crossings = [
+        [-89.96, -8.5], [-83.3, 5], [-50.5, 5], [-42.8, -12.5],
+        [broadcast.origin[0] - 5, broadcast.origin[1] - 10.6],
+        [tidal.origin[0] + 13, tidal.origin[1] - 18],
+        [zephyr.origin[0] + 12.9, zephyr.origin[1]],
+    ];
+    for (const r of outerPrecincts) {
+        const side = r.stop.inward, rear = r.plot[1] + (side > 0 ? r.plot[3] : 0);
+        crossings.push([r.exit.x + 8.5, rear - side * 1.75]);
+    }
+    for (const [x, z] of crossings) {
+        expect(canStand(x, z, 0)).toBe(true);
+        const ray = new T.Raycaster(new T.Vector3(x - 1.2, 1.5, z), new T.Vector3(1, 0, 0), 0, 2.4);
+        expect(ray.intersectObjects(scene.children)).toHaveLength(0);
+    }
+    const pier = zephyr.where([12.9, 11.3]);
+    expect(canStand(pier.x, pier.z, 0)).toBe(false);
+    expect(cast(zephyr, 10.5, 1.5, 11.3, [1, 0, 0], 4).length).toBeGreaterThan(0);
     for (const [x, z] of [
         [-5, -1],
         [8, 15.2],
