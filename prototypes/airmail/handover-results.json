@@ -1,9 +1,9 @@
 {
   "date": "2026-11-30",
   "godot": "4.7.2.stable.official.ed1daf0bf",
-  "packSha256": "9550385b0e3bbbcaaa97e4095452d69fd4a509a6113e44a63565817d99627072",
-  "packBytes": 56336440,
-  "webCompressedPackBytes": 36346094,
+  "packSha256": "edc302438d913d9821461a16bf89815e424ecb3205aa1fd2e38c4a6310429ca1",
+  "packBytes": 56336520,
+  "webCompressedPackBytes": 36285736,
   "webPackParts": 2,
   "architecture": {
     "source": "376a1a6f5",
@@ -63,18 +63,18 @@
     "Check the eleven lifts at all served floors and every named outer district address in the native scene.",
     "Route a four-person party to City Rail, save on stairs and on a moving train, visit the outer districts and return to Civic Records.",
     "A ray from above the dining apron, Rocket Market and an elevated walkway hits the paving material on the visible surface.",
-    "The architectural baseline passed 41 source massing tests and 26,692 assertions in the previous release. Mission, rail, indoor and late-handoff checks passed in this Studio build, browser export and installed M4 Air build.",
+    "The architectural baseline previously passed 41 source massing tests and 26,692 assertions. Mission, rail, indoor and late-handoff checks passed in this Studio build, browser export and installed M4 Air build.",
     "The gallery, both 36-second films and the phone media matched the published bytes. WebKit and Chromium streamed the 18-second film, sought to the last chapters and decoded the nine-second animated fallback."
   ],
   "nativeStudio": {
     "method": "Uncapped native approach to Dispatch at 1280 × 720, warmed. Times are real frame intervals.",
-    "drawsMedian": 364,
+    "drawsMedian": 366,
     "frames": 360,
     "gpu": "Apple M5 Max",
-    "meanFps": 281.11054281665,
-    "medianUs": 3319,
-    "p95Us": 4617,
-    "primitivesMedian": 630879,
+    "meanFps": 272.655184348986,
+    "medianUs": 3612,
+    "p95Us": 4062,
+    "primitivesMedian": 631643,
     "resolution": [
       1280,
       720
@@ -85,7 +85,7 @@
     "studio": {
       "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
       "frames": 360,
-      "meanFps": 59.83644704474434,
+      "meanFps": 59.83545250560954,
       "p95Ms": 16.700000000000728,
       "medianWebGLDraws": 567,
       "drawingBuffer": [
@@ -95,44 +95,44 @@
       "errors": []
     },
     "m4Air": {
-      "url": "https://a48e6504.suborned-controls.pages.dev/",
+      "url": "https://c5ba7e89.suborned-controls.pages.dev/",
       "mode": "vsync",
       "gpuTimer": true,
       "gpuSamples": 357,
-      "gpuMedianMs": 11.920041,
-      "gpuP95Ms": 18.418499,
-      "medianMs": 16.69999999999891,
+      "gpuMedianMs": 10.720916,
+      "gpuP95Ms": 18.140041,
+      "medianMs": 16.699999999999818,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
       "width": 1280,
       "height": 720,
       "frames": 360,
-      "meanFps": 59.50609937518595,
+      "meanFps": 59.50609937518596,
       "p95Ms": 16.700000000000728,
       "draws": 553,
       "errors": []
     },
     "m4AirUncapped": {
-      "url": "https://a48e6504.suborned-controls.pages.dev/",
+      "url": "https://c5ba7e89.suborned-controls.pages.dev/",
       "mode": "uncapped",
       "gpuTimer": true,
       "gpuSamples": 357,
-      "gpuMedianMs": 5.582166,
-      "gpuP95Ms": 6.828624,
-      "medianMs": 4,
+      "gpuMedianMs": 5.492708,
+      "gpuP95Ms": 7.533957,
+      "medianMs": 4.300000000000182,
       "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
       "width": 1280,
       "height": 720,
       "frames": 360,
-      "meanFps": 243.81984422621062,
-      "p95Ms": 4.600000000000364,
-      "draws": 567,
+      "meanFps": 228.13688212927758,
+      "p95Ms": 5.100000000000364,
+      "draws": 564,
       "errors": []
     }
   },
   "nativeAir": {
     "platform": "Apple silicon",
     "signatureVerified": true,
-    "installedPackSha256": "9550385b0e3bbbcaaa97e4095452d69fd4a509a6113e44a63565817d99627072",
+    "installedPackSha256": "edc302438d913d9821461a16bf89815e424ecb3205aa1fd2e38c4a6310429ca1",
     "threeRouteTest": "pass",
     "galleryAndTrafficChecks": "pass",
     "roomAndCircuitChecks": "pass",
@@ -141,32 +141,32 @@
   },
   "release": {
     "browser": "https://records-office.suborned-controls.pages.dev/",
-    "immutable": "https://a48e6504.suborned-controls.pages.dev/",
-    "macArchiveSha256": "643301eba979e16f4254aa668d03ce14b3b335757d771efeb77dcad41600e1cc",
-    "macArchiveBytes": 64322625,
-    "review": "https://records-office.suborned-controls.pages.dev/stone.html?view=crown",
+    "immutable": "https://c5ba7e89.suborned-controls.pages.dev/",
+    "macArchiveSha256": "a20aec9f26beca8e506711687a067f96eb73760001603b8d164b4c387aa44834",
+    "macArchiveBytes": 64263012,
+    "review": "https://records-office.suborned-controls.pages.dev/stone.html?view=zephyr",
     "matchedViews": 12,
     "phoneViewportWidth": 390,
     "flybySeconds": 36,
     "phonePlayer": "https://records-office.suborned-controls.pages.dev/watch",
     "phonePreviewSeconds": 18,
-    "phoneDownloadBytes": 1394074,
+    "phoneDownloadBytes": 1385563,
     "mobileSources": [
       "9 two-second HLS segments",
       "fast-start H.264 Baseline/AAC MP4",
       "9-second animated WebP"
     ],
-    "benchmarkDeployment": "https://a48e6504.suborned-controls.pages.dev/",
+    "benchmarkDeployment": "https://c5ba7e89.suborned-controls.pages.dev/",
     "phonePlaybackChecks": [
-      "The public film opened on Exchange Gallery and cut to Crown at three seconds. The iPhone WebKit and Android Chromium browser profiles played to the end and decoded the animated fallback."
+      "The phone film opens on Exchange Gallery, then shows Zephyr Hall and Sunset Lido. Public HLS played to the end and the animated fallback decoded in the iPhone WebKit and Android Chromium profiles."
     ]
   },
   "previousRelease": {
-    "source": "8ff003e07",
-    "packSha256": "8514ff2c4f9d4bb43a85e7e9ae1422ec96ad28a2e24f11c57ff70d1f777f86ec",
-    "packBytes": 56335112,
-    "results": "https://github.com/codecoded/suborned/blob/8ff003e07/prototypes/airmail/handover-results.json",
-    "immutable": "https://07c6e435.suborned-controls.pages.dev/"
+    "source": "e5d54532c",
+    "packSha256": "9550385b0e3bbbcaaa97e4095452d69fd4a509a6113e44a63565817d99627072",
+    "packBytes": 56336440,
+    "results": "https://github.com/codecoded/suborned/blob/e5d54532c/prototypes/airmail/handover-results.json",
+    "immutable": "https://a48e6504.suborned-controls.pages.dev/"
   },
   "paving": {
     "macroMapMetres": [
@@ -328,6 +328,110 @@
           "over25ms": 0
         }
       ]
+    },
+    "citySatin": {
+      "source": "f2ef63769",
+      "packSha256": "edc302438d913d9821461a16bf89815e424ecb3205aa1fd2e38c4a6310429ca1",
+      "previousPackSha256": "9550385b0e3bbbcaaa97e4095452d69fd4a509a6113e44a63565817d99627072",
+      "finishReference": "Exchange Gallery",
+      "liveReceivers": "Visible water meshes with room for fountain spray and the two Lido pool rims. Dry floors use baked box-projected radiance. Brass, glazing and damp road channels keep their separate material responses.",
+      "method": "Hardware Chrome on the M4 Air at 1280 × 720. Each Q turn measured 360 drawn frames after 90 warm-up frames, with fixed 60 Hz simulation. Display-paced samples measure browser frame intervals. Uncapped samples separate reflection draws from the screen refresh cap.",
+      "zephyrUncapped": {
+        "previous": {
+          "meanFps": 292.564,
+          "p95Ms": 5.2,
+          "gpuP95Ms": 8.323,
+          "over25ms": 0,
+          "mirrorFrames": 144,
+          "mirrorDraws": 7055
+        },
+        "satin": {
+          "meanFps": 303.951,
+          "p95Ms": 5.3,
+          "gpuP95Ms": 7.807,
+          "over25ms": 0,
+          "mirrorFrames": 0,
+          "mirrorDraws": 0
+        }
+      },
+      "pacedByLocation": {
+        "zephyr": {
+          "meanFps": 60.002,
+          "p95Ms": 16.7,
+          "gpuP95Ms": 16.706,
+          "over25ms": 0,
+          "mirrorFrames": 0,
+          "mirrorDraws": 0
+        },
+        "lido": {
+          "meanFps": 60.002,
+          "p95Ms": 16.7,
+          "gpuP95Ms": 17.442,
+          "over25ms": 0,
+          "mirrorFrames": 144,
+          "mirrorDraws": 7610
+        },
+        "cafe": {
+          "meanFps": 60.002,
+          "p95Ms": 16.8,
+          "gpuP95Ms": 18.54,
+          "over25ms": 0,
+          "mirrorFrames": 144,
+          "mirrorDraws": 12419
+        },
+        "radiogram": {
+          "meanFps": 55.961,
+          "p95Ms": 16.8,
+          "gpuP95Ms": 17.001,
+          "over25ms": 5,
+          "mirrorFrames": 0,
+          "mirrorDraws": 0
+        },
+        "circus": {
+          "meanFps": 60.002,
+          "p95Ms": 16.8,
+          "gpuP95Ms": 18.177,
+          "over25ms": 0,
+          "mirrorFrames": 0,
+          "mirrorDraws": 0
+        }
+      },
+      "radiogramRetest": {
+        "previous": {
+          "meanFps": 55.817,
+          "p95Ms": 16.8,
+          "gpuP95Ms": 16.06,
+          "over25ms": 5,
+          "mirrorFrames": 144,
+          "mirrorDraws": 6535
+        },
+        "satin": {
+          "meanFps": 55.386,
+          "p95Ms": 16.8,
+          "gpuP95Ms": 18.096,
+          "over25ms": 5,
+          "mirrorFrames": 0,
+          "mirrorDraws": 0
+        },
+        "consecutiveSatinSamples": [
+          {
+            "meanFps": 55.672,
+            "p95Ms": 16.8,
+            "gpuP95Ms": 15.939,
+            "over25ms": 5,
+            "mirrorFrames": 0,
+            "mirrorDraws": 0
+          },
+          {
+            "meanFps": 60.003,
+            "p95Ms": 16.7,
+            "gpuP95Ms": 16.703,
+            "over25ms": 0,
+            "mirrorFrames": 0,
+            "mirrorDraws": 0
+          }
+        ]
+      }
     }
   }
 }

@@ -1,6 +1,6 @@
 # Light on Harbour stone
 
-Exchange Gallery sets the finish reference for honed stone. At Crown Circus the rose marble picks up a broad band of shop light. Its brass curve and the shadow of the clock remain legible across the tile joints. The café has green terrazzo, Zephyr’s dark basalt reflects passing travellers, and Sunset Lido has a wet mosaic edge around the pool. The phone film opens on Exchange Gallery and reaches Crown at three seconds. The comparison gallery shows the previous and current Crown finishes from the same camera. [Compare Crown Circus](https://records-office.suborned-controls.pages.dev/stone.html?view=crown) · [Watch the short film](https://records-office.suborned-controls.pages.dev/watch)
+Exchange Gallery is the finish reference for all dry public paving. The café’s green terrazzo, Radiogram’s pale travertine, Crown’s rose marble and Zephyr’s dark basalt each keep their own grain, joints and inlays. A broad reflection moves across the stone as the camera turns. Brass, glass and the wet mosaic at Sunset Lido catch sharper highlights. The phone film opens on Exchange Gallery, reaches Zephyr at three seconds and the Lido at six. [Compare Zephyr Hall](https://records-office.suborned-controls.pages.dev/stone.html?view=zephyr) · [Watch the short film](https://records-office.suborned-controls.pages.dev/watch)
 
 ## What the engine renders
 
@@ -8,16 +8,22 @@ Exchange Gallery sets the finish reference for honed stone. At Crown Circus the 
 | --- | --- |
 | Daylight bouncing off architecture | A 2048 × 2048 irradiance atlas has charts for the five districts on four public levels. The bake samples actual receiving surfaces. At 865,659 points it traces 64 cosine-weighted rays per point against the city mesh. Intersected surfaces return reflected daylight and window emission. The café awning also has a visibility-tested disk-light approximation. Godot supplies the direct sun and moving shadows. |
 | The view moving across a stone tile | Nine local captures and five district skylines share a prefiltered radiance atlas. For a tile inside a local capture, the shader intersects its reflected eye ray with the capture box and samples that direction from the capture’s original eye. Outside it, the district skyline supplies distant light. Roughness selects between adjacent prefiltered bands. |
-| A person or close column reflected in glossy paving | A second camera mirrors the main eye across street level. At 16:9 it draws 384 × 216 pixels with a 38–76 m far plane. Lower architecture uses a 30,645-triangle proxy divided into 57 cullable sectors. Within reach of a glossy district the view updates at up to 24 Hz during a turn and 12 Hz at rest. Each floor sample uses the matrix from the most recent capture and fades into the bake at the far edge. Crown Circus uses the baked light alone. |
+| A person or close column reflected in water | A second camera supplies the fountain, the Lido pools and their wet rims. Its 384 × 216 image at 16:9 has a 38–76 m far plane. The camera sleeps unless a water mesh or its surrounding splash area intersects the player’s view within range. Updates run at up to 24 Hz during a turn and 12 Hz at rest. The wet mask blends this image into the baked reflection at the water’s edge. |
 | Finish and wear | Mineral colour, surface slope, roughness, sealing and metal coverage are separate. The eight-module sheet and district inlays follow the plan. Tyre wear follows 20 road centrelines. Low-roughness brass, damp rims, honed stone and dry service setts respond differently to the same incoming light. The rougher café binder spreads the window reflection across its chips. |
 
 For diffuse stone the cosine-weighted sample average estimates irradiance divided by π. The specular bake draws six square faces at three exposures and convolves five roughness bands with a GGX distribution using α = roughness². Godot applies its view-dependent Fresnel and environment BRDF after inserting the sampled radiance. The artist controls the exposure of this reflection and the attenuation of the pale stone beneath it. These values were tuned against the elevated squad camera. They are an artistic approximation of sealed stone. [Epic’s real-time shading course](https://cdn2.unrealengine.com/Resources/files/2013SiggraphPresentationsNotes-26915738.pdf) · [Filament’s material model](https://google.github.io/filament/main/filament.html) · [Godot’s Compatibility shader](https://github.com/godotengine/godot/blob/4.7.2-stable/drivers/gles3/shaders/scene.glsl)
 
 Baking the fixed street takes work out of every gameplay frame. Local parallax anchors the architectural reflection as the camera turns. Both techniques have been used in shipped games. Harbour uses its own source geometry and camera measurements. [Activision’s large-scale lighting](https://research.activision.com/publications/2021/09/large-scale-global-illumination-in-call-of-duty) · [Sébastien Lagarde on local image-based lighting](https://seblagarde.wordpress.com/2012/09/29/image-based-lighting-approaches-and-parallax-corrected-cubemap/)
 
-The live image covers nearby street-level surfaces. Upper decks, orthographic views, distant buildings and architecture outside the mirror frustum use baked reflections. The planar approximation loses contact accuracy on stairs and slopes. People seen only in a distant or upper-deck capture do not have live reflections there. A moving sun or rearranged city requires a new lighting bake. Godot’s stock ReflectionProbe can also capture buildings once or on every frame. [Godot reflection probes](https://docs.godotengine.org/en/4.7/tutorials/3d/global_illumination/reflection_probes.html)
+Dry mineral, narrow metal inlays and asphalt use baked district radiance, including the road’s worn tracks and damp gutters. The live image covers nearby pools and the pavement wetted by them. Upper decks, orthographic views, distant buildings and architecture outside the mirror frustum use baked reflections. The planar approximation loses contact accuracy on stairs and slopes. People seen only in a distant or upper-deck capture do not have live reflections there. A moving sun or rearranged city requires a new lighting bake. Godot’s stock ReflectionProbe can also capture buildings once or on every frame. [Godot reflection probes](https://docs.godotengine.org/en/4.7/tutorials/3d/global_illumination/reflection_probes.html)
 
 ## Results on the M4 Air
+
+### City paving
+
+The café, Crown Circus, Sunset Lido and Zephyr Hall each averaged 60 FPS in short 1280 × 720 camera turns on the M4 Air. In the matched uncapped Zephyr turn, the previous basalt used 7,055 extra reflection draws across 360 frames. Satin used zero. The Lido continued to refresh its reflection when the pools were in view. Radiogram averaged 56.0 and 55.4 FPS in two runs. The previous finish averaged 55.8 FPS on the same route. Two consecutive samples within one loaded satin session averaged 55.7 and 60.0 FPS. [City measurements](handover-results.json)
+
+### Crown finish study
 
 During the same six-second Crown Circus turn at 1280 × 720, the previous polish drew the reflection camera on 144 of 360 frames. That pass issued 4,038 WebGL draw calls in each uncapped run. The satin version issued zero. In two runs per finish, the mean of the 95th-percentile GPU query times fell from 8.66 to 7.86 ms. The median stayed near 4.15 ms. In separate display-paced runs both builds averaged 60.0 FPS with a 16.7 ms 95th-percentile frame interval. With satin, a 1920 × 1200 browser drawing buffer averaged 59.8 FPS and 2880 × 1864 averaged 60.0 FPS. These are short camera turns in headless hardware Chrome on the M4 Air. [Satin measurements](handover-results.json) · [Previous polish](https://07c6e435.suborned-controls.pages.dev/stone.html?view=crown)
 
@@ -71,10 +77,10 @@ For portrait stills use a 720 × 900 window and append `--portrait`. For portrai
 
 ```sh
 url='https://records-office.suborned-controls.pages.dev/'
-old='https://07c6e435.suborned-controls.pages.dev/'
-bun run guard node "$author/harbour_gpu.cjs" "$old" "$work/crown-gloss.json" full orbit uncapped circus
-bun run guard node "$author/harbour_gpu.cjs" "$url" "$work/crown-baked.json" atlas orbit uncapped circus
-bun run guard node "$author/harbour_gpu.cjs" "$url" "$work/crown-satin.json" full orbit uncapped circus
+old='https://a48e6504.suborned-controls.pages.dev/'
+bun run guard node "$author/harbour_gpu.cjs" "$old" "$work/zephyr-before.json" full orbit uncapped zephyr
+bun run guard node "$author/harbour_gpu.cjs" "$url" "$work/lido-baked.json" atlas orbit uncapped lido
+bun run guard node "$author/harbour_gpu.cjs" "$url" "$work/zephyr-satin.json" full orbit uncapped zephyr
 VIEWPORT=1920x1200 bun run guard node "$author/harbour_gpu.cjs" "$url" "$work/cafe.json" full orbit vsync cafe
 ```
 
