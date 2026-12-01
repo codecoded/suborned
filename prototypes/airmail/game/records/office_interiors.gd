@@ -47,6 +47,13 @@ func dispatch(w,parent):
     b.finish(["walnut","stone"])
 
 func records(w,parent):
+    # Keep the back of the reading room in shade when the camera opens the shell.
+    # The setback admits a patch of daylight through the public entrance.
+    var ceiling = BoxMesh.new()
+    ceiling.size = Vector3(8.32,.14,5.65)
+    var shade = w.model(parent,ceiling,Vector3(0,3.62,-9.26))
+    shade.name = "Reading room ceiling shadow"
+    shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
     var b = Build.new(parent,w.finishes)
     b.box(Vector3(0,3.13,-11.76),Vector3(8.12,.48,.23),"stone")
     b.box(Vector3(0,2.88,-11.56),Vector3(8.12,.11,.26),"brass")

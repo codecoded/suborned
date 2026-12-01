@@ -300,22 +300,21 @@ func lighting():
     env.fog_mode = Environment.FOG_MODE_DEPTH
     env.fog_depth_begin = 90.
     env.fog_depth_end = 1050.
-    env.fog_density = .70
+    env.fog_density = .52
     env.fog_depth_curve = .96
-    env.fog_light_color = Color("#b1c2d1")
+    env.fog_light_color = Color("#b9cee3")
     env.fog_sky_affect = .0
     env.background_energy_multiplier = .97
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = Color(FLOOR_LIGHT.data.sky.color)
     env.ambient_light_energy = FLOOR_LIGHT.data.sky.energy
     env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-    env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-    env.tonemap_exposure = .77
+    env.tonemap_mode = Environment.TONE_MAPPER_REINHARDT
+    # Preserve headroom on polished stone before the display grade lifts its midtones.
+    env.tonemap_exposure = .85
     env.adjustment_enabled = true
-    env.adjustment_saturation = 1.06
-    env.adjustment_contrast = 1.026
-    env.adjustment_color_correction = preload("res://records/harbour_daylight.tres")
-    env.tonemap_white = 5.5
+    env.adjustment_color_correction = preload("res://records/harbour_daylight.png")
+    env.tonemap_white = 1.72
     var world = WorldEnvironment.new()
     world.environment = env
     add_child(world)

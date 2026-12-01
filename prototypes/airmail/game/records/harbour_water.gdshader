@@ -83,7 +83,7 @@ void fragment() {
         vec4 bounds = p.y < basin_areas[2].y ? basin_areas[1] : basin_areas[2];
         float shore = smoothstep(.32,1.02,length((p-(bounds.xy+bounds.zw)*.5)*2./(bounds.zw-bounds.xy)));
         float lace = texture(lido_caustics,p/3.45 + swell*.008 + .007*vec2(sin(seconds*.36),cos(seconds*.29))).r;
-        bed=mix(vec3(.043,.215,.63),vec3(.092,.39,.78),shore)*mix(1.18,1.,tile);
+        bed=mix(vec3(.040,.275,.53),vec3(.092,.43,.71),shore)*mix(1.18,1.,tile);
         bed+=vec3(.18,.27,.31)*lace;
         EMISSION=bed*vec3(.025,.055,.105);
         n.xz *= .42;

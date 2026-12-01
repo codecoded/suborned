@@ -207,6 +207,8 @@ def district_module(s, index):
         s.place(np.ones_like(x),"travertine",lambda x,z:courses(x,z,2.40,.72))
     elif index == 5:  # Sandblasted tiles retain their grip on the dry deck surrounding the pool mosaics.
         s.place(np.ones_like(x),"travertine",lambda x,z:courses(x,z,1.20,.90,.5))
+        # Pale rose quarry stone keeps the dry deck distinct from the blue basin.
+        s.colour *= np.array([1.0, .953, 1.075], dtype="f")
         s.seal *= .55
         s.rough += .10
     elif index == 6:  # Large honed basalt flags in the terminal. Its aisle is in the district plan.

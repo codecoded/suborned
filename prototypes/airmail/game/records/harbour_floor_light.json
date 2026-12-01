@@ -1,10 +1,10 @@
 {
-  "sun": {"elevation": 42, "heading": 102, "color": "#ffd7a4", "energy": 0.54},
-  "sky": {"color": "#b9cbe1", "energy": 0.64},
+  "sun": {"elevation": 42, "heading": 55, "color": "#ffdfb9", "energy": 0.62},
+  "sky": {"color": "#bfd3ef", "energy": 0.63},
   "opalLanterns": {"color":"#ffdda5","energy":4.0},
   "clockGallery": {"floor":5.5,"glass":[0.63,0.52,0.36]},
   "shopWindows": {
-    "cafe":[1.24,0.91,0.56], "exchange":[1.12,0.83,0.52], "Radiogram_House":[1.24,0.83,0.43],
+    "cafe":[1.24,0.91,0.56], "records":[0.97,0.59,0.32], "exchange":[1.12,0.83,0.52], "Radiogram_House":[1.24,0.83,0.43],
     "Sunset_Lido":[0.85,1.15,1.04], "Zephyr_Hall":[1.17,0.89,0.63]
   },
   "cafeLamps": {
