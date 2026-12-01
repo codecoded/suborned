@@ -4,7 +4,7 @@
 
 Bring Councillor Uros Popovic and his original file to the cell's car. The corner café opens onto Fountain Square. Walk around the fountain, cross Orbit Walk at the signal studs and take the public steps or the service entrance to Records. The café and Records doors are 75 metres apart. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
 
-Click a doorway to walk inside. Click it again from indoors to leave, or click a reachable patch of pavement. Click a resident to walk over and speak to them. The wheel zooms. Right-drag orbits, the arrow keys pan, Q and E turn, and F resumes following. Keys 1–4 select an agent and 0 selects the cell. J opens the portrait journal. It records who has met you, what was passed on, and what happened to the paper trail. The game saves locally. The journal's **Play again** starts a fresh shift after confirmation.
+Click a doorway to walk inside. Click it again from indoors to leave, or click a reachable patch of pavement. Click a resident to walk over and speak to them. Scroll or pinch to zoom. WASD and the arrow keys pan relative to the camera. Hold Q or E or right-drag to orbit. Press F to follow the selected agent or cell again. Keys 1–4 select an agent and 0 selects the cell. J opens the portrait journal. It records who has met you, what was passed on, and what happened to the paper trail. The game saves locally. The journal's **Play again** starts a fresh shift after confirmation.
 
 | First contact | What happens in the street | What the cell leaves behind |
 | --- | --- | --- |

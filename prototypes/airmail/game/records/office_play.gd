@@ -391,10 +391,13 @@ func _input(e):
 func _unhandled_input(e):
     if e is InputEventMouseButton and e.pressed:
         if e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]: orbit.press(e)
-        elif e.button_index==MOUSE_BUTTON_WHEEL_UP: dist=clampf(dist*.9,11.,85.)
-        elif e.button_index==MOUSE_BUTTON_WHEEL_DOWN: dist=clampf(dist/.9,11.,85.)
+        elif e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            # Mouse wheel drivers without a precision delta report zero for a notch.
+            var amount = absf(e.factor) if e.factor != 0. else 1.
+            orbit.scroll(self,-amount if e.button_index==MOUSE_BUTTON_WHEEL_UP else amount)
     elif e is InputEventMouseMotion: orbit.motion(self,e)
-    elif e is InputEventMagnifyGesture: dist=clampf(dist/maxf(e.factor,.01),11.,85.)
+    elif e is InputEventPanGesture: orbit.scroll(self,e.delta.y)
+    elif e is InputEventMagnifyGesture: orbit.pinch(self,e.factor)
     elif e is InputEventKey and e.pressed and not e.echo:
         match e.keycode:
             KEY_1,KEY_2,KEY_3,KEY_4: select(e.keycode-KEY_1,false)

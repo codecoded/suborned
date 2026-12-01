@@ -106,6 +106,8 @@ html/canvas_resize_policy=2
 progressive_web_app/enabled=false
 '''
 preset = preset.replace("RESOURCES","PackedStringArray(" + ", ".join(json.dumps("res://"+n) for n in sorted(needed)) + ")")
+pinch_script = Path(__file__).with_name("office_web_pinch.js").read_text()
+preset += 'html/head_include=' + json.dumps('<script>\n' + pinch_script + '</script>') + '\n'
 if args.web_template:
     preset += 'custom_template/release=' + json.dumps(str(args.web_template.resolve())) + '\n'
 (project/"export_presets.cfg").write_text(preset)

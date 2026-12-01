@@ -101,10 +101,69 @@ func fountain():
     expect(absf(play.get_aabb().size.x-6.6)<.02 and not g.nav.clear(Vector2(original.position.x,original.position.z)),
         "Original 6.6 metre basin occupies the blocked fountain footprint")
 
+func press_key(code, pressed):
+    var event = InputEventKey.new()
+    event.keycode = code
+    event.physical_keycode = code
+    event.pressed = pressed
+    Input.parse_input_event(event)
+    Input.flush_buffered_events()
+
+func camera_controls():
+    var original_distance = g.dist
+    g.dist = 30.
+    var wheel = InputEventMouseButton.new()
+    wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+    wheel.pressed = true
+    wheel.factor = .03 # One CSS pixel on the Web export.
+    for i in 60: g._unhandled_input(wheel)
+    var after_scroll = g.dist
+    expect(after_scroll > 31.4 and after_scroll < 31.7, "Fine trackpad scroll travels about five percent")
+    wheel.pressed = false
+    g._unhandled_input(wheel)
+    expect(g.dist == after_scroll, "Wheel release adds no zoom")
+    var swipe = InputEventPanGesture.new()
+    swipe.delta = Vector2(0., -1.8)
+    g._unhandled_input(swipe)
+    expect(is_equal_approx(g.dist, 30.), "One native swipe reverses sixty small wheel events")
+    swipe.delta = Vector2(4., 0.)
+    g._unhandled_input(swipe)
+    expect(is_equal_approx(g.dist, 30.), "Horizontal scroll leaves framing alone")
+    wheel.pressed = true
+    wheel.factor = 0.
+    g._unhandled_input(wheel)
+    expect(g.dist > 30., "A wheel without precision data still zooms")
+    wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+    g._unhandled_input(wheel)
+    var pinch = InputEventMagnifyGesture.new()
+    pinch.factor = 1.21
+    g._unhandled_input(pinch)
+    expect(is_equal_approx(g.dist, 30. / 1.1), "Pinch uses half of the logarithmic finger travel")
+    g.ui.journal.show()
+    g._unhandled_input(pinch)
+    g.ui.journal.hide()
+    expect(is_equal_approx(g.dist, 30. / 1.1), "Reading the journal holds the camera")
+    for limit in [11., 85.]:
+        swipe.delta.y = -10000. if limit < 30. else 10000.
+        g._unhandled_input(swipe)
+        expect(is_equal_approx(g.dist, limit), "Zoom limit "+str(limit))
+    g.dist = original_distance
+    for pair in [[KEY_W, Vector2.UP], [KEY_A, Vector2.LEFT], [KEY_S, Vector2.DOWN], [KEY_D, Vector2.RIGHT]]:
+        press_key(pair[0], true)
+        expect(g.orbit.keyboard_pan() == pair[1], "Pan with "+OS.get_keycode_string(pair[0]))
+        press_key(pair[0], false)
+    press_key(KEY_W, true)
+    press_key(KEY_UP, true)
+    press_key(KEY_D, true)
+    expect(g.orbit.keyboard_pan().is_equal_approx(Vector2(1., -1.).normalized()), "Mixed pan bindings share one diagonal speed")
+    for key in [KEY_D, KEY_UP, KEY_W]: press_key(key, false)
+    expect(g.orbit.keyboard_pan() == Vector2.ZERO, "Releasing pan keys stops travel")
+
 func run(city):
     g = city
     reset()
     fountain()
+    camera_controls()
     var legacy = g.snapshot()
     legacy.erase("layout")
     legacy.transit = null

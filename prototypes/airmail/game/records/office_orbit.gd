@@ -2,6 +2,10 @@ extends RefCounted
 
 const TURN_RATE = deg_to_rad(78.)
 const DRAG_SLOP = 4.
+const SCROLL_GAIN = 1. / 36.
+const PINCH_GAIN = .5
+const MIN_DISTANCE = 11.
+const MAX_DISTANCE = 85.
 var button = 0
 var rotating = false
 var dragged = false
@@ -28,6 +32,29 @@ func pan(g, delta):
     var metres = g.dist * .0014
     g.focus -= Vector2(delta.x,delta.y/maxf(.30,sin(g.pitch))).rotated(-g.yaw)*metres
     g.follow = false
+
+func modal_open(g):
+    return g.ui.root.is_inside_tree() and (g.ui.dialogue.visible or g.ui.journal.visible)
+
+func zoom(g, log_change):
+    if log_change == 0. or not is_finite(log_change) or modal_open(g): return
+    # Add travel in log space so splitting a gesture across events preserves its distance.
+    g.dist = exp(clampf(log(g.dist) + log_change, log(MIN_DISTANCE), log(MAX_DISTANCE)))
+
+func scroll(g, amount):
+    zoom(g, amount * SCROLL_GAIN)
+
+func pinch(g, scale):
+    if scale > 0. and is_finite(scale): zoom(g, -log(scale) * PINCH_GAIN)
+
+func pan_strength(action, key, letters):
+    return maxf(Input.get_action_strength(action), float(letters and Input.is_physical_key_pressed(key)))
+
+func keyboard_pan():
+    var letters = not (Input.is_key_pressed(KEY_META) or Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_ALT))
+    var right = pan_strength("ui_right", KEY_D, letters) - pan_strength("ui_left", KEY_A, letters)
+    var down = pan_strength("ui_down", KEY_S, letters) - pan_strength("ui_up", KEY_W, letters)
+    return Vector2(right, down).limit_length()
 
 func motion(g,e):
     if button==0: return
@@ -58,16 +85,15 @@ func release(g,e):
     if click and g.get_viewport().gui_get_hovered_control()==null: g.click_street(e.position)
 
 func update(g,dt):
-    var modal=g.ui.root.is_inside_tree() and (g.ui.dialogue.visible or g.ui.journal.visible)
-    var usable=not modal and not g.running_test and g.get_window().has_focus()
+    var usable=not modal_open(g) and not g.running_test and g.get_window().has_focus()
     var direction=0
     if usable: direction=int(Input.is_physical_key_pressed(KEY_E))-int(Input.is_physical_key_pressed(KEY_Q))
     turn(g,dt,direction)
     if usable:
-        var arrow=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
-        if arrow.length_squared()>.01:
+        var movement=keyboard_pan()
+        if movement.length_squared()>.01:
             g.follow=false
-            g.focus+=arrow.rotated(-g.yaw)*dt*g.dist*.52
+            g.focus+=movement.rotated(-g.yaw)*dt*g.dist*.52
     var active_node=g.people.nodes[str(g.active)]
     var subject=active_node.position
     if g.all_selected:

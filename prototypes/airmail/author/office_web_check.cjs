@@ -1,11 +1,58 @@
 // Verify the compressed static export, including AudioWorklet requests, on loopback.
 // Arguments: the publish folder, an output folder, Chromium, and optionally playwright-core.
 const fs = require('node:fs/promises')
+const assert = require('node:assert/strict')
 const path = require('node:path')
 const http = require('node:http')
 const [site, output, executablePath, playwright = 'playwright-core'] = process.argv.slice(2)
 const { chromium } = require(playwright)
 const types = {'.html':'text/html', '.js':'text/javascript', '.png':'image/png', '.jpg':'image/jpeg', '.bin':'application/octet-stream'}
+
+async function checkCamera(page) {
+    const canvas = page.locator('#canvas')
+    await canvas.focus()
+    await page.mouse.move(620, 380)
+    async function camera() {
+        const count = await page.evaluate(() => window.officeSaveCount)
+        // Closing the journal saves the live camera through the normal game UI.
+        await page.keyboard.press('j')
+        await page.keyboard.press('j')
+        await page.waitForFunction(last => window.officeSaveCount > last, count, { timeout: 15000 })
+        return page.evaluate(() => window.officeCamera)
+    }
+    const start = await camera()
+    await page.keyboard.down('w')
+    await page.waitForTimeout(350)
+    await page.keyboard.up('w')
+    const panned = await camera()
+    const advance = -(panned[2]-start[2])*Math.sin(start[0]) - (panned[3]-start[3])*Math.cos(start[0])
+    assert.ok(!panned[4] && advance > .3, 'W pans up the screen and releases follow')
+    await page.mouse.wheel(0,60)
+    const scrolled = await camera()
+    assert.ok(Math.abs(scrolled[1]/panned[1] - Math.exp(.05)) < .002, '60 pixels of wheel travel')
+    await canvas.evaluate(el => el.dispatchEvent(new WheelEvent('wheel', {
+        ctrlKey:true, deltaY:-100*Math.log(1.21), bubbles:true, cancelable:true,
+    })))
+    const pinched = await camera()
+    assert.ok(Math.abs(pinched[1]/scrolled[1] - 1/1.1) < .002, 'Chromium trackpad pinch')
+    await canvas.evaluate(el => {
+        function gesture(kind, scale) {
+            const event = new Event(kind, {bubbles:true, cancelable:true})
+            Object.defineProperty(event, 'scale', {value:scale})
+            el.dispatchEvent(event)
+        }
+        gesture('gesturestart', 1)
+        el.dispatchEvent(new WheelEvent('wheel', {ctrlKey:true, deltaY:12, bubbles:true, cancelable:true}))
+        gesture('gesturechange', 1/1.21)
+        gesture('gestureend', 1/1.21)
+    })
+    const reversed = await camera()
+    assert.ok(Math.abs(reversed[1]/scrolled[1]-1) < .002, 'WebKit cumulative pinch consumes duplicate wheel input')
+    await page.keyboard.press('f')
+    assert.equal((await camera())[4], true, 'F resumes follow')
+    console.log('OFFICE CAMERA INPUT PASS')
+}
+
 async function run() {
     await fs.mkdir(output, { recursive: true })
     const browser = await chromium.launch({ executablePath, headless: true, args: ['--use-angle=metal','--enable-gpu','--enable-webgl','--disable-background-timer-throttling'] })
@@ -38,6 +85,15 @@ async function run() {
         await proof
         await page.addInitScript(() => {
             const counter = window.officeDrawCounter = { draws:0 }
+            window.officeSaveCount = 0
+            const put = IDBObjectStore.prototype.put
+            IDBObjectStore.prototype.put = function (entry, key) {
+                if (typeof key === 'string' && key.endsWith('/civic-handover-v1.json')) {
+                    window.officeCamera = JSON.parse(new TextDecoder().decode(entry.contents)).camera
+                    window.officeSaveCount++
+                }
+                return put.apply(this, arguments)
+            }
             for (const key of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']) {
                 const original = WebGL2RenderingContext.prototype[key]
                 WebGL2RenderingContext.prototype[key] = function (...args) {
@@ -48,6 +104,8 @@ async function run() {
         })
         await page.goto(base)
         await page.waitForFunction(()=>!document.getElementById('status'),null,{timeout:60000})
+        await page.waitForFunction(()=>window.officeDrawCounter.draws > 30)
+        await checkCamera(page)
         await page.locator('canvas').click({position:{x:620,y:530}})
         await page.keyboard.press('j')
         await page.screenshot({path:path.join(output,'journal.png')})
