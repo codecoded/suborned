@@ -74,7 +74,7 @@ void fragment() {
             vec2 at = (cell*768.+4.+(p-bounds.xy)/bounds.zw*760.)/1536.;
             vec3 laid = texture(inlays,at).rgb;
             vec3 stone_tint = region==1 ? vec3(.48,.71,.64) : (region==2 ? vec3(.72,.57,.61)
-                : (region==3 ? vec3(.47,.79,.78) : vec3(1.49,1.37,1.12)));
+                : (region==3 ? vec3(1.10,.80,.62) : vec3(1.49,1.37,1.12)));
             stone *= mix(vec3(1.),stone_tint,laid.r)*(1.-.35*laid.b);
             stone = mix(stone,vec3(.77,.62,.37),laid.g);
             brass = max(brass,.95*laid.g);

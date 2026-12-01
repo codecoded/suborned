@@ -3,7 +3,7 @@ import { Vector3 } from "three";
 import { heights, lifts, stairs, start, masses, ticketHall, sites, canStand, floorNames, surfaces, plots } from "./plan.js";
 import { terraces, streetTops } from "./terraces.js";
 import { regions } from "./rail-precincts.js";
-import { quarters, pools, tidal } from "./three-districts.js";
+import { quarters, pools, tidal, lidoPlanting } from "./three-districts.js";
 import { crownArcOrigin } from "./crown-square.js";
 import { connections, lineOf, lines } from "./city-rail.js";
 import { createSkytrain } from "./skytrain-service.js";
@@ -88,6 +88,7 @@ export function writeLayout(path) {
             bounds,
             floors: heights.map((_, level) => floorGrid(bounds, level, id === "civic" && level === 0 ? 0.5 : 1)),
         })),
+        lidoGarden: {origin:tidal.origin, ...lidoPlanting},
         quarters: quarters.map(({ id, name, landmark, places, camera, entry, loops }) => ({
             id,
             name,

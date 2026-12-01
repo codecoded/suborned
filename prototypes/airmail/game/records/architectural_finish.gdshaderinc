@@ -1,5 +1,6 @@
 // Kiln-fired coping, enamel skins, sawn ashlar and drawn metal share one sheet.
 // The mesh supplies finish and local sky visibility. Texture coordinates are metres.
+uniform sampler2D citrus_leaves : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D architectural_sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 
 vec3 harbour_pigment(vec3 colour) {
@@ -62,6 +63,20 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
                 reflected=radiance*(kind==3?.14:.076)*(.55+1.75*rim*rim);
             }
         }
+    }
+    if(kind==7 && pigment.g>pigment.r && pigment.g>pigment.b) {
+        vec2 uv=abs(n.y)>.66 ? position.xz : abs(n.z)>abs(n.x) ? position.xy : position.zy;
+        vec3 leaves=texture(citrus_leaves,uv/1.7).rgb;
+        dye=leaves*mix(vec3(.65,.72,.61),vec3(1.14,1.17,.98),openness)*(.71+pigment.g*.85);
+        rough=.69;
+    }
+    if(kind==7 && pigment.r>pigment.g && pigment.r>.68 && pigment.b<pigment.g*.75) {
+        vec2 thread=position.xz*145.;
+        vec2 screen=1.-smoothstep(vec2(.15),vec2(.65),fwidth(thread));
+        dye*=1.+dot(cos(thread*TAU)*screen,vec2(.023));
+        // Transmitted sun through warm cloth keeps the underside luminous at street height.
+        reflected+=pigment*mix(.035,.32,smoothstep(.1,.8,-n.y));
+        rough=.87;
     }
     dye*=mix(.86,1.,openness);
     reflected*=shelter;

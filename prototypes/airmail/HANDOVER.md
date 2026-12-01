@@ -30,6 +30,8 @@ Six story residents share Civic Records with the street crowd, skywalk commuters
 
 This standalone mission reads an offline extract from Harbour's SurrealDB relationship and schedule data. Its Godot code handles dialogue, movement, attribution, gates and the escort. The full Harbour C# simulation runs in a separate native comparison. [Production simulation benchmark](../engine-comparison/harbour/README.md)
 
+These two landmarks test a 60/30/10 palette from the squad camera. Judge the dominant surface, secondary colour and focal accent together as the squad moves. At Sunset Lido the warm stone leads into two blue pools. Tangerine sails mark the public sun deck above them. At Civic Records the lapis arch and brass seal mark the public steps. The same arch appears between the fins of the 118 m archive tower. The entrance board changes when Inez gets Arthur to admit the cell. The gallery pairs each Godot view with its previous build and concept painting. [Sunset Lido and Civic Records](https://records-office.suborned-controls.pages.dev/lido-records/)
+
 ## Run from the repository root
 
 ```sh

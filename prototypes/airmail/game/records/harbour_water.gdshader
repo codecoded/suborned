@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "res://records/harbour_floor_light.gdshaderinc"
+uniform sampler2D lido_caustics : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform bool freeze_waves = false;
 uniform sampler2D basin_radiance : filter_linear, repeat_disable;
 uniform sampler2D fountain_mosaic : source_color, filter_linear_mipmap, repeat_disable;
@@ -72,6 +73,21 @@ void fragment() {
         float crest = pow(max(0.,sin(contact*30.-seconds*1.8)),8.)*(1.-smoothstep(0.,.6,contact));
         bed = bed*(1.-.14*wet) + detail*(vec3(.02,.065,.06)*caustic
             + vec3(.045,.065,.06)*rings + vec3(.008,.019,.018)*crest);
+    } else {
+        // Lapis glazed pool bed. Filter the fine grout as its projected width falls
+        // below a pixel; the moving refraction uses the existing wave field.
+        vec2 grid=(p+.027*swell)*3.2;
+        vec2 width=max(fwidth(grid),vec2(.001));
+        vec2 gap=smoothstep(vec2(.018)-width,vec2(.018)+width,.5-abs(fract(grid)-.5));
+        float tile=mix(min(gap.x,gap.y),.94,smoothstep(.18,.6,max(width.x,width.y)));
+        vec4 bounds = p.y < basin_areas[2].y ? basin_areas[1] : basin_areas[2];
+        float shore = smoothstep(.32,1.02,length((p-(bounds.xy+bounds.zw)*.5)*2./(bounds.zw-bounds.xy)));
+        float lace = texture(lido_caustics,p/3.45 + swell*.008 + .007*vec2(sin(seconds*.36),cos(seconds*.29))).r;
+        bed=mix(vec3(.043,.215,.63),vec3(.092,.39,.78),shore)*mix(1.18,1.,tile);
+        bed+=vec3(.18,.27,.31)*lace;
+        EMISSION=bed*vec3(.025,.055,.105);
+        n.xz *= .42;
+        n=normalize(n);
     }
     ALBEDO=bed;
     NORMAL=normalize(mat3(VIEW_MATRIX)*n);

@@ -1,6 +1,7 @@
 import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
 import { section, vault, shell, rounded } from "./sections.js";
+import { recordsPortal } from "./records-flagship.js";
 import { cornerCafe } from "./corner-cafe.js";
 import { civic, heights, masses, ticketHall } from "./plan.js";
 import { stairSection } from "./stair-plan.js";
@@ -200,6 +201,7 @@ function records(k, x, z, w, d, h) {
         }
     }
     k.block(x, h - 0.85, front - 1.72, w - 1.8, 1.7, 3.41, p.plaster, 0.15);
+    recordsPortal(k,x,front,w);
 }
 
 function dispatch(k, x, z, w, d, h) {

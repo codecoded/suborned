@@ -48,10 +48,10 @@ def bake():
             for pool in plan["paving"]["poolEdges"]:
                 for a,b in zip(pool,pool[1:]+pool[:1]):
                     edge=np.minimum(edge,line(x,z,a,b))
-            inner=stroke(edge-1.00,.39,px)
+            inner=stroke(edge-.97,.20,px)
             margin=stroke(edge-1.48,.075,px)
-            reach=1.39+.20*np.sin(.81*x+.53*z)+.18*np.cos(.38*z)
-            damp=np.clip((reach-edge)/.72+.5,0,1)
+            reach=.97+.10*np.sin(.81*x+.53*z)+.09*np.cos(.38*z)
+            damp=.47*np.clip((reach-edge)/.58+.5,0,1)
         else:
             nave=places["Zephyr nave"]
             entry=plan["quarters"][-1]["entry"]

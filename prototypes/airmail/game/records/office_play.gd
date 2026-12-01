@@ -248,7 +248,10 @@ func choose(id,verb):
 func sync_access():
     var motor_open = mission.route in ["dispatch","driver"] and mission.leg >= 2
     nav.open_motor_gate(motor_open)
-    nav.open_reading_room(mission.phase == "safe" or (mission.route == "front" and mission.heard_from.has("guard")))
+    var admit = mission.phase == "safe" or (mission.route == "front" and mission.heard_from.has("guard"))
+    if nav.reading_open != admit:
+        nav.open_reading_room(admit)
+        world.admission_sign.text = "READING ROOM OPEN" if admit else "BY APPOINTMENT"
 
 func sync_goals():
     sync_access()

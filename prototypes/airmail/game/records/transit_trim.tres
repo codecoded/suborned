@@ -5,8 +5,11 @@
 [ext_resource type="Texture2D" path="res://assets/arcade_reflection.jpg" id="3"]
 [ext_resource type="Texture2D" path="res://records/architectural_finishes.png" id="4"]
 
+[ext_resource type="Texture2D" path="res://records/lido_leaves.jpg" id="CitrusLeaves"]
+
 [resource]
 shader = ExtResource("1")
 shader_parameter/trim_sheet = ExtResource("2")
 shader_parameter/neighbourhood = ExtResource("3")
+shader_parameter/citrus_leaves = ExtResource("CitrusLeaves")
 shader_parameter/architectural_sheet = ExtResource("4")

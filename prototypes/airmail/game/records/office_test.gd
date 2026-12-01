@@ -203,6 +203,7 @@ func run(city):
             expect(g.mission.heard_from.get("driver")=="porter" and "driver" not in g.mission.known,"Indirect attribution")
         if lane == "front":
             expect(g.mission.heard_from.get("guard")=="waitress" and g.nav.reading_open,"Inez's call and entry")
+            expect(g.world.admission_sign.text=="READING ROOM OPEN","Public admission board follows the guard")
             expect(g.L.READING_ROOM.has_point(g.location("councillor")),"Indoor appointment")
         if not talk("councillor","escort"): break
         g.approach("car")

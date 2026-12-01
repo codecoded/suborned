@@ -45,6 +45,8 @@ function district(d) {
     };
 }
 export const radiogramGalleryPiers = [-12, 10];
+export const lidoChairs = [[-17.6,14.6],[-17.6,20.8],[20.3,5.5],[20.3,8.2]];
+export const lidoPlanting = {gallery:[-13.5,-4.5,6.5,16.5], cascade:[[-10,4.6],[4.5,3.3],[17.2,4.2]], court:[[-22.4,8.7,1.48],[24.3,22,1.64],[28.6,-1,1.53]]};
 export const lidoGalleryPiers = [-17, 3, 24];
 export const zephyrPortals = [-11.3, 11.3];
 export const broadcast = district({
@@ -181,6 +183,7 @@ export const tidal = district({
         [28, -3, 0.35],
         [30, -20, 0.39],
         [-23, -15, 0.34],
+        ...lidoChairs.map(([x,z])=>[x,z,1.02]),
         [-22.4, 8.7, 1.6],
         [24.3, 22, 1.8],
         [28.6, -1, 1.7],

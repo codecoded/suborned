@@ -19,6 +19,7 @@ var official_car
 var motor_gate
 var reading_room
 var reading_wicket
+var admission_sign: Label3D
 
 func paint(key, colour, metal = 0., rough = .72):
     var m = StandardMaterial3D.new()
@@ -75,6 +76,7 @@ func letter(parent, words, at, metre, colour, heading=0.):
     parent.add_child(l)
     l.position = at
     l.rotation.y = heading
+    return l
 
 func _ready():
     paint("stone","#f0d9ae",0.,.81)
@@ -95,6 +97,8 @@ func _ready():
     lighting()
     harbour=CITY.instantiate()
     add_child(harbour)
+    preload("res://records/lido_garden.gd").place(self)
+    preload("res://records/lido_garden.gd").bathers(self)
     cafe_soffit_lights()
     var stone=ShaderMaterial.new()
     stone.shader=preload("res://records/harbour_paving.gdshader")
@@ -151,6 +155,7 @@ func _ready():
     water.set_shader_parameter("basin_areas",basin_areas)
     water.set_shader_parameter("basin_grid",int(FLOOR_LIGHT.data.waterGrid))
     water.set_shader_parameter("basin_radiance",preload("res://records/water_radiance.png"))
+    water.set_shader_parameter("lido_caustics",preload("res://records/lido_caustics.png"))
     water.set_shader_parameter("fountain_mosaic",preload("res://records/fountain_mosaic.png"))
     street_surfaces = [stone,water]
     var lift_glass = ShaderMaterial.new()
@@ -332,6 +337,12 @@ func lighting():
     sky_mat.set_shader_parameter("sunward",sun.transform.basis.z)
 
 func reading_hall():
+    var frontage = group("Records entrance lettering")
+    var nameplate = letter(frontage,"C I V I C    R E C O R D S",Vector3(0,4.89,-.105),.29,"#2c3348")
+    nameplate.visibility_range_end = 62.
+    # The right sidelight is visible from the landing and the public vestibule.
+    admission_sign = letter(frontage,"BY APPOINTMENT",Vector3(1.93,2.57,-6.30),.128,"#ffe1a8")
+    admission_sign.visibility_range_end = 30.
     reading_room = group("Public reading room")
     reading_room.position.y = .75
     reading_room.hide()

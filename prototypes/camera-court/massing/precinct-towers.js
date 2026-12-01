@@ -1,6 +1,8 @@
 import { paint as p, cyl, hoop } from "./kit.js";
 import { bevel, rounded, oval, rectangle, shell, section, vault } from "./sections.js";
 
+import { archiveLantern } from "./records-flagship.js";
+
 export const precinctKinds = new Set(["archive", "garden", "skybridge", "beacon", "lantern", "prow", "viaduct"]);
 
 // Y is a fraction of occupied height above the podium. X and Z fractions are
@@ -27,6 +29,7 @@ export function precinctTower(k, site, opt) {
     }
 
     if (kind === "archive") {
+        archiveLantern(k,site);
         // Occupied file stacks rise either side of the central reading rooms.
         // Each blade opens out into a buttress at its foot and a cut tip above.
         mass(bevel, [
