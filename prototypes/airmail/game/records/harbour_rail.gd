@@ -55,7 +55,7 @@ func setup(world):
     var kit=STOCK.instantiate()
     var glass=ShaderMaterial.new()
     glass.shader=STOCK_GLASS
-    glass.set_shader_parameter("floor_radiance",preload("res://records/floor_radiance.png"))
+    glass.set_shader_parameter("railway_sky",preload("res://records/skytrain_harbour.jpg"))
     board_finish=ShaderMaterial.new()
     board_finish.shader=preload("res://records/skytrain_board.gdshader")
     board_finish.set_shader_parameter("railway_print",PRINT)
@@ -64,39 +64,42 @@ func setup(world):
     for line in PLAN.data.rail:
         services[line.id]=line
         finishes[line.id]=STOCK_FINISH.duplicate()
-        finishes[line.id].set_shader_parameter("route_colour",Color(line.color))
+        finishes[line.id].set_shader_parameter("service_index",finishes.size()-1)
         for stop in line.stops:
             prints+=1
             board(world,stop,line,prints,board_finish)
     for t in PLAN.data.trains:
         var line=services[t[0]]
         var paint: Material=finishes[line.id]
-        var train={"line":line,"offset":t[1],"cars":[],"near_parts":[],"far_parts":[],
-            "doors":[],"joints":[],"detail":true,"stop":-1,"distance":0.}
+        var doors_glass=glass.duplicate()
+        var train={"glass":doors_glass,"line":line,"offset":t[1],"cars":[],"groups":[[],[],[]],"doors":[[],[]],
+            "joints":[[],[]],"tier":-1,"stop":-1,"distance":0.}
         for i in 3:
             var car=Node3D.new()
             world.add_child(car)
             train.cars.append(car)
-            var close_set=Node3D.new()
-            var far_set=Node3D.new()
-            car.add_child(close_set)
-            car.add_child(far_set)
-            far_set.hide()
-            train.near_parts.append(close_set)
-            train.far_parts.append(far_set)
-            fit(kit,close_set,"car",paint)
-            fit(kit,close_set,"stripe",paint)
-            fit(kit,far_set,"farCar",paint)
-            fit(kit,close_set,"windows",glass).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-            for j in 2: train.doors.append(fit(kit,close_set,"door",paint))
-            if i!=1:
-                var angle=PI if i==2 else 0.
-                fit(kit,close_set,"nose",paint).rotation.y=angle
-                var shield=fit(kit,close_set,"windshield",glass)
-                shield.rotation.y=angle
-                shield.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-                fit(kit,far_set,"farNose",paint).rotation.y=angle
-            if i: train.joints.append(fit(kit,world,"joint",paint))
+            var angle=PI if i==2 else 0.
+            for tier in 3:
+                var group=Node3D.new()
+                car.add_child(group)
+                group.hide()
+                train.groups[tier].append(group)
+                fit(kit,group,["car","midCar","farCar"][tier],paint)
+                if i!=1: fit(kit,group,["nose","midNose","farNose"][tier],paint).rotation.y=angle
+                if tier==0:
+                    fit(kit,group,"windows",doors_glass).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+                    if i!=1:
+                        var shield=fit(kit,group,"windshield",glass)
+                        shield.rotation.y=angle
+                        shield.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+                if tier<2:
+                    for j in 2: train.doors[tier].append(fit(kit,group,["door","midDoor"][tier],paint))
+                    if i:
+                        var flexible=paint.duplicate()
+                        flexible.set_shader_parameter("gangway",true)
+                        var joint=fit(kit,world,["joint","midJoint"][tier],flexible)
+                        train.joints[tier].append(joint)
+                        joint.hide()
         trains.append(train)
     kit.free()
     advance(0.)
@@ -128,21 +131,44 @@ func advance(t):
             car.position=Vector3(p.x,line.height,p.z)
             car.rotation.y=p.y
         var eye=viewport.get_camera_3d()
-        var range_limit=142. if train.detail else 126.
-        var detailed=not eye or eye.global_position.distance_squared_to(train.cars[1].position)<range_limit*range_limit
-        if train.detail!=detailed:
-            for group in train.near_parts: group.visible=detailed
-            for group in train.far_parts: group.visible=not detailed
-            for joint in train.joints: joint.visible=detailed
-            train.detail=detailed
-        if detailed:
+        var tier=coach_tier(eye,train)
+        if train.tier!=tier:
             for i in 3:
-                for j in 2: train.doors[i*2+j].position=Vector3(-1.54,0.,(2*j-1)*(.4+opened*.81))
+                for group in train.groups[i]: group.visible=i==tier
+                if i<2:
+                    for joint in train.joints[i]: joint.visible=i==tier
+            train.tier=tier
+        if tier==0: train.glass.set_shader_parameter("door_travel",opened*.81)
+        if tier<2:
+            for i in 3:
+                for j in 2: train.doors[tier][i*2+j].position=Vector3(-1.54,0.,(2*j-1)*(.4+opened*.81))
             for i in 2:
                 var lead: Vector3=train.cars[i].position
                 var rear: Vector3=train.cars[i+1].position
-                train.joints[i].position=lead.lerp(rear,.5)
-                train.joints[i].rotation.y=atan2(lead.x-rear.x,lead.z-rear.z)
+                var joint=train.joints[tier][i]
+                joint.position=lead.lerp(rear,.5)
+                joint.rotation.y=atan2(lead.x-rear.x,lead.z-rear.z)
+                var local: Transform3D=joint.transform.affine_inverse()
+                var back: Transform3D=local*train.cars[i+1].transform
+                var front: Transform3D=local*train.cars[i].transform
+                var a_end=back*Vector3(0,0,3.38)
+                var b_end=front*Vector3(0,0,-3.38)
+                joint.material_override.set_shader_parameter("coupler_positions",Vector4(a_end.x,a_end.z,b_end.x,b_end.z))
+                joint.material_override.set_shader_parameter("coupler_axes",Vector4(back.basis.x.x,back.basis.x.z,front.basis.x.x,front.basis.x.z))
+
+func coach_tier(eye: Camera3D,train) -> int:
+    if not eye: return 0
+    var distance=INF
+    for car in train.cars:
+        distance=minf(distance,eye.global_position.distance_to(car.position+Vector3.UP))
+    # The paired thresholds leave a hysteresis band during a slow trackpad zoom.
+    # FOV is vertical on the gameplay camera (KEEP_HEIGHT).
+    var height=eye.get_viewport().get_visible_rect().size.y
+    var span=eye.size if eye.projection==Camera3D.PROJECTION_ORTHOGONAL else 2.*maxf(distance,1.)*tan(deg_to_rad(eye.fov)*.5)
+    var pixels=height*3.75/maxf(span,.1)
+    if pixels>=(51. if train.tier==0 else 63.): return 0
+    if pixels>=(14. if train.tier==1 else 18.): return 1
+    return 2
 
 func offers(game):
     var id=str(game.active)

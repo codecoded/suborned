@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import { buildDistrict } from "./district.js";
 import { districtInterests } from "./quarter-interests.js";
 import { facadeMaterial } from "./facade.js";
-import { skytrainCars } from "./skytrain-model.js";
+import { rollingStock } from "./skytrain-stock.js";
 import { liftCar } from "./lift-fittings.js";
 import { trimTexture } from "./transit-trim.js";
 import { writeLayout } from "./godot-layout.js";
@@ -21,14 +21,10 @@ buildDistrict(scene, true, { furnishedCafe: true, originalFountain: true, encode
 districtInterests(scene);
 scene.updateMatrixWorld(true);
 const buildings = scene.children.filter((n) => n.isMesh && !n.material.isShaderMaterial);
-const train = [];
-skytrainCars([{ line: { id: "civic" } }], {
-    pool(geometry) {
-        const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial());
-        mesh.name = "solid__train__" + geometry.name;
-        train.push(mesh);
-        return mesh;
-    },
+const train = Object.entries(rollingStock()).map(([name,geometry]) => {
+    const mesh = new T.Mesh(geometry);
+    mesh.name = "solid__train__" + name;
+    return mesh;
 });
 const file = openSync(join(dir, "city.meshes"), "w");
 function count(n) {

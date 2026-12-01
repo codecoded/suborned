@@ -261,5 +261,12 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
             for (const [mesh, original] of opaque) mesh.material = enabled ? clay : original;
         };
     }
-    return { put, block, rod, finish, section(name) { if (separateRooms) room = name; } };
+    function railwaySection(geometry, x, y, z, id, tier) {
+        const mesh = new T.Mesh(geometry, solid);
+        mesh.name = [["railnear","railmid","railfar"][tier], room || "city", id].join("__");
+        mesh.position.set(x,y,z);
+        mesh.castShadow = mesh.receiveShadow = true;
+        scene.add(mesh);
+    }
+    return { put, block, rod, finish, railwaySection, nativeRailLods:encodeFinishes, section(name) { if (separateRooms) room = name; } };
 }

@@ -87,6 +87,8 @@ func capture():
         var origin=hall.position
         hall.hide()
         probes=[{"name":"tickets","at":[origin.x,origin.y+3.95,origin.z+1.90]}]
+    if "--skytrain" in args:
+        probes=[{"name":"skytrain","at":[-39.,25.45,30.]}]
     var exposures = [.32] if water_only else [1.,.25,.03125]
     for probe in probes:
         camera.position = Vector3(probe.at[0],probe.at[1],probe.at[2])

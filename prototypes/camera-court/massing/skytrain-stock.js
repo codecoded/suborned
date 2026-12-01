@@ -1,465 +1,246 @@
-// Transverse sections share a datum with the boarding doors and the guideway.
-// Glass is a separate near-only skin. Seats, frames and the cab sit behind it.
+// Each tier uses the same surveyed coach length, cab profile and door travel.
 import * as T from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { palette as p, coat as f, patch, pigment, mix, slab, mergeParts, roundLoop } from "./railway-loft.js";
+import { half, section, coachHull, coachBow } from "./skytrain-body.js";
+export { palette as railPaint } from "./railway-loft.js";
 
-export const railPaint = {
-    ivory: 0xe2cfab,
-    cobalt: 0x203c80,
-    nickel: 0xc7bfae,
-    brass: 0xbf945a,
-    oxblood: 0x98463a,
-    rubber: 0x302d32,
-    leather: 0xac6143,
-    lamp: 0xffdd91,
-    amber: 0xedb269,
-};
-const p = railPaint;
-const enamel = 1,
-    metal = 2,
-    fabric = 3,
-    light = 4,
-    print = 5,
-    livery = 7;
-const half = 3.48;
-const profile = [
-    // height, half width, cab projection ahead of the coach end
-    [-0.34, 1.08, 0.94],
-    [-0.26, 1.28, 1.21],
-    [-0.06, 1.435, 1.44],
-    [0.12, 1.49, 1.57],
-    [0.36, 1.525, 1.65],
-    [0.88, 1.525, 1.56],
-    [1.015, 1.515, 1.47],
-    [2.03, 1.435, 1.02],
-    [2.18, 1.398, 0.92],
-    [2.4, 1.32, 0.76],
-    [2.53, 1.18, 0.68],
-    [2.65, 0.88, 0.59],
-    [2.71, 0.48, 0.5],
-    [2.735, 0.015, 0.43],
-];
-function dimensions(y) {
-    for (let i = 1; i < profile.length; i++) {
-        const a = profile[i - 1],
-            b = profile[i];
-        if (y <= b[0]) {
-            const t = (y - a[0]) / (b[0] - a[0]);
-            return [T.MathUtils.lerp(a[1], b[1], t), T.MathUtils.lerp(a[2], b[2], t)];
-        }
-    }
-    return profile.at(-1).slice(1);
-}
-function grid(columns, rows, sample, flip = false) {
-    const pos = [],
-        uv = [],
-        ids = [];
-    for (let j = 0; j <= rows; j++)
-        for (let i = 0; i <= columns; i++) {
-            const u = i / columns,
-                v = j / rows;
-            pos.push(...sample(u, v));
-            uv.push(u, v);
-            if (i < columns && j < rows) {
-                const a = j * (columns + 1) + i,
-                    b = a + 1,
-                    c = a + columns + 1,
-                    d = c + 1;
-                ids.push(...(flip ? [a, c, b, b, c, d] : [a, b, c, b, d, c]));
-            }
-        }
-    const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
-    g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
-    g.setIndex(ids);
-    g.computeVertexNormals();
-    return g;
-}
-function skin(list, g, pigment, kind) {
-    const n = g.attributes.position.count,
-        c = new T.Color(pigment);
-    if (!g.index) g.setIndex(Array.from({ length: n }, (_, i) => i));
-    const rgb = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) c.toArray(rgb, i * 3);
-    g.setAttribute("color", new T.BufferAttribute(rgb, 3));
-    g.setAttribute("finish", new T.Float32BufferAttribute(new Float32Array(n).fill(kind), 1));
-    list.push(g);
-}
-function box(list, x, y, z, w, h, d, c, grade) {
-    skin(list, new T.BoxGeometry(w, h, d).translate(x, y, z), c, grade);
-}
-function bulb(list, x, y, z, w, h, d, c, grade, segments = 12) {
-    skin(list, new T.SphereGeometry(1, segments, 8).scale(w, h, d).translate(x, y, z), c, grade);
-}
-function rail(list, a, b, r, tint, kind) {
-    const start = new T.Vector3(...a),
-        end = new T.Vector3(...b);
-    const axis = end.clone().sub(start),
-        mid = start.add(end).multiplyScalar(0.5);
-    const tube = new T.CylinderGeometry(r, r, axis.length(), 8).applyQuaternion(
-        new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), axis.normalize()),
-    );
-    skin(list, tube.translate(mid.x, mid.y, mid.z), tint, kind);
-}
-function sideBand(list, side, z0, z1, y0, y1, c, kind, proud = 0) {
-    skin(
-        list,
-        grid(
-            1,
-            1,
-            (u, v) => {
-                const y = T.MathUtils.lerp(y0, y1, v);
-                return [side * (dimensions(y)[0] + proud), y, T.MathUtils.lerp(z0, z1, u)];
-            },
-            side > 0,
-        ),
-        c,
-        kind,
-    );
-}
-function bowBand(list, y0, y1, c, kind, proud = 0, steps = 20) {
-    skin(
-        list,
-        grid(steps, 1, (u, v) => {
-            const ang = (u - 0.5) * Math.PI,
-                y = T.MathUtils.lerp(y0, y1, v),
-                [w, d] = dimensions(y);
-            return [Math.sin(ang) * (w + proud), y, half + Math.cos(ang) * (d + proud)];
-        }),
-        c,
-        kind,
-    );
-}
-const strips = [
-    [-0.34, -0.26, p.rubber, fabric],
-    [-0.26, -0.06, p.nickel, metal],
-    [-0.06, 0.12, p.nickel, metal],
-    [0.12, 0.36, p.nickel, metal],
-    [0.36, 0.88, p.ivory, enamel],
-    [0.88, 1.015, p.nickel, metal],
-    [2.03, 2.18, p.cobalt, enamel],
-    [2.18, 2.4, p.cobalt, enamel],
-    [2.4, 2.53, p.cobalt, enamel],
-    [2.53, 2.65, p.ivory, enamel],
-    [2.65, 2.71, p.ivory, enamel],
-    [2.71, 2.735, p.ivory, enamel],
-];
-function underfairing(list) {
-    // The skirt rolls down around the beam. The narrow channel between its cheeks
-    // stays open for the running surfaces on curves as well as on the tangents.
-    const stations = [
-        [-3.45, 0.47],
-        [-3.18, 0.75],
-        [-2.77, 0.97],
-        [-2.25, 1],
-        [2.25, 1],
-        [2.77, 0.97],
-        [3.18, 0.75],
-        [3.45, 0.47],
+function seatBack(parts, x, z) {
+    const loops = [
+        [0.76, 0.69, 0.12, -0.102],
+        [0.83, 0.76, 0.135, -0.064],
+        [0.835, 0.755, 0.132, 0.024],
+        [0.78, 0.71, 0.115, 0.068],
     ];
-    const section = [
-        [-0.275, 1.24],
-        [-0.405, 1.26],
-        [-0.61, 1.18],
-        [-0.81, 1.055],
-        [-0.875, 0.985],
-    ];
-    for (const side of [-1, 1])
-        for (let i = 1; i < section.length; i++) {
-            const [bottom, bw] = section[i],
-                [top, tw] = section[i - 1];
-            skin(
-                list,
-                grid(
-                    stations.length - 1,
-                    1,
-                    (u, v) => {
-                        const [z, depth] = stations[Math.round(u * (stations.length - 1))];
-                        const y = T.MathUtils.lerp(bottom, top, v),
-                            width = T.MathUtils.lerp(bw, tw, v);
-                        return [side * width, -0.26 + (y + 0.26) * depth, z];
-                    },
-                    side > 0,
-                ),
-                i === 1 ? p.nickel : i === 4 ? 0x594f45 : 0x9a9084,
-                metal,
-            );
-        }
-}
-function seat(list, side, z) {
-    const x = side * 0.95;
-    const outline = [
-        [0.235, 0.475],
-        [0.272, 0.526],
-        [0.218, 0.6],
-        [-0.143, 0.605],
-        [-0.233, 1.094],
-        [-0.286, 1.165],
-        [-0.357, 1.171],
-        [-0.393, 1.108],
-        [-0.31, 0.505],
-        [-0.24, 0.466],
-    ];
-    const edge = [
-        [-0.395, 0.88],
-        [-0.34, 1],
-        [0.34, 1],
-        [0.395, 0.88],
-    ];
-    const cush = grid(
-        outline.length,
-        3,
-        (u, v) => {
-            const [dz, y] = outline[Math.round(u * outline.length) % outline.length];
-            const [dx, scale] = edge[Math.round(v * 3)];
-            return [x + dx, 0.51 + (y - 0.51) * scale, z + dz * scale];
-        },
-        true,
-    );
-    skin(list, cush, p.oxblood, fabric);
-    for (const side of [-1, 1]) {
-        const shape = new T.Shape();
-        outline.forEach(([dz, y], i) => shape[i ? "lineTo" : "moveTo"](dz * 0.88, (y - 0.51) * 0.88));
-        shape.closePath();
-        const cap = new T.ShapeGeometry(shape);
-        const vertices = cap.attributes.position;
-        for (let i = 0; i < vertices.count; i++) {
-            const dz = vertices.getX(i),
-                dy = vertices.getY(i);
-            vertices.setXYZ(i, x + side * 0.395, 0.51 + dy, z + dz);
-        }
-        if (side > 0) {
-            const ix = cap.index.array;
-            for (let i = 0; i < ix.length; i += 3) [ix[i + 1], ix[i + 2]] = [ix[i + 2], ix[i + 1]];
-        }
-        cap.computeVertexNormals();
-        skin(list, cap, p.oxblood, fabric);
+    function at(dx, y, d) {
+        return [x + dx, y + 0.99, z - 0.25 + d - 0.14 * y];
     }
-    skin(
-        list,
-        new T.SphereGeometry(1, 8, 4).scale(0.25, 0.047, 0.055).translate(x, 1.135, z - 0.317),
-        0xcbad86,
-        fabric,
-    );
-}
-function buildCoach(s) {
-    for (const side of [-1, 1]) {
-        for (const [low, high, c, kind] of strips) {
-            const spans =
-                high <= 0.12 || low >= 2.18
-                    ? [[-half, half]]
-                    : [
-                          [-half, -0.79],
-                          [0.79, half],
-                      ];
-            for (const [a, b] of spans) sideBand(s.car, side, a, b, low, high, c, kind);
-        }
-        for (const sign of [-1, 1]) {
-            const a = sign < 0 ? -half : 0.79,
-                b = sign < 0 ? -0.79 : half;
-            sideBand(s.windows, side, a, b, 1.015, 2.035, 0x354758, enamel);
-            for (const z of [a + 0.035, (a + b) / 2, b - 0.035]) {
-                const k = 0.039;
-                sideBand(s.car, side, z - k, z + k, 1.006, 2.055, p.rubber, fabric, 0.011);
-                sideBand(s.car, side, z - 0.016, z + 0.016, 1.01, 2.05, p.nickel, metal, 0.022);
-            }
-            for (const y of [-0.025, 0.067, 0.162, 0.258]) {
-                sideBand(s.car, side, a, b, y, y + 0.032, p.nickel, metal, 0.019);
-                sideBand(s.car, side, a, b, y + 0.032, y + 0.046, 0x7c746d, metal, 0.014);
-            }
-            skin(
-                s.stripe,
-                grid(
-                    1,
-                    1,
-                    (u, v) => {
-                        const t = sign > 0 ? 1 - u : u,
-                            y = 0.678 + (v - 0.5) * (0.035 + 0.085 * t);
-                        return [side * 1.535, y, T.MathUtils.lerp(a, b, u)];
-                    },
-                    side > 0,
-                ),
-                0xffffff,
-                livery,
-            );
-            sideBand(s.car, side, a, b, 2.394, 2.426, p.nickel, metal, 0.012);
-        }
-        for (const z of [-0.815, 0.815]) box(s.car, side * 1.48, 1.13, z, 0.11, 2.06, 0.062, p.nickel, metal);
-        sideBand(s.car, side, -0.79, 0.79, 2.033, 2.18, p.cobalt, enamel);
-    }
-    box(s.car, 0, 0.06, 0, 2.89, 0.12, 6.97, 0x5b4d49, fabric);
-    box(s.car, 0, 2.315, 0, 2.64, 0.12, 6.89, 0xd7c29b, enamel);
-    for (const x of [-0.62, 0.62]) box(s.car, x, 2.237, 0, 0.075, 0.042, 6.45, p.lamp, light);
-    for (const z of [-2.92, -1.68, 1.68, 2.92])
-        for (const side of [-1, 1]) {
-            // Paired oxblood transverse seats are visible through the open boarding bay and the windows.
-            seat(s.car, side, z);
-        }
-    underfairing(s.car);
-    for (const z of [-2.03, 2.03]) {
-        // The jaws reach below the running faces, leaving the centre of the straddle beam clear.
-        box(s.car, 0, -0.405, z, 2.37, 0.17, 0.99, 0x534e4b, fabric);
-        for (const side of [-1, 1]) {
-            box(s.car, side * 0.969, -0.665, z, 0.29, 0.57, 0.94, 0x4b4747, fabric);
-            box(s.car, side * 0.995, -0.91, z, 0.27, 0.2, 0.69, p.nickel, metal);
-        }
-    }
-    bulb(s.car, 0, 2.72, 0, 0.45, 0.115, 2.78, p.nickel, metal, 16);
-    for (const side of [-1, 1]) {
-        const g = grid(1, 1, (u, v) => [side * 1.532, 0.437 + v * 0.161, side * (2.25 - 1.22 * u)], false);
-        // Read the winged railway crest from either platform.
-        skin(s.car, g, p.ivory, print);
-    }
-}
-function buildBow(s) {
-    for (const [y0, y1, c, kind] of strips) bowBand(s.nose, y0, y1, c, kind);
-    bowBand(s.windshield, 1.015, 2.035, 0x354758, enamel);
-    bowBand(s.nose, 0.92, 1.008, p.nickel, metal, 0.015);
-    bowBand(s.nose, 2.388, 2.416, p.nickel, metal, 0.009);
-    for (const y of [-0.025, 0.067, 0.162, 0.258]) {
-        bowBand(s.nose, y, y + 0.032, p.nickel, metal, 0.025);
-        bowBand(s.nose, y + 0.032, y + 0.046, 0x7c746d, metal, 0.014);
-    }
-    for (const deg of [-63, -30, 0, 30, 63]) {
-        const a = (deg * Math.PI) / 180;
-        skin(
-            s.nose,
-            grid(1, 1, (u, v) => {
-                const y = 1.004 + 1.047 * v,
-                    [w, d] = dimensions(y),
-                    phi = a + (u - 0.5) * 0.022;
-                return [Math.sin(phi) * (w + 0.013), y, half + Math.cos(phi) * (d + 0.013)];
-            }),
-            p.nickel,
-            metal,
+    for (let i = 0; i < 3; i++) {
+        const a = loops[i],
+            b = loops[i + 1],
+            paths = [a, b].map(([w, h, r]) => roundLoop(w, h, r, 3)),
+            n = paths[0].length;
+        pigment(
+            parts,
+            patch(
+                n,
+                1,
+                (u, v) => {
+                    const [dx, y] = paths[v][Math.round(n * u) % n];
+                    return at(dx, y, v ? b[3] : a[3]);
+                },
+                true,
+            ),
+            i === 2 ? 0xd29a51 : 0x945e31,
+            f.soft,
         );
     }
+    for (const front of [true, false]) {
+        const row = front ? loops[3] : loops[0],
+            outline = roundLoop(...row.slice(0, 3), 3),
+            n = outline.length;
+        pigment(
+            parts,
+            patch(
+                n,
+                1,
+                (u, v) => {
+                    const [dx, y] = outline[Math.round(n * u) % n];
+                    return at(dx * (1 - v), y * (1 - v), row[3]);
+                },
+                !front,
+            ),
+            front ? p.leather : 0x986b40,
+            f.soft,
+        );
+    }
+    for (const dx of [-0.204, 0, 0.204])
+        pigment(
+            parts,
+            patch(1, 1, (u, v) => at(dx + 0.011 * u, mix(-0.247, 0.273, v), 0.07)),
+            0x9a6b39,
+            f.soft,
+        );
+}
+function interior(parts) {
+    slab(parts, 0, 0.023, 0, 2.92, 0.11, 6.97, 0x574738, f.soft);
+    slab(parts, 0, 2.41, 0, 2.53, 0.16, 6.92, 0xbd9c69, f.enamel);
     for (const side of [-1, 1]) {
-        const x = side * 0.78;
-        const lampRings = [
-            [0.252, 4.785],
-            [0.246, 4.857],
-            [0.213, 4.94],
-            [0.177, 4.975],
-            [0.154, 4.964],
-            [0.131, 5.002],
-            [0.067, 5.035],
-            [0.001, 5.046],
-        ];
-        for (let j = 1; j < lampRings.length; j++) {
-            const [r0, z0] = lampRings[j - 1],
-                [r1, z1] = lampRings[j];
-            skin(
-                s.nose,
-                grid(14, 1, (u, v) => {
-                    const a = u * Math.PI * 2,
-                        r = T.MathUtils.lerp(r0, r1, v);
-                    return [x + r * Math.cos(a), 0.67 + r * Math.sin(a), T.MathUtils.lerp(z0, z1, v)];
-                }),
-                j < 3 ? p.nickel : j < 5 ? p.brass : p.lamp,
-                j < 5 ? metal : light,
+        slab(parts, side * 0.96, 2.249, 0, 0.12, 0.043, 6.55, 0xffc783, f.lens);
+        slab(parts, side * 0.96, 2.282, 0, 0.2, 0.047, 6.74, p.bronze, f.nickel);
+        for (const z of [-2.94, -1.66, 1.66, 2.94]) {
+            // The back rises above the sill. Its rolled crown and vertical stitch lines
+            // are visible through the saloon, even from the opposite platform.
+            const x = side * 0.89;
+            pigment(
+                parts,
+                new T.SphereGeometry(1, 12, 6).scale(0.41, 0.12, 0.32).translate(x, 0.58, z),
+                0xa5723d,
+                f.soft,
+            );
+            seatBack(parts, x, z);
+            slab(parts, x - side * 0.382, 0.759, z + 0.011, 0.061, 0.068, 0.415, 0x8c653c, f.soft);
+        }
+        for (const z of [-3.25, 3.25]) {
+            slab(parts, side * 0.972, 1.14, z, 0.57, 1.92, 0.074, 0x705239, f.soft);
+            slab(parts, side * 0.67, 1.14, z, 0.043, 1.99, 0.088, p.brass, f.nickel);
+        }
+    }
+    for (const z of [-2.43, 0, 2.43]) {
+        const cap = new T.SphereGeometry(1, 14, 7).scale(0.228, 0.079, 0.228).translate(0, 2.205, z);
+        pigment(parts, cap, 0xffcf87, f.lens);
+        slab(parts, 0, 2.31, z, 0.14, 0.15, 0.14, p.brass, f.nickel);
+    }
+}
+function leaf(parts, mid, windows) {
+    // Build the external pressing around an actual opening with four connecting
+    // panels. The outer face and window frame follow the lean of the body side.
+    const loop = (w, h, r, y) => roundLoop(w, h, r, mid ? 2 : 4).map(([z, dy]) => [z, y + dy]);
+    const rows = [
+        [loop(0.787, 2.6, 0.045, 0.861), -0.011, p.bronze, f.nickel],
+        [loop(0.765, 2.579, 0.043, 0.861), 0.006, p.chrome, f.nickel],
+        [loop(0.733, 2.547, 0.05, 0.861), 0.018, 0xc3ae8e, f.nickel],
+        [loop(0.472, 1.273, 0.099, 1.365), 0.018, 0xcab697, f.nickel],
+        [loop(0.445, 1.245, 0.089, 1.365), 0.006, p.bronze, f.nickel],
+        [loop(0.413, 1.214, 0.075, 1.365), -0.008, p.gasket, f.soft],
+    ];
+    function point(z, y, out) {
+        return [1.54 - section(y)[0] - out, y, z];
+    }
+    const count = rows[0][0].length;
+    for (let i = 1; i < rows.length; i++) {
+        const outside = rows[i - 1],
+            inside = rows[i];
+        const g = patch(count, i === 3 ? (mid ? 2 : 4) : 1, (u, v) => {
+            const k = Math.round(u * count) % count,
+                a = outside[0][k],
+                b = inside[0][k];
+            return point(mix(a[0], b[0], v), mix(a[1], b[1], v), mix(outside[1], inside[1], v));
+        });
+        if (i === 3) {
+            const pos = g.attributes.position,
+                norm = g.attributes.normal;
+            for (let j = 0; j < pos.count; j++) {
+                const y = pos.getY(j),
+                    t = (section(y + 0.004)[0] - section(y - 0.004)[0]) / 0.008,
+                    inv = 1 / Math.hypot(1, t);
+                norm.setXYZ(j, -inv, -t * inv, 0);
+                g.attributes.uv.setXY(j, pos.getZ(j) * 1.8, y * 0.9);
+            }
+        }
+        pigment(parts, g, inside[2], inside[3]);
+    }
+    const pane = rows.at(-1)[0];
+    const paneMesh = patch(count, 1, (u, v) => {
+        const [z, y] = pane[Math.round(u * count) % count];
+        return point(z * (1 - v), mix(y, 1.365, v), -0.011);
+    });
+    if (mid) pigment(parts, paneMesh, 0x4c4c49, f.smoked);
+    else {
+        for (const z of [-0.4, 0.4]) {
+            // Hinges and the fixed offside have distinct vertex tags in the same glass draw.
+            pigment(windows, paneMesh.clone().translate(-1.54, 0, z), 0xffffff, f.stripe);
+            pigment(windows, paneMesh.clone().rotateY(Math.PI).translate(1.54, 0, z), 0xffffff, f.smoked);
+        }
+        paneMesh.dispose();
+    }
+    if (!mid) {
+        for (const z of [-0.336, 0.336]) {
+            pigment(
+                parts,
+                patch(
+                    1,
+                    4,
+                    (u, v) => {
+                        const y = 0.11 + 1.96 * v;
+                        return point(z + 0.011 * u, y, 0.022);
+                    },
+                    false,
+                ),
+                p.nickel,
+                f.nickel,
             );
         }
-        rail(s.nose, [side * 0.035, 0.64, 5.127], [side * 0.58, 0.88, 4.99], 0.039, p.nickel, metal);
+        slab(parts, -0.034, 0.642, 0.269, 0.018, 0.125, 0.041, p.bronze, f.nickel);
     }
-    box(s.nose, 0, 0.92, 3.81, 1.85, 0.21, 0.54, 0x483d37, fabric);
-    box(s.nose, 0, 1.12, 3.58, 0.61, 0.69, 0.17, p.oxblood, fabric);
-    skin(
-        s.nose,
-        grid(
-            14,
-            1,
-            (u, v) => {
-                const a = (u - 0.5) * Math.PI;
-                return [Math.sin(a) * 1.08 * v, -0.34, half + Math.cos(a) * 0.94 * v];
-            },
-            true,
-        ),
-        p.rubber,
-        fabric,
-    );
 }
-function buildDoorsAndBellows(s) {
-    function rounded(path, left, bottom, right, top, r) {
-        path.moveTo(left + r, bottom);
-        path.lineTo(right - r, bottom);
-        path.quadraticCurveTo(right, bottom, right, bottom + r);
-        path.lineTo(right, top - r);
-        path.quadraticCurveTo(right, top, right - r, top);
-        path.lineTo(left + r, top);
-        path.quadraticCurveTo(left, top, left, top - r);
-        path.lineTo(left, bottom + r);
-        path.quadraticCurveTo(left, bottom, left + r, bottom);
-        path.closePath();
-        return path;
-    }
-    const panel = rounded(new T.Shape(), -0.385, 0.095, 0.385, 2.125, 0.064);
-    panel.holes.push(rounded(new T.Path(), -0.279, 1.025, 0.279, 1.915, 0.089));
-    const leaf = new T.ExtrudeGeometry(panel, { depth: 0.038, bevelEnabled: false, curveSegments: 3 });
-    const pos = leaf.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-        const z = pos.getX(i),
-            y = pos.getY(i),
-            out = pos.getZ(i);
-        pos.setXYZ(i, 1.54 - dimensions(y)[0] - 0.018 - out, y, z);
-    }
-    leaf.computeVertexNormals();
-    skin(s.door, leaf, p.nickel, metal);
-    for (const y of [0.22, 0.3, 0.38]) box(s.door, -0.017, y, 0, 0.018, 0.018, 0.64, 0x75695a, metal);
-    box(s.door, -0.039, 0.68, 0.259, 0.018, 0.14, 0.046, p.rubber, fabric);
-    // A rounded rectangular bellows follows the section of the passenger compartment.
-    skin(
-        s.joint,
-        grid(16, 10, (u, v) => {
-            const a = 2 * Math.PI * u,
-                rib = Math.cos(v * 10 * Math.PI) * 0.046;
-            const pow = (a) => Math.sign(a) * Math.pow(Math.abs(a), 0.53);
-            return [pow(Math.cos(a)) * (1.26 + rib), 1.13 + pow(Math.sin(a)) * (1.23 + rib), 0.92 * (v - 0.5)];
-        }),
-        p.rubber,
-        fabric,
-    );
+function bellows(parts, mid) {
+    const divisions = mid ? 14 : 24,
+        ribs = mid ? 5 : 8,
+        folds = mid ? 2 : 3;
+    const g = patch(divisions, ribs * folds, (u, v) => {
+        const a = 2 * Math.PI * u,
+            variation = 0.04 * Math.cos(2 * Math.PI * v * ribs);
+        const bend = (n) => Math.sign(n) * Math.pow(Math.abs(n), 0.61);
+        return [
+            (1.452 + variation) * bend(Math.cos(a)),
+            0.94 + (1.803 + variation) * bend(Math.sin(a)),
+            0.91 * (v - 0.5),
+        ];
+    });
+    pigment(parts, g, p.rubber, f.soft);
 }
-function buildDistanceSet(s) {
-    for (const [lo, hi, c, grade] of [
-        [-0.31, 0.2, p.nickel, metal],
-        [0.2, 0.88, p.ivory, enamel],
-        [0.88, 2.03, 0x324151, fabric],
-        [2.03, 2.42, p.cobalt, enamel],
-        [2.42, 2.64, p.ivory, enamel],
-        [2.64, 2.735, p.ivory, enamel],
-    ]) {
-        for (const side of [-1, 1]) sideBand(s.farCar, side, -3.72, 3.72, lo, hi, c, grade);
-        bowBand(s.farNose, lo, hi, c, grade, 0, 8);
+function farSet() {
+    const car = [],
+        nose = [];
+    const belts = [
+        [-0.91, -0.51, 0x6b6357, f.nickel],
+        [-0.51, 0.2, p.nickel, f.nickel],
+        [0.2, 0.435, 0x34435b, f.enamel],
+        [0.435, 0.946, p.ivory, f.enamel],
+        [0.946, 2.18, 0x3b464f, f.smoked],
+        [2.18, 2.48, p.cobalt, f.enamel],
+        [2.48, 2.7, p.nickel, f.nickel],
+        [2.7, 2.837, p.nickel, f.nickel],
+    ];
+    for (const [lo, hi, c, grade] of belts) {
+        for (const side of [-1, 1])
+            pigment(
+                car,
+                patch(
+                    1,
+                    1,
+                    (u, v) => {
+                        const y = mix(lo, hi, v);
+                        return [side * section(y)[0], y, mix(-3.77, 3.77, u)];
+                    },
+                    side > 0,
+                ),
+                lo === 2.18 ? 0x39444f : c,
+                lo === 2.18 ? f.smoked : grade,
+            );
+        pigment(
+            nose,
+            patch(8, 1, (u, v) => {
+                const y = mix(lo, hi, v),
+                    [w, d] = section(y),
+                    a = (u - 0.5) * Math.PI;
+                return [w * Math.sin(a), y, half + d * Math.cos(a)];
+            }),
+            c,
+            grade,
+        );
     }
-    for (const side of [-1, 1]) sideBand(s.farCar, side, -3.43, 3.43, 0.64, 0.72, 0xffffff, livery, 0.009);
-    box(s.farCar, 0, -0.29, 0, 2.12, 0.15, 6.96, p.rubber, fabric);
+    slab(car, 0, -0.875, 0, 1.62, 0.069, 6.96, p.rubber, f.soft);
+    return { farCar: mergeParts(car), farNose: mergeParts(nose) };
 }
 export function rollingStock() {
-    const parts = Object.fromEntries(
-        ["stripe", "car", "nose", "door", "joint", "farCar", "farNose", "windows", "windshield"].map((name) => [
-            name,
-            [],
-        ]),
-    );
-    buildCoach(parts);
-    buildBow(parts);
-    buildDoorsAndBellows(parts);
-    buildDistanceSet(parts);
-    // Fixed offside doors close the opposite vestibule without another moving draw.
-    const fixedDoor = mergeGeometries(parts.door);
-    for (const offset of [-0.4, 0.4]) parts.car.push(fixedDoor.clone().rotateY(Math.PI).translate(1.54, 0, offset));
-    fixedDoor.dispose();
-    for (const end of [-1, 1]) {
-        for (const side of [-1, 1]) box(parts.car, side * 0.97, 1.12, end * 3.3, 0.65, 1.93, 0.095, 0x725c4a, 3);
-        box(parts.car, 0, 2.1, end * 3.3, 2.51, 0.19, 0.095, p.brass, 2);
+    const stock = farSet();
+    for (const mid of [false, true]) {
+        const parts = { car: [], nose: [], door: [], joint: [], windows: [], windshield: [] };
+        coachHull(parts, mid);
+        coachBow(parts, mid);
+        leaf(parts.door, mid, parts.windows);
+        bellows(parts.joint, mid);
+        if (!mid) interior(parts.car);
+        const door = mergeParts(parts.door);
+        for (const z of [-0.4, 0.4]) parts.car.push(door.clone().rotateY(Math.PI).translate(1.54, 0, z));
+        parts.door = [door];
+        for (const [name, items] of Object.entries(parts)) {
+            if (!items.length) continue;
+            const id = mid ? "mid" + name[0].toUpperCase() + name.slice(1) : name;
+            stock[id] = mergeParts(items);
+        }
     }
-    return Object.fromEntries(
-        Object.entries(parts).map(([id, items]) => {
-            const result = mergeGeometries(items);
-            result.name = id;
-            for (const item of items) item.dispose();
-            return [id, result];
-        }),
-    );
+    for (const [name, g] of Object.entries(stock)) g.name = name;
+    return stock;
 }

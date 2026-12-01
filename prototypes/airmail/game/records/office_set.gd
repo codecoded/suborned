@@ -166,6 +166,7 @@ func _ready():
         elif String(n.name).begins_with("floorwork_"):
             n.material_override=preload("res://records/harbour_floor_details.tres")
             n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        elif String(n.name).begins_with("railway_"): n.material_override=preload("res://records/skytrain_finish.tres")
         elif String(n.name).begins_with("hardware_"): n.material_override=preload("res://records/transit_trim.tres")
         elif String(n.name).begins_with("walnut_"):
             n.material_override=preload("res://records/cafe_walnut.tres")

@@ -29,6 +29,7 @@ func _initialize():
     var trains = Node3D.new()
     trains.name = "RollingStock"
     var sections = {}
+    var railway_sections = {}
     for i in f.get_32():
         var id = buffer(f).get_string_from_utf8().split("__")
         var kind = id[0]
@@ -44,6 +45,27 @@ func _initialize():
         # The ticket hall's low-detail envelope feeds the floor bake. The player
         # places the finished one-surface pavilion on the same plot.
         if section=="tickets": continue
+        var lods = {}
+        if kind in ["railnear","railmid","railfar"]:
+            # Send one draw to the renderer. Each index set addresses its own authored
+            # profile in the same vertex buffer. All three share an AABB and a finish.
+            var address = "__".join(id.slice(1))
+            if kind=="railnear":
+                railway_sections[address]=[a,{}]
+                continue
+            var saved=railway_sections[address]
+            var high: Array=saved[0]
+            var indices: PackedInt32Array=a[Mesh.ARRAY_INDEX]
+            var first=high[Mesh.ARRAY_VERTEX].size()
+            for k in indices.size(): indices[k]+=first
+            for attr in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV]:
+                high[attr].append_array(a[attr])
+            saved[1][.061 if kind=="railmid" else .229]=indices
+            if kind=="railmid": continue
+            kind="railway"
+            a=high
+            lods=saved[1]
+            railway_sections.erase(address)
         if not materials.has(kind):
             var m = StandardMaterial3D.new()
             m.resource_name = kind
@@ -77,7 +99,7 @@ func _initialize():
             geo = reducer.get_mesh()
         else:
             geo = ArrayMesh.new()
-            geo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],{},Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
+            geo.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,a,[],lods,Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES)
         if kind=="walnut":
             var tangent_frame = SurfaceTool.new()
             tangent_frame.create_from(geo,0)
@@ -113,6 +135,7 @@ func _initialize():
                 sections[section] = group
             sections[section].add_child(mesh)
             mesh.owner = city
+    assert(railway_sections.is_empty())
     for pair in [[city,"harbour_city"],[trains,"harbour_train"]]:
         if "--check" in args:
             if not matches_file(pair[0],dst+"/"+pair[1]+".scn"):
@@ -134,6 +157,11 @@ func matches_file(source: Node3D, path: String) -> bool:
     for mesh in meshes:
         var address=source.get_path_to(mesh)
         var other=installed.get_node_or_null(address)
+        if other and String(mesh.name).begins_with("railway_"):
+            if mesh.mesh.get("_surfaces")[0].lods != other.mesh.get("_surfaces")[0].lods:
+                push_error("Guideway LODs differ at "+str(address))
+                good=false
+                break
         if other==null or mesh.mesh.surface_get_arrays(0)!=other.mesh.surface_get_arrays(0) or mesh.transform!=other.transform:
             push_error("Geometry differs at "+str(address))
             good=false

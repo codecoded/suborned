@@ -188,24 +188,33 @@ func rolling_stock(t,g):
     rail.advance(2.8)
     g.camera.global_position=train.cars[1].position+Vector3(-8,3,8)
     rail.advance(2.8)
-    t.expect(train.detail and train.doors[0].position.distance_to(train.doors[1].position)>2.25,
+    t.expect(train.tier==0 and train.doors[0][0].position.distance_to(train.doors[0][1].position)>2.25,
         "The two leaves clear the platform doorway at Clock Hall")
     rail.advance(16.)
-    t.expect(is_equal_approx(train.doors[0].position.distance_to(train.doors[1].position),.8),
+    g.camera.global_position=train.cars[1].position+Vector3(-8,3,8)
+    rail.advance(16.)
+    t.expect(is_equal_approx(train.doors[0][0].position.distance_to(train.doors[0][1].position),.8),
         "The sliding leaves meet before the train takes the curve")
     for i in 2:
-        t.expect(train.joints[i].position.is_equal_approx(train.cars[i].position.lerp(train.cars[i+1].position,.5)),
+        t.expect(train.joints[0][i].position.is_equal_approx(train.cars[i].position.lerp(train.cars[i+1].position,.5)),
             "Both bellows follow the adjacent coaches around the bend")
-    g.camera.global_position=train.cars[1].position+Vector3(0,0,400)
+    var middle_distance=g.camera.get_viewport().get_visible_rect().size.y*3.75/(2.*tan(deg_to_rad(g.camera.fov)*.5)*32.)
+    t.expect(absf(train.glass.get_shader_parameter("door_travel"))<.01,"Door glazing closes with the metal leaves")
+    g.camera.global_position=train.cars[1].position+Vector3(middle_distance,0,0)
+    rail.advance(16.)
+    t.expect(train.tier==1 and train.groups[1].all(func(n):return n.visible)
+        and train.groups[0].all(func(n):return not n.visible) and train.joints[1].size()==2,
+        "The middle train retains moving doors and gangways in a single opaque pass")
+    g.camera.global_position=train.cars[1].position+Vector3(0,0,maxf(400.,middle_distance*6.))
     rail.advance(16.)
     var distant_count=0
     var triangles=0
-    for part in train.far_parts:
+    for part in train.groups[2]:
         for mesh in part.get_children():
             distant_count+=1
             triangles+=mesh.mesh.surface_get_array_index_len(0)/3
-    t.expect(not train.detail and train.far_parts.all(func(n):return n.visible)
-        and train.near_parts.all(func(n):return not n.visible) and train.joints.all(func(n):return not n.visible)
+    t.expect(train.tier==2 and train.groups[2].all(func(n):return n.visible)
+        and train.groups[0].all(func(n):return not n.visible) and train.joints[0].all(func(n):return not n.visible) and train.joints[1].all(func(n):return not n.visible)
         and distant_count==5 and triangles<=400,"A skyline train uses five simplified opaque pieces")
     t.expect(rail.board_finish.get_shader_parameter("clock_hands")==preload("res://records/meridian_tickets.tres").get_shader_parameter("clock_hands"),
         "The platform dials show Meridian civic time")

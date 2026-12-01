@@ -6,7 +6,19 @@ const base = import.meta.dir;
 const out = resolve(process.argv[2] || join(base, "../../../out/build/review/Civic Records Massing"));
 const web = join(out, "web");
 await mkdir(web, { recursive: true });
+const coachArt = spawnSync("python3", [
+    "-c",
+    [
+        "from PIL import Image",
+        "import sys",
+        "art=Image.open(sys.argv[1]).convert('RGB').resize((512,512),Image.Resampling.LANCZOS)",
+        "art.save(sys.stdout.buffer,'JPEG',quality=91,subsampling=0)",
+    ].join("\n"),
+    join(base, "../../airmail/game/records/skytrain_coachwork.png"),
+]);
+if (coachArt.status !== 0) throw Error("Could not prepare the coach paint");
 const built = await Bun.build({
+    define: { SKYTRAIN_SIGNWRITING: JSON.stringify("data:image/jpeg;base64," + coachArt.stdout.toString("base64")) },
     entrypoints: [join(base, "main.js")],
     target: "browser",
     format: "iife",
