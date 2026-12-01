@@ -1,7 +1,8 @@
 import * as T from "three";
 import { cyl, paint as p } from "./kit.js";
 
-const coral = 0xd88b79;
+// Dyed canvas on the shopfront picks up the red of the terrace parasols.
+const awningRed = 0xb6352f;
 function parallel(points, offset) {
     const normal = (a, b) => {
         const x = b[0] - a[0],
@@ -68,7 +69,7 @@ function awning(k, outline) {
         const g = new T.BufferGeometry();
         g.setAttribute("position", new T.Float32BufferAttribute(faces[i], 3));
         g.computeVertexNormals();
-        k.put(g, cx, 0, cz, i ? coral : p.cap);
+        k.put(g, cx, 0, cz, i ? awningRed : p.cap);
     }
 }
 function frames(k, ring, y0, y1, spacing, colour) {
