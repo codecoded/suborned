@@ -1,0 +1,405 @@
+{
+  "url": "https://b0330cc8.suborned-controls.pages.dev/",
+  "preview": "https://b0330cc8.suborned-controls.pages.dev/water/",
+  "packSha256": "fb98603fd19ddf2fd9a9c193a527f8e8521f6c4743294d4b40f04fde4c1bdcee",
+  "packBytes": 61793356,
+  "webGzipBytes": 39057918,
+  "macZipSha256": "b266b63c82c1984c8822b39744d46e562e419fa4ff47a727a5af6a1a8b1390b2",
+  "macZipBytes": 67054605,
+  "asset": {
+    "source": "tools/decokit/art/fountain/PROVENANCE.json",
+    "sourceUnityFinestTriangles": 41888,
+    "sourceTestbedGameplayTriangles": 13216,
+    "godotSquad": {
+      "opaqueBody": 11216,
+      "twelveStreamsAndImpacts": 1488,
+      "waterAndMeniscus": 512
+    },
+    "godotNear": {
+      "opaqueBody": 19408,
+      "twelveStreamsAndImpacts": 1488,
+      "waterAndMeniscus": 512
+    },
+    "nearSwitchMetres": 10,
+    "additionalImportedMeshLOD": true,
+    "mainViewSurfaces": 3,
+    "waterReflectionField": {
+      "basins": [
+        "Fountain Square",
+        "Sunset Lido diving pool",
+        "Sunset Lido bathing pool"
+      ],
+      "samplesPerBasin": 16,
+      "atlasPixels": [
+        1536,
+        512
+      ]
+    },
+    "mosaic": {
+      "sizePixels": [
+        512,
+        512
+      ],
+      "spanMetres": 6,
+      "sourcePeriodMetres": 2,
+      "alpha": "Distance to nearest jet landing, up to 1.5 m",
+      "samplesPerFountainFragment": 1
+    }
+  },
+  "air": {
+    "gpu": "Apple M4 MacBook Air, headless hardware Chrome using ANGLE Metal",
+    "game": "Godot 4.7.2 Compatibility, 1280 by 720 pixels, 4x MSAA, display-paced",
+    "method": "Each run starts fresh. After 90 warm-up frames, the first playback measures delivered frames with GPU queries off. A second 360-frame playback counts draw calls and sparsely samples GPU time. Orbits use identical fixed simulation steps. Mirror counts are totals across the 360 diagnostic frames. Total draw counts are per-frame medians.",
+    "workload": "Sequential runs on a working laptop. Background applications and GPU clock varied. Timing comparisons include this variability.",
+    "runs": {
+      "cafe-full": {
+        "frames": 360,
+        "meanFps": 30.424,
+        "medianMs": 33.3,
+        "p95Ms": 66.7,
+        "p99Ms": 116.6,
+        "worstMs": 316.6,
+        "over25ms": 224,
+        "draws": 782,
+        "p95Draws": 1022,
+        "mirrorDraws": 0,
+        "mirrorFrames": 0,
+        "gpuMedianMs": 15.145,
+        "gpuP95Ms": 25.197,
+        "gpuSamples": 33
+      },
+      "cafe-live": {
+        "frames": 360,
+        "meanFps": 53.734,
+        "medianMs": 16.7,
+        "p95Ms": 33.3,
+        "p99Ms": 50.1,
+        "worstMs": 116.7,
+        "over25ms": 27,
+        "draws": 825,
+        "p95Draws": 1082,
+        "mirrorDraws": 12486,
+        "mirrorFrames": 144,
+        "gpuMedianMs": 12.437,
+        "gpuP95Ms": 16.682,
+        "gpuSamples": 33
+      },
+      "lido-full": {
+        "frames": 360,
+        "meanFps": 25.147,
+        "medianMs": 33.3,
+        "p95Ms": 116.7,
+        "p99Ms": 150,
+        "worstMs": 233.4,
+        "over25ms": 203,
+        "draws": 300,
+        "p95Draws": 950,
+        "mirrorDraws": 0,
+        "mirrorFrames": 0,
+        "gpuMedianMs": 11.104,
+        "gpuP95Ms": 16.701,
+        "gpuSamples": 33
+      },
+      "lido-live": {
+        "frames": 360,
+        "meanFps": 59.179,
+        "medianMs": 16.7,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "worstMs": 83.4,
+        "over25ms": 2,
+        "draws": 333,
+        "p95Draws": 992,
+        "mirrorDraws": 7489,
+        "mirrorFrames": 144,
+        "gpuMedianMs": 13.691,
+        "gpuP95Ms": 23.11,
+        "gpuSamples": 33
+      },
+      "gallery-full": {
+        "frames": 360,
+        "meanFps": 57.449,
+        "medianMs": 16.7,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "worstMs": 100,
+        "over25ms": 4,
+        "draws": 734,
+        "p95Draws": 815,
+        "mirrorDraws": 0,
+        "mirrorFrames": 0,
+        "gpuMedianMs": 16.728,
+        "gpuP95Ms": 25.996,
+        "gpuSamples": 33
+      },
+      "cafe-sustain": {
+        "frames": 7200,
+        "meanFps": 59.894,
+        "medianMs": 16.7,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "worstMs": 50,
+        "over25ms": 10,
+        "draws": 782,
+        "p95Draws": 1026,
+        "mirrorDraws": 0,
+        "mirrorFrames": 0,
+        "gpuMedianMs": 17.895,
+        "gpuP95Ms": 24.589,
+        "gpuSamples": 33
+      }
+    },
+    "earlierRestoredMeshBeforeMosaic": {
+      "url": "https://98ca5012.suborned-controls.pages.dev/",
+      "runs": {
+        "cafe-full": {
+          "frames": 360,
+          "meanFps": 60.003,
+          "medianMs": 16.7,
+          "p95Ms": 16.7,
+          "p99Ms": 16.8,
+          "worstMs": 16.8,
+          "over25ms": 0,
+          "draws": 782,
+          "p95Draws": 1026,
+          "mirrorDraws": 0,
+          "mirrorFrames": 0,
+          "gpuMedianMs": 13.326,
+          "gpuP95Ms": 24.126,
+          "gpuSamples": 33
+        },
+        "cafe-live": {
+          "frames": 360,
+          "meanFps": 51.308,
+          "medianMs": 16.7,
+          "p95Ms": 33.4,
+          "p99Ms": 50.1,
+          "worstMs": 116.7,
+          "over25ms": 41,
+          "draws": 822,
+          "p95Draws": 1084,
+          "mirrorDraws": 12435,
+          "mirrorFrames": 144,
+          "gpuMedianMs": 12.166,
+          "gpuP95Ms": 23.267,
+          "gpuSamples": 33
+        },
+        "lido-full": {
+          "frames": 360,
+          "meanFps": 58.381,
+          "medianMs": 16.7,
+          "p95Ms": 16.8,
+          "p99Ms": 33.4,
+          "worstMs": 50,
+          "over25ms": 9,
+          "draws": 300,
+          "p95Draws": 950,
+          "mirrorDraws": 0,
+          "mirrorFrames": 0,
+          "gpuMedianMs": 10.339,
+          "gpuP95Ms": 21.298,
+          "gpuSamples": 33
+        },
+        "lido-live": {
+          "frames": 360,
+          "meanFps": 48.432,
+          "medianMs": 16.7,
+          "p95Ms": 33.4,
+          "p99Ms": 50,
+          "worstMs": 66.7,
+          "over25ms": 79,
+          "draws": 331,
+          "p95Draws": 993,
+          "mirrorDraws": 7457,
+          "mirrorFrames": 144,
+          "gpuMedianMs": 14.088,
+          "gpuP95Ms": 19.859,
+          "gpuSamples": 33
+        },
+        "gallery-full": {
+          "frames": 360,
+          "meanFps": 52.814,
+          "medianMs": 16.7,
+          "p95Ms": 16.8,
+          "p99Ms": 83.3,
+          "worstMs": 216.7,
+          "over25ms": 9,
+          "draws": 734,
+          "p95Draws": 817,
+          "mirrorDraws": 0,
+          "mirrorFrames": 0,
+          "gpuMedianMs": 10.726,
+          "gpuP95Ms": 14.164,
+          "gpuSamples": 33
+        },
+        "cafe-sustain": {
+          "frames": 7200,
+          "meanFps": 54.274,
+          "medianMs": 16.7,
+          "p95Ms": 33.3,
+          "p99Ms": 50,
+          "worstMs": 250,
+          "over25ms": 534,
+          "draws": 782,
+          "p95Draws": 1026,
+          "mirrorDraws": 0,
+          "mirrorFrames": 0,
+          "gpuMedianMs": 10.69,
+          "gpuP95Ms": 16.321,
+          "gpuSamples": 33
+        }
+      }
+    },
+    "earlierFloorStudy": {
+      "view": "cafe",
+      "releasedPavingFps": 60.0,
+      "simplifiedPavingFps": 59.84,
+      "busyCafeWithoutGpuQueriesFps": [
+        37.31,
+        32.43
+      ],
+      "sunShadowAndWiderStreetBatchTrial": [
+        {
+          "view": "cafe",
+          "variant": "release",
+          "medianDraws": 813,
+          "medianSunShadowDraws": 280,
+          "medianGpuMs": 16.58
+        },
+        {
+          "view": "cafe",
+          "variant": "batched",
+          "medianDraws": 771,
+          "medianSunShadowDraws": 272,
+          "medianGpuMs": 16.92
+        },
+        {
+          "view": "gallery",
+          "variant": "batched",
+          "medianDraws": 702,
+          "medianSunShadowDraws": 245,
+          "medianGpuMs": 18.47
+        },
+        {
+          "view": "gallery",
+          "variant": "release",
+          "medianDraws": 737,
+          "medianSunShadowDraws": 247,
+          "medianGpuMs": 18.07
+        }
+      ]
+    }
+  },
+  "studio": {
+    "webCafe": {
+      "shader": {
+        "frames": 360,
+        "meanFps": 60.003,
+        "medianMs": 16.7,
+        "p95Ms": 16.7,
+        "p99Ms": 16.8,
+        "worstMs": 16.8,
+        "over25ms": 0,
+        "draws": 782,
+        "p95Draws": 1026,
+        "mirrorDraws": 0,
+        "mirrorFrames": 0,
+        "gpuMedianMs": 4.646,
+        "gpuP95Ms": 6.599,
+        "gpuSamples": 33
+      },
+      "live": {
+        "frames": 360,
+        "meanFps": 60.003,
+        "medianMs": 16.7,
+        "p95Ms": 16.8,
+        "p99Ms": 16.8,
+        "worstMs": 16.8,
+        "over25ms": 0,
+        "draws": 825,
+        "p95Draws": 1082,
+        "mirrorDraws": 12486,
+        "mirrorFrames": 144,
+        "gpuMedianMs": 4.831,
+        "gpuP95Ms": 6.425,
+        "gpuSamples": 33
+      }
+    },
+    "nativeFountain": {
+      "method": "Godot on M5 Max, 1280 by 720. One frozen squad camera. The water remains present in every run. Toggling only the original body and jets changes total draw count from 333 to 336 including shadows. Uncapped frame timings cover the whole static scene.",
+      "runs": {
+        "present1": {
+          "drawsMedian": 336,
+          "frames": 360,
+          "gpu": "Apple M5 Max",
+          "meanFps": 571.075954688296,
+          "medianUs": 1667,
+          "p95Us": 2519,
+          "primitivesMedian": 726386,
+          "resolution": [
+            1280,
+            720
+          ]
+        },
+        "hidden1": {
+          "drawsMedian": 333,
+          "frames": 360,
+          "gpu": "Apple M5 Max",
+          "meanFps": 681.15766529426,
+          "medianUs": 1402,
+          "p95Us": 1810,
+          "primitivesMedian": 702466,
+          "resolution": [
+            1280,
+            720
+          ]
+        },
+        "hidden2": {
+          "drawsMedian": 333,
+          "frames": 360,
+          "gpu": "Apple M5 Max",
+          "meanFps": 592.557478075373,
+          "medianUs": 1621,
+          "p95Us": 1935,
+          "primitivesMedian": 702466,
+          "resolution": [
+            1280,
+            720
+          ]
+        },
+        "present2": {
+          "drawsMedian": 336,
+          "frames": 360,
+          "gpu": "Apple M5 Max",
+          "meanFps": 594.734616197928,
+          "medianUs": 1659,
+          "p95Us": 1863,
+          "primitivesMedian": 726386,
+          "resolution": [
+            1280,
+            720
+          ]
+        }
+      }
+    }
+  },
+  "checks": {
+    "repositoryVerify": "The baseline and this revision return the same archived replay failures r011 to r019 and six Unity geometry rules. Typecheck passes in both.",
+    "webMission": {
+      "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5 Max, Unspecified Version)",
+      "frames": 360,
+      "meanFps": 59.83644704474436,
+      "p95Ms": 16.799999999999272,
+      "medianWebGLDraws": 672,
+      "drawingBuffer": [
+        1280,
+        720
+      ],
+      "errors": []
+    },
+    "nativeAirMission": "Passed on installed release",
+    "floorWalkSamples": 53571,
+    "flights": 13,
+    "treads": 747
+  }
+}

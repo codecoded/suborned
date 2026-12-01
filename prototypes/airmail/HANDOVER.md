@@ -66,9 +66,22 @@ The same casting follows the Dispatch yard. Its sorting room has marbled linoleu
 
 The audit casts onto the upper faces of the actual pavement, road, kerb and tread meshes at every outdoor walk-grid point and across every tread. The survey camera clips the storey above each plan view. Its oblique views use the regular game materials and lighting.
 
+Fountain Square uses the original `AtomFountain_Testbed` from the Unity civic kit. The silver globe, trumpet pedestal, three gold orbits, carved marble coping, fluted ceramic drum and twelve jets come from the testbed geometry. At squad distance the authored meshes total 13,216 triangles before Godot’s mesh LOD. Inside ten metres the closer body brings the total to 21,408. The three orbits share the opaque body draw and turn at the source speeds. The jet arcs share a second draw and the water surface uses the street water material. Two 512 × 512 compressed material sheets carry the marble, ceramic and metal finishes. A third sheet holds the original glass mosaic beneath the water. Its alpha channel stores distance to the twelve jets so the water shader can animate the landing rings with the same texture lookup. [Fountain source](../../tools/decokit/art/fountain/PROVENANCE.json) · [Review the fountain and water](https://records-office.suborned-controls.pages.dev/water/)
+
+The original testbed project and the art store supply the geometry and surface maps. Regenerate them from the repository root.
+
+```sh
+art="$HOME/Projects/the-suborned-store/testbed-art/civic-fountain"
+records=prototypes/airmail/game/records
+bun prototypes/airmail/author/civic_fountain.mjs "$HOME/Projects/the-suborned/testbed/src" "$art" "$records/atom_fountain.glb"
+python3 prototypes/airmail/author/civic_fountain_maps.py "$art" "$records"
+```
+
+At a frozen squad view on the M5 Max, toggling the original body and jets raised the entire frame from 333 to 336 draws, including shadows. The water surface was present in both runs. [Fountain measurements](harbour-water-results.json)
+
 The released floor survey covers 53,571 navigation samples at four elevations in five areas. All 747 treads across 13 public stairways passed at their centre and both sides. The same Fountain Square camera is available at 10, 24 and 57 metres. [22 in-game views](https://22c4f253.suborned-controls.pages.dev/floors/) · [Phone film](https://22c4f253.suborned-controls.pages.dev/floors/floor-walk.mp4)
 
-On the M4 MacBook Air, Chrome ran a 360-frame orbit at each site with a 1280 × 720 drawing buffer, 4× MSAA and VSync. The café averaged 60.0 fps, Exchange Gallery 58.4 and Zephyr Hall 58.9. Their 95th-percentile frame intervals were 16.7, 16.8 and 16.7 ms respectively. The café’s median WebGL draw count rose from 771 in the previous release to 820.
+For the floor survey build, Chrome ran a 360-frame orbit at each site on the M4 MacBook Air with a 1280 × 720 drawing buffer, 4× MSAA and VSync. The café averaged 60.0 fps, Exchange Gallery 58.4 and Zephyr Hall 58.9. Their 95th-percentile frame intervals were 16.7, 16.8 and 16.7 ms respectively. The café’s median WebGL draw count rose from 771 in the previous release to 820.
 
 ```sh
 bun prototypes/camera-court/massing/godot-export.js "$work/mesh"
