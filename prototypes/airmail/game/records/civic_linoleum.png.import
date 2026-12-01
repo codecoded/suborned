@@ -3,8 +3,8 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bxx5c4ky68ofx"
-path.s3tc="res://.godot/imported/civic_linoleum.jpg-3893e72bfd1367177eb442cc44fcbf02.s3tc.ctex"
-path.etc2="res://.godot/imported/civic_linoleum.jpg-3893e72bfd1367177eb442cc44fcbf02.etc2.ctex"
+path.s3tc="res://.godot/imported/civic_linoleum.png-2bc77a2c0201956ee5761f1a9c72caee.s3tc.ctex"
+path.etc2="res://.godot/imported/civic_linoleum.png-2bc77a2c0201956ee5761f1a9c72caee.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://records/civic_linoleum.jpg"
-dest_files=["res://.godot/imported/civic_linoleum.jpg-3893e72bfd1367177eb442cc44fcbf02.s3tc.ctex", "res://.godot/imported/civic_linoleum.jpg-3893e72bfd1367177eb442cc44fcbf02.etc2.ctex"]
+source_file="res://records/civic_linoleum.png"
+dest_files=["res://.godot/imported/civic_linoleum.png-2bc77a2c0201956ee5761f1a9c72caee.s3tc.ctex", "res://.godot/imported/civic_linoleum.png-2bc77a2c0201956ee5761f1a9c72caee.etc2.ctex"]
 
 [params]
 
@@ -23,7 +23,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
@@ -33,7 +33,7 @@ process/channel_remap/red=0
 process/channel_remap/green=1
 process/channel_remap/blue=2
 process/channel_remap/alpha=3
-process/fix_alpha_border=true
+process/fix_alpha_border=false
 process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false

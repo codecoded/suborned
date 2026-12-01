@@ -1,6 +1,7 @@
 // A repeating lengthwise trim sheet for public metalwork. RGB is the pigment;
 // alpha is the proportion of exposed metal, from enamel or rubber to polished nickel.
 import * as T from "three";
+import stock from "./rail-stock.json" with { type: "json" };
 
 const WIDTH = 512, HEIGHT = 256;
 const GRIP = 0, POST = 1, FASCIA = 2, TREAD = 3, GOLD_CASE = 4, GOLD_RIB = 5, CHROME = 6;
@@ -70,9 +71,40 @@ function finish(row, x, y) {
 }
 
 let sheet;
+// Developed lengths and widths of a grip, standard, fascia, sill and lift pressings.
+const profileMetres = [[2.6,.28],[1.,.27],[1.55,.38],[1.88,1.03],[8.8,.32],[16.,.38],[3.27,1.64]];
+
+function toolMarks(profile, source) {
+    const [length, breadth] = profileMetres[profile];
+    const alongPixels = profile < TREAD ? WIDTH : PANEL-2*GUTTER;
+    // Average the source across each output footprint before putting it on a long lift upright.
+    // Keep the across-grain resolution when only the length needs downsampling.
+    const step = (span, count, limit) => Math.min(limit, 2**Math.ceil(Math.log2(Math.max(1,span*stock.pixelsPerMetre/count))));
+    const sx = step(length, alongPixels, 32), sy = step(breadth, 53, 16);
+    const w = stock.width/sx, h = stock.height/sy;
+    const samples = new Float32Array(w*h);
+    for (let y=0; y<stock.height; y++) {
+        for (let x=0; x<stock.width; x++) {
+            samples[Math.floor(y/sy)*w+Math.floor(x/sx)] += (source[y*stock.width+x]-128)/(96*sx*sy);
+        }
+    }
+    return (along, across) => {
+        const x = along*length*stock.pixelsPerMetre/sx, y = across*breadth*stock.pixelsPerMetre/sy;
+        const i = Math.floor(x)%w, j = Math.floor(y)%h, next = (i+1)%w;
+        const u = x-Math.floor(x), v = y-Math.floor(y);
+        const top = (1-u)*samples[j*w+i]+u*samples[j*w+next];
+        const row = (j+1)%h*w;
+        return (1-v)*top+v*((1-u)*samples[row+i]+u*samples[row+next]);
+    };
+}
+
 export function trimTexture() {
     if (sheet) return sheet;
     const rgba = new Uint8Array(WIDTH * HEIGHT * 4);
+    const decode = name => Uint8Array.from(atob(stock[name]), c => c.charCodeAt(0));
+    const nickelStock = decode("nickel");
+    const metal = profileMetres.map((_, i) => i === CHROME ? null : toolMarks(i, nickelStock));
+    const lacquer = toolMarks(FASCIA, decode("enamel"));
     for (let j = 0; j < HEIGHT; j++) {
         const row = Math.floor(j / 64);
         // Guard texels keep neighbouring trims out of the filtered profile.
@@ -83,10 +115,10 @@ export function trimTexture() {
             const profile = row === TREAD ? TREAD + panel : row;
             const along = row === TREAD ? T.MathUtils.clamp((i % PANEL - GUTTER) / (PANEL - 1 - 2 * GUTTER), 0, 1) : x;
             const ink = finish(profile, along, y);
-            const brushed = Math.sin(j * 2.8 + .55 * Math.sin(x * Math.PI * 6))
-                + .55 * Math.cos(x * Math.PI * 12 + j * .7);
+            const impression = profile === CHROME ? 0 : profile === FASCIA && ink[3] < 45
+                ? 11*lacquer(along,y) : 19*metal[profile](along,y);
             const offset = (j * WIDTH + i) * 4;
-            for (let c = 0; c < 3; c++) rgba[offset + c] = Math.round(ink[c] + brushed * ink[3] / 110);
+            for (let c = 0; c < 3; c++) rgba[offset + c] = Math.round(T.MathUtils.clamp(ink[c]+impression,0,255));
             rgba[offset + 3] = ink[3];
         }
     }

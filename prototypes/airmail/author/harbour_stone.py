@@ -4,11 +4,20 @@ from pathlib import Path
 
 import numpy as np
 from court_masonry import FACES, bed, courses, herringbone, quarry_uv
+from harbour_stock import cut
 from PIL import Image
 
 PERIOD = 7.2
 # A honed cut is the default for public stone. Exchange Gallery is the visual reference.
 SATIN = 0.39
+QUARRY_CUTS = {
+    # Pigment response and the shallow relief left by finishing this stone.
+    "travertine": ((24., 23., 20.), .0010),
+    "pool_rose": ((25., 26., 23.), .00065),
+    "verde": ((51., 55., 50.), .00035),
+    "basalt": ((40., 42., 39.), .0011),
+    "rose": ((27., 29., 26.), .0007),
+}
 # Albedo lots are intentionally related. Quartz content and the block's quarry face
 # can change within a course without alternating individual tiles like a checkerboard.
 LOTS = {
@@ -25,6 +34,7 @@ LOTS = {
     "gallery": ([(177, 177, 157), (199, 193, 171), (178, 176, 152), (192, 182, 163)], 0.27),
     "verde": ([(84,119,111),(96,132,121),(104,139,127),(90,122,117)], .19),
     "travertine": ([(205,180,147),(215,194,159),(199,174,148),(210,185,157)], SATIN),
+    "pool_rose": ([(205,172,158),(215,185,171),(199,166,159),(210,176,169)], SATIN),
     "basalt": ([(88,105,108),(99,112,113),(103,119,121),(89,102,105)], SATIN),
     "rose": ([(173,128,117),(164,124,116),(182,137,124),(174,134,121)], SATIN),
 }
@@ -76,14 +86,19 @@ class Quarry:
         self.terrazzo = scan("terrazzo.jpg")
 
     def face(self, name, course, pixel):
-        u, v, key, side, end = course
+        u, v, key, side, end = course[:5]
         # Adjacent galleries and streets share a quarry and differ in cut and finish.
         limestone = name in ("field", "rim")
-        cut_uv = limestone_uv if limestone else quarry_uv
-        iz, ix = cut_uv(u, v, key, self.grain.shape)
-        grain = np.clip(self.grain[iz, ix], -2.7, 2.7)
-        iz, ix = cut_uv(u, v, key, self.rough.shape)
-        rough = np.clip(self.rough[iz, ix], -2.0, 2.0)
+        if name in QUARRY_CUTS:
+            stock = "rose" if name == "pool_rose" else name
+            grain = cut(stock, u*course.width, v*course.depth, pixel, key, quarter_turns=True)
+            rough = -.9*grain
+        else:
+            cut_uv = limestone_uv if limestone else quarry_uv
+            iz, ix = cut_uv(u, v, key, self.grain.shape)
+            grain = np.clip(self.grain[iz, ix], -2.7, 2.7)
+            iz, ix = cut_uv(u, v, key, self.rough.shape)
+            rough = np.clip(self.rough[iz, ix], -2.0, 2.0)
         palette, gloss = LOTS[name]
         key = key.astype("int32")
         scrambled = key * 73 + 11
@@ -114,19 +129,14 @@ class Quarry:
         bevel = band(seam - 0.022, 0.023, pixel) * (1.0 - joint)
         tone = 5.3 * grain - 42.0 * joint + 3.4 * bevel
         colour = sample + tone[..., None]
-        if name in ("travertine","verde","rose","basalt"):
-            # Bedding belongs to each stone. A cut intersects layers of calcite and darker fossils;
-            # it stays visible at play zoom while the fine aggregate drops out through the mip chain.
-            phase = .41*(key % 23)
-            bedline = np.sin(6.2*v + 1.8*u + phase + .54*np.sin(2.5*u + phase) + .21*grain)
-            calcite = np.exp(-((bedline-.12)/.15)**2) * (1.-joint)
-            fossil = np.exp(-((bedline+.41)/.24)**2) * (.40+.60*np.clip(abs(grain)*.6,0,1))*(1.-joint)
-            pale = np.array([19.,21.,15.]) if name=="verde" else np.array([16.,13.,8.])
-            colour += calcite[...,None]*pale - fossil[...,None]*np.array([13.,12.,9.])
         polished = name == "jade"
-        relief = np.clip(grain * (0.00018 if polished else 0.00085), -0.002, 0.002) - 0.007 * joint
+        depth = .00018 if polished else .00085
+        if name in QUARRY_CUTS:
+            pigment, depth = QUARRY_CUTS[name]
+            colour += (grain*(1.-joint))[...,None]*np.asarray(pigment)
+        relief = np.clip(grain * depth, -0.002, 0.002) - 0.007 * joint
         seal = {"jade":.58,"verde":.94,"gallery":.77,"rose":.61,
-                "travertine":.54,"basalt":.65}.get(name,0.) * (1.-joint)
+                "travertine":.54,"pool_rose":.54,"basalt":.65}.get(name,0.) * (1.-joint)
         microsurface = gloss + rough * (.017 if polished else .040) + (.32 if polished else .17) * joint
         return colour, relief, np.clip(microsurface,.085,.92), np.zeros_like(seam), seal
 

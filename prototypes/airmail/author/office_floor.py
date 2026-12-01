@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 from court_masonry import along_return, courses
+from harbour_stock import linoleum
 from harbour_stone import PERIOD, Quarry, Surface, band, inside, radial_blocks, rect
 from PIL import Image
 
@@ -117,34 +118,6 @@ def build_tram_inlet(dest):
             tile.save(dest / name, optimize=True)
 
 
-def build_linoleum(art, dest):
-    # Sample a single slab between the photographed joints. Folding this grain
-    # into two ribbons produces rolled pigment without baking a tile layout.
-    scan = Image.open(art / "marble-diff.jpg").convert("L").resize((1024, 1024), Image.Resampling.LANCZOS)
-    sample = np.asarray(scan.crop((74, 224, 462, 443)), dtype="f")
-    folded = np.concatenate([sample, sample[:, ::-1]], axis=1)
-    folded = np.concatenate([folded, folded[::-1]], axis=0)
-    height, width = folded.shape
-    v, u = np.mgrid[:512, :512] / 512.
-
-    def ribbon(x, y):
-        x, y = x*width, y*height
-        dx, dy = x % 1., y % 1.
-        left, top = np.floor(x).astype(int) % width, np.floor(y).astype(int) % height
-        right, bottom = (left+1) % width, (top+1) % height
-        return ((1.-dy)*((1.-dx)*folded[top,left]+dx*folded[top,right]) +
-                dy*((1.-dx)*folded[bottom,left]+dx*folded[bottom,right]))
-
-    turn = 2.*np.pi
-    bow = .084*np.sin(turn*(u+v)) + .029*np.sin(turn*(3.*u-v))
-    body = ribbon(u+bow, 2.*v-bow)
-    fibres = ribbon(2.*u-v-.33*bow+.21, 5.*v+u+2.*bow)
-    values = .56*body+.44*fibres
-    low, high = np.percentile(values, (2, 98))
-    normalised = np.clip((values-low) / max(high-low, 1.), 0., 1.)
-    Image.fromarray(np.uint8(normalised*255)).save(dest / "civic_linoleum.jpg", quality=91, optimize=True)
-
-
 def service(s, dispatch):
     # Rolled carts use tightly laid setts around Dispatch. The inspection lid serves its feed.
     left, back, width, depth = dispatch
@@ -204,19 +177,17 @@ def build_city(quarry, plan, office, dest):
 def district_module(s, index):
     x,z = s.x,s.z
     if index == 4:  # Travertine cladding is sawn into long courses along the broadcast arcade.
-        s.place(np.ones_like(x),"travertine",lambda x,z:courses(x,z,2.40,.72))
+        s.place(np.ones_like(x),"travertine",lambda x,z:courses(x,z,2.40,.72,period=PERIOD))
     elif index == 5:  # Sandblasted tiles retain their grip on the dry deck surrounding the pool mosaics.
-        s.place(np.ones_like(x),"travertine",lambda x,z:courses(x,z,1.20,.90,.5))
-        # Pale rose quarry stone keeps the dry deck distinct from the blue basin.
-        s.colour *= np.array([1.0, .953, 1.075], dtype="f")
+        s.place(np.ones_like(x),"pool_rose",lambda x,z:courses(x,z,1.20,.90,.5,period=PERIOD))
         s.seal *= .55
         s.rough += .10
     elif index == 6:  # Large honed basalt flags in the terminal. Its aisle is in the district plan.
-        s.place(np.ones_like(x),"basalt",lambda x,z:courses(x,z,2.4,1.20,.5))
+        s.place(np.ones_like(x),"basalt",lambda x,z:courses(x,z,2.4,1.20,.5,period=PERIOD))
     elif index == 7:
-        s.place(np.ones_like(x),"rose",lambda x,z:courses(x,z,1.44,.9))
+        s.place(np.ones_like(x),"rose",lambda x,z:courses(x,z,1.44,.9,period=PERIOD))
     elif index == 3:  # Raised concourses. Polished dark aggregate and visible brass movement joints.
-        s.place(inside(abs(z-3.6)-.43,s.pixel),"verde",lambda x,z:courses(x,z,1.8,.6,0.))
+        s.place(inside(abs(z-3.6)-.43,s.pixel),"verde",lambda x,z:courses(x,z,1.8,.6,0.,period=PERIOD))
         s.bronze(abs(z-3.6)-.49,.055)
 
 
@@ -227,7 +198,7 @@ def build_repeat(quarry, dest):
     u = (np.arange(n, dtype="f") + 0.5) * (PERIOD / n)
     x, z = np.meshgrid(u, u)
     sheets = [Image.new("RGB", (dim * 4, dim * 2)), Image.new("RGBA", (dim * 4, dim * 2))]
-    for i, mat in enumerate(("field","porphyry","setts","gallery","travertine","travertine","basalt","rose")):
+    for i, mat in enumerate(("field","porphyry","setts","gallery","travertine","pool_rose","basalt","rose")):
         s = Surface(quarry, x, z, PERIOD / n, mat)
         district_module(s,i)
         for dst, tile in zip(sheets, s.images(wrap=True)):
@@ -248,4 +219,4 @@ if __name__ == "__main__":
     )
     build_repeat(quarry, target)
     build_tram_inlet(target)
-    build_linoleum(GAME.parent / "art", target)
+    linoleum(target / "civic_linoleum.png")

@@ -36,19 +36,26 @@ class Bed(NamedTuple):
     key: np.ndarray
     side: np.ndarray
     end: np.ndarray
+    width: float | np.ndarray
+    depth: float | np.ndarray
 
 
 def bed(u, v, col, row, width, depth):
     # Integer keys also select the quarry face and grain direction of a slab.
     key = (col.astype('i') * 317 + row.astype('i') * 941) % 8191
-    return Bed(u, v, key, np.minimum(u, 1. - u) * width, np.minimum(v, 1. - v) * depth)
+    return Bed(u, v, key, np.minimum(u, 1. - u) * width, np.minimum(v, 1. - v) * depth, width, depth)
 
 
-def courses(x, z, width, depth, stagger=.5):
+def courses(x, z, width, depth, stagger=.5, period=None):
     row = np.floor(z / depth)
     across = x / width + (row % 2) * stagger
     col = np.floor(across)
-    return bed(across-col, z/depth-row, col, row, width, depth)
+    u, v = across-col, z/depth-row
+    if period is not None:
+        # A staggered half-slab crosses the repeat boundary. Both halves belong to the same cut.
+        col = col % round(period/width)
+        row = row % round(period/depth)
+    return bed(u, v, col, row, width, depth)
 
 
 def herringbone(x, z, unit):
@@ -106,7 +113,7 @@ class Paving:
 
     def lay(self, coverage, course, colour, rough, assortment=12., joint_width=.013, depth=.0045, chips=1., interlock=False):
         """Replace the whole top surface, including its bedding, inside the cut."""
-        u, v, key, side, end = course
+        u, v, key, side, end = course[:5]
         iz, ix = quarry_uv(u, v, key, self.scan.shape[:2])
         mineral = np.clip(self.scan[iz,ix], -29., 24.)
         lot = ((key * 37 % 67) / 66. - .5).astype('f')

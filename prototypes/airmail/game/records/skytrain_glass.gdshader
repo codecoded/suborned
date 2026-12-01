@@ -6,7 +6,7 @@ uniform float door_travel=0.;
 varying vec3 point;
 varying vec3 facing;
 void vertex(){
-    if(int(round(COLOR.a*8.))==7) VERTEX.z+=sign(VERTEX.z)*door_travel;
+    if(railway_finish_id(COLOR.a)==7) VERTEX.z+=sign(VERTEX.z)*door_travel;
     point=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
     facing=MODEL_NORMAL_MATRIX*NORMAL;
 }

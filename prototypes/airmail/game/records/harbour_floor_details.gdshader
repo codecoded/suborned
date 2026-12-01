@@ -6,7 +6,7 @@ uniform sampler2D turf_finish : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D chips : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mineral : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D gravel : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D marbling : filter_linear_mipmap_anisotropic, repeat_enable;
+#include "res://records/linoleum.gdshaderinc"
 varying vec3 position_world;
 varying vec3 normal_world;
 
@@ -44,6 +44,14 @@ void fragment() {
         colour = texture(turf,p/2.).rgb*(.90+.18*texture(turf,p/11.).g)*vec3(.94,1.08,.89);
         slope = (finish.rg-.5)*.43;
         rough = clamp(finish.b,.68,.96);
+    } else if (kind>=7) {
+        // The saloon uses a continuous roll with a 4 mm welded joint at each sheet edge.
+        float roll = floor(p.x/1.83);
+        vec4 sheet = linoleum_at(p, false, vec2(0.,fract(roll*.731)));
+        float weld = joint(p.x/1.83,.004/1.83);
+        colour *= (.52+.98*sheet.a)*(1.-.23*weld);
+        rough = sheet.b;
+        slope = (sheet.rg-.5)*.38;
     } else {
         vec4 grain = texture(mineral,p/.87);
         vec3 stone = texture(chips,p/.73).rgb;
@@ -76,13 +84,6 @@ void fragment() {
             metal = .34*rib;
             // Sky bounce on the upward-facing grip survives the deep canopy shade.
             EMISSION = vec3(.13,.096,.047)*rib*max(n.y,0.);
-        } else {
-            // Long sheets of marbled linoleum, with heat-welded longitudinal seams.
-            float swirl = texture(marbling,p*vec2(.49,.32)).r;
-            float weld = joint(p.x/1.83,.004/1.83);
-            colour *= (.61+.79*swirl)*(1.-.23*weld);
-            rough = .43+.12*swirl;
-            slope *= .28;
         }
     }
     if (horizontal) NORMAL = normalize(mat3(VIEW_MATRIX)*normalize(n+vec3(slope.x,0.,slope.y)));

@@ -14,7 +14,7 @@ varying vec3 world_point;
 varying vec3 facing;
 
 void vertex(){
-    finish=int(round(COLOR.a*8.));
+    finish=railway_finish_id(COLOR.a);
     if(gangway) {
         float t=clamp(VERTEX.z/.91+.5,0.,1.);
         vec2 axis=normalize(mix(coupler_axes.xy,coupler_axes.zw,t));

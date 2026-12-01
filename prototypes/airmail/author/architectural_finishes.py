@@ -1,74 +1,77 @@
-"""Bake a shared physical-scale façade sheet from the Harbour stone, metal and glaze masters.
-Each quadrant repeats independently. RG are surface slopes, B is value and A is roughness.
-Wrapped gutters support filtering at bends and along the upper storeys.
-"""
+"""Bake the metric ashlar, porcelain, stove enamel and drawn metal used throughout Harbour."""
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter
+
+from harbour_stock import cut
+from surface_grain import OVERLAP, join_edge
 
 GAME = Path(__file__).resolve().parents[1] / "game"
-TILE = 496
-GUTTER = 8
+TILE, GUTTER = 496, 8
+# Surface extent in metres and whole panel counts, shared with physical_finish in Godot.
+PANELS = {
+    "limestone": (6.4, 2.88, 4, 4),
+    "porcelain": (3.9, 2.4, 3, 3),
+    "enamel": (3.6, 2.72, 3, 2),
+    "nickel": (.91, .53, 1, 1),
+}
 
-def source(name):
-    return np.asarray(Image.open(GAME/"assets"/("finish_"+name+".png")).convert("RGBA")
-                      .resize((TILE,TILE),Image.Resampling.LANCZOS),dtype=float)/255.
 
-def cloud(rng, size):
-    noise=gaussian_filter(rng.normal(size=(TILE,TILE)),size,mode='wrap')
-    return noise/max(noise.std(),.001)
-
-def wall_tile(master, kind, rng):
-    y,x=np.mgrid[0:TILE,0:TILE]+.5
-    # Each 6.4 x 2.88 m limestone repeat contains four courses of sawn ashlar.
-    cols,rows=(4,4) if kind=="stone" else (3,3) if kind=="porcelain" else (3,2)
-    row=np.floor(y/TILE*rows).astype(int)
-    u=x/TILE*cols+(.5*(row%2) if kind=="stone" else 0)
-    v=y/TILE*rows
-    col=np.floor(u).astype(int)%cols
-    u=u%1;v=v%1
-    across=np.minimum(u,1-u)*TILE/cols
-    upright=np.minimum(v,1-v)*TILE/rows
-    edge=np.minimum(across,upright)
-    grout=np.exp(-(edge/(1.05 if kind=="stone" else .77))**2)
-    bevel=1-np.exp(-(edge/(2.8 if kind=="stone" else 2.05))**2)
-    face=rng.uniform(-1.,1.,(rows,cols))[row,col]
-    drift=cloud(rng,11.)
-    if kind=="stone":
-        tone=.52+.76*(master[:,:,2]-.50)+face*.065+.018*drift-.29*grout
-        rough=.47+.30*(master[:,:,3]-.5)+face*.025+.22*grout
-        height=2.9*bevel+.27*drift
-        normal_strength=.6
-    elif kind=="porcelain":
-        tone=.54+face*.032+.012*drift-.31*grout-.035*(1-bevel)
-        rough=.26+.024*drift+.29*grout
-        height=3.5*bevel+.38*np.sin(np.pi*u)*np.sin(np.pi*v)
-        normal_strength=.07
+def wall_tile(kind):
+    width, height, cols, rows = PANELS[kind]
+    px, py = width/TILE, height/TILE
+    yy, xx = np.mgrid[:TILE, :TILE] + .5
+    row = np.floor(yy*rows/TILE).astype(int)
+    along = xx*cols/TILE + (.5*(row%2) if kind == "limestone" else 0.)
+    u, v = along%1, (yy*rows/TILE)%1
+    key = np.floor(along).astype(int)%cols + row*cols
+    span_x, span_y = width/cols, height/rows
+    # The brushed metal quadrant is seamless, including the partial mill repeat at its edges.
+    if kind == "nickel":
+        sy, sx = np.mgrid[:TILE+OVERLAP, :TILE+OVERLAP] + .5
+        stock = cut(kind, sx*px, sy*py, max(px,py))
+        fibre = join_edge(join_edge(stock, TILE).T, TILE).T
+        tone = .495 + .125*fibre
+        rough = .305 - .105*fibre
+        relief = .00032*fibre
     else:
-        # Rolled steel skins have a shallow crown between the lock seams.
-        surface=np.sin(np.pi*u)*np.sin(np.pi*v)
-        tone=.49+.032*face+.013*drift+.028*surface-.225*grout
-        rough=.215+.020*drift+.21*grout
-        height=2.1*bevel+2.7*surface+.31*drift
-        normal_strength=.035
-    dx=(np.roll(height,1,1)-np.roll(height,-1,1))*.5
-    dy=(np.roll(height,1,0)-np.roll(height,-1,0))*.5
-    nx=dx+(master[:,:,0]-.5)*normal_strength
-    ny=dy+(master[:,:,1]-.5)*normal_strength
-    length=np.sqrt(1+nx*nx+ny*ny)
-    return np.dstack((.5+nx/length*.5,.5+ny/length*.5,tone,rough))
+        fibre = cut(kind, u*span_x, v*span_y, max(px,py), key, quarter_turns=kind=="limestone")
+        # Keep the construction at its measured spacing, whatever finish fills the panel.
+        across = np.minimum(u,1-u) * span_x
+        up = np.minimum(v,1-v) * span_y
+        joint = np.maximum(np.exp(-(across/(.007+.26*px))**2), np.exp(-(up/(.007+.26*py))**2))
+        bevel = (1.-np.exp(-(across/.024)**2))*(1.-np.exp(-(up/.024)**2))
+        lot = ((13*key+7)%17-8)/8.
+        if kind=="limestone":
+            tone = .535 + .255*fibre + .031*lot - .25*joint
+            rough = .49 - .105*fibre + .19*joint
+            relief = .0042*bevel + .0014*fibre
+        elif kind=="porcelain":
+            lip = np.maximum(np.exp(-((across-.025)/.014)**2),np.exp(-((up-.025)/.014)**2))
+            tone = .54 + .132*fibre + .022*lot - .255*joint - .028*lip
+            rough = .25 - .07*fibre + .27*joint - .037*lip
+            relief = .0038*bevel + .00095*lip + .00055*fibre
+        else:
+            crown = np.sin(np.pi*u)*np.sin(np.pi*v)
+            tone = .49 + .153*fibre + .014*lot + .022*crown - .205*joint
+            rough = .23 - .075*fibre + .19*joint
+            relief = .0028*bevel + .004*crown + .00055*fibre
+    dx = (np.roll(relief,1,1) - np.roll(relief,-1,1))/(2*px)
+    dy = (np.roll(relief,1,0) - np.roll(relief,-1,0))/(2*py)
+    inv = .5/np.sqrt(1+dx*dx+dy*dy)
+    # Filter and compress as linear data. Alpha has its own BC3 block for the stone figure.
+    return np.dstack((.5+dx*inv, .5+dy*inv, rough, tone))
+
 
 def build():
-    rng=np.random.default_rng(1812)
-    stone=source("stone")
-    metal=source("metal")
-    tiles=[wall_tile(stone,name,rng) for name in ("stone","porcelain","enamel")]+[metal]
-    sheet=Image.new("RGBA",(1024,1024))
-    for i,tile in enumerate(tiles):
-        tile=np.pad(np.uint8(np.rint(np.clip(tile,0,1)*255)),((GUTTER,GUTTER),(GUTTER,GUTTER),(0,0)),mode="wrap")
-        sheet.paste(Image.fromarray(tile),((i%2)*512,(i//2)*512))
-    sheet.save(GAME/"records/architectural_finishes.png",optimize=True)
+    sheet = Image.new("RGBA", (1024,1024))
+    for i, name in enumerate(PANELS):
+        values = np.uint8(np.rint(np.clip(wall_tile(name),0,1)*255))
+        padded = np.pad(values, ((GUTTER,GUTTER),(GUTTER,GUTTER),(0,0)), mode="wrap")
+        sheet.paste(Image.fromarray(padded), (i%2*512, i//2*512))
+    sheet.save(GAME/"records/architectural_finishes.png", optimize=True)
 
-if __name__=="__main__": build()
+
+if __name__ == "__main__":
+    build()

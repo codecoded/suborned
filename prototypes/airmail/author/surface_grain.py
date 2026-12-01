@@ -62,6 +62,8 @@ def join_edge(patch, width):
     head, tail = patch[:, :OVERLAP], patch[:, width:width+OVERLAP]
     difference = head - tail
     cost = difference**2 + .18*np.gradient(difference, axis=1)**2
+    if patch.ndim == 3:
+        cost = cost.mean(axis=2)
     # Leave both tips of the overlap intact. The seam may move one pixel per row.
     costs = cost[:, 3:-3].copy()
     height, span = costs.shape
@@ -78,6 +80,8 @@ def join_edge(patch, width):
     for y in range(height-1, 0, -1):
         seam[y-1] = seam[y]+parents[y, seam[y]]
     mix = np.clip((np.arange(OVERLAP)-seam[:, None]-3+1.5)/3., 0., 1.)
+    if patch.ndim == 3:
+        mix = mix[:, :, None]
     out = patch[:, :width].copy()
     out[:, :OVERLAP] = head*mix+tail*(1-mix)
     return out

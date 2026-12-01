@@ -54,7 +54,8 @@ for (const [i, mesh] of [...buildings, ...train, car].entries()) {
         if (g.attributes.color) c.fromBufferAttribute(g.attributes.color, j);
         else c.copy(mesh.material.color);
         c.convertLinearToSRGB().toArray(tint, j * 4);
-        // Only tagged architecture consumes alpha. Other materials may use opacity.
+        // The railway shaders read this four-bit tag directly. The shelter bake repacks
+        // tagged building faces with their exposure. Untagged geometry stays opaque.
         const tag = finish?.getX(j) ?? 0;
         tint[j * 4 + 3] = tag ? tag / 16 : 1;
     }

@@ -9,6 +9,11 @@ vec3 harbour_pigment(vec3 colour) {
     return mix(colour/12.92,pow((colour+.055)/1.055,vec3(2.4)),step(vec3(.04045),colour));
 }
 
+// Rolling stock and guideways retain the four-bit finish code written by the massing exporter.
+int railway_finish_id(float packed) {
+    return int(round(packed * 16.0));
+}
+
 void construction_grade(float packed, out int kind, out float exposure) {
     int code=int(round(packed*255.0));
     if (code < 192) {
@@ -35,11 +40,11 @@ vec4 physical_finish(int kind, vec2 metres) {
     float footprint=max(length(dx),length(dy));
     // The old masonry sheet has an eight-texel gutter. Retire its fine joints
     // to the measured tile average before the next atlas cell enters the mip.
-    vec2 average=kind==1?vec2(.523,.499):kind==2?vec2(.534,.263):kind==3?vec2(.506,.217):vec2(.494,.307);
+    vec2 average=kind==1?vec2(.518,.499):kind==2?vec2(.524,.257):kind==3?vec2(.493,.235):vec2(.497,.303);
     vec4 flat_value=vec4(.5,.5,average);
     if(footprint>=15.) return flat_value;
     float scale=min(1.,6./max(footprint,.001))/1024.;
-    return mix(textureGrad(architectural_sheet,cell*.5+8./1024.+fract(coord)*(496./1024.),dx*scale,dy*scale),
+    return mix(textureGrad(architectural_sheet,cell*.5+8./1024.+fract(coord)*(496./1024.),dx*scale,dy*scale).rgab,
                flat_value,smoothstep(6.,15.,footprint));
 }
 
@@ -54,7 +59,7 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
     vec2 metres=vec2(dot(position,u),dot(position,v));
     if (kind==7) {
         vec2 uv=abs(n.y)>.66 ? position.xz : abs(n.z)>abs(n.x) ? position.xy : position.zy;
-        vec3 leaves=texture(citrus_leaves,uv/1.7).rgb;
+        vec3 leaves=texture(citrus_leaves,uv/.86).rgb;
         dye=leaves*mix(vec3(.65,.72,.61),vec3(1.14,1.17,.98),openness)*(.71+pigment.g*.85);
         rough=.69;
     } else {

@@ -5,6 +5,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
+from harbour_stock import seamless
 
 records = Path(__file__).resolve().parents[1] / "game/records"
 
@@ -25,13 +26,13 @@ def caustics():
 
 
 def foliage(source):
-    # Sample the photographed/generated leaf faces inside the art store shrub.
-    # Mirror all four edges for seamless wrapping on opaque irregular crown meshes.
-    im = Image.open(source).convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS)
-    patch = im.crop((323, 303, 707, 687)).resize((192, 192), Image.Resampling.LANCZOS)
-    a = np.asarray(patch)
-    x = np.concatenate((a, a[:, ::-1]), axis=1)
-    Image.fromarray(np.concatenate((x, x[::-1]), axis=0)).save(records / "lido_leaves.jpg", quality=91)
+    # An off-centre patch wholly inside the shrub avoids the studio background.
+    # Quilt a continuous canopy. Each leaf keeps its original growth direction.
+    with Image.open(source) as im:
+        rgb = im.convert("RGB")
+        box = tuple(round(v*s) for v,s in zip((.28,.32,.72,.76), rgb.size*2))
+        tile = seamless(rgb.crop(box), 256, 256)
+    tile.save(records / "lido_leaves.jpg", quality=92, subsampling=0, optimize=True)
 
 
 if __name__ == "__main__":

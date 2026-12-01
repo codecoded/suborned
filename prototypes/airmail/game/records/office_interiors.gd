@@ -13,7 +13,7 @@ func finishes(w):
     lino.shader = preload("res://records/office_floor.gdshader")
     lino.set_shader_parameter("flecks",preload("res://records/terrazzo_chips.jpg"))
     lino.set_shader_parameter("grain",preload("res://assets/finish_pavement.png"))
-    lino.set_shader_parameter("marbling",preload("res://records/civic_linoleum.jpg"))
+    lino.set_shader_parameter("marbling",preload("res://records/civic_linoleum.png"))
     w.finishes.lino = lino
     var terrazzo = lino.duplicate()
     terrazzo.set_shader_parameter("terrazzo",true)

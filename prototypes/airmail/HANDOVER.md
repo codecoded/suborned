@@ -66,7 +66,7 @@ The Harbour floor kit uses the street plan to lay the café apron, radial founta
 
 One directional sun lights the street. It rakes across the Civic Records portal and leaves shade under the reading-room ceiling. The floor and water use radiance baked under this sky. A 33³ colour lookup in Godot’s Environment gives muted pigments more separation in the midtones and keeps the bright stone, brass and skin highlights distinct. Run `python3 prototypes/airmail/author/harbour_daylight.py` to rebuild the lookup. [Matched in-game views](https://records-office.suborned-controls.pages.dev/daylight-colour/)
 
-The same casting follows the Dispatch yard. Its sorting room has marbled linoleum. The Records vestibule, stairs and reading room use brass-divided terrazzo. At Zephyr the stone boarding bridge meets the aircraft’s marbled sheet linoleum flush at the saloon door. On the rail platforms, three brass ribs run along a terrazzo boarding strip. Pool coping stones meet on cuts measured around each basin, with celadon mosaic at the waterline. The landscaped verges use colour, normal and roughness maps sampled at 512 × 512 from Charlotte Baglioni’s two-metre ground scan. [Leafy Grass, CC0](https://polyhaven.com/a/leafy_grass)
+The same casting follows the Dispatch yard. Its sorting room has flecked linoleum laid in alternating cuts. The Records vestibule, stairs and reading room use brass-divided terrazzo. At Zephyr the stone boarding bridge meets the aircraft’s rolled linoleum flush at the saloon door. On the rail platforms, three brass ribs run along a terrazzo boarding strip. Pool coping stones meet on cuts measured around each basin, with celadon mosaic at the waterline. The landscaped verges use colour, normal and roughness maps sampled at 512 × 512 from Charlotte Baglioni’s two-metre ground scan. [Leafy Grass, CC0](https://polyhaven.com/a/leafy_grass)
 
 The audit casts onto the upper faces of the actual pavement, road, kerb and tread meshes at every outdoor walk-grid point and across every tread. The survey camera clips the storey above each plan view. Its oblique views use the regular game materials and lighting.
 
@@ -117,6 +117,34 @@ The Harbour kit shares its finishes by material. Choose `surface: finish.canvas`
 The 512 × 512 material sheet contains ImageGen-derived cotton duck, needlework, powder coat, lime plaster and the face and end grain of walnut. Each slot has equal texel density in both directions, 16 wrapped border texels and mipmaps. The independent alpha channel stores brightness variation. The other channels carry shallow surface slopes and roughness inferred from the source. The café pavement inlay uses its original scanned veneer.
 
 The offline source is [a lossless greyscale master](author/harbour_grain_source.webp). Run `python3 prototypes/airmail/author/surface_grain.py` to regenerate the game sheet. The three ImageGen originals and their prompts are recorded under `393-harbour-materials` in the production ledger. Compare a material at street and squad distance, and check the compressed player on the Air. [In-game material comparison](https://records-office.suborned-controls.pages.dev/material-scans/)
+
+### What supplies each city texture
+
+The Handover export uses 66 external images. The model inventory covers 24 GLBs and 15 embedded images. For a physical material, choose a source that has the right grain and scale, then let the generator lay out the actual pieces. The street and squad captures show what remains visible after Godot imports the textures. [Compare the material changes in the game](https://records-office.suborned-controls.pages.dev/material-stock/)
+
+| Where | Source and treatment |
+| --- | --- |
+| Radiogram House, Crown Circus, Zephyr and the Lido | ImageGen crosscut travertine, fossil limestone, basalt and green serpentine supply the mineral figure. Each slab is cut at its real width and depth, turned and offset at the joint. The Lido uses a pale, sandblasted lot of rose stone. |
+| Dispatch and Zephyr saloon | A half-metre swatch of calendered linoleum supplies the flecks. Welds follow the width of the roll in Zephyr. Dispatch lays smaller cuts in alternate directions. One 256 × 256 image carries pigment, shallow slope and roughness. |
+| Records, rail platforms and upper concourses | The archive's ivory terrazzo supplies the colours and shapes of cast aggregate. The generator lays the brass divisions and boarding ribs. |
+| Portals, glazed fascias, railings and glass-lift frames | Archived limestone, glazed tile, pressed enamel and brushed steel supply the surface figure. The kit places the masonry joints, formed edges, nickel ferrules and brass collars at their measured positions. The game's existing wall and rail atlases carry the result. |
+| Citrus at Sunset Lido | A continuous crop of the original shrub image supplies the different leaf shapes. An overlap through matching foliage closes the repeat. The 256 × 256 opaque tile has mipmaps. |
+| Main paving, tarmac, grass, walnut inlay, fountain and train | The kit already uses quarry, road, turf, veneer, ceramic and coachwork sources. Their existing finishes supply the material detail. |
+| Network map, dials, lane markings, window divisions, lighting and crowd motion | Code encodes actual stops, angular or metric positions, captured light, visibility or vertex positions. These textures are rebuilt from the corresponding plan, camera or animation. |
+
+The four quarry cuts and linoleum originals belong to production job `394-harbour-stock`. Their compact authoring master also contains four archived building finishes. Run the following from the repo root to recook the material maps on the art workstation. The completed maps are included in the game checkout.
+
+```sh
+a=prototypes/airmail/author
+art_store="$HOME/Projects/the-suborned-store"
+python3 "$a/harbour_stock.py"
+python3 "$a/architectural_finishes.py"
+python3 "$a/office_floor.py"
+python3 "$a/terrazzo_chips.py" --source "$art_store/source-art/DecoKit/Textures/gen/terrazzo_ivory_v1.png"
+python3 "$a/lido_surfaces.py" "$art_store/source-art/DecoKit/Textures/gen/shrub_leaves_v1.png"
+```
+
+Rail vehicles and guideways use the same four-bit finish code on every LOD. Keep the glass door shader and the coachwork decoder aligned when regenerating the packed train. The massing exporter reads the small trim swatches from `rail-stock.json` and writes the rail atlas with the rest of the city. To replace the source master, pass `--sources ART_STORE QUARRY_IMAGE LINO_IMAGE` to `harbour_stock.py`. Roughness and relief are inferred from the source and tuned to the finish in Godot.
 
 To film a staged build, run the same 30-second move order and camera track used for the comparison. The review mode starts a fresh shift and bypasses the player's save.
 

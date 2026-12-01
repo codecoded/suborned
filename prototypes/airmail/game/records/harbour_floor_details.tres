@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://records/terrazzo_chips.jpg" id="4"]
 [ext_resource type="Texture2D" path="res://assets/finish_pavement.png" id="5"]
 [ext_resource type="Texture2D" path="res://assets/road.jpg" id="6"]
-[ext_resource type="Texture2D" path="res://records/civic_linoleum.jpg" id="7"]
+[ext_resource type="Texture2D" path="res://records/civic_linoleum.png" id="7"]
 
 [resource]
 shader = ExtResource("1")
