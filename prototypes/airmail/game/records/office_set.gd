@@ -217,7 +217,8 @@ func place_ticket_office():
     far.material_override = near.material_override
     near.visibility_range_end = 33.
     far.visibility_range_begin = near.visibility_range_end
-    var shapes = [AABB(Vector3(r.position.x,2.98,r.position.y), Vector3(r.size.x,.55,r.size.y))]
+    var shapes = [AABB(Vector3(r.position.x,2.98,r.position.y),Vector3(r.size.x,.69,r.size.y)),
+        AABB(Vector3(centre.x-2.8,3.67,centre.y-1.02),Vector3(6.44,.72,1.60))]
     for f in hall.fixtures.values():
         shapes.append(AABB(Vector3(r.position.x+f[0],0,r.position.y+f[1]),Vector3(f[2],f[4],f[3])))
     for offset in hall.posts:
@@ -336,7 +337,7 @@ func reading_hall():
         b.box(Vector3(x,.088,-7.92),Vector3(.032,.012,5.85),"brass")
     for z in [-10.25,-8.6,-6.25,-5.6]:
         b.box(Vector3(0,.088,z),Vector3(7.7,.012,.033),"brass")
-    b.box(Vector3(0,1.47,-11.78),Vector3(8.15,2.94,.2),"teal")
+    b.box(Vector3(0,1.47,-11.78),Vector3(8.15,2.94,.2),"archive_ink")
     for side in [-1,1]:
         var x = 3.95 * side
         b.box(Vector3(x,.46,-8.4),Vector3(.18,.92,6.8),"stone")
@@ -353,7 +354,7 @@ func reading_hall():
     for x in [-1.3,1.3]:
         cylinder(wicket,Vector3(x,.52,-6.13),Vector3(.14,1.04,.14),"brass")
     wicket.beam(Vector3(-1.3,.78,-6.13),Vector3(1.3,.78,-6.13),.049,"brass")
-    wicket.box(Vector3(0,.80,-6.13),Vector3(1.05,.40,.075),"teal")
+    wicket.box(Vector3(0,.80,-6.13),Vector3(1.05,.40,.075),"archive_ink")
     wicket.finish()
     letter(reading_wicket,"BY APPOINTMENT",Vector3(0,.80,-6.08),.096,"#ffde9d")
     letter(reading_room,"R E A D I N G    R O O M",Vector3(0,2.34,-11.65),.17,"#ffde9d")
@@ -384,3 +385,9 @@ func street():
 
 func street_time(t):
     infrastructure.update()
+
+func set_station_clock(minutes: int):
+    var hour = TAU*(minutes%720)/720.
+    var minute = TAU*(minutes%60)/60.
+    var finish = preload("res://records/meridian_tickets.tres")
+    finish.set_shader_parameter("clock_hands",Vector4(sin(hour),cos(hour),sin(minute),cos(minute)))

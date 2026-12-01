@@ -5,7 +5,7 @@ from fixtures import module, ticket_press, counter_bell
 def clerk_room(p,low):
     # Each bay borrows the tools of the original Pier Head booking-room paintings.
     # The pictures used here are actual paper hung on the wall, or printed on the counter.
-    p.box((0,1.46,-2.008),(8.72,2.91,.115),"ivory")
+    p.box((0,1.46,-2.008),(8.72,2.91,.115),"soffit")
     p.box((0,.57,-1.934),(8.64,1.10,.051),"walnut")
     p.box((0,1.126,-1.925),(8.66,.034,.062),"brass")
     p.box((0,.017,-1.06),(8.72,.032,1.84),"linen")

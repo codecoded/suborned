@@ -34,7 +34,7 @@ func pan(g, delta):
     g.follow = false
 
 func modal_open(g):
-    return g.ui.root.is_inside_tree() and (g.ui.dialogue.visible or g.ui.journal.visible)
+    return g.ui.root.is_inside_tree() and (g.ui.dialogue.visible or g.ui.journal.visible or g.ui.rail_map.visible)
 
 func zoom(g, log_change):
     if log_change == 0. or not is_finite(log_change) or modal_open(g): return

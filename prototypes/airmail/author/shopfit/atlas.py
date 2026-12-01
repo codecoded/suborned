@@ -1,5 +1,6 @@
 """Build the Meridian print, finish and relief sheets from the original Harbour artwork."""
 import argparse
+import json
 import math
 from pathlib import Path
 
@@ -7,13 +8,14 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from surfaces import GAME, PROJECT, RECT, SIZE
+from rail_print import draw_map, station_directory
 
 POSTERS = PROJECT / "tools/decokit/art/posters"
-DARK = (19,62,62)
+DARK = (57,40,39)
 LIGHT = (246,232,195)
 GOLD = (201,157,87)
 PAPER = (228,215,181)
-INK = (39,58,57)
+INK = (48,39,37)
 font_dir = Path("/System/Library/Fonts/Supplemental")
 def font(size, bold=False):
     choices = [font_dir / ("DIN Alternate Bold.ttf" if bold else "Futura.ttc"),
@@ -41,24 +43,38 @@ def crop_ratio(im, ratio, size, centre=(.5,.5)):
 def artwork(name,w,h):
     size=(w,h)
     if name=="walnut": return crop_ratio(Image.open(GAME/'records/cafe_walnut.jpg').convert('RGB'),3.,size)
+    if name=="quay_stone":
+        scan=ImageOps.grayscale(Image.open(GAME.parent/'art/marble-diff.jpg'))
+        grain=np.asarray(crop_ratio(scan,w/h,size),dtype=float)
+        grain=np.clip((grain-np.median(grain))*.62,-32,29)
+        tint=np.array([225,206,175])+grain[:,:,None]*np.array([.74,.85,1.])
+        stone=Image.fromarray(np.uint8(tint))
+        joint=ImageDraw.Draw(stone)
+        for row in range(1,4):
+            y=round(h*row/4)
+            joint.line((0,y,w,y),fill=(166,148,127),width=1)
+            joint.line((0,y+1,w,y+1),fill=(239,220,188),width=1)
+        return stone
+    if name=="mast_lens":
+        v,u=np.mgrid[0:h,0:w]
+        cross=1.-np.abs(u/(w-1)*2.-1.)**2
+        bars=np.maximum(0,1-np.abs(np.sin(np.pi*v/(h/5.)))*16)
+        rgb=np.array([182,130,74])+cross[:,:,None]*np.array([62,70,78])-bars[:,:,None]*52
+        return Image.fromarray(np.uint8(np.clip(rgb,0,255)))
     if name.startswith("poster"):
         return ImageOps.fit(Image.open(POSTERS/("skyport.png" if name=="poster1" else "jupiter.png")).convert("RGB"),size)
-    ink=Image.new('RGB',size,DARK if name in ["name","tickets","reserve","routes","quay","badge"] else PAPER)
+    ink=Image.new('RGB',size,DARK if name in ["quay","badge"] else PAPER)
     d=ImageDraw.Draw(ink)
     if name=="name":
-        spaced(d,"MERIDIAN TICKETS",(w*.50,h*.48),font(h*.76,True),h*.105,LIGHT)
+        spaced(d,"MERIDIAN TICKETS",(w*.50,h*.47),font(h*.81,True),h*.18,INK)
         for side in [-1,1]:
             mid=w*(.5+side*.398)
             for n in range(3):
                 yy=h*(.39+n*.105); span=h*(.68-.12*n)
-                d.line((mid-span,yy,mid+span,yy),fill=GOLD,width=max(2,int(h*.045)))
+                d.line((mid-span,yy,mid+span,yy),fill=INK,width=max(2,int(h*.042)))
     elif name in ["tickets","reserve","routes","quay"]:
         word={"tickets":"01   TICKETS","reserve":"02   RESERVATIONS","routes":"03   ENQUIRIES","quay":"FOUNTAIN QUAY"}[name]
-        spaced(d,word,(w*.5,h*.50),font(h*.52,True),1,LIGHT)
-    elif name=="badge":
-        for rim,color in [(0,GOLD),(.032,INK),(.054,LIGHT),(.070,DARK)]:
-            d.ellipse((w*rim,h*rim,w*(1-rim)-1,h*(1-rim)-1),fill=color)
-        d.text((w*.50,h*.49),'M',font=font(h*.69),fill=LIGHT,anchor="mm")
+        spaced(d,word,(w*.5,h*.48),font(h*.57,True),1,LIGHT if name=="quay" else INK)
     elif name=="clock":
         mid=w*.5; radius=w*.47
         d.ellipse((w*.025,h*.025,w*.975,h*.975),fill=PAPER,outline=INK,width=6)
@@ -66,32 +82,7 @@ def artwork(name,w,h):
             a=math.tau*k/60; depth=.12 if k%5==0 else .045
             def pt(r):return mid+math.sin(a)*r,h*.5-math.cos(a)*r
             d.line((*pt(radius*(1-depth)),*pt(radius*.97)),fill=INK,width=4 if k%5==0 else 1)
-        d.line((w*.28,h*.35,w*.5,h*.5,w*.68,h*.23),fill=INK,width=5)
         d.ellipse((w*.48,h*.48,w*.52,h*.52),fill=GOLD)
-    elif name in ["board","map"]:
-        d.rectangle((3,3,w-4,h-4),outline=(152,135,101),width=3)
-        d.rectangle((8,8,w-9,int(h*.18)),fill=DARK)
-        d.text((w*.5,h*.093),'MERIDIAN ROUTES' if name=='map' else 'CITY SERVICES',
-               font=font(w*.085,True),anchor='mm',fill=LIGHT)
-        if name=='map':
-            for t in range(6):
-                x=w*(.08+t*.17);d.line((x,h*.23,x,h*.83),fill=(203,197,173),width=1)
-            for y in [.3,.42,.54,.66,.78]:d.line((w*.05,h*y,w*.95,h*y),fill=(203,197,173),width=1)
-            for pts,col in [
-                ([(.09,.47),(.27,.47),(.39,.59),(.72,.59),(.87,.43)],(140,67,46)),
-                ([(.10,.76),(.23,.76),(.39,.59),(.52,.46),(.84,.46)],(32,110,109)),
-                ([(.25,.29),(.35,.29),(.52,.46),(.64,.34),(.90,.34)],(159,121,43))]:
-                scaled=[(int(w*x),int(h*y)) for x,y in pts]
-                d.line(scaled,fill=col,width=6)
-                for x,y in scaled:
-                    d.ellipse((x-4,y-4,x+4,y+4),fill=LIGHT,outline=INK,width=2)
-            d.text((w*.08,h*.35),"CROWN",font=font(w*.038,True),fill=INK)
-            d.text((w*.47,h*.65),"CLOCK HALL",font=font(w*.041,True),fill=INK)
-            d.text((w*.5,h*.90),"CIVIC   /   SPHERE   /   SUNSET",font=font(w*.044,True),fill=INK,anchor='mm')
-        else:
-            for i,s in enumerate(["CLOCK HALL","ROCKET MARKET","CROWN CIRCUS","SUNSET PROMENADE","WESTERN PARK"]):
-                y=int(h*(.27+.133*i));d.text((w*.07,y),s,font=font(w*.078,True),fill=INK,anchor="lm")
-                d.line((w*.07,y+h*.066,w*.92,y+h*.066),fill=(157,146,121),width=2)
     elif name=="ticketslip":
         d.rectangle((6,6,w-7,h-7),outline=(157,89,61),width=4)
         d.text((w*.47,h*.33),"MERIDIAN",font=font(h*.27,True),fill=INK,anchor="mm")
@@ -124,19 +115,30 @@ def artwork(name,w,h):
 
 BASE={
     "ivory":((225,214,188),.36), "stone":((182,177,157),.59),
-    "enamel":((18,76,76),.24), "nickel":((177,181,170),.25),
-    "brass":((201,160,99),.29), "glass":((64,107,115),.18),
-    "soffit":((201,187,156),.49), "seal":((40,51,50),.61),
+    "enamel":((55,54,57),.32), "nickel":((196,193,182),.22),
+    "claret":((128,47,44),.22), "vermilion":((177,77,51),.26),
+    "fluting":((229,211,178),.36),
+    "brass":((212,171,100),.26), "glass":((187,117,52),.20),
+    "soffit":((223,201,166),.49), "seal":((53,45,45),.61),
     "shadow":((65,43,30),.46), "opal":((251,221,165),.25),
-    "paper":((227,211,169),.74),"oxblood":((133,65,47),.48),"linen":((95,117,109),.63)}
+    "paper":((227,211,169),.74),"oxblood":((125,61,53),.48),"linen":((167,143,110),.63)}
 
 def build(out):
+    plan=json.loads((GAME/"records/harbour_plan.json").read_text())
+    network=draw_map(plan)
+    network.save(out/"meridian_rail_map.png",optimize=True)
     rng=np.random.default_rng(2704)
     colour=Image.new("RGB",SIZE,LIGHT)
     response=Image.new("RGBA",SIZE,(128,128,120,255))
     for name,(a,b,c,e) in RECT.items():
         w,h=c-a-10,e-b-10
-        if name in BASE:
+        if name=="map":
+            tile=network.resize((w,h),Image.Resampling.LANCZOS)
+            rough=.68
+        elif name=="board":
+            tile=station_directory(plan["rail"],w,h)
+            rough=.39
+        elif name in BASE:
             rgb,rough=BASE[name]; tile=Image.new("RGB",(w,h),rgb)
         else:
             tile=artwork(name,w,h);rough=.45
@@ -147,12 +149,22 @@ def build(out):
         height=micro*.035
         if name in ['nickel','brass']:height=rng.normal(0,.09,(h,1))+.02*micro
         if name=='walnut':height=(paint.mean(axis=2)-85)*.010
+        if name=='quay_stone':
+            height=(paint.mean(axis=2)-198)*.023
+            rough=.46
         if name in ['name','badge','quay','reserve','tickets','routes']:height=(paint[:,:,0]-50)*.012
         if name=='glass':
-            # A pale inner rib and the dark glazing gaskets seen through each wired pane.
-            inner_rib=(.5+.5*np.cos(xx/(w-1)*math.tau*8))**13
-            edge=np.abs(2*yy/(h-1)-1)
-            paint+=(inner_rib*7-edge**3*14)[:,:,None]
+            # Transmitted light grows toward the crown; the two feet meet dark glazing bars.
+            crown=np.sin(np.pi*yy/(h-1))
+            ridges=(.5+.5*np.cos(xx/(w-1)*math.tau*6))**7
+            paint+=(crown*35+ridges*16-24)[:,:,None]*np.array([1.,.88,.52])
+        if name=='fluting':
+            wave=np.cos((xx+.5)/w*math.tau*4)
+            height=wave*3.9
+            paint+=(wave*4.)[:,:,None]
+        if name in ('name','tickets','reserve','routes'):
+            # Fired lettering on an opaline fascia, brightest through its middle.
+            paint+=((np.sin(np.pi*yy/(h-1))-.3)*12)[:,:,None]
         dy,dx=np.gradient(height)
         n=np.dstack((-dx*.28,dy*.28,np.ones_like(dx)));n/=np.linalg.norm(n,axis=2,keepdims=True)
         xy=(n[:,:,:2]*.5+.5)*255

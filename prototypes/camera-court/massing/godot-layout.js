@@ -5,7 +5,7 @@ import { terraces, streetTops } from "./terraces.js";
 import { regions } from "./rail-precincts.js";
 import { quarters, pools, tidal } from "./three-districts.js";
 import { crownArcOrigin } from "./crown-square.js";
-import { lines } from "./city-rail.js";
+import { connections, lineOf, lines } from "./city-rail.js";
 import { createSkytrain } from "./skytrain-service.js";
 import { carriagePitch } from "./skytrain-route.js";
 import { localTowers, skylineSites } from "./tower-sites.js";
@@ -46,11 +46,12 @@ function service(line) {
     return {
         id: line.id,
         name: line.name,
+        color: line.color,
         height: line.height,
         period: line.period,
         length: line.length,
         closed: line.id === "civic",
-        stops: line.stops.map(({ name, area, at }) => ({ name, area: area || "civic", at })),
+        stops: line.stops.map(({ name, area, at, x, z }) => ({ name, area: area || "civic", at, track: [x,z] })),
         shape,
         schedule,
     };
@@ -97,6 +98,7 @@ export function writeLayout(path) {
             loops,
         })),
         rail: lines.map(service),
+        railTransfers: connections.map(pair => pair.map(stop => ({ line: lineOf(stop).id, stop: stop.name }))),
         trains: createSkytrain().trains.map((t) => [t.line.id, t.offset]),
         carriagePitch,
     };

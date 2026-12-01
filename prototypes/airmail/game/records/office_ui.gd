@@ -17,6 +17,7 @@ var buttons = []
 var reset_pending = false
 var seen_revision = ""
 var places = MenuButton.new()
+var rail_map = preload("res://records/skytrain_map.gd").new()
 var destinations = []
 
 func portrait(id):
@@ -127,11 +128,12 @@ func setup(city):
     journal.offset_right = -16
     journal.add_child(entries)
     journal.hide()
+    rail_map.setup(self)
     redraw()
 
 func redraw():
     goal.text = game.mission.goal()
-    var minutes = floori(17*60+24+game.mission.clock/12.)
+    var minutes = game.mission.civil_minute()
     time.text = "%02d:%02d" % [floori(minutes/60.)%24,minutes%60]
     for i in buttons.size():
         buttons[i].modulate = Color("#ffe6b0") if game.all_selected or i == game.active else Color("#b3c5b8")
@@ -228,6 +230,7 @@ func city_menu():
     var menu=places.get_popup()
     menu.clear()
     menu.add_item("Follow active cell member",1)
+    menu.add_item("Skytrain map",2)
     menu.add_separator("Look across the city")
     for i in L.HARBOUR.data.outlooks.size():
         menu.add_item(L.HARBOUR.data.outlooks[i].name,10+i)
@@ -239,6 +242,8 @@ func city_menu():
 func city_choice(id):
     if id==1:
         game.follow=true
+    elif id==2:
+        rail_map.show()
     elif id>=100:
         if not game.world.rail.book(game,destinations[id-100]): game.feedback("Select agents in the same district with a route to the station.")
     else:

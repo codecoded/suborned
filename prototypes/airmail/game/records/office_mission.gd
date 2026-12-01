@@ -26,6 +26,9 @@ var service_patrol = false
 var recorded_at = []
 const PANELS = {"cabinet":"Records control cabinet","bay_panel":"Loading bay control","square_panel":"Fountain Square watch post"}
 
+func civil_minute() -> int:
+    return 17*60+24+floori(clock/12.)
+
 func name_of(id):
     if id in PANELS: return PANELS[id]
     if id == "car": return "Getaway car"

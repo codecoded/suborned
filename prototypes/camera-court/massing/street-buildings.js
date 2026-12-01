@@ -273,14 +273,15 @@ export function frontages(k, plots = masses, furnishedCafe = false) {
             const cz = top + depth/2;
             for (const [name,[dx,dz,fw,fd,fh]] of Object.entries(ticketHall.fixtures)) {
                 const cx=left+dx+fw/2, zc=top+dz+fd/2;
-                k.block(cx,fh/2,zc,fw,fh,fd,name==="desk"?0x6d4935:p.plaster,.07);
+                const colour = name==="clockMast" ? 0xaa503b : name==="desk" ? 0x6d4935 : p.plaster;
+                k.block(cx,fh/2,zc,fw,fh,fd,colour,.07);
                 if (name==="desk") k.block(cx,fh,zc,fw+.035,.045,fd+.035,p.metal,.07);
             }
             for (const [dx,dz] of ticketHall.posts) k.put(cyl(.12,.19,2.98,14),left+dx,1.49,top+dz,p.metal);
             k.block(x,3.01,cz,w,.09,depth,p.cap,.70);
-            k.block(x,3.21,cz,w+.03,.32,depth+.02,0x195456,.72);
-            k.block(x,3.435,cz,w,.15,depth,p.cap,.71);
-            k.put(vault(1.14,.38,.07,5.75).rotateY(Math.PI/2),x,3.54,cz-.35,p.glazing);
+            k.block(x,3.21,cz,w+.03,.32,depth+.02,p.cap,.85);
+            k.block(x+.17,3.53,cz-.05,w-.49,.36,depth-.55,0x802f2c,.79);
+            k.put(vault(1.60,.57,.07,6.44).rotateY(Math.PI/2),x+.42,3.82,cz-.22,0xbb7534);
         } else if (id === "filing") {
             k.block(x, h * 0.46, z, w - 0.25, h * 0.92, d - 0.27, p.stone, 0.18);
             k.block(x, 1.72, z + d * 0.4, w - 1.0, 1.09, 0.16, p.recess);

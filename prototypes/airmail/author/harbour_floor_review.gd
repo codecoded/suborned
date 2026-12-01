@@ -26,18 +26,30 @@ const VIEWS = [
     ["saloon",Vector3(-260.18,9.48,207.4),3.08,-12.,31.],
 ]
 const FILM = [0,5,6,11,13,16,17,1]
+const TICKETS = [
+    ["clock-pavilion",Vector3(-50.16,2.44,-3.14),11.6,-48.,12.4],
+    ["clock-front",Vector3(-53.50,3.52,-.82),3.80,-22.,5.],
+    ["clock-profile",Vector3(-53.50,3.07,-1.14),2.72,-86.,6.5],
+    ["clock-rear",Vector3(-53.47,3.30,-1.12),3.70,-126.,8.],
+    ["clock-under",Vector3(-53.47,2.96,-1.24),2.28,-76.,-12.],
+    ["mounted-map",Vector3(-48.10,1.84,-5.61),3.69,169.,3.5],
+]
 var camera = Camera3D.new()
 var game
 var frame = 0
 var directory: String
 var film: bool
+var views = VIEWS
 
 func _initialize():
     var args=OS.get_cmdline_user_args()
     directory=args[1]
     film="--floor-film" in args
+    if "--ticket-views" in args:
+        views=TICKETS
+        film=false
     root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
-    root.size=Vector2i(720,900) if film else Vector2i(1080,810)
+    root.size=Vector2i(720,900) if film else (Vector2i(1440,900) if views==TICKETS else Vector2i(1080,810))
     game=load("res://records/office.tscn").instantiate()
     game.reviewing=true
     root.add_child(game)
@@ -52,10 +64,10 @@ func _process(_delta):
         game.set_process(false)
     var span=67 if film else 10
     var i=floori(float(frame)/span)
-    if i >= (FILM.size() if film else VIEWS.size()):
+    if i >= (FILM.size() if film else views.size()):
         game.leave_office()
         return false
-    var row=VIEWS[FILM[i] if film else i]
+    var row=views[FILM[i] if film else i]
     var title=row[5] if row.size()>5 else ""
     game.nav.rooms.draw_for(title)
     game.world.reading_room.visible=title=="records_door"

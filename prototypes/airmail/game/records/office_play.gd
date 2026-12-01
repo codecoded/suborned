@@ -318,9 +318,10 @@ func _process(dt):
     if destination.visible: destination.position = people.place(people.aims[str(active)],int(people.goal_layers.get(str(active),0)))+Vector3.UP*.04
     camera_at(dt)
     if not running_test: hover_contact()
-    var minute = floori(mission.clock/12.)
+    var minute = mission.civil_minute()
     if minute != last_display_minute:
         last_display_minute = minute
+        world.set_station_clock(minute)
         ui.redraw()
     elapsed_save += dt
     if elapsed_save >= 5.:
@@ -381,6 +382,8 @@ func click_street(pos):
     var id=pick(pos,true)
     if id.is_valid_int(): select(int(id),false)
     elif id!="": approach(id)
+    elif ui.rail_map.hits_case(self,camera.project_ray_origin(pos),camera.project_ray_normal(pos)):
+        ui.rail_map.show()
     elif not vertical.click(self,pos): feedback("Choose a pavement, gallery or lift sign.")
 
 # Finish a drag even when the pointer moves over the journal or a HUD button.
@@ -389,6 +392,11 @@ func _input(e):
         orbit.release(self,e)
 
 func _unhandled_input(e):
+    if ui.rail_map.visible:
+        if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:
+            ui.rail_map.hide()
+        get_viewport().set_input_as_handled()
+        return
     if e is InputEventMouseButton and e.pressed:
         if e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]: orbit.press(e)
         elif e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:

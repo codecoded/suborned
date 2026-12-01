@@ -39,6 +39,8 @@ export function crownCanopy(k) {
     }
 }
 export function stationCourts(k) {
+    // Local porcelain cornice colours. Route stripes on the platforms keep their rail liveries.
+    const cornice = { boulevard: 0x52678b, crown: 0x855968, sunset: 0xc48665, park: 0x878357 };
     for (const r of outerPrecincts) {
         const {
                 stop: s,
@@ -46,7 +48,7 @@ export function stationCourts(k) {
                 exit,
             } = r,
             side = s.inward,
-            tint = s.area === "park" ? 0x688573 : s.area === "sunset" ? 0xc58361 : 0x4d8587;
+            tint = cornice[s.area];
         const back = side > 0 ? z + d : z;
         // A sheltered public frontage at the far side leaves the main lift-to-street axis clear.
         const archX = exit.x + 12,

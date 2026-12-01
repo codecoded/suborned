@@ -4,6 +4,8 @@ const Build = preload("res://court_builder.gd")
 const PRINT = preload("res://assets/yard_print.jpg")
 
 func finishes(w):
+    w.paint("archive_ink","#4c5067",.09,.49)
+    w.paint("dispatch_umber","#93674e",.07,.54)
     var wood = w.paint("walnut","#f4e7d8",.03,.44)
     wood.albedo_texture = preload("res://records/cafe_walnut.jpg")
     var covers = w.paint("print","#f0e6d3",0.,.84)
@@ -37,7 +39,7 @@ func dispatch(w,parent):
     # Two actual sorting cabinets sit behind the service desk. The incoming
     # pigeonholes hold dockets; the outward shelves hold cases ready for collection.
     b.box(Vector3(-18.37,1.71,-29.45),Vector3(.18,3.42,8.2),"stone")
-    b.box(Vector3(-18.22,.58,-29.45),Vector3(.17,1.12,8.19),"teal")
+    b.box(Vector3(-18.22,.58,-29.45),Vector3(.17,1.12,8.19),"dispatch_umber")
     b.box(Vector3(-18.18,1.17,-29.45),Vector3(.22,.09,8.19),"brass")
     w.heritage.shopfit(parent,"Dispatch",Vector3(-18.215,0,-29.45),PI*.5)
     b.box(Vector3(-16.03,2.93,-33.42),Vector3(4.88,.70,.19),"stone")
@@ -49,7 +51,7 @@ func records(w,parent):
     b.box(Vector3(0,3.13,-11.76),Vector3(8.12,.48,.23),"stone")
     b.box(Vector3(0,2.88,-11.56),Vector3(8.12,.11,.26),"brass")
     for x in [-3.87,3.87]:
-        b.box(Vector3(x,1.42,-10.15),Vector3(.18,2.83,3.13),"teal")
+        b.box(Vector3(x,1.42,-10.15),Vector3(.18,2.83,3.13),"stone")
         b.box(Vector3(x,2.89,-10.15),Vector3(.27,.12,3.22),"stone")
         b.box(Vector3(x,1.02,-8.49),Vector3(.23,2.04,.15),"walnut")
     for i in 2:

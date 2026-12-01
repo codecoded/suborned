@@ -19,6 +19,8 @@ func run(t):
             t.expect(piece.material_override==near_mesh.material_override and piece.mesh.get_surface_count()==1
                 and piece.mesh.surface_get_array_index_len(0)<=3*lod[1],"Single shared city finish on "+piece.name)
     var walk=g.nav.levels.walk
+    t.expect(absf(near_mesh.get_aabb().end.y-plan.ticketHall.height)<.015
+        and absf(far_mesh.get_aabb().end.y-plan.ticketHall.height)<.015,"Clock crown holds its surveyed height at both LODs")
     var booking=Vector2(pavilion.position.x,pavilion.position.z)
     var staff=booking+Vector2(0,-1.11)
     var queue=booking+Vector2(0,1.0)
@@ -28,7 +30,32 @@ func run(t):
     for offset in plan.ticketHall.posts:
         var at=g.L.rect(plan.ticketHall.rect).position+g.L.point(offset)
         t.expect(not walk.clear(at,0),"Ticket canopy post has ground clearance")
+    var mast=plan.ticketHall.fixtures.clockMast
+    var clock_at=g.L.rect(plan.ticketHall.rect).position+Vector2(mast[0]+mast[2]*.5,mast[1]+mast[3]*.5)
+    t.expect(not walk.clear(clock_at,0),"Clock tower has its own ground footprint")
+    var mounted=plan.ticketHall.courtMap
+    var on_map=pavilion.position+Vector3(mounted[0],mounted[1],mounted[2]-.055)
+    t.expect(g.ui.rail_map.hits_case(g,on_map+Vector3.FORWARD*2.,Vector3.BACK)
+        and not g.ui.rail_map.hits_case(g,on_map+Vector3.BACK*2.,Vector3.FORWARD),"Map reads from the court side of its display case")
+    g.ui.city_choice(2)
+    t.expect(g.ui.rail_map.visible and g.ui.rail_map.PRINT==near_mesh.material_override.get_shader_parameter("passenger_map"),
+        "City and rail opens the same network print as the station case")
+    g.ui.rail_map.hide()
     var hull=near_mesh.mesh.generate_triangle_mesh()
+    # Sight along the slit at multiple heights. An intersecting cornice breaks this line.
+    var local_mast_x=clock_at.x-pavilion.position.x
+    for piece in [hull,far_mesh.mesh.generate_triangle_mesh()]:
+        for y in [3.07,3.21,3.37,3.51]:
+            var gap=Vector3(local_mast_x,y,plan.ticketHall.rect[3]*.5+.065)
+            t.expect(piece.intersect_segment(gap+Vector3.LEFT*.86,gap+Vector3.RIGHT*.86).is_empty(),
+                "Daylight between clock fins and roof at "+str(y))
+        for dx in [-.20,.11]:
+            var lamp=Vector3(local_mast_x+dx,3.21,clock_at.y-pavilion.position.z+.262)
+            var hit=piece.intersect_segment(lamp+Vector3.BACK,lamp+Vector3.FORWARD*.1)
+            t.expect(not hit.is_empty() and hit.position.distance_to(lamp)<.008,"Front clock lens clears the opal cornice")
+            var rear=Vector3(lamp.x,2.81,clock_at.y-pavilion.position.z-.262)
+            hit=piece.intersect_segment(rear+Vector3.FORWARD*.14,rear+Vector3.BACK*.06)
+            t.expect(not hit.is_empty() and hit.position.distance_to(rear)<.008,"Rear clock lens clears the saddle mounting plate")
     var ray_a=Vector3(-2.46,1.86,-.46)
     var ray_b=Vector3(-2.46,1.86,-1.48)
     t.expect(hull.intersect_segment(ray_a,ray_b).is_empty() and not hull.intersect_segment(ray_b,Vector3(-2.46,1.86,-2.13)).is_empty(),"Clerk-side view has real depth between the desk and cabinets")

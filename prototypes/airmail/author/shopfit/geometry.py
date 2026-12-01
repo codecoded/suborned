@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 from surfaces import METAL, uv
+from rail_print import SIZE as PRINT_SIZE
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"roadkit"))
 from mesh import Part, unit, write_glb
 
@@ -44,7 +45,8 @@ class FinishMesh(Part):
             lo=[min(v[i] for v in st) for i in range(2)]
             span=[max(v[i] for v in st)-lo[i] for i in range(2)]
             texcoords=[tuple((p[i]-lo[i])/span[i] if span[i]>.0001 else .5 for i in range(2)) for p in st]
-        tag=1 if finish=='opal' else 3 if finish in ["name","badge","tickets","reserve","quay","routes"] else 0
+        tag = {"opal":1, "claret":2, "vermilion":2, "quay":3, "mast_lens":4, "name":4,
+               "tickets":4, "reserve":4, "routes":4, "glass":5, "clock":6, "map":7}.get(finish, 0)
         super().face(points,tag,[uv(finish,s,t) for s,t in texcoords],outward,
                      signal=METAL.get(finish,.02)*16-.5,normals=normals)
 
@@ -93,39 +95,25 @@ def plate(p,x,y,z,w,h,name,side=1):
 
 def frame(p,x,y,z,w,h,name,side=1,border=.045):
     p.box((x,y,z),(w,h,.065),"nickel")
-    p.box((x,y,z+side*.04),(w-border,h-border,.026),"shadow")
-    plate(p,x,y,z+side*.055,w-border*1.8,h-border*1.8,name,side)
+    p.box((x,y,z+side*.04),(w-border,h-border,.026),"paper" if name=="map" else "shadow")
+    inner_w,inner_h=w-border*1.8,h-border*1.8
+    if name=="map":
+        # Fit the sheet inside either size of frame without stretching the city's geography.
+        aspect=PRINT_SIZE[0]/PRINT_SIZE[1]
+        inner_w=min(inner_w,inner_h*aspect)
+        inner_h=inner_w/aspect
+    plate(p,x,y,z+side*.055,inner_w,inner_h,name,side)
 
 def disk(p,x,y,z,r,mat,side,n):
     pts=[(x+side*r*math.cos(i*math.tau/n),y+r*math.sin(i*math.tau/n),z) for i in range(n)]
     tc=[(.5+.5*math.cos(i*math.tau/n),.5-.5*math.sin(i*math.tau/n)) for i in range(n)]
     p.face(pts,mat,tc,outward=(0,0,side))
 
-def crest(p,x,y,z,r,side,n):
-    for hand in [-1,1]:
-        for i in range(3):
-            long=r*(3.15-i*.44); hi=r*(.56-i*.37)
-            outline=[(.65*r,hi),(long,hi),(long-r*.24,hi-r*.20),(.65*r,hi-r*.20)]
-            front=[(x+hand*s,y+t,z+side*.018) for s,t in outline]
-            back=[(px,py,pz-side*.065) for px,py,pz in front]
-            p.face(front,"brass",outward=(0,0,side))
-            for j in range(4 if n>16 else 0):
-                k=(j+1)%4
-                p.face([front[j],front[k],back[k],back[j]],"nickel",
-                       outward=(0,1,0) if j==0 else ((0,-1,0) if j==2 else (hand if j==1 else -hand,0,0)))
-    for i in range(n if n>16 else 0):
-        a=i*math.tau/n;b=(i+1)*math.tau/n
-        xx=x+r*math.cos(a);yy=y+r*math.sin(a);bx=x+r*math.cos(b);by=y+r*math.sin(b)
-        n1=(math.cos(a),math.sin(a),0);n2=(math.cos(b),math.sin(b),0)
-        p.face([(xx,yy,z-side*.040),(bx,by,z-side*.040),(bx,by,z+side*.065),(xx,yy,z+side*.065)],
-               "brass",outward=n1,normals=[n1,n2,n2,n1])
-    disk(p,x,y,z+side*.066,r,"badge",side,n)
-
 def barrel(p,segments,low):
-    length=5.75;radius=.57;rise=.38;y=3.56;z=-.35
+    length=6.44;radius=.80;rise=.57;y=3.82;z=-.22
     def arc(x,t,offset=0.):
         a=t*math.pi/segments
-        return x,y+(rise+offset)*math.sin(a),z+(radius+offset)*math.cos(a)
+        return .42+x,y+(rise+offset)*math.sin(a),z+(radius+offset)*math.cos(a)
     def norm(t):
         a=t*math.pi/segments
         return unit((0,math.sin(a)/rise,math.cos(a)/radius))
@@ -135,13 +123,13 @@ def barrel(p,segments,low):
                "glass",[(0,i/segments),(1,i/segments),(1,(i+1)/segments),(0,(i+1)/segments)],
                outward=ns[0],normals=ns)
     for hand in [-1,1]:
-        p.face([arc(hand*length/2,i) for i in range(segments+1)],"nickel",outward=(hand,0,0))
-    rib_count=5 if low else 9
+        p.face([arc(hand*length/2,i) for i in range(segments+1)],"glass",outward=(hand,0,0))
+    rib_count=6 if low else 11
     for j in range(rib_count):
         x=(j/(rib_count-1)-.5)*length; wide=.038 if j in [0,rib_count-1] else .023
         for i in range(segments):
             p.face([arc(x-wide,i,.016),arc(x+wide,i,.016),arc(x+wide,i+1,.016),arc(x-wide,i+1,.016)],
-                   "nickel",outward=norm(i),normals=[norm(i),norm(i),norm(i+1),norm(i+1)])
+                   "brass",outward=norm(i),normals=[norm(i),norm(i),norm(i+1),norm(i+1)])
     if not low:
         for t in [segments*.35,segments*.65]:
             p.face([arc(-length/2,t-.05,.008),arc(length/2,t-.05,.008),arc(length/2,t+.05,.008),arc(-length/2,t+.05,.008)],
