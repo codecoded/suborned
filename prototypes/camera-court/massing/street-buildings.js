@@ -2,7 +2,7 @@ import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
 import { section, vault, shell, rounded } from "./sections.js";
 import { cornerCafe } from "./corner-cafe.js";
-import { masses } from "./plan.js";
+import { masses, ticketHall } from "./plan.js";
 import { terraces } from "./terraces.js";
 
 // All positions below are relative to the existing parcel. The visible walls
@@ -267,25 +267,20 @@ export function frontages(k, plots = masses, furnishedCafe = false) {
             }
             k.block(x - side * w * 0.25, h * 0.5, z - d * 0.12, w * 0.28, h, d * 0.43, p.plaster, 0.22);
         } else if (id === "tickets") {
-            k.block(x, 1.39, z, w - 0.73, 2.78, d - 0.3, p.shade, 0.4);
-            k.block(x, 0.52, z, w - 0.12, 0.98, d - 0.05, p.stone, 0.32);
-            k.put(
-                section(
-                    [
-                        [-w / 2, 2.66],
-                        [-w * 0.23, 2.84],
-                        [w * 0.47, 3.66],
-                        [w / 2, h],
-                        [w * 0.44, 3.32],
-                        [-w / 2, 2.48],
-                    ],
-                    d + 0.42,
-                ),
-                x,
-                0,
-                z,
-                p.cap,
-            );
+            // Envelope for the layout study and offline light bake. Godot supplies the
+            // textured ticket-office mesh on this parcel when it instantiates the district.
+            const [, top, , depth] = ticketHall.rect;
+            const cz = top + depth/2;
+            for (const [name,[dx,dz,fw,fd,fh]] of Object.entries(ticketHall.fixtures)) {
+                const cx=left+dx+fw/2, zc=top+dz+fd/2;
+                k.block(cx,fh/2,zc,fw,fh,fd,name==="desk"?0x6d4935:p.plaster,.07);
+                if (name==="desk") k.block(cx,fh,zc,fw+.035,.045,fd+.035,p.metal,.07);
+            }
+            for (const [dx,dz] of ticketHall.posts) k.put(cyl(.12,.19,2.98,14),left+dx,1.49,top+dz,p.metal);
+            k.block(x,3.01,cz,w,.09,depth,p.cap,.70);
+            k.block(x,3.21,cz,w+.03,.32,depth+.02,0x195456,.72);
+            k.block(x,3.435,cz,w,.15,depth,p.cap,.71);
+            k.put(vault(1.14,.38,.07,5.75).rotateY(Math.PI/2),x,3.54,cz-.35,p.glazing);
         } else if (id === "filing") {
             k.block(x, h * 0.46, z, w - 0.25, h * 0.92, d - 0.27, p.stone, 0.18);
             k.block(x, 1.72, z + d * 0.4, w - 1.0, 1.09, 0.16, p.recess);

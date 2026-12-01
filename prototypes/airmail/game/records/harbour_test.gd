@@ -6,6 +6,32 @@ func run(t):
     preload("res://records/harbour_floor_test.gd").new().run(t)
     var plan=g.L.HARBOUR.data
     var city=g.world.harbour
+    var pavilion=city.get_node("tickets")
+    var near_mesh=pavilion.get_node("BookingNear")
+    var far_mesh=pavilion.get_node("BookingFar")
+    t.expect(near_mesh.visibility_range_end==far_mesh.visibility_range_begin and near_mesh.material_override==far_mesh.material_override,"Meridian Tickets shares one finish across both ranges")
+    for item in [[near_mesh,5100],[far_mesh,1500]]:
+        var mesh=item[0].mesh
+        t.expect(mesh.get_surface_count()==1 and mesh.surface_get_array_index_len(0)<=item[1]*3,"Ticket pavilion triangle and draw budget "+str(item[0].name))
+    for room in [[g.nav.rooms.dispatch_room,"Dispatch",1550,650],[g.world.reading_room,"Records",2700,1350]]:
+        for lod in [["Near",room[2]],["Far",room[3]]]:
+            var piece=room[0].get_node(room[1]+lod[0])
+            t.expect(piece.material_override==near_mesh.material_override and piece.mesh.get_surface_count()==1
+                and piece.mesh.surface_get_array_index_len(0)<=3*lod[1],"Single shared city finish on "+piece.name)
+    var walk=g.nav.levels.walk
+    var booking=Vector2(pavilion.position.x,pavilion.position.z)
+    var staff=booking+Vector2(0,-1.11)
+    var queue=booking+Vector2(0,1.0)
+    var path=walk.route(queue,staff,0)
+    t.expect(not path.is_empty() and Array(path).any(func(pt): return pt.x<booking.x-4.17),"Queue reaches the real clerk aisle through the west entrance")
+    t.expect(not walk.clear(booking,0) and not walk.clear(booking+Vector2(0,-2.0),0),"Desk and shelves are solid")
+    for offset in plan.ticketHall.posts:
+        var at=g.L.rect(plan.ticketHall.rect).position+g.L.point(offset)
+        t.expect(not walk.clear(at,0),"Ticket canopy post has ground clearance")
+    var hull=near_mesh.mesh.generate_triangle_mesh()
+    var ray_a=Vector3(-2.46,1.86,-.46)
+    var ray_b=Vector3(-2.46,1.86,-1.48)
+    t.expect(hull.intersect_segment(ray_a,ray_b).is_empty() and not hull.intersect_segment(ray_b,Vector3(-2.46,1.86,-2.13)).is_empty(),"Clerk-side view has real depth between the desk and cabinets")
     for id in ["cafe","records","dispatch","Records_tower","Radiogram_House","Sunset_Lido","Zephyr_Hall"]:
         t.expect(city.has_node(NodePath(id)),"Godot built the authored "+id)
     var crown=-INF

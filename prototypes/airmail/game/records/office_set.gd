@@ -111,7 +111,7 @@ func _ready():
     stone.set_shader_parameter("fountain_centre",layout.point(layout.PLAN.data.fountain))
     var glass=ShaderMaterial.new()
     glass.shader=preload("res://records/harbour_windows.gdshader")
-    glass.set_shader_parameter("room_atlas",preload("res://records/salon_windows.jpg"))
+    glass.set_shader_parameter("room_atlas",preload("res://records/sealed_rooms.png"))
     glass.set_shader_parameter("reflection",preload("res://assets/arcade_reflection.jpg"))
     var clock_glass = glass.duplicate()
     var clock = FLOOR_LIGHT.data.clockGallery
@@ -176,7 +176,9 @@ func _ready():
         elif n.get_parent().name=="carriageway": n.material_override=road
         elif String(n.name).begins_with("window_"): n.material_override=shop_windows.get(section,glass)
     preload("res://records/civic_fountain.gd").place(self)
+    place_ticket_office()
     for mass in layout.HARBOUR.data.masses:
+        if mass.id=="tickets": continue # Its open workroom has individual solid fixtures.
         var section=harbour.get_node_or_null(NodePath(mass.id))
         if section==null: section=harbour
         var r=mass.rect
@@ -200,6 +202,28 @@ func _ready():
     interiors.dispatch(self,layout.rooms.dispatch_room)
     streets.equipment(self,layout,layout.PLAN.data)
     street()
+
+func place_ticket_office():
+    var hall = layout.HARBOUR.data.ticketHall
+    var r = layout.rect(hall.rect)
+    var kiosk = preload("res://records/meridian_tickets.glb").instantiate()
+    kiosk.name = "tickets"
+    harbour.add_child(kiosk)
+    var centre = r.get_center()
+    kiosk.position = Vector3(centre.x,0,centre.y)
+    var near = kiosk.get_node("BookingNear") as MeshInstance3D
+    var far = kiosk.get_node("BookingFar") as MeshInstance3D
+    near.material_override = preload("res://records/meridian_tickets.tres")
+    far.material_override = near.material_override
+    near.visibility_range_end = 33.
+    far.visibility_range_begin = near.visibility_range_end
+    var shapes = [AABB(Vector3(r.position.x,2.98,r.position.y), Vector3(r.size.x,.55,r.size.y))]
+    for f in hall.fixtures.values():
+        shapes.append(AABB(Vector3(r.position.x+f[0],0,r.position.y+f[1]),Vector3(f[2],f[4],f[3])))
+    for offset in hall.posts:
+        var at = r.position + layout.point(offset)
+        shapes.append(AABB(Vector3(at.x-.16,0,at.y-.16),Vector3(.32,2.98,.32)))
+    occluders.append([kiosk,shapes])
 
 func cafe_soffit_lights():
     var recipe = FLOOR_LIGHT.data.cafeLamps
@@ -317,22 +341,11 @@ func reading_hall():
         var x = 3.95 * side
         b.box(Vector3(x,.46,-8.4),Vector3(.18,.92,6.8),"stone")
         b.box(Vector3(x,.94,-8.4),Vector3(.23,.055,6.8),"brass")
-        # Wall-mounted card catalogue. Each brass pull belongs to a drawer.
-        for bay in 2:
-            var cx = side*(1.77+bay*1.41)
-            b.box(Vector3(cx,1.4,-11.58),Vector3(1.34,2.28,.28),"dark")
-            for row in 5:
-                var y=.55+row*.36
-                b.box(Vector3(cx,y,-11.38),Vector3(1.22,.32,.13),"teal")
-                b.box(Vector3(cx,y,-11.29),Vector3(.31,.08,.045),"brass")
-            b.box(Vector3(cx,2.55,-11.38),Vector3(1.34,.055,.17),"lamp")
+    heritage.shopfit(reading_room,"Records",Vector3(0,0,-11.70))
     rounded(b,Vector3(0,.57,-10.99),4.95,1.06,.9,.23,"stone")
     rounded(b,Vector3(0,1.12,-10.95),5.11,.11,1.06,.24,"brass")
     b.box(Vector3(-.71,1.208,-10.65),Vector3(.35,.04,.27),"ivory",.16)
     b.box(Vector3(-.69,1.24,-10.7),Vector3(.31,.025,.24),"rose",.11)
-    for x in [-1.86,1.86]:
-        cylinder(b,Vector3(x,1.38,-11.03),Vector3(.08,.48,.08),"brass")
-        rounded(b,Vector3(x,1.66,-11.03),.66,.14,.29,.11,"lamp")
     b.finish()
     reading_wicket = Node3D.new()
     reading_room.add_child(reading_wicket)

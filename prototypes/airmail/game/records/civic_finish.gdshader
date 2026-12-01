@@ -58,12 +58,12 @@ void fragment() {
         if(kind==7){
             albedo=mix(albedo*.54,reflection*vec3(.79,.89,.90),.32+rim*.24);
             albedo*=.84+.16*smoothstep(.08,.5,fract(pos.y/3.15));
-            if(occupied_office && pos.y>4.8 && pos.y<15.1 && abs(n.y)<.15){
-                float along=abs(n.z)>abs(n.x)?-pos.x*sign(n.z):pos.z*sign(n.x);
+            if(occupied_office && distance(pos,CAMERA_POSITION_WORLD)<95. && pos.y>4.8 && pos.y<15.1 && abs(n.y)<.15){
+                float along=abs(n.z)>abs(n.x)?pos.x*sign(n.z):-pos.z*sign(n.x);
                 vec2 bay=vec2(along/2.75,(pos.y-.42)/3.18);
                 float glow;
                 vec3 room=room_view(-eye,n,bay,floor(bay),glow);
-                float strength=.63*smoothstep(.06,.68,dot(-eye,n));
+                float strength=.63*smoothstep(.06,.68,dot(-eye,n))*(1.-smoothstep(56.,95.,distance(pos,CAMERA_POSITION_WORLD)));
                 albedo=mix(albedo,room,strength);
                 EMISSION=room*glow*strength;
             }

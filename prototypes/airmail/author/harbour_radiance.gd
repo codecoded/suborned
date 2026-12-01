@@ -62,6 +62,9 @@ func capture():
         # The reference camera supplies only nearby street silhouettes over the
         # district reflection. Preserve that coverage in the fourth atlas channel.
         game.street_reflections.proxy.show()
+        # A static close-field capture sees both sides of the open booking room.
+        for lod in game.world.harbour.get_node("tickets").get_children():
+            lod.set_layer_mask_value(game.street_reflections.LAYER,true)
         camera.cull_mask = game.street_reflections.mirror.cull_mask
         camera.far = 60.
         env = game.street_reflections.mirror.environment.duplicate()

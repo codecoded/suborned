@@ -1,13 +1,11 @@
 extends RefCounted
 
 const Build = preload("res://court_builder.gd")
-const WORKROOMS = preload("res://assets/yard_workrooms.jpg")
 const PRINT = preload("res://assets/yard_print.jpg")
 
 func finishes(w):
-    w.paint("walnut","#a77451",.03,.49)
-    var prints = w.paint("workroom","#eae1cd",0.,.87)
-    prints.albedo_texture = WORKROOMS
+    var wood = w.paint("walnut","#f4e7d8",.03,.44)
+    wood.albedo_texture = preload("res://records/cafe_walnut.jpg")
     var covers = w.paint("print","#f0e6d3",0.,.84)
     covers.albedo_texture = PRINT
     var lino = ShaderMaterial.new()
@@ -36,24 +34,12 @@ func clock_face(w,b,at):
 
 func dispatch(w,parent):
     var b = Build.new(parent,w.finishes)
-    # The sorting bays are recessed in the wall behind the counter. Their
-    # printed depth is the original Harbour workroom art, in two framed bays.
+    # Two actual sorting cabinets sit behind the service desk. The incoming
+    # pigeonholes hold dockets; the outward shelves hold cases ready for collection.
     b.box(Vector3(-18.37,1.71,-29.45),Vector3(.18,3.42,8.2),"stone")
     b.box(Vector3(-18.22,.58,-29.45),Vector3(.17,1.12,8.19),"teal")
     b.box(Vector3(-18.18,1.17,-29.45),Vector3(.22,.09,8.19),"brass")
-    for z in [-31.53,-27.48]:
-        var x = -18.215
-        b.sheet(Vector3(x,.98,z+1.77),Vector3(x,.98,z-1.77),Vector3(x,3.05,z-1.77),Vector3(x,3.05,z+1.77),"workroom",Rect2(.511,.511,.476,.476))
-        for dz in [-1.82,1.82]:
-            b.box(Vector3(x+.039,2.01,z+dz),Vector3(.13,2.24,.089),"walnut")
-        for y in [.975,3.08]: b.box(Vector3(x+.039,y,z),Vector3(.14,.10,3.73),"walnut")
-        b.box(Vector3(x+.14,3.13,z),Vector3(.18,.09,3.67),"brass")
-        b.box(Vector3(x+.17,3.072,z),Vector3(.15,.032,3.26),"lamp")
-    for z in [-27.48,-29.45,-31.4]:
-        b.box(Vector3(-16.92,.56,z),Vector3(.043,.71,1.68),"walnut")
-        b.box(Vector3(-16.89,.85,z),Vector3(.04,.04,1.48),"brass")
-    w.cylinder(b,Vector3(-17.08,1.59,-30.92),Vector3(.06,.7,.06),"brass")
-    w.rounded(b,Vector3(-17.08,1.96,-30.92),.45,.14,.37,.10,"lamp")
+    w.heritage.shopfit(parent,"Dispatch",Vector3(-18.215,0,-29.45),PI*.5)
     b.box(Vector3(-16.03,2.93,-33.42),Vector3(4.88,.70,.19),"stone")
     clock_face(w,b,Vector3(-16.04,2.94,-33.27))
     b.finish(["walnut","stone"])

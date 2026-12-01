@@ -92,6 +92,11 @@ export const crossings = [
     ...apronCrossings,
 ];
 
+export const ticketHall = civic.halls.find(h => h.name === "tickets");
+const ticketPosts = ticketHall.posts.map(([dx,dz]) => [ticketHall.rect[0]+dx, ticketHall.rect[1]+dz]);
+const bookingFixtures = Object.values(ticketHall.fixtures).map(([dx,dz,w,d]) =>
+    [ticketHall.rect[0]+dx,ticketHall.rect[1]+dz,w,d]);
+
 export const masses = [
     ...civic.buildings.map((b) => ({ id: b.name, rect: b.rect, h: b.height })),
     ...gardenMasses,
@@ -251,6 +256,8 @@ export function canStand(x, z, level) {
         gardenObstacles.some(([cx, cz, w, d]) => Math.abs(x - cx) < w / 2 + 0.28 && Math.abs(z - cz) < d / 2 + 0.28)
     )
         return false;
+    if (level === 0 && ticketPosts.some(([px,pz]) => (x-px)**2+(z-pz)**2 < .54**2)) return false;
+    if (level === 0 && bookingFixtures.some(r => contains(r,x,z,-.28))) return false;
     if (level === 0 && (terraceBlocked(x, z) || patioBlocked(x, z))) return false;
     if (
         level === 0 &&
@@ -266,6 +273,7 @@ export function canStand(x, z, level) {
         return false;
     if (
         masses.some((m) => {
+            if (m.id === "tickets") return false;
             if (m.h <= heights[level] + 0.15 || !contains(m.rect, x, z, -0.28)) return false;
             if (m.id === "cafe" && !insideCafe(x, z, 0.28)) return false;
             if (level === 0 && publicPassages[m.id] && contains(publicPassages[m.id], x, z)) return false;

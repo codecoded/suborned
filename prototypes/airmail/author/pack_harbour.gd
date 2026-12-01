@@ -41,6 +41,9 @@ func _initialize():
         var uv = buffer(f).to_vector2_array()
         if not uv.is_empty(): a[Mesh.ARRAY_TEX_UV] = uv
         a[Mesh.ARRAY_INDEX] = buffer(f).to_int32_array()
+        # The ticket hall's low-detail envelope feeds the floor bake. The player
+        # places the finished one-surface pavilion on the same plot.
+        if section=="tickets": continue
         if not materials.has(kind):
             var m = StandardMaterial3D.new()
             m.resource_name = kind

@@ -102,8 +102,6 @@ func setup(w):
     dispatch_room = w.group("Dispatch sorting counter")
     var room = preload("res://court_builder.gd").new(dispatch_room,w.finishes)
     room.box(Vector3(-16.05,.052,-29.45),Vector3(4.90,.104,8.30),"lino")
-    room.box(Vector3(-17.51,.56,-29.5),Vector3(1.13,1.1,5.64),"teal")
-    room.box(Vector3(-17.51,1.16,-29.5),Vector3(1.26,.10,5.83),"brass")
     room.box(Vector3(-16.05,1.28,-33.45),Vector3(4.8,2.56,.23),"dark")
     for x in 6:
         for y in 4:
@@ -111,9 +109,9 @@ func setup(w):
             room.box(p,Vector3(.63,.39,.18),"teal")
             room.box(p+Vector3(0,0,.115),Vector3(.20,.063,.055),"brass")
     for i in 3:
-        room.box(Vector3(-17.30,1.24,-31.1+i*1.32),Vector3(.45,.055,.33),"ivory",.12*i)
-    room.box(Vector3(-17.52,1.49,-29.0),Vector3(.48,.57,.39),"dark")
-    room.box(Vector3(-17.29,1.58,-29.),Vector3(.04,.21,.32),"lamp")
+        room.box(Vector3(-17.30,1.16,-31.1+i*1.32),Vector3(.45,.055,.33),"ivory",.12*i)
+    room.box(Vector3(-17.52,1.417,-29.0),Vector3(.48,.57,.39),"dark")
+    room.box(Vector3(-17.29,1.507,-29.),Vector3(.04,.21,.32),"lamp")
     room.finish(["teal"])
     w.letter(dispatch_room,"INWARD   /   OUTWARD",Vector3(-16.05,2.53,-33.29),.14,"#fce5b3")
 

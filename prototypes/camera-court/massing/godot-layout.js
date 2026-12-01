@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { Vector3 } from "three";
-import { heights, lifts, stairs, start, masses, sites, canStand, floorNames, surfaces, plots } from "./plan.js";
+import { heights, lifts, stairs, start, masses, ticketHall, sites, canStand, floorNames, surfaces, plots } from "./plan.js";
 import { terraces, streetTops } from "./terraces.js";
 import { regions } from "./rail-precincts.js";
 import { quarters, pools, tidal } from "./three-districts.js";
@@ -67,6 +67,7 @@ export function writeLayout(path) {
         stairs,
         start,
         masses,
+        ticketHall,
         cafe: cafeMass,
         cafeTables: tables,
         paving: {
