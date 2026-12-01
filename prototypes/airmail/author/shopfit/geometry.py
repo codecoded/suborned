@@ -45,10 +45,19 @@ class FinishMesh(Part):
             lo=[min(v[i] for v in st) for i in range(2)]
             span=[max(v[i] for v in st)-lo[i] for i in range(2)]
             texcoords=[tuple((p[i]-lo[i])/span[i] if span[i]>.0001 else .5 for i in range(2)) for p in st]
-        tag = {"opal":1, "claret":2, "vermilion":2, "quay":3, "mast_lens":4, "name":4,
-               "tickets":4, "reserve":4, "routes":4, "glass":5, "clock":6, "map":7}.get(finish, 0)
-        super().face(points,tag,[uv(finish,s,t) for s,t in texcoords],outward,
-                     signal=METAL.get(finish,.02)*16-.5,normals=normals)
+        tag = {"opal":1, "claret":2, "vermilion":2, "quay":3, "name":4,
+               "tickets":4, "reserve":4, "routes":4, "glass":5, "clock":6, "map":7,
+               "opal_fascia":8,"quay_stone":9,"mast_lens":10,"fin_face":11,"fin_return":12,"recessed_dial":15}.get(finish, 0)
+        paint={"fin_face":"vermilion","fin_return":"claret","recessed_dial":"clock","opal_fascia":"ivory"}.get(finish,finish)
+        super().face(points,tag,[uv(paint,s,t) for s,t in texcoords],outward,
+                     signal=METAL.get(paint,.02)*16-.5,normals=normals)
+
+    def clock_hand_face(self,vertices,offsets,side,kind,outward):
+        # Local offsets from the spindle let the shader rotate the metal in the
+        # existing draw on both faces. The mesh itself shows the opening time.
+        paint="shadow" if kind==13 else "enamel"
+        coords=[uv(paint,.5+u*10.,.87-h*2.) for u,h in offsets]
+        super().face(vertices,kind,coords,outward,signal=(.75 if side>0 else .25)*16-.5)
 
     def turn(self,x,z,profile,segments=16):
         # Smooth the circumference, keeping the manufactured steps at the rim sharp.
@@ -126,6 +135,7 @@ def barrel(p,segments,low):
         p.face([arc(hand*length/2,i) for i in range(segments+1)],"glass",outward=(hand,0,0))
     rib_count=6 if low else 11
     for j in range(rib_count):
+        if not low and j not in (0,3,7,rib_count-1): continue # minor glazing bars live in the glass finish
         x=(j/(rib_count-1)-.5)*length; wide=.038 if j in [0,rib_count-1] else .023
         for i in range(segments):
             p.face([arc(x-wide,i,.016),arc(x+wide,i,.016),arc(x+wide,i+1,.016),arc(x-wide,i+1,.016)],

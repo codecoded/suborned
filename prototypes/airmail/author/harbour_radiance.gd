@@ -82,6 +82,11 @@ func capture():
     if not water_only: camera.far = 1100.
     var recipe = load("res://records/harbour_floor_light.json").data
     var probes = water_positions(recipe) if water_only else recipe.probes+recipe.skylines
+    if "--tickets" in args:
+        var hall=game.world.harbour.get_node("tickets")
+        var origin=hall.position
+        hall.hide()
+        probes=[{"name":"tickets","at":[origin.x,origin.y+3.95,origin.z+1.90]}]
     var exposures = [.32] if water_only else [1.,.25,.03125]
     for probe in probes:
         camera.position = Vector3(probe.at[0],probe.at[1],probe.at[2])

@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from surfaces import GAME, PROJECT, RECT, SIZE
 from rail_print import draw_map, station_directory
+from clock_dial import dial_face
 
 POSTERS = PROJECT / "tools/decokit/art/posters"
 DARK = (57,40,39)
@@ -42,6 +43,7 @@ def crop_ratio(im, ratio, size, centre=(.5,.5)):
 
 def artwork(name,w,h):
     size=(w,h)
+    if name=="clock": return dial_face(w,h,font)
     if name=="walnut": return crop_ratio(Image.open(GAME/'records/cafe_walnut.jpg').convert('RGB'),3.,size)
     if name=="quay_stone":
         scan=ImageOps.grayscale(Image.open(GAME.parent/'art/marble-diff.jpg'))
@@ -75,14 +77,6 @@ def artwork(name,w,h):
     elif name in ["tickets","reserve","routes","quay"]:
         word={"tickets":"01   TICKETS","reserve":"02   RESERVATIONS","routes":"03   ENQUIRIES","quay":"FOUNTAIN QUAY"}[name]
         spaced(d,word,(w*.5,h*.48),font(h*.57,True),1,LIGHT if name=="quay" else INK)
-    elif name=="clock":
-        mid=w*.5; radius=w*.47
-        d.ellipse((w*.025,h*.025,w*.975,h*.975),fill=PAPER,outline=INK,width=6)
-        for k in range(60):
-            a=math.tau*k/60; depth=.12 if k%5==0 else .045
-            def pt(r):return mid+math.sin(a)*r,h*.5-math.cos(a)*r
-            d.line((*pt(radius*(1-depth)),*pt(radius*.97)),fill=INK,width=4 if k%5==0 else 1)
-        d.ellipse((w*.48,h*.48,w*.52,h*.52),fill=GOLD)
     elif name=="ticketslip":
         d.rectangle((6,6,w-7,h-7),outline=(157,89,61),width=4)
         d.text((w*.47,h*.33),"MERIDIAN",font=font(h*.27,True),fill=INK,anchor="mm")
@@ -116,9 +110,9 @@ def artwork(name,w,h):
 BASE={
     "ivory":((225,214,188),.36), "stone":((182,177,157),.59),
     "enamel":((55,54,57),.32), "nickel":((196,193,182),.22),
-    "claret":((128,47,44),.22), "vermilion":((177,77,51),.26),
+    "claret":((146,47,39),.20), "vermilion":((196,78,43),.24),
     "fluting":((229,211,178),.36),
-    "brass":((212,171,100),.26), "glass":((187,117,52),.20),
+    "brass":((223,177,99),.25), "glass":((221,149,63),.19),
     "soffit":((223,201,166),.49), "seal":((53,45,45),.61),
     "shadow":((65,43,30),.46), "opal":((251,221,165),.25),
     "paper":((227,211,169),.74),"oxblood":((125,61,53),.48),"linen":((167,143,110),.63)}
@@ -127,6 +121,7 @@ def build(out):
     plan=json.loads((GAME/"records/harbour_plan.json").read_text())
     network=draw_map(plan)
     network.save(out/"meridian_rail_map.png",optimize=True)
+    dial_face(512,512,font).save(out/"meridian_dial.jpg",quality=95,subsampling=0,optimize=True)
     rng=np.random.default_rng(2704)
     colour=Image.new("RGB",SIZE,LIGHT)
     response=Image.new("RGBA",SIZE,(128,128,120,255))
@@ -154,10 +149,18 @@ def build(out):
             rough=.46
         if name in ['name','badge','quay','reserve','tickets','routes']:height=(paint[:,:,0]-50)*.012
         if name=='glass':
-            # Transmitted light grows toward the crown; the two feet meet dark glazing bars.
             crown=np.sin(np.pi*yy/(h-1))
-            ridges=(.5+.5*np.cos(xx/(w-1)*math.tau*6))**7
-            paint+=(crown*35+ridges*16-24)[:,:,None]*np.array([1.,.88,.52])
+            feet=np.cos(np.pi*yy/(h-1))**8
+            paint+=(crown*18-feet*34)[:,:,None]*np.array([.7,1.0,.82])
+        if name in ("ivory","claret","vermilion","brass","nickel","soffit"):
+            master="stone" if name in ("ivory","soffit") else "metal"
+            stone=Image.open(GAME/("assets/finish_"+master+".png")).getchannel("B")
+            texture=np.asarray(stone.resize((w,h),Image.Resampling.LANCZOS),dtype=float)/255.-.5
+            paint+=texture[:,:,None]*(46. if master=="stone" else 29.)
+            height+=texture*(1.6 if master=="stone" else .48)
+        if name=="clock":
+            height=np.clip((185.-paint.mean(axis=2))*.041,0,3.)
+            rough=.27
         if name=='fluting':
             wave=np.cos((xx+.5)/w*math.tau*4)
             height=wave*3.9

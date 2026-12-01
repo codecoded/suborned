@@ -2,6 +2,7 @@ import * as T from "three";
 import { promenadeFinish, brushedAlloy } from "./quarter-materials.js";
 import { transitFinish, trimUV } from "./transit-trim.js";
 import { facadeMaterial } from "./facade.js";
+import { architecturalFinish } from "./architectural-finishes.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export const paint = {
@@ -99,7 +100,7 @@ function streetGlazing() {
     };
     return material;
 }
-export function batch(scene, separateRooms = false) {
+export function batch(scene, separateRooms = false, encodeFinishes = false) {
     let room = "";
     const bins = new Map(),
         v = new T.Vector3(),
@@ -159,11 +160,19 @@ export function batch(scene, separateRooms = false) {
             bins.set(id, bin);
         }
         const geo = g.index ? g.toNonIndexed() : g;
+        if (encodeFinishes) {
+            const [finish, pigment] = architecturalFinish(paint, c, type, g, room);
+            c = pigment;
+            geo.setAttribute("finish", new T.BufferAttribute(new Uint8Array(geo.attributes.position.count).fill(finish), 1));
+        }
         if (geo !== g) g.dispose();
         if (type === "tower" || type === "distant") {
-            if (!options.floors) {
+            if (options.floors) {
+                const uv = geo.attributes.uv;
+                for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4, uv.getY(i) / 2);
+            } else {
                 const uv = new Float32Array(geo.attributes.position.count * 2);
-                uv.fill(0.06);
+                uv.fill(0.015);
                 geo.setAttribute("uv", new T.BufferAttribute(uv, 2));
             }
         } else if (type === "floorwork") {

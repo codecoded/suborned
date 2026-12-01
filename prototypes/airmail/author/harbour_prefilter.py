@@ -134,11 +134,24 @@ def build(directory, output, samples, water=False):
     Image.fromarray(sheet).save(output,optimize=True)
 
 
+def ticket_panorama(directory,output):
+    # Invert the shader's atan(z,x) longitude exactly. Pack quasi-HDR light
+    # in RGB using sqrt, as on the floor probes, to retain the bright sky.
+    y,x=np.mgrid[:256,:512]+.5
+    longitude=(x/512.-.5)*2*np.pi; latitude=y/256.*np.pi
+    rays=np.stack((np.cos(longitude)*np.sin(latitude),np.cos(latitude),
+                   np.sin(longitude)*np.sin(latitude)),axis=-1).astype('f')
+    light=prefilter(load_cube(directory/"tickets"),rays,.095,20)
+    encoded=np.sqrt(np.clip(light/4.,0,1))
+    Image.fromarray(np.uint8(np.rint(encoded*255))).save(output,quality=95,subsampling=0)
+
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("captures",type=Path)
     parser.add_argument("output",type=Path)
     parser.add_argument("--samples",type=int,default=128)
     parser.add_argument("--water",action="store_true",help="Bake the local water reflection field from static street captures")
+    parser.add_argument("--tickets",action="store_true",help="Bake the static Quay panorama for the clock pavilion")
     args=parser.parse_args()
-    build(args.captures,args.output,args.samples,args.water)
+    if args.tickets: ticket_panorama(args.captures,args.output)
+    else: build(args.captures,args.output,args.samples,args.water)

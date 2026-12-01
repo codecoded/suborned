@@ -156,6 +156,9 @@ func _ready():
     var lift_glass = ShaderMaterial.new()
     lift_glass.shader = preload("res://records/lift_glass.gdshader")
     lift_glass.set_shader_parameter("neighbourhood",preload("res://assets/arcade_reflection.jpg"))
+    var walls=preload("res://records/architectural_wall.tres")
+    var towers=walls.duplicate()
+    towers.set_shader_parameter("occupied_tower",true)
     for n in harbour.find_children("*","MeshInstance3D",true,false):
         var section=String(n.get_parent().name)
         if section=="sidewalk" or String(n.name).begins_with("pavers_"):
@@ -175,6 +178,12 @@ func _ready():
             if section=="cafe_edge": n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         elif n.get_parent().name=="carriageway": n.material_override=road
         elif String(n.name).begins_with("window_"): n.material_override=shop_windows.get(section,glass)
+        elif String(n.name).begins_with("tower_"):
+            if towers.get_shader_parameter("storeys")==null:
+                towers.set_shader_parameter("storeys",n.mesh.surface_get_material(0).albedo_texture)
+            n.material_override=towers
+        elif String(n.name).begins_with("solid_") or String(n.name).begins_with("viaduct_") or String(n.name).begins_with("alloy_"):
+            n.material_override=walls
     preload("res://records/civic_fountain.gd").place(self)
     place_ticket_office()
     for mass in layout.HARBOUR.data.masses:

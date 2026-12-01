@@ -9,6 +9,7 @@ func run(t):
     var pavilion=city.get_node("tickets")
     var near_mesh=pavilion.get_node("BookingNear")
     var far_mesh=pavilion.get_node("BookingFar")
+    architecture_finishes(t,city,near_mesh,far_mesh)
     t.expect(near_mesh.visibility_range_end==far_mesh.visibility_range_begin and near_mesh.material_override==far_mesh.material_override,"Meridian Tickets shares one finish across both ranges")
     for item in [[near_mesh,5100],[far_mesh,1500]]:
         var mesh=item[0].mesh
@@ -128,3 +129,31 @@ func run(t):
             t.until(func():return g.people.aims.is_empty(),"Walk the cell through "+q.name)
     t.expect(completed,"Circuit returns the squad to Civic Records")
     print("HARBOUR PLAN AND RAIL ", "PASS" if t.errors.is_empty() else str(t.errors))
+
+func architecture_finishes(t,city,near_mesh,far_mesh):
+    var wall=preload("res://records/architectural_wall.tres")
+    for site in ["exchange","Garden_Row","Records_tower","Radiogram_House","Zephyr_Hall"]:
+        var treated=false
+        for node in city.get_node(NodePath(site)).get_children():
+            var m=node.get_active_material(0)
+            if not m is ShaderMaterial or m.shader!=wall.shader: continue
+            for c in node.mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+                var packed=roundi(c.a*255.)
+                if packed<224 and packed%32<30:
+                    treated=true
+                    break
+            if treated: break
+        t.expect(treated,"Authored surface finish and baked shelter at "+site)
+    var hands={}
+    for uv in near_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:
+        var k=floori(uv.x*16.)
+        if k==13 or k==14: hands[Vector2i(k,int(uv.y>.5))]=true
+    t.expect(hands.size()==4,"Both close clock faces have raised hour and minute hands")
+    var distant_ink=false
+    for uv in far_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]:
+        if floori(uv.x*16.)==6: distant_ink=true
+    t.expect(distant_ink,"The distant clock retains the civil-time dial")
+    t.g.world.set_station_clock(195)
+    var direction=near_mesh.material_override.get_shader_parameter("clock_hands")
+    t.expect(absf(direction.z-1.)<.001 and absf(direction.w)<.001 and direction.y<0.,"The minute and hour hands show 03:15 together")
+    t.g.world.set_station_clock(t.g.mission.civil_minute())

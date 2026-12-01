@@ -1,13 +1,13 @@
 """Streamline exterior of the Fountain Quay booking office, measured in metres."""
 import math
 
-from geometry import barrel, casing, disk, frame, plate
+from geometry import barrel, casing, disk, frame, plate, unit
 
 
 def canopy(p, low):
     # Glass lettering sits in a rolled opal edge. Both red courses step back over it.
     lip = [(2.970,-.10,"soffit"), (3.005,-.035,"brass"), (3.046,.012,"nickel"),
-           (3.078,0,"ivory"), (3.342,0,"brass"), (3.376,-.014,"claret"),
+           (3.078,0,"opal_fascia"), (3.342,0,"brass"), (3.376,-.014,"claret"),
            (3.502,-.11,"nickel"), (3.517,-.14,"claret")]
     casing(p,0,0,9.24,4.22,.85,[lip[i] for i in (0,3,4,5,7)] if low else lip,2 if low else 5)
     for side in (-1,1):
@@ -15,15 +15,15 @@ def canopy(p, low):
 
     shoulder = [(3.515,0,"claret"), (3.658,-.070,"vermilion"),
                 (3.685,-.100,"brass"), (3.707,-.140,"claret")]
-    casing(p,.17,-.05,8.68,3.65,.89,shoulder[::3] if low else shoulder,2 if low else 5)
+    casing(p,.17,-.05,8.68,3.65,.89,shoulder[::3] if low else shoulder,2 if low else 3)
     sill = [(3.706,0,"claret"), (3.790,-.073,"brass"), (3.824,-.102,"claret")]
-    casing(p,.42,-.22,6.98,2.12,.40,sill[::2] if low else sill,2 if low else 4)
+    casing(p,.42,-.22,6.98,2.12,.40,sill[::2] if low else sill,2 if low else 3)
     barrel(p,4 if low else 9,low)
 
     if not low:
         for x in (-2.55,0,2.55):
             p.turn(x,1.08,[(0.,2.902,"opal"),(.119,2.902,"opal"),
-                           (.151,2.937,"brass"),(.126,2.970,"nickel")],10)
+                           (.151,2.937,"brass"),(.126,2.970,"nickel")],8)
 
 
 def fin(p, x, z, base, top, w, depth, low):
@@ -36,15 +36,45 @@ def fin(p, x, z, base, top, w, depth, low):
         angle=i*math.pi/(2*segments)
         profile.append((right-r+r*math.cos(angle),top-r+r*math.sin(angle)))
     profile.append((left,top))
-    front=[(xx,y,z+depth/2) for xx,y in profile]
-    back=[(xx,y,z-depth/2) for xx,y in profile]
-    p.face(front,"vermilion",outward=(0,0,1))
-    p.face(back,"claret",outward=(0,0,-1))
+    bevel=0 if low else .024
+    inset=[]
+    for i,(xx,y) in enumerate(profile):
+        px,py=profile[i-1]; nx,ny=profile[(i+1)%len(profile)]
+        a=unit((py-y,xx-px,0)); b=unit((y-ny,nx-xx,0))
+        join=bevel/max(.3,1+a[0]*b[0]+a[1]*b[1])
+        inset.append((xx+(a[0]+b[0])*join,y+(a[1]+b[1])*join))
+    front=[(xx,y,z+depth/2-bevel) for xx,y in profile]
+    back=[(xx,y,z-depth/2+bevel) for xx,y in profile]
+    for side,edge,paint in [(1,front,"fin_face"),(-1,back,"fin_return")]:
+        face=[(xx,y,z+side*depth/2) for xx,y in inset]
+        p.face(face,paint,outward=(0,0,side))
+        if bevel:
+            for i,(xx,y) in enumerate(profile):
+                j=(i+1)%len(profile)
+                nx,ny=profile[j]
+                out=unit((ny-y,xx-nx,0))
+                p.face([face[i],edge[i],edge[j],face[j]],paint,outward=(out[0],out[1],side))
     for i,(xx,y) in enumerate(profile):
         n=(i+1)%len(profile)
         nx,ny=profile[n]
-        p.face([front[i],front[n],back[n],back[i]],"claret",outward=(ny-y,xx-nx,0))
+        p.face([front[i],front[n],back[n],back[i]],"fin_return",outward=(ny-y,xx-nx,0))
 
+
+def clock_hand(p,x,y,z,side,hour):
+    angle=math.tau*(.45 if hour else .4) # 17:24, the opening harbour time.
+    sn,cs=math.sin(angle),math.cos(angle)
+    width,length=(.018,.234) if hour else (.011,.351)
+    outline=[(-width*.5,-.036),(width*.5,-.036),(width,.033),(width*.55,length*.73),
+             (0,length),(-width*.55,length*.73),(-width,.033)]
+    def assemble(points,outward):
+        v=[(x+side*(u*cs+h*sn),y+h*cs-u*sn,z+side*d) for u,h,d in points]
+        p.clock_hand_face(v,[(u,h) for u,h,d in points],side,13 if hour else 14,outward)
+    for i,(u,h) in enumerate(outline):
+        a,b=outline[(i+1)%len(outline)]
+        assemble([(u,h,0),(a,b,0),(0,.040,.008)],(0,0,side))
+        dx,dy=a-u,b-h
+        n=unit((side*(dy*cs-dx*sn),-dx*cs-dy*sn,0))
+        assemble([(u,h,-.005),(a,b,-.005),(a,b,0),(u,h,0)],n)
 
 def clock_tower(p, hall, low):
     ox,oz,w,d,height = hall["fixtures"]["clockMast"]
@@ -79,10 +109,10 @@ def clock_tower(p, hall, low):
     for i in range(3):
         cx=x+(i-1)*.31
         fin_top=height-(2-i)*.33
-        fin(p,cx,z,.53,fin_top,.35,.52,low)
+        fin(p,cx,z,.53,fin_top,.305,.52,low)
         if i<2:
             for side in (-1,1):
-                plate(p,cx+.11,(.57+fin_top-.13)/2,z+side*.262,.132,fin_top-.70,"mast_lens",side)
+                plate(p,cx+.087,(.57+fin_top-.13)/2,z+side*.262,.106,fin_top-.70,"mast_lens",side)
 
     cy=height-1.02
     for side in (-1,1):
@@ -98,16 +128,23 @@ def clock_tower(p, hall, low):
                 if not low:
                     p.face([wing[0],wing[1],(wing[1][0],top,face_z-side*.09),
                             (wing[0][0],top,face_z-side*.09)],"nickel",outward=(0,1,0))
-        n=12 if low else 36
+        n=12 if low else 40
+        profile=[(.531,-.078,"brass"),(.531,.027,"brass"),(.505,.072,"nickel"),
+                 (.482,.070,"brass"),(.456,.045,"brass")]
+        if low: profile=[profile[i] for i in (0,2,4)]
         for i in range(n):
             a,b=i*math.tau/n,(i+1)*math.tau/n
             def ring(t,r,dz):
                 return (x+r*math.cos(t),cy+r*math.sin(t),face_z+side*dz)
-            p.face([ring(a,.527,-.079),ring(b,.527,-.079),ring(b,.508,.052),ring(a,.508,.052)],
-                   "brass",outward=(math.cos(a),math.sin(a),side*.12))
-            p.face([ring(a,.508,.052),ring(b,.508,.052),ring(b,.461,.057),ring(a,.461,.057)],
-                   "brass",outward=(0,0,side))
-        disk(p,x,cy,face_z+side*.055,.465,"clock",side,n)
+            for (r0,z0,metal),(r1,z1,_) in zip(profile,profile[1:]):
+                ns=[unit(((z1-z0)*math.cos(t),(z1-z0)*math.sin(t),side*(r0-r1))) for t in (a,b,b,a)]
+                p.face([ring(a,r0,z0),ring(b,r0,z0),ring(b,r1,z1),ring(a,r1,z1)],
+                       metal,outward=ns[0],normals=ns)
+        disk(p,x,cy,face_z+side*.045,.456,"clock" if low else "recessed_dial",side,n)
+        if not low:
+            clock_hand(p,x,cy,face_z+side*.061,side,True)
+            clock_hand(p,x,cy,face_z+side*.078,side,False)
+            disk(p,x,cy,face_z+side*.089,.0185,"brass",side,8)
 
 
 def stone_piers(p,hall,low):

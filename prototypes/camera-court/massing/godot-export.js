@@ -3,6 +3,8 @@ import * as T from "three";
 import { mergeVertices } from "three/addons/utils/BufferGeometryUtils.js";
 import { openSync, closeSync, writeSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 import { buildDistrict } from "./district.js";
 import { districtInterests } from "./quarter-interests.js";
 import { facadeMaterial } from "./facade.js";
@@ -16,7 +18,7 @@ const dir = process.argv[2];
 if (!dir) throw Error("Supply a scratch directory");
 mkdirSync(dir, { recursive: true });
 const scene = new T.Scene();
-buildDistrict(scene, true, { furnishedCafe: true, originalFountain: true });
+buildDistrict(scene, true, { furnishedCafe: true, originalFountain: true, encodeFinishes: true });
 districtInterests(scene);
 scene.updateMatrixWorld(true);
 const buildings = scene.children.filter((n) => n.isMesh && !n.material.isShaderMaterial);
@@ -54,11 +56,14 @@ for (const [i, mesh] of [...buildings, ...train, car].entries()) {
     array(g.attributes.normal.array);
     const tint = new Float32Array(g.attributes.position.count * 4);
     const c = new T.Color();
+    const finish = g.attributes.finish;
     for (let j = 0; j < g.attributes.position.count; j++) {
         if (g.attributes.color) c.fromBufferAttribute(g.attributes.color, j);
         else c.copy(mesh.material.color);
         c.convertLinearToSRGB().toArray(tint, j * 4);
-        tint[j * 4 + 3] = 1;
+        // Only tagged architecture consumes alpha. Other materials may use opacity.
+        const tag = finish?.getX(j) ?? 0;
+        tint[j * 4 + 3] = tag ? tag / 8 : 1;
     }
     array(tint);
     array(g.attributes.uv?.array ?? new Float32Array());
@@ -69,6 +74,8 @@ for (const [i, mesh] of [...buildings, ...train, car].entries()) {
     triangles += index.length / 3;
 }
 closeSync(file);
+const lighting = fileURLToPath(new URL("../../airmail/author/architectural_occlusion.py", import.meta.url));
+execFileSync("uv", ["run","--python","3.12","--script",lighting,join(dir,"city.meshes")], {stdio:"inherit"});
 const atlas = facadeMaterial().map.image;
 writeFileSync(join(dir, "facade.rgba"), atlas.data);
 writeFileSync(join(dir, "facade.json"), JSON.stringify([atlas.width, atlas.height]));

@@ -147,8 +147,8 @@ export function cityBuildings(k) {
     quarterFrontages(k);
     quarterEdges(k);
 }
-export function buildDistrict(scene, separateRooms = false, { furnishedCafe = false, originalFountain = false } = {}) {
-    const k = batch(scene, separateRooms);
+export function buildDistrict(scene, separateRooms = false, { furnishedCafe = false, originalFountain = false, encodeFinishes = false } = {}) {
+    const k = batch(scene, separateRooms, encodeFinishes);
     streets(k, originalFountain);
     raisedEntrances(k);
     rocketMarket(k);

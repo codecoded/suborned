@@ -30,7 +30,7 @@ def pigeonholes(p, x, y, z, low):
 
 def ticket_press(p, x, z):
     # The platen is open beneath the cantilevered head; the lever stands off to the right.
-    casing(p,x,z,.42,.33,.05,[(1.048,0,"enamel"),(1.082,0,"nickel"),(1.099,-.02,"enamel")],2)
+    casing(p,x,z,.42,.33,.05,[(1.048,0,"enamel"),(1.082,0,"nickel"),(1.099,-.02,"enamel")],1)
     p.box((x,1.233,z-.095),(.31,.29,.12),"enamel")
     p.box((x,1.36,z-.015),(.34,.105,.26),"enamel")
     plate(p,x,1.353,z+.118,.22,.069,"dial")
@@ -51,7 +51,7 @@ def stock_drawers(p,x,y,z,low):
 def counter_bell(p,x,z):
     p.turn(x,z,[(.113,1.048,"seal"),(.118,1.069,"brass"),(.105,1.084,"nickel"),
         (.095,1.132,"nickel"),(.062,1.161,"nickel"),(.023,1.169,"brass"),
-        (.016,1.197,"brass"),(.033,1.204,"brass"),(0.,1.214,"brass")],12)
+        (.016,1.197,"brass"),(.033,1.204,"brass"),(0.,1.214,"brass")],8)
 
 
 def counter(p,width,depth,low):

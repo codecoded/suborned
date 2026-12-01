@@ -34,6 +34,19 @@ const TICKETS = [
     ["clock-under",Vector3(-53.47,2.96,-1.24),2.28,-76.,-12.],
     ["mounted-map",Vector3(-48.10,1.84,-5.61),3.69,169.,3.5],
 ]
+const FINISHES = [
+    ["clock-profile",Vector3(-53.50,3.07,-1.14),2.72,-86.,6.5],
+    ["dial",Vector3(-53.50,4.44,-.76),2.18,-17.,4.],
+    ["dial-reverse",Vector3(-53.50,4.44,-.84),2.34,-152.,8.],
+    ["pavilion",Vector3(-50.16,2.44,-3.14),11.6,-48.,12.4],
+    ["squad",Vector3(-50.,1.22,-3.72),18.2,-36.,22.05],
+    ["exchange",Vector3(-67.7,7.1,-29.1),15.5,-19.,12.],
+    ["gallery",Vector3(-59.5,10.8,-23.8),21.0,36.,15.],
+    ["garden-row",Vector3(-50.5,54.,-83.),84.,27.,9.],
+    ["records",Vector3(0,66.,-14.),94.,-37.,12.],
+    ["radiogram",Vector3(-56.,22.,-240.),60.,7.,15.],
+    ["zephyr",Vector3(-259.,12.,204.),43.,23.,15.],
+]
 var camera = Camera3D.new()
 var game
 var frame = 0
@@ -48,8 +61,11 @@ func _initialize():
     if "--ticket-views" in args:
         views=TICKETS
         film=false
+    elif "--finish-views" in args:
+        views=FINISHES
+        film=false
     root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
-    root.size=Vector2i(720,900) if film else (Vector2i(1440,900) if views==TICKETS else Vector2i(1080,810))
+    root.size=Vector2i(720,900) if film else (Vector2i(1080,810) if views==VIEWS else Vector2i(1440,900))
     game=load("res://records/office.tscn").instantiate()
     game.reviewing=true
     root.add_child(game)

@@ -2,23 +2,28 @@ shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D trim_sheet : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D neighbourhood : source_color, filter_linear_mipmap, repeat_enable;
+#include "res://records/architectural_finish.gdshaderinc"
 varying vec3 place;
 varying vec3 facing;
+varying flat int finish;
+varying float openness;
 
 void vertex() {
     place = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     facing = MODEL_NORMAL_MATRIX * NORMAL;
+    int grade; float sky;
+    construction_grade(COLOR.a,grade,sky);
+    finish=grade; openness=sky;
 }
 void fragment() {
     if (UV.y < 0.) {
-        // Same vertex paint as the StandardMaterial in an undecorated sector.
-        vec3 pigment = COLOR.rgb;
-        if (!OUTPUT_IS_SRGB) {
-            pigment = mix(pigment / 12.92, pow((pigment + .055) / 1.055, vec3(2.4)), step(vec3(.04045), pigment));
-        }
-        ALBEDO = pigment;
-        ROUGHNESS = .73;
-        METALLIC = 0.;
+        vec3 dye,n,reflected;
+        float rough,metal;
+        clad_surface(place,normalize(facing),normalize(CAMERA_POSITION_WORLD-place),
+                harbour_pigment(COLOR.rgb),finish,openness,dye,n,rough,metal,reflected);
+        ALBEDO=dye; ROUGHNESS=rough; METALLIC=metal; EMISSION=reflected;
+        NORMAL=normalize(mat3(VIEW_MATRIX)*n);
+        AO=mix(.54,1.,openness);
     } else {
         vec4 trim = texture(trim_sheet, UV);
         vec3 n = normalize(facing);
@@ -34,6 +39,7 @@ void fragment() {
         ALBEDO = trim.rgb;
         ROUGHNESS = mix(.36, .225, metal) - .105 * polish;
         METALLIC = .78 * metal + .14 * polish;
+        AO = mix(.66,1.,openness);
         EMISSION = reflected * mix(vec3(1.), tint, polish) * (.025 + .38 * metal + .35 * polish + .09 * grazing * grazing);
     }
 }

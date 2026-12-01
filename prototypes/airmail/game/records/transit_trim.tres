@@ -3,8 +3,10 @@
 [ext_resource type="Shader" path="res://records/transit_trim.gdshader" id="1"]
 [ext_resource type="Texture2D" path="res://records/transit_trim.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/arcade_reflection.jpg" id="3"]
+[ext_resource type="Texture2D" path="res://records/architectural_finishes.png" id="4"]
 
 [resource]
 shader = ExtResource("1")
 shader_parameter/trim_sheet = ExtResource("2")
 shader_parameter/neighbourhood = ExtResource("3")
+shader_parameter/architectural_sheet = ExtResource("4")
