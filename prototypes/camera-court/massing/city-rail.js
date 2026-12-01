@@ -131,7 +131,7 @@ function interurban(id, name, color, points, addresses) {
 export const civicLine = {
     id: "civic",
     name: "Civic",
-    color: "#aa5947",
+    color: "#b34639",
     stops: localStops,
     pose: railPose,
     length: railLength,
@@ -143,7 +143,7 @@ export const civicLine = {
 export const sphereLine = interurban(
     "sphere",
     "Sphere",
-    "#2f7976",
+    "#294b91",
     [
         [-45, -54],
         [45, -54],
@@ -159,7 +159,7 @@ export const sphereLine = interurban(
 export const sunsetLine = interurban(
     "sunset",
     "Sunset",
-    "#a56a26",
+    "#ac742e",
     [
         [-76, 10],
         [116, 10],

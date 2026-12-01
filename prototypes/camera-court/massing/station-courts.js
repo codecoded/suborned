@@ -1,5 +1,6 @@
 import { paint as p, cyl, floorFinish } from "./kit.js";
-import { oval, shell } from "./sections.js";
+import { stationWing } from "./skytrain-structures.js";
+import { railPaint as r } from "./skytrain-stock.js";
 import { outerPrecincts, forecourtPostOffsets } from "./rail-precincts.js";
 import { sphereLine, sunsetLine, expressHeight as h } from "./city-rail.js";
 // The two faces of the Crown island share one butterfly roof and a central spine.
@@ -13,24 +14,12 @@ export function crownCanopy(k) {
         [0, 9.5],
         [12.4, 13.4],
     ]) {
-        k.put(
-            shell(oval, [
-                [0, len - 1.25, 6.45],
-                [0.34, len, 7.75],
-                [0.53, len - 0.35, 7.44],
-                [0.81, len - 1.5, 5.75],
-            ]),
-            x + off,
-            h + 4.55,
-            z,
-            p.cap,
-        );
+        stationWing(k, x + off, h + 4.55, z, len, 7.55);
         for (const sign of [-1, 1]) {
             k.rod([x + off, h + 2.8, z], [x + off + sign * 1.8, h + 4.64, z + sign * 2.69], 0.22, p.stone);
-            k.block(x + off, h + 4.85, z + sign * 3.66, len * 0.65, 0.18, 0.21, sign > 0 ? 0x40918a : 0xcf9a52, 0.08);
         }
         k.put(cyl(0.23, 0.45, 3.24, 14), x + off, h + 1.62, z, p.stone);
-        k.put(cyl(0.34, 0.48, 0.25, 14), x + off, h + 0.125, z, p.gallery);
+        k.put(cyl(0.34, 0.48, 0.25, 14), x + off, h + 0.125, z, r.cobalt);
     }
     for (const off of [-18, 18]) {
         k.block(x + off, h - 2.7, z, 2.8, 4.5, 7, p.plaster, 1);

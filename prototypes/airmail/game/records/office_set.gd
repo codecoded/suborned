@@ -399,4 +399,6 @@ func set_station_clock(minutes: int):
     var hour = TAU*(minutes%720)/720.
     var minute = TAU*(minutes%60)/60.
     var finish = preload("res://records/meridian_tickets.tres")
-    finish.set_shader_parameter("clock_hands",Vector4(sin(hour),cos(hour),sin(minute),cos(minute)))
+    var hands=Vector4(sin(hour),cos(hour),sin(minute),cos(minute))
+    finish.set_shader_parameter("clock_hands",hands)
+    if rail.board_finish: rail.board_finish.set_shader_parameter("clock_hands",hands)

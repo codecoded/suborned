@@ -60,9 +60,15 @@ func _initialize():
                 m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
                 m.albedo_color = Color(.66,.85,.87,.21)
                 m.cull_mode = BaseMaterial3D.CULL_DISABLED
+            if kind=="amberglass":
+                m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+                m.albedo_color=Color(1.,.94,.82,.50)
+                m.metallic=.13
+                m.roughness=.19
+                m.cull_mode=BaseMaterial3D.CULL_DISABLED
             materials[kind] = m
         var geo: ArrayMesh
-        if kind=="hardware" and section!="liftcar":
+        if kind in ["hardware","viaduct"] and section!="liftcar":
             # A distant punched post can cover a single pixel. Build index LODs per
             # existing sector so close fittings keep their eyes without city-wide cost.
             var reducer = ImporterMesh.new()
@@ -92,9 +98,9 @@ func _initialize():
             continue
         var mesh = MeshInstance3D.new()
         mesh.mesh = geo
-        if kind=="hardware": mesh.lod_bias=.30
+        if kind in ["hardware","viaduct"]: mesh.lod_bias=.30
         mesh.name = "_".join(id.slice(2)) if section=="train" else (kind+"_"+"_".join(id.slice(2)))
-        if kind in ["distant","glass","liftglass"]: mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        if kind in ["distant","glass","liftglass","amberglass"]: mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         if section=="train":
             trains.add_child(mesh)
             mesh.owner=trains

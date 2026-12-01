@@ -127,6 +127,15 @@ cp "$scratch/harbour_plan.json" prototypes/airmail/game/records/
 
 The railings, lift frames and moving cars share a 512 × 256 trim sheet. Three full-width strips supply the handgrip, enamel posts and terrace fascia. Four panels in the last strip supply the grooved sill, gold bands, champagne uprights and silver globe. RGB stores colour and alpha controls the exposed metal and polish. The public handgrip repeats over 2.6 metres and each post uses one complete strip so its plated foot stays at floor level. The exporter packs the fixed metalwork into the city batches and shares one moving car mesh across the ten lifts. [Gold lift measurements](gold-lift-results.json) · [Earlier rail and enamel measurements](transit-fittings-results.json)
 
+The Harbour skytrain uses the same rolling stock, forked piers and guideway profiles in the camera study and the Godot player. The native coaches have a separate skyline mesh. Platform blades, the passenger map and train liveries take their routes and colours from the running timetable. After changing a line or stop, rebuild the prints from the exported plan.
+
+```sh
+python3 prototypes/airmail/author/skytrain_print.py
+python3 prototypes/airmail/author/shopfit/atlas.py
+```
+
+To reshoot the running service, use `harbour_skytrain_film.gd` with `--fixed-fps 30`, `--write-movie <file.avi>` and `-- --office-review <capture-directory>`. The gallery pairs four concept sheets with the Godot renders. [Harbour skytrain gallery](https://records-office.suborned-controls.pages.dev/skytrain/)
+
 Pass `--check` after the packer’s two paths to compare the native surface arrays, transforms, lift car and trim pixels with the checked-in assets.
 
 The native mission test measures the Records crown, checks the district addresses and lift landings, resumes the squad mid-stair and mid-train, and rides from Civic Records through the three outer districts and back. The camera study’s tests cover the source layout. Run them with `cd prototypes/camera-court && bun test massing/*.test.js`.

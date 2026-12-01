@@ -106,7 +106,7 @@
    "usd": 0.0
   },
   "2026-12-01": {
-   "calls": 5,
+   "calls": 9,
    "usd": 0.0
   }
  },
@@ -136,7 +136,7 @@
    "usd": 16.80114
   },
   "codex:image_gen": {
-   "calls": 247,
+   "calls": 251,
    "usd": 0.0
   },
   "fishaudio:s2.1@pro": {
@@ -192,7 +192,7 @@
    "usd": 3.4
   }
  },
- "calls": 879,
+ "calls": 883,
  "failed": 28,
  "jobs": {
   "007-concepts": {
@@ -2370,6 +2370,47 @@
    "cost_per_used": null,
    "failed": 0,
    "ok": 5,
+   "total_usd": 0.0,
+   "unknown_cost_calls": 0,
+   "used": 0,
+   "used_usd": 0.0
+  },
+  "388-harbour-skytrain": {
+   "blocked": 0,
+   "by_day": {
+    "2026-12-01": {
+     "calls": 4,
+     "usd": 0.0
+    }
+   },
+   "by_model": {
+    "codex:image_gen": {
+     "calls": 4,
+     "usd": 0.0
+    }
+   },
+   "by_pass": {
+    "guideway": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "piers": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "rolling-stock": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "stations": {
+     "calls": 1,
+     "usd": 0.0
+    }
+   },
+   "calls": 4,
+   "cost_per_used": null,
+   "failed": 0,
+   "ok": 4,
    "total_usd": 0.0,
    "unknown_cost_calls": 0,
    "used": 0,

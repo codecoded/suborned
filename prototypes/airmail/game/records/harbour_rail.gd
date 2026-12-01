@@ -7,30 +7,97 @@ var trains = []
 var tickets = {}
 var last_time = 0.
 
+const STOCK_FINISH = preload("res://records/skytrain_finish.tres")
+const STOCK_GLASS = preload("res://records/skytrain_glass.gdshader")
+const PRINT = preload("res://records/skytrain_print.png")
+var viewport: Viewport
+var board_finish: ShaderMaterial
+
+func board(world, stop, line, row: int, ink: Material):
+    var crown = stop.area=="crown"
+    var inward = signf(stop.at.z-stop.track[1])
+    var surface = SurfaceTool.new()
+    surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+    var corners = [Vector2(-1,-1),Vector2(1,-1),Vector2(1,1),Vector2(-1,1)]
+    for side in [-1.,1.]:
+        for i in [0,2,1,0,3,2]:
+            var q: Vector2 = corners[i]
+            surface.set_normal(Vector3(0.,0.,side))
+            surface.set_uv(Vector2((q.x+1.)*.375,(row*96.+48.-q.y*46.)/PRINT.get_height()))
+            surface.add_vertex(Vector3(q.x*2.755*side,q.y*.342,.079*side))
+    # The dial faces down the platform. Both faces and the station names share a draw.
+    for side in [-1.,1.]:
+        surface.set_normal(Vector3(side,0,0))
+        for i in 40:
+            var a=TAU*i/40.
+            var b=TAU*(i+1)/40.
+            for point in [Vector2.ZERO,Vector2(cos(b),sin(b)),Vector2(cos(a),sin(a))]:
+                surface.set_uv((Vector2(896.,128.)+Vector2(point.x,-point.y)*109.)/1024.)
+                surface.add_vertex(Vector3(4.02+.132*side,-.05+point.y*.434,inward*.23-point.x*side*.434))
+    var blade = MeshInstance3D.new()
+    blade.name = line.id+"Board"+str(row)
+    blade.mesh = surface.commit()
+    blade.material_override = ink
+    blade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    blade.visibility_range_end = 145.
+    world.add_child(blade)
+    blade.position=Vector3(stop.track[0]-(12.4 if crown else 10.),line.height+(3.81 if crown else 3.06),
+        stop.track[1]+inward*(5.3 if crown else 4.7))
+
+func fit(kit, parent, part: String, finish: Material):
+    var node = kit.get_node(part).duplicate()
+    node.material_override = finish
+    parent.add_child(node,true)
+    return node
+
 func setup(world):
+    viewport=world.get_viewport()
     var kit=STOCK.instantiate()
+    var glass=ShaderMaterial.new()
+    glass.shader=STOCK_GLASS
+    glass.set_shader_parameter("floor_radiance",preload("res://records/floor_radiance.png"))
+    board_finish=ShaderMaterial.new()
+    board_finish.shader=preload("res://records/skytrain_board.gdshader")
+    board_finish.set_shader_parameter("railway_print",PRINT)
+    var prints=0
+    var finishes={}
     for line in PLAN.data.rail:
         services[line.id]=line
+        finishes[line.id]=STOCK_FINISH.duplicate()
+        finishes[line.id].set_shader_parameter("route_colour",Color(line.color))
         for stop in line.stops:
-            var p=stop.at
-            world.letter(world,stop.name.to_upper()+"   ·   "+line.name.to_upper(),Vector3(p.x,line.height+2.3,p.z),.20,"#ffe9b8")
+            prints+=1
+            board(world,stop,line,prints,board_finish)
     for t in PLAN.data.trains:
         var line=services[t[0]]
-        var cars=[]
-        var livery=StandardMaterial3D.new()
-        livery.albedo_color=Color({"civic":"e39478","sphere":"74b9af","sunset":"e9b260"}[line.id])
-        livery.metallic=.28
-        livery.roughness=.32
+        var paint: Material=finishes[line.id]
+        var train={"line":line,"offset":t[1],"cars":[],"near_parts":[],"far_parts":[],
+            "doors":[],"joints":[],"detail":true,"stop":-1,"distance":0.}
         for i in 3:
             var car=Node3D.new()
             world.add_child(car)
-            for name in ["car","stripe","door","door","joint" if i==1 else "nose"]:
-                var n=kit.get_node(name).duplicate()
-                if name=="stripe": n.material_override=livery
-                if name=="nose" and i==2: n.rotation.y=PI
-                car.add_child(n,true)
-            cars.append(car)
-        trains.append({"line":line,"offset":t[1],"cars":cars,"stop":-1,"distance":0.})
+            train.cars.append(car)
+            var close_set=Node3D.new()
+            var far_set=Node3D.new()
+            car.add_child(close_set)
+            car.add_child(far_set)
+            far_set.hide()
+            train.near_parts.append(close_set)
+            train.far_parts.append(far_set)
+            fit(kit,close_set,"car",paint)
+            fit(kit,close_set,"stripe",paint)
+            fit(kit,far_set,"farCar",paint)
+            fit(kit,close_set,"windows",glass).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+            for j in 2: train.doors.append(fit(kit,close_set,"door",paint))
+            if i!=1:
+                var angle=PI if i==2 else 0.
+                fit(kit,close_set,"nose",paint).rotation.y=angle
+                var shield=fit(kit,close_set,"windshield",glass)
+                shield.rotation.y=angle
+                shield.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+                fit(kit,far_set,"farNose",paint).rotation.y=angle
+            if i: train.joints.append(fit(kit,world,"joint",paint))
+        trains.append(train)
     kit.free()
     advance(0.)
 
@@ -60,7 +127,22 @@ func advance(t):
             var car=train.cars[i]
             car.position=Vector3(p.x,line.height,p.z)
             car.rotation.y=p.y
-            for j in 2: car.get_child(2+j).position=Vector3(-1.54,0.,(2*j-1)*(.4+opened*.81))
+        var eye=viewport.get_camera_3d()
+        var range_limit=142. if train.detail else 126.
+        var detailed=not eye or eye.global_position.distance_squared_to(train.cars[1].position)<range_limit*range_limit
+        if train.detail!=detailed:
+            for group in train.near_parts: group.visible=detailed
+            for group in train.far_parts: group.visible=not detailed
+            for joint in train.joints: joint.visible=detailed
+            train.detail=detailed
+        if detailed:
+            for i in 3:
+                for j in 2: train.doors[i*2+j].position=Vector3(-1.54,0.,(2*j-1)*(.4+opened*.81))
+            for i in 2:
+                var lead: Vector3=train.cars[i].position
+                var rear: Vector3=train.cars[i+1].position
+                train.joints[i].position=lead.lerp(rear,.5)
+                train.joints[i].rotation.y=atan2(lead.x-rear.x,lead.z-rear.z)
 
 func offers(game):
     var id=str(game.active)

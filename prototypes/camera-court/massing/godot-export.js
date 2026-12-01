@@ -11,7 +11,6 @@ import { facadeMaterial } from "./facade.js";
 import { skytrainCars } from "./skytrain-model.js";
 import { liftCar } from "./lift-fittings.js";
 import { trimTexture } from "./transit-trim.js";
-import { coloured } from "./life.js";
 import { writeLayout } from "./godot-layout.js";
 
 const dir = process.argv[2];
@@ -23,12 +22,10 @@ districtInterests(scene);
 scene.updateMatrixWorld(true);
 const buildings = scene.children.filter((n) => n.isMesh && !n.material.isShaderMaterial);
 const train = [];
-const parts = ["stripe", "car", "nose", "door", "joint", "farCar", "farNose"];
 skytrainCars([{ line: { id: "civic" } }], {
-    coloured,
     pool(geometry) {
         const mesh = new T.Mesh(geometry, new T.MeshStandardMaterial());
-        mesh.name = "solid__train__" + parts[train.length];
+        mesh.name = "solid__train__" + geometry.name;
         train.push(mesh);
         return mesh;
     },

@@ -12,6 +12,9 @@ export function architecturalFinish(p, pigment, kind, geometry, section) {
     if (kind === "alloy") return [finish.nickel, pigment];
     if (kind === "hardware" || !["solid","viaduct","tower","distant"].includes(kind)
         || section === "sidewalk" || section === "carriageway") return [finish.plain, pigment];
+    if (pigment === 0x203c80) return [finish.enamel, pigment];
+    if (pigment === 0xc7bfae) return [finish.nickel, pigment];
+    if (pigment === 0xbf945a) return [finish.bronze, pigment];
     if (pigment === p.metal) return [finish.nickel, pigment];
     if (pigment === p.brass) return [finish.bronze, pigment];
     if (geometry.type === "ConeGeometry") return [finish.plain, pigment]; // canvas parasol gores

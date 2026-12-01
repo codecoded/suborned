@@ -334,7 +334,7 @@ export function populate(scene, grid, cell) {
         2,
     );
     const updateGarden = gardenProps(errand, { pool, coloured, mat, place });
-    const updateTrains = skytrainCars(cell.trains, { pool, place, mat, coloured });
+    const updateTrains = skytrainCars(cell.trains, { pool, place, mat });
     const crossings = crossingKeeper(),
         next = {};
     for (const a of citizens) a.route.sample(a.d, a);

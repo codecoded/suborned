@@ -1,6 +1,6 @@
 // Encoded linear light; neither of these samplers is an sRGB colour texture.
 uniform sampler2D floor_indirect : filter_linear, repeat_disable;
-uniform sampler2D floor_radiance : filter_linear, repeat_disable;
+#include "res://records/harbour_radiance_map.gdshaderinc"
 uniform vec4 light_regions[5];
 uniform vec3 probe_minimum[9];
 uniform vec3 probe_maximum[9];
@@ -34,19 +34,6 @@ vec4 indirect_light(vec3 p, int region) {
     vec3 code = texture(floor_indirect,texel/2048.).rgb;
     float height = level==0. ? 0. : (level==1. ? 9.43 : (level==2. ? 24. : 36.));
     return vec4(2.*code*code,indirect_weight*(1.-smoothstep(1.5,3.,abs(p.y-height))));
-}
-
-vec2 pack_octahedron(vec3 direction) {
-    vec3 p = direction / dot(abs(direction),vec3(1.));
-    if (p.z < 0.) p.xy = (1.-abs(p.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),p.xy));
-    return p.xy*.5+.5;
-}
-
-vec3 radiance_band(int probe, float band, vec2 uv) {
-    // First and last texel centres of the 156x156 inner image. Two guard texels on every side.
-    vec2 pixel = vec2(float(probe),band)*160. + 2.5 + uv*155.;
-    vec3 code = texture(floor_radiance,pixel/vec2(2240.,800.)).rgb;
-    return 4.*code*code;
 }
 
 vec4 local_radiance(vec3 p, vec3 reflected, float roughness, int region) {

@@ -114,6 +114,7 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
     const facades = facadeMaterial();
     const materials = {
         glass: glazing,
+        amberglass: new T.MeshStandardMaterial({vertexColors:true,transparent:true,opacity:.54,metalness:.18,roughness:.19,side:T.DoubleSide,depthWrite:false}),
         liftglass: glass(),
         hardware: transitFinish(),
         solid,
@@ -134,7 +135,7 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
         head = new T.Color(),
         sill = new T.Color();
     function put(g, x, y, z, c, options = {}) {
-        const type = options.floorDetail !== undefined ? "floorwork" : options.walnut ? "walnut" : options.trim !== undefined ? "hardware" : options.glass === "lift" ? "liftglass" : options.opal ? "opal" : options.arcade ? "arcade" : options.water ? "water" : options.glass
+        const type = options.amberglass ? "amberglass" : options.floorDetail !== undefined ? "floorwork" : options.walnut ? "walnut" : options.trim !== undefined ? "hardware" : options.glass === "lift" ? "liftglass" : options.opal ? "opal" : options.arcade ? "arcade" : options.water ? "water" : options.glass
             ? "glass"
             : options.alloy
               ? "alloy"
@@ -247,7 +248,7 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
             geo.computeBoundingSphere();
             const mesh = new T.Mesh(geo, hasTrim ? materials.hardware : materials[type]);
             mesh.name = hasTrim ? id.replace(/^solid__/, "hardware__") : id;
-            const transparent = type === "glass" || type === "liftglass";
+            const transparent = type === "glass" || type === "liftglass" || type === "amberglass";
             mesh.castShadow = !transparent && type !== "distant";
             mesh.receiveShadow = mesh.castShadow;
             mesh.matrixAutoUpdate = false;

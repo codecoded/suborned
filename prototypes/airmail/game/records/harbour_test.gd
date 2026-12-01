@@ -10,6 +10,7 @@ func run(t):
     var near_mesh=pavilion.get_node("BookingNear")
     var far_mesh=pavilion.get_node("BookingFar")
     architecture_finishes(t,city,near_mesh,far_mesh)
+    rolling_stock(t,g)
     t.expect(near_mesh.visibility_range_end==far_mesh.visibility_range_begin and near_mesh.material_override==far_mesh.material_override,"Meridian Tickets shares one finish across both ranges")
     for item in [[near_mesh,5100],[far_mesh,1500]]:
         var mesh=item[0].mesh
@@ -178,3 +179,35 @@ func architecture_finishes(t,city,near_mesh,far_mesh):
     var direction=near_mesh.material_override.get_shader_parameter("clock_hands")
     t.expect(absf(direction.z-1.)<.001 and absf(direction.w)<.001 and direction.y<0.,"The minute and hour hands show 03:15 together")
     t.g.world.set_station_clock(t.g.mission.civil_minute())
+
+func rolling_stock(t,g):
+    var rail=g.world.rail
+    var train=rail.trains[0]
+    var original_time=rail.last_time
+    var camera_transform=g.camera.global_transform
+    rail.advance(2.8)
+    g.camera.global_position=train.cars[1].position+Vector3(-8,3,8)
+    rail.advance(2.8)
+    t.expect(train.detail and train.doors[0].position.distance_to(train.doors[1].position)>2.25,
+        "The two leaves clear the platform doorway at Clock Hall")
+    rail.advance(16.)
+    t.expect(is_equal_approx(train.doors[0].position.distance_to(train.doors[1].position),.8),
+        "The sliding leaves meet before the train takes the curve")
+    for i in 2:
+        t.expect(train.joints[i].position.is_equal_approx(train.cars[i].position.lerp(train.cars[i+1].position,.5)),
+            "Both bellows follow the adjacent coaches around the bend")
+    g.camera.global_position=train.cars[1].position+Vector3(0,0,400)
+    rail.advance(16.)
+    var distant_count=0
+    var triangles=0
+    for part in train.far_parts:
+        for mesh in part.get_children():
+            distant_count+=1
+            triangles+=mesh.mesh.surface_get_array_index_len(0)/3
+    t.expect(not train.detail and train.far_parts.all(func(n):return n.visible)
+        and train.near_parts.all(func(n):return not n.visible) and train.joints.all(func(n):return not n.visible)
+        and distant_count==5 and triangles<=400,"A skyline train uses five simplified opaque pieces")
+    t.expect(rail.board_finish.get_shader_parameter("clock_hands")==preload("res://records/meridian_tickets.tres").get_shader_parameter("clock_hands"),
+        "The platform dials show Meridian civic time")
+    g.camera.global_transform=camera_transform
+    rail.advance(original_time)
