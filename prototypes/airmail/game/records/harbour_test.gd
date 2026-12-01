@@ -66,7 +66,9 @@ func run(t):
     for mesh in city.get_node("Records_tower").get_children():
         crown=maxf(crown,mesh.get_aabb().end.y)
     t.expect(absf(crown-118.)<.2,"Physical 118 m Records crown")
-    t.expect(g.nav.levels.lifts.size()==11 and g.nav.levels.HEIGHT==[0.,9.43,24.,36.],"Surveyed lift courts and four elevations")
+    t.expect(g.nav.levels.lifts.size()==10 and g.nav.levels.HEIGHT==[0.,9.43,24.,36.],"Ten lift courts and four elevations")
+    t.expect(g.nav.clear(Vector2(-48.65,1.)) and g.world.infrastructure.hit(Vector3(-46.,32.,1.),Vector3.DOWN)==null,
+        "The former Quay cabin and its upper landing are open to the booking court")
     for lift in g.nav.levels.lifts:
         for floor in lift.levels: t.expect(g.nav.levels.walk.clear(lift.sill,floor),lift.name+" landing floor "+str(floor))
     for q in plan.quarters:
@@ -94,12 +96,14 @@ func run(t):
         var halfway=g.nav.levels.sill(library,source).lerp(finish,.5)
         var old=g.snapshot()
         old.layout=5
+        old.transit.cars.insert(3,{"target":0,"y":0.,"dwell":0.})
         old.actors[party]=[halfway.x+5.,halfway.y]
         old.transit.layers[party]=source
-        old.transit.rides[party]={"stage":"riding","lift":library,"source":source,"target":target,"progress":.5,"goal":[finish.x,finish.y]}
+        old.transit.rides[party]={"stage":"riding","lift":library+1,"source":source,"target":target,"progress":.5,"goal":[finish.x,finish.y]}
         t.expect(g.apply_snapshot(old) and g.location(party).distance_to(halfway)<.02,"Resume the moved Library stair on its treads")
         t.until(func():return not g.people.aims.has(party),"Finish the saved Library stair journey")
         t.expect(g.people.layers[party]==target and g.location(party).distance_to(finish)<.1,"Leave at the current Library stair landing")
+    old_quay_journeys(t)
     t.reset()
     g.select(-1,false)
     var completed=true
@@ -129,6 +133,23 @@ func run(t):
             t.until(func():return g.people.aims.is_empty(),"Walk the cell through "+q.name)
     t.expect(completed,"Circuit returns the squad to Civic Records")
     print("HARBOUR PLAN AND RAIL ", "PASS" if t.errors.is_empty() else str(t.errors))
+
+func old_quay_journeys(t):
+    var g=t.g
+    for state in ["waiting","riding"]:
+        t.reset()
+        var saved=g.snapshot()
+        saved.layout=6
+        saved.transit.cars.insert(3,{"target":2,"y":18.,"dwell":0.})
+        saved.actors["1"]=[-48.65,1.]
+        saved.aims["1"]=[-36.,1.]
+        saved.transit.goals["1"]=2
+        saved.transit.rides["1"]={"stage":state,"lift":3,"source":0,"target":2,"goal":[-36.,1.]}
+        var floor_index=0 if state=="waiting" else 2
+        t.expect(g.apply_snapshot(saved) and g.people.layers["1"]==floor_index and g.nav.levels.walk.clear(g.location("1"),floor_index),
+            "Place a former Quay lift passenger on the nearer usable floor")
+        t.until(func():return not g.people.aims.has("1"),"Finish the saved order via the rebuilt concourse")
+        t.expect(g.people.layers["1"]==2 and g.location("1").distance_to(Vector2(-36.,1.))<.1,"Reach the original destination")
 
 func architecture_finishes(t,city,near_mesh,far_mesh):
     var wall=preload("res://records/architectural_wall.tres")

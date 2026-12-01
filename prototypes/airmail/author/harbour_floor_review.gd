@@ -34,6 +34,12 @@ const TICKETS = [
     ["clock-under",Vector3(-53.47,2.96,-1.24),2.28,-76.,-12.],
     ["mounted-map",Vector3(-48.10,1.84,-5.61),3.69,169.,3.5],
 ]
+const QUAY = [
+    ["counter",Vector3(-49.65,2.37,-2.97),12.7,5.,13.],
+    ["court",Vector3(-50.,1.22,-3.72),18.2,-36.,22.05],
+    ["skywalk",Vector3(-36.2,21.,-4.),21.,152.,25.],
+    ["concourse-plan",Vector3(-43.8,24.,-1.),57.,0.,90.],
+]
 const FINISHES = [
     ["clock-profile",Vector3(-53.50,3.07,-1.14),2.72,-86.,6.5],
     ["dial",Vector3(-53.50,4.44,-.76),2.18,-17.,4.],
@@ -63,6 +69,9 @@ func _initialize():
         film=false
     elif "--finish-views" in args:
         views=FINISHES
+        film=false
+    elif "--quay-views" in args:
+        views=QUAY
         film=false
     root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
     root.size=Vector2i(720,900) if film else (Vector2i(1080,810) if views==VIEWS else Vector2i(1440,900))

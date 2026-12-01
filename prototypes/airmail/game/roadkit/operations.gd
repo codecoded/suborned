@@ -49,6 +49,31 @@ func save(people):
         journeys[id]=rec
     return {"layers":people.layers.duplicate(),"goals":people.goal_layers.duplicate(),"cars":people.nav.levels.cabins.duplicate(true),"rides":journeys}
 
+func migrate_quay(transit,heights):
+    # Through layout 6, car 3 was Quay. Every subsequent car and stair moved one slot.
+    const QUAY = 3
+    var migrated=transit.duplicate(true)
+    var cars=migrated.get("cars",[])
+    var quay_y=null
+    if cars.size()>QUAY:
+        quay_y=cars[QUAY].y
+        cars.remove_at(QUAY)
+    var rides=migrated.get("rides",{})
+    for id in rides.keys():
+        var ride=rides[id]
+        var index=int(ride.lift)
+        if index>QUAY:
+            ride.lift=index-1
+        elif index==QUAY:
+            var level=int(ride.source)
+            var dest=int(ride.target)
+            if ride.stage=="riding" and quay_y!=null and absf(quay_y-heights[dest])<absf(quay_y-heights[level]):
+                level=dest
+            migrated.get_or_add("layers",{})[id]=level
+            # Normal goal restoration will walk the party on from the nearer floor.
+            rides.erase(id)
+    return migrated
+
 func restore_state(p,data):
     var lifts=p.nav.levels
     p.trips.clear()

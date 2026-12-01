@@ -2,7 +2,8 @@ import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
 import { section, vault, shell, rounded } from "./sections.js";
 import { cornerCafe } from "./corner-cafe.js";
-import { masses, ticketHall } from "./plan.js";
+import { civic, heights, masses, ticketHall } from "./plan.js";
+import { stairSection } from "./stair-plan.js";
 import { terraces } from "./terraces.js";
 
 // All positions below are relative to the existing parcel. The visible walls
@@ -229,6 +230,10 @@ function quayHouse(k, x, z, w, d, h) {
         [0.78, 0.84, 0.84, -0.08],
     ])
         k.block(x, h * f, z + d * offset, w * width + 0.26, 0.39, d * depth + 0.28, p.cap, w * 0.35);
+    const soffit = heights[2] - stairSection.deckDepth, bearingZ = z - d * .16;
+    const capDepth = .36, rise = soffit - capDepth - h;
+    k.block(x, h + rise / 2, bearingZ, w * .46, rise, d * .29, p.stone, .16);
+    k.block(x, soffit - capDepth / 2, bearingZ, civic.decks[1][2] - .6, capDepth, d * .32, p.cap, .13);
 }
 
 export function frontages(k, plots = masses, furnishedCafe = false) {

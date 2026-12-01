@@ -56,11 +56,20 @@ function station(name, x, south) {
     };
 }
 export const stations = [station("Clock Hall", -21, false), station("Rocket Market", -52, true)];
+// Carry the Quay concourse on the roof of Quay House. The full-width turn
+// joins Clock Hall before the booking windows and continues to Rocket Market.
+const [hallX, hallZ, width, run] = precinct.decks[1];
+const [houseX, , houseWidth] = precinct.buildings.find(b => b.name === "quay_house").rect;
+const roofWest = houseX + (houseWidth - width) / 2;
+const turnZ = hallZ + run - width;
+const marketEnd = 27.5;
 export const upperWalk = [
     [-87.9, -40.1, 50.7, 4.5],
     [-87.9, -40.1, 4.3, 67.6],
-    [-87.9, 23.15, 49.6, 4.35],
-    [-43.35, 1.2, 5.05, 26.3],
+    [-87.9, 23.15, roofWest + width + 87.9, marketEnd - 23.15],
+    [hallX, turnZ, roofWest + width - hallX, width],
+    [roofWest, turnZ, width, marketEnd - turnZ],
+    [roofWest, -.4, 15.45 - roofWest, 4.1],
     [-84.7, -11.8, 5.3, 8.4],
 ];
 export const marketGallery = [
@@ -91,7 +100,6 @@ export const bridgePiers = [
     [-63.5, -38.8, 2],
     [-65.4, 26.85, 2],
     [-40.1, 24.25, 2],
-    [-42.8, 4.88, 2],
 ];
 export const railPiers = [];
 const supportCount = 22;

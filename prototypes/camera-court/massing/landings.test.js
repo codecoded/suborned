@@ -3,7 +3,7 @@ import * as T from "three";
 import { batch } from "./kit.js";
 import { infrastructure } from "./decks.js";
 import { stairFlight } from "./stair-flight.js";
-import { lifts, walkways, heights, contains, network, canStand, pt, links, stairs, sites } from "./plan.js";
+import { civic, lifts, walkways, heights, contains, network, canStand, pt, links, stairs, sites } from "./plan.js";
 import { outerPrecincts } from "./rail-precincts.js";
 import { cabinPoint } from "./landings.js";
 import { createCell } from "./cell.js";
@@ -82,6 +82,27 @@ test("every lift stands outside every passing walkway and has an unrailed thresh
             }
         }
     }
+});
+
+test("the ticket frontage is clear and the roof walk has a continuous rail past the old landing", () => {
+    const scene = build(infrastructure);
+    const ray = (from, direction, length) => new T.Raycaster(from, direction, .001, length).intersectObjects(scene.children);
+    for (const x of [-50, -48.65, -47, -46]) {
+        expect(canStand(x, 1, 0)).toBe(true);
+        expect(canStand(x, 1, 2)).toBe(false);
+        expect(ray(new T.Vector3(x, .08, 1), new T.Vector3(0, 1, 0), 30)).toHaveLength(0);
+    }
+    const [x, , w] = civic.buildings.find(b => b.name === "quay_house").rect;
+    const centre = x + w / 2, width = civic.decks[1][2];
+    for (const z of [-4, 0, 1, 2, 4]) {
+        expect(canStand(centre, z, 2)).toBe(true);
+        const rail = ray(new T.Vector3(centre, heights[2]+.96, z), new T.Vector3(-1, 0, 0), width)[0];
+        expect(rail?.point.x).toBeCloseTo(centre-width/2+.065, 1);
+    }
+    const grid = network();
+    const counter = pt(-49, -2), roof = pt(centre, 0, 2);
+    expect(grid.route(counter, roof)?.length).toBeGreaterThan(0);
+    expect(grid.route(roof, sites.find(s => s.name === "Rocket Market station").at)?.length).toBeGreaterThan(0);
 });
 
 test("the four cell members ride each side lift up and down through its own doorway", () => {

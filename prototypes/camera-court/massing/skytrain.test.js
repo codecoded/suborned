@@ -2,7 +2,7 @@ import { lines } from "./city-rail.js";
 import { test, expect } from "bun:test";
 import * as T from "three";
 import { standards } from "../../../contracts/world/harbour-district.plan.json";
-import { railLength, railPeriod, stations, railPose, trainState, radius, platformHeight } from "./skytrain-route.js";
+import { railLength, railPeriod, stations, railPose, trainState, radius, platformHeight, upperWalk } from "./skytrain-route.js";
 import { canStand, network, pt, surfaces } from "./plan.js";
 import { createCell } from "./cell.js";
 import { batch } from "./kit.js";
@@ -125,17 +125,18 @@ test("an unboarded passenger can walk away; the remaining party catches the next
     expect([c.agents[2].x, c.agents[2].z]).toEqual([-81, -8]);
 });
 test("both station approaches stay connected on foot with the opposite bridge closed", () => {
-    for (const [left, right] of [
-        [-91, -82],
-        [-45, -37],
-    ]) {
+    const crossings = upperWalk.filter(([, z, , d]) => z <= 3 && z + d >= 12);
+    expect(crossings).toHaveLength(2);
+    for (const closed of crossings) {
+        const [left, , width] = closed;
+        const [openLeft, , openWidth] = crossings.find(deck => deck !== closed);
         const g = network(
-            (x, z, l) => l === 2 && canStand(x, z, l) && !(x >= left && x <= right && z > 3 && z < 12),
+            (x, z, l) => l === 2 && canStand(x, z, l) && !(x >= left && x <= left + width && z > 3 && z < 12),
             [],
         );
         const path = g.route(stations[0].at, stations[1].at);
         expect(path?.at(-1)).toEqual(stations[1].at);
-        expect(path.some((q) => q.z === 8 && (left < -80 ? q.x > -45 : q.x < -82))).toBe(true);
+        expect(path.some(q => q.z === 8 && q.x >= openLeft && q.x <= openLeft + openWidth)).toBe(true);
     }
     const lower = network((x, z, l) => l === 1 && canStand(x, z, l), []);
     expect(lower.route(pt(-74, 11, 1), pt(-33, 24, 1)).at(-1)).toEqual(pt(-33, 24, 1));
