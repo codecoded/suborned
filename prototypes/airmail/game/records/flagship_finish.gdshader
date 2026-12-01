@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://records/architectural_finish.gdshaderinc"
 
 varying vec3 world;
 varying vec3 normal_world;
@@ -47,6 +48,17 @@ void fragment(){
     }else{
         float joint=bar(world.y/3.42,.014)*step(.67,1.-abs(n.y));
         colour*=1.-.16*joint;
+    }
+    if (finish!=9) {
+        int stock=finish==11 ? 5 : finish==1 ? 4 : finish==15 || finish==2 || finish==14 ? 0 : 6;
+        vec3 dye,shaped,reflected;
+        float surface_rough,surface_metal;
+        clad_surface(world,n,normalize(CAMERA_POSITION_WORLD-world),colour,stock,1.,vec2(-1.),
+            dye,shaped,surface_rough,surface_metal,reflected);
+        colour=dye;
+        rough+=surface_rough-(stock==0?.46:stock==6?.71:.32);
+        glow+=reflected*.24;
+        NORMAL=normalize(mat3(VIEW_MATRIX)*shaped);
     }
     ALBEDO=colour;EMISSION=glow;METALLIC=metal;ROUGHNESS=rough;
 }

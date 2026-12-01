@@ -1,5 +1,6 @@
 import * as T from "three";
 import { paint as p, cyl, floorFinish } from "./kit.js";
+import { finish } from "./architectural-finishes.js";
 import { section } from "./sections.js";
 import {
     platformHeight as h,
@@ -120,7 +121,7 @@ export function skytrainWorks(k) {
     }
     for (const s of platforms) platform(k, s);
     for (const b of stationFurniture.filter((s) => s.bench)) {
-        k.block(b.x, h + 0.5, b.z, 2.96, 0.18, 0.55, r.cobalt, 0.14);
+        k.block(b.x, h + 0.5, b.z, 2.96, 0.18, 0.55, 0x77503b, 0.14, {surface:finish.walnut});
         for (const dx of [-0.98, 0.98]) k.block(b.x + dx, h + 0.22, b.z, 0.14, 0.44, 0.34, p.metal);
     }
     // The under-deck girder carries the junction. Seat the raised bow on the

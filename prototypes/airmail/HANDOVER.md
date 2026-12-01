@@ -112,6 +112,10 @@ bun run guard blender -b --python-exit-code 1 -P prototypes/airmail/author/offic
 
 Rebuild the diffuse light and district reflections when geometry, reflected colours, window emission or the sun change. A roughness or sealer edit uses the existing prefiltered lighting. Regenerate the affected finish sheet to bring it into the game. The material study includes the offline bake, the street camera, the mobile player and the M4 Air measurements. [Harbour floor lighting](FLOOR-LIGHTING.md)
 
+The Harbour kit shares its finishes by material. Choose `surface: finish.canvas` for a shade of either colour and `finish.walnut` for timber. An awning can supply `surfaceUV: true` with coordinates in metres along its edge and down the fold. Ordinary fittings use their position in the world. These assignments stay in the existing city sector mesh. Stone, tile and metal use the architectural sheet. A second 512 × 512 sheet holds woven canvas, powder coat, mineral render and photographed walnut. Its channels store the surface slopes, brightness variation and roughness. Wrapped borders and mipmaps keep the materials apart as the camera pulls back.
+
+Regenerate that sheet with `python3 prototypes/airmail/author/surface_grain.py`. Check a new finish close enough to see its construction, then at squad distance for repetition and shimmer. Compare the same camera on the Air before accepting an increase in rendering cost. [In-game material comparison](https://records-office.suborned-controls.pages.dev/material-atlas/)
+
 To film a staged build, run the same 30-second move order and camera track used for the comparison. The review mode starts a fresh shift and bypasses the player's save.
 
 ```sh

@@ -80,7 +80,7 @@ void fragment() {
             vec3 axis=abs(n.x)>.64?vec3(0.,0.,1.):vec3(1.,0.,0.);
             n=normalize(n+(axis-n*dot(axis,n))*across*.23);
         }
-        clad_surface(local_point,n,eye,ink,finish==9?1:3,1.,dye,shaped,rough,m,sheen);
+        clad_surface(local_point,n,eye,ink,finish==9?1:3,1.,UV,dye,shaped,rough,m,sheen);
         ALBEDO=dye; NORMAL=normalize(mat3(VIEW_MATRIX)*shaped); ROUGHNESS=rough;
         if(finish!=9) {
             vec3 r=reflect(-eye,shaped);

@@ -15,6 +15,8 @@ func build(w,plan,parent):
     var source=MODELS.instantiate()
     var material=ShaderMaterial.new()
     material.shader=preload("res://records/flagship_finish.gdshader")
+    material.set_shader_parameter("grain_sheet",preload("res://records/surface_grain.png"))
+    material.set_shader_parameter("architectural_sheet",preload("res://records/architectural_finishes.png"))
     for plot in plan.neighbourhood:
         if not SITES.has(plot.id): continue
         var at=centre(plot)

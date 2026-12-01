@@ -1,6 +1,8 @@
 import { test, expect } from "bun:test";
 import * as T from "three";
-import { batch } from "./kit.js";
+import { batch, paint } from "./kit.js";
+import { finish } from "./architectural-finishes.js";
+import { stationFurniture, stations } from "./skytrain-route.js";
 import { canStand, network, pt } from "./plan.js";
 import { cafeMass, insideCafe, tables } from "./cafe-plan.js";
 import { cornerCafe } from "./corner-cafe.js";
@@ -20,6 +22,49 @@ function model(build) {
 }
 const down = (scene, x, y, z, far) =>
     new T.Raycaster(new T.Vector3(x, y, z), new T.Vector3(0, -1, 0), 0.001, far).intersectObjects(scene.children);
+
+test("dyed and ivory awning panels use continuous cloth coordinates across the fold", () => {
+    const scene = new T.Scene();
+    const kit = batch(scene, true, true);
+    kit.section("cafe");
+    cornerCafe(kit, cafeMass, true);
+    kit.finish();
+    const colours = new Set(), pigment = new T.Color();
+    let hasCoping = false, hasFlap = false;
+    scene.traverse(part => {
+        if (!part.isMesh) return;
+        const { finish: grade, position, color, uv } = part.geometry.attributes;
+        for (let i = 0; i < grade.count; i++) {
+            const kind = grade.getX(i);
+            if (kind === finish.porcelain) hasCoping = true;
+            if (kind !== finish.canvas) continue;
+            colours.add(pigment.fromBufferAttribute(color, i).getHex());
+            expect(uv.getY(i)).toBeLessThanOrEqual(-2);
+            expect(uv.getX(i)).toBeGreaterThanOrEqual(0);
+            if (Math.abs(position.getY(i) - 3.88) < .001) {
+                hasFlap = true;
+                expect(uv.getY(i)).toBeLessThan(-3.15);
+            }
+        }
+    });
+    expect(colours).toEqual(new Set([paint.cap, 0xb6352f]));
+    expect(hasCoping && hasFlap).toBe(true);
+});
+
+test("platform seats and canopy posts have separate footprints and leave the boarding aisle free", () => {
+    for (const station of stations) {
+        const furniture = stationFurniture.filter(item => Math.abs(item.z - station.z) < 10);
+        const seats = furniture.filter(item => item.bench);
+        const posts = furniture.filter(item => !item.bench);
+        expect(seats.length).toBe(2);
+        expect(posts.length).toBe(4);
+        for (const seat of seats) {
+            for (const post of posts) expect(Math.abs(post.x - seat.x)).toBeGreaterThan(1.48 + .26 + .5);
+            expect(canStand(seat.x, seat.z, 2)).toBe(false);
+            expect(canStand(seat.x, station.at.z, 2)).toBe(true);
+        }
+    }
+});
 
 test("the October café's re-entrant street court is open to the sky, with tables and chairs on the pavement", () => {
     const cafe = model((k) => cornerCafe(k, cafeMass)),

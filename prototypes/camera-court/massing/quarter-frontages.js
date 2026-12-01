@@ -1,5 +1,6 @@
 // Street-scale buildings and roof gardens give each landmark an inhabited edge.
 import * as T from "three";
+import { finish } from "./architectural-finishes.js";
 import { paint as p, cyl, hoop, floorFinish } from "./kit.js";
 import { rounded, oval, shell, section, vault } from "./sections.js";
 import { paving, localKit, cypress, palm } from "./quarter-kit.js";
@@ -23,7 +24,7 @@ function parasol(k, x, y, z, r = 1.4) {
     k.put(cyl(0.06, 0.09, 2.75, 8), x, y + 1.38, z, p.brass);
     for (let i = 0; i < 8; i++) {
         const g = new T.ConeGeometry(r, 0.57, 3, 1, true, (i * Math.PI) / 4, Math.PI / 4);
-        k.put(g, x, y + 2.82, z, i % 2 === 0 ? 0xc87d67 : p.cap);
+        k.put(g, x, y + 2.82, z, i % 2 === 0 ? 0xc87d67 : p.cap, { surface: finish.canvas });
     }
     k.put(cyl(r * 0.47, r * 0.45, 0.14, 16), x, y + 0.97, z, p.cap);
     for (const side of [-1, 1]) {

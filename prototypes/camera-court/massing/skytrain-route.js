@@ -79,13 +79,12 @@ export const marketGallery = [
     [-43.5, 8.15, 12.9, 4.45],
 ];
 // Station furniture stays on the back edge, leaving a continuous trackside aisle.
-export const stationFurniture = stations.flatMap((s) =>
-    [-15, -5, 5, 15].map((off, i) => ({
-        x: s.x + off,
-        z: s.z + s.inward * 7.65,
-        bench: i === 1 || i === 2,
-    })),
-);
+export const stationFurniture = stations.flatMap((station) => {
+    const z = station.z + station.inward * 7.65;
+    const posts = [-15, -5, 5, 15].map(offset => ({x: station.x + offset, z, bench: false}));
+    const seats = [-2.4, 2.4].map(offset => ({x: station.x + offset, z, bench: true}));
+    return [...posts, ...seats];
+});
 export const forecourtBeds = [
     [-78, 40.9, 9.6, 1.8],
     [-44, 40.9, 8.4, 1.8],

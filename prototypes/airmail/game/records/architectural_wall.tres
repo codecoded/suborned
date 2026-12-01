@@ -5,7 +5,10 @@
 
 [ext_resource type="Texture2D" path="res://records/lido_leaves.jpg" id="CitrusLeaves"]
 
+[ext_resource type="Texture2D" path="res://records/surface_grain.png" id="Grain"]
+
 [resource]
 shader = ExtResource("1")
 shader_parameter/citrus_leaves = ExtResource("CitrusLeaves")
 shader_parameter/architectural_sheet = ExtResource("2")
+shader_parameter/grain_sheet = ExtResource("Grain")

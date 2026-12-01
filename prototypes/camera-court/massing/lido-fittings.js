@@ -4,7 +4,7 @@ import * as T from "three";
 import { cyl, paint as p } from "./kit.js";
 
 import { lidoChairs, lidoPlanting } from "./three-districts.js";
-import { citrusLeafTints } from "./architectural-finishes.js";
+import { citrusLeafTints, finish } from "./architectural-finishes.js";
 
 const leaf = 0x427239,
     canvas = 0xed752e,
@@ -36,7 +36,7 @@ function fabric(k, x, z, width, depth, high, low) {
         const mesh = new T.BufferGeometry();
         mesh.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
         mesh.computeVertexNormals();
-        k.put(mesh, x, 0, z, i ? hem : canvas);
+        k.put(mesh, x, 0, z, i ? hem : canvas, { surface: finish.canvas });
     });
 }
 
@@ -60,12 +60,12 @@ export function cabana(k, z) {
     // Striped slung canvas and its frame sit on the cabin's built-in bathing bench.
     k.block(-19.59, 0.49, z, 1.15, 0.16, 1.88, p.cap, 0.12);
     for (let i = 0; i < 7; i++) {
-        k.block(-19.54, 0.6, z + (i - 3) * 0.24, 1.12, 0.055, 0.242, i % 2 ? canvas : p.cap, 0.02);
-        k.block(-19.94, 0.94, z + (i - 3) * 0.24, 0.12, 0.72, 0.242, i % 2 ? canvas : p.cap, 0.02, { roll: 0.22 });
+        k.block(-19.54, 0.6, z + (i - 3) * 0.24, 1.12, 0.055, 0.242, i % 2 ? canvas : p.cap, 0.02, {surface:finish.canvas});
+        k.block(-19.94, 0.94, z + (i - 3) * 0.24, 0.12, 0.72, 0.242, i % 2 ? canvas : p.cap, 0.02, { roll: 0.22, surface:finish.canvas });
     }
     k.block(-20.96, 2.45, z, 4.32, 0.13, 3.43, leaf, 0.52);
     for (let i = 0; i < 9; i++)
-        k.block(-19.03, 2.49, z + (i - 4) * 0.34, 0.78, 0.09, 0.34, i % 2 ? p.cap : canvas, 0.025, { roll: -0.1 });
+        k.block(-19.03, 2.49, z + (i - 4) * 0.34, 0.78, 0.09, 0.34, i % 2 ? p.cap : canvas, 0.025, { roll: -0.1, surface:finish.canvas });
 }
 
 function citrus(k, x, z, phase) {
@@ -88,7 +88,7 @@ function citrus(k, x, z, phase) {
             points.setXYZ(v, px * r, py * r, pz * r);
         }
         cluster.scale(1.42, 0.87, 1.05).rotateY(a);
-        k.put(cluster, bx, by + 0.51, bz, greens[i % 5]);
+        k.put(cluster, bx, by + 0.51, bz, greens[i % 5], {surface:finish.foliage});
         // Folded blades break up the crown's outline without alpha cards or overdraw.
         const vertices = [];
         for (let f = 0; f < 16; f++) {
@@ -109,7 +109,7 @@ function citrus(k, x, z, phase) {
         const leaves = new T.BufferGeometry();
         leaves.setAttribute("position", new T.Float32BufferAttribute(vertices, 3));
         leaves.computeVertexNormals();
-        k.put(leaves, bx, by, bz, greens[(i + 2) % 5]);
+        k.put(leaves, bx, by, bz, greens[(i + 2) % 5], {surface:finish.foliage});
     }
 }
 export function citrusCourt(k) {

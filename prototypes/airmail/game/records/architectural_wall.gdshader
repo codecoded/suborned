@@ -1,6 +1,9 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://records/architectural_finish.gdshaderinc"
+// Fittings assembled in Godot use one stock material per finish.
+uniform int fitting_finish = -1;
+uniform vec4 fitting_pigment : source_color = vec4(1.);
 uniform bool occupied_tower=false;
 uniform sampler2D storeys : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 point;
@@ -12,13 +15,15 @@ void vertex(){
     facing=MODEL_NORMAL_MATRIX*NORMAL;
     int grade; float sky;
     construction_grade(COLOR.a,grade,sky);
-    finish=grade; openness=sky;
+    finish=fitting_finish>=0 ? fitting_finish : grade;
+    openness=fitting_finish>=0 ? 1. : sky;
 }
 void fragment() {
     vec3 n=normalize(facing), eye=normalize(CAMERA_POSITION_WORLD-point);
     vec3 dye,shaped,reflected;
     float rough,metal;
-    clad_surface(point,n,eye,harbour_pigment(COLOR.rgb),finish,openness,dye,shaped,rough,metal,reflected);
+    vec3 pigment=fitting_finish>=0 ? fitting_pigment.rgb : harbour_pigment(COLOR.rgb);
+    clad_surface(point,n,eye,pigment,finish,openness,UV,dye,shaped,rough,metal,reflected);
     if(occupied_tower) {
         vec4 bay=texture(storeys,UV);
         dye=mix(dye*bay.rgb,bay.rgb*vec3(.96,1.01,1.035),bay.a*.72);

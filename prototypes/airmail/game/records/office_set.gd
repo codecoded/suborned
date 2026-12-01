@@ -29,6 +29,12 @@ func paint(key, colour, metal = 0., rough = .72):
     finishes[key] = m
     return m
 
+func surfaced(key, colour, finish):
+    var material = preload("res://records/architectural_wall.tres").duplicate()
+    material.set_shader_parameter("fitting_finish",finish)
+    material.set_shader_parameter("fitting_pigment",Color(colour))
+    finishes[key] = material
+
 func group(title):
     var n = Node3D.new()
     n.name = title
@@ -79,16 +85,16 @@ func letter(parent, words, at, metre, colour, heading=0.):
     return l
 
 func _ready():
-    paint("stone","#f0d9ae",0.,.81)
-    paint("ivory","#f7e9cc",0.,.76)
-    paint("teal","#427d78",.11,.48)
+    surfaced("stone","#f0d9ae",1)
+    surfaced("ivory","#f7e9cc",6)
+    surfaced("teal","#427d78",0)
     paint("glass","#447677",.35,.23)
     paint("foliage","#635e42",0.,.94)
     paint("asphalt","#656a66",0.,.95)
-    paint("dark","#284644",.22,.64)
-    paint("metal","#bbc5bc",.64,.32)
-    paint("brass","#c8a366",.45,.43)
-    paint("rose","#be654d",.12,.57)
+    surfaced("dark","#284644",0)
+    surfaced("metal","#bbc5bc",4)
+    surfaced("brass","#c8a366",5)
+    surfaced("rose","#be654d",0)
     var lamp = paint("lamp","#ffe0a1")
     lamp.emission_enabled = true
     lamp.emission = Color("#ffc47b")

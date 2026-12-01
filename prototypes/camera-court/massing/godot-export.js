@@ -56,7 +56,7 @@ for (const [i, mesh] of [...buildings, ...train, car].entries()) {
         c.convertLinearToSRGB().toArray(tint, j * 4);
         // Only tagged architecture consumes alpha. Other materials may use opacity.
         const tag = finish?.getX(j) ?? 0;
-        tint[j * 4 + 3] = tag ? tag / 8 : 1;
+        tint[j * 4 + 3] = tag ? tag / 16 : 1;
     }
     array(tint);
     array(g.attributes.uv?.array ?? new Float32Array());

@@ -1,5 +1,6 @@
 import * as T from "three";
 import { cyl, paint as p } from "./kit.js";
+import { finish } from "./architectural-finishes.js";
 
 // Dyed canvas on the shopfront picks up the red of the terrace parasols.
 const awningRed = 0xb6352f;
@@ -37,7 +38,7 @@ function body(k, ring, y0, y1, colour, opt) {
 function awning(k, outline) {
     const inner = parallel(outline, 0.05),
         outer = parallel(outline, 1.05),
-        faces = [[], []];
+        faces = [[], []], clothUV = [[], []];
     const [cx, cz] = outline[0];
     let length = 0;
     for (let i = 0; i < inner.length; i++) {
@@ -61,6 +62,10 @@ function awning(k, outline) {
             const E = xyz(c, d, t, 3.88),
                 F = xyz(c, d, s, 3.88);
             faces[stripe % 2].push(...A, ...B, ...C, ...A, ...C, ...D, ...E, ...D, ...C, ...E, ...C, ...F);
+            const reach = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
+            const ca = reach(A,D), cb = reach(B,C);
+            clothUV[stripe % 2].push(u,0, v,0, v,cb, u,0, v,cb, u,ca,
+                u,ca+.17, u,ca, v,cb, u,ca+.17, v,cb, v,cb+.17);
             u = v;
         }
         length = end;
@@ -68,8 +73,9 @@ function awning(k, outline) {
     for (let i = 0; i < 2; i++) {
         const g = new T.BufferGeometry();
         g.setAttribute("position", new T.Float32BufferAttribute(faces[i], 3));
+        g.setAttribute("uv", new T.Float32BufferAttribute(clothUV[i], 2));
         g.computeVertexNormals();
-        k.put(g, cx, 0, cz, i ? awningRed : p.cap);
+        k.put(g, cx, 0, cz, i ? awningRed : p.cap, { surface: finish.canvas, surfaceUV: true });
     }
 }
 function frames(k, ring, y0, y1, spacing, colour) {

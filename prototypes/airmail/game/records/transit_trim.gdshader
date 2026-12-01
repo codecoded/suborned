@@ -20,7 +20,7 @@ void fragment() {
         vec3 dye,n,reflected;
         float rough,metal;
         clad_surface(place,normalize(facing),normalize(CAMERA_POSITION_WORLD-place),
-                harbour_pigment(COLOR.rgb),finish,openness,dye,n,rough,metal,reflected);
+                harbour_pigment(COLOR.rgb),finish,openness,UV,dye,n,rough,metal,reflected);
         ALBEDO=dye; ROUGHNESS=rough; METALLIC=metal; EMISSION=reflected;
         NORMAL=normalize(mat3(VIEW_MATRIX)*n);
         AO=mix(.54,1.,openness);

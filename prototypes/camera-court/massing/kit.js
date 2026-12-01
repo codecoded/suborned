@@ -162,7 +162,7 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
         }
         const geo = g.index ? g.toNonIndexed() : g;
         if (encodeFinishes) {
-            const [finish, pigment] = architecturalFinish(paint, c, type, g, room);
+            const [finish, pigment] = architecturalFinish(paint, c, type, g, room, options.surface);
             c = pigment;
             geo.setAttribute("finish", new T.BufferAttribute(new Uint8Array(geo.attributes.position.count).fill(finish), 1));
         }
@@ -193,6 +193,10 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
                     options.glassBase + uv.getY(i) * options.glassHeight);
         } else if (type === "pavers") {
             if (!options.stair) geo.setAttribute("uv",new T.BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
+        } else if (encodeFinishes && options.surfaceUV) {
+            // Negative V distinguishes measured surface UVs from rail hardware in a shared sector.
+            const uv = geo.attributes.uv;
+            for (let i = 0; i < uv.count; i++) uv.setY(i, -2 - uv.getY(i));
         } else if (type !== "walnut") geo.deleteAttribute("uv");
         matrix.compose(
             v.set(x, y, z),
@@ -235,7 +239,7 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
         const opaque = [];
         const clay = new T.MeshStandardMaterial({ color: 0xd8d1c2, roughness: 0.91 });
         for (const [id, { items, type, hasTrim }] of bins) {
-            if (hasTrim) {
+            if (hasTrim || (type === "solid" && items.some(item => item.hasAttribute("uv")))) {
                 for (const part of items) {
                     if (part.attributes.uv) continue;
                     const sentinel = new Float32Array(part.attributes.position.count * 2).fill(-1);

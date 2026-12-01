@@ -48,9 +48,12 @@ def bake(path):
             data();data();end=f.tell()
             if kind not in ('solid','hardware','tower','viaduct','alloy') or section in ('train','liftcar','sidewalk','carriageway','tickets'):
                 continue
-            tag=np.rint(colors[:,3]*8).astype(int)%8
+            tag=np.rint(colors[:,3]*16).astype(int)%16
             ao=skylight(scene,xyz,normals)
-            colors[:,3]=(tag*32+np.rint(ao*31))/255.
+            # Reserve 32 shelter levels for masonry and metals, 16 for softer finishes.
+            code=np.where(tag<6,tag*32+np.rint(ao*31),192+(tag-6)*16+np.rint(ao*15))
+            if np.any(code>255): raise ValueError("Architectural finish does not fit the vertex colour")
+            colors[:,3]=code/255.
             f.seek(start); f.write(colors.tobytes()); f.seek(end)
             touched+=len(xyz)
     print(f'Baked 20-direction architectural shelter at {touched:,} vertices')

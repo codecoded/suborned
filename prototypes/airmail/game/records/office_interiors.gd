@@ -4,10 +4,9 @@ const Build = preload("res://court_builder.gd")
 const PRINT = preload("res://assets/yard_print.jpg")
 
 func finishes(w):
-    w.paint("archive_ink","#4c5067",.09,.49)
-    w.paint("dispatch_umber","#93674e",.07,.54)
-    var wood = w.paint("walnut","#f4e7d8",.03,.44)
-    wood.albedo_texture = preload("res://records/cafe_walnut.jpg")
+    w.surfaced("archive_ink","#4c5067",0)
+    w.surfaced("dispatch_umber","#93674e",0)
+    w.surfaced("walnut","#684533",9)
     var covers = w.paint("print","#f0e6d3",0.,.84)
     covers.albedo_texture = PRINT
     var lino = ShaderMaterial.new()
