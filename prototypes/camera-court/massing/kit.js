@@ -2,7 +2,8 @@ import * as T from "three";
 import { promenadeFinish, brushedAlloy } from "./quarter-materials.js";
 import { transitFinish, trimUV } from "./transit-trim.js";
 import { facadeMaterial } from "./facade.js";
-import { architecturalFinish } from "./architectural-finishes.js";
+import { architecturalFinish, finish as stock } from "./architectural-finishes.js";
+import { timberBoard } from "./surface-uv.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 export const paint = {
@@ -224,7 +225,12 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
         bin.items.push(geo);
     }
     function block(x, y, z, w, h, d, c, r = 0, opt) {
-        put(roundBlock(w, h, d, r), x, y, z, c, opt);
+        const mesh=roundBlock(w, h, d, r);
+        if (encodeFinishes && opt?.surface===stock.walnut) {
+            timberBoard(mesh,[w,h,d],x,z);
+            opt={...opt,surfaceUV:true};
+        }
+        put(mesh, x, y, z, c, opt);
     }
     function rod(a, b, r, c, opt) {
         const from = new T.Vector3(...a),

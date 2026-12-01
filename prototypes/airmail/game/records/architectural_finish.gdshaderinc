@@ -59,9 +59,22 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
         rough=.69;
     } else {
         bool grain=kind==0 || kind==6 || kind==8 || kind==9;
-        if (kind==8 && surface_uv.y < -1.9) {
-            // Follow the warp along the curved awning and the weft down its folded hem.
+        int grain_kind=kind;
+        bool valance=kind==8 && surface_uv.y <= -1.12 && surface_uv.y > -1.9;
+        if ((kind==8 || kind==9) && (surface_uv.y < -1.9 || valance)) {
+            // Pattern coordinates follow each cut of cloth or timber in local metres.
             metres=vec2(surface_uv.x,-2.-surface_uv.y);
+            if (valance) {
+                float from_edge=-1.125-surface_uv.y;
+                metres.y=from_edge-.004;
+                if(from_edge>=.004 && from_edge<.004+32./1800. && fwidth(from_edge)<.005) {
+                    grain_kind=11;
+                }
+            }
+            if (kind==9 && metres.x < -.5) {
+                grain_kind=10;
+                metres.x=-1.-metres.x;
+            }
             vec3 px=dFdx(position),py=dFdy(position);
             vec2 sx=dFdx(metres),sy=dFdy(metres);
             float det=sx.x*sy.y-sx.y*sy.x;
@@ -71,13 +84,13 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
             }
         }
         vec4 skin;
-        if (grain) skin=material_grain(kind,metres);
+        if (grain) skin=material_grain(grain_kind,metres);
         else skin=physical_finish(kind,metres);
-        float strength=kind==1?.46:kind==2?.38:kind==3?.49:kind==8?.29:kind==9?.45:.23;
+        float strength=kind==1?.46:kind==2?.38:kind==3?.49:kind==8?.38:kind==9?.45:.23;
         vec3 slope=(u-n*dot(u,n))*(skin.r*2.-1.)+(v-n*dot(v,n))*(skin.g*2.-1.);
         normal=normalize(n+strength*slope);
         float tone=skin.b-.50;
-        dye*=vec3(1.)+tone*(kind==1 ? vec3(.79,.96,1.13) : kind==9 ? vec3(1.30,1.45,1.58) : kind==8 ? vec3(.65) : vec3(.83));
+        dye*=vec3(1.)+tone*(kind==1 ? vec3(.79,.96,1.13) : kind==9 ? vec3(1.30,1.45,1.58) : vec3(.83));
         rough=skin.a;
         if(kind==1 || kind==6) {
             dye*=vec3(1.035,.995,.941);

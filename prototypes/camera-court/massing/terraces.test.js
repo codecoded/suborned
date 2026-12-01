@@ -1,7 +1,8 @@
 import { test, expect } from "bun:test";
 import * as T from "three";
-import { batch, paint } from "./kit.js";
-import { finish } from "./architectural-finishes.js";
+import { batch } from "./kit.js";
+import { canvasIvory, finish } from "./architectural-finishes.js";
+import { parasolGore, timberBoard } from "./surface-uv.js";
 import { stationFurniture, stations } from "./skytrain-route.js";
 import { canStand, network, pt } from "./plan.js";
 import { cafeMass, insideCafe, tables } from "./cafe-plan.js";
@@ -23,13 +24,14 @@ function model(build) {
 const down = (scene, x, y, z, far) =>
     new T.Raycaster(new T.Vector3(x, y, z), new T.Vector3(0, -1, 0), 0.001, far).intersectObjects(scene.children);
 
-test("dyed and ivory awning panels use continuous cloth coordinates across the fold", () => {
+test("every edge of a cut awning panel retains its fabric length around the curved frontage", () => {
     const scene = new T.Scene();
     const kit = batch(scene, true, true);
     kit.section("cafe");
     cornerCafe(kit, cafeMass, true);
     kit.finish();
     const colours = new Set(), pigment = new T.Color();
+    const a=new T.Vector3(), b=new T.Vector3(), s=new T.Vector2(), t=new T.Vector2();
     let hasCoping = false, hasFlap = false;
     scene.traverse(part => {
         if (!part.isMesh) return;
@@ -39,16 +41,37 @@ test("dyed and ivory awning panels use continuous cloth coordinates across the f
             if (kind === finish.porcelain) hasCoping = true;
             if (kind !== finish.canvas) continue;
             colours.add(pigment.fromBufferAttribute(color, i).getHex());
-            expect(uv.getY(i)).toBeLessThanOrEqual(-2);
-            expect(uv.getX(i)).toBeGreaterThanOrEqual(0);
+            const j=i%3===2 ? i-2 : i+1;
+            const edge=a.fromBufferAttribute(position,i).distanceTo(b.fromBufferAttribute(position,j));
+            const pattern=s.fromBufferAttribute(uv,i).distanceTo(t.fromBufferAttribute(uv,j));
+            expect(Math.abs(pattern-edge)).toBeLessThan(.00005);
             if (Math.abs(position.getY(i) - 3.88) < .001) {
                 hasFlap = true;
-                expect(uv.getY(i)).toBeLessThan(-3.15);
+                expect(uv.getY(i)).toBeCloseTo(-1.125,5);
             }
         }
     });
-    expect(colours).toEqual(new Set([paint.cap, 0xb6352f]));
+    expect(colours).toEqual(new Set([canvasIvory, 0xb6352f]));
     expect(hasCoping && hasFlap).toBe(true);
+});
+
+test("timber ends and parasol gores carry their own material coordinates in metres", () => {
+    const board=timberBoard(new T.BoxGeometry(3,.2,.5),[3,.2,.5],0,0).attributes;
+    for (let i=0;i<board.position.count;i++) {
+        expect(board.uv.getX(i)<-.5).toBe(Math.abs(board.normal.getX(i))>.92);
+        if(board.normal.getY(i)>.9) {
+            expect(board.uv.getX(i)).toBeCloseTo(board.position.getX(i)+1.5,5);
+            expect(board.uv.getY(i)).toBeCloseTo(board.position.getZ(i)+.25,5);
+        }
+    }
+    const gore=parasolGore(new T.ConeGeometry(1.4,.57,3,1,true,Math.PI,Math.PI/4)).toNonIndexed();
+    const {position,uv}=gore.attributes;
+    const a=new T.Vector3(), b=new T.Vector3(), u=new T.Vector2(), v=new T.Vector2();
+    for(let i=0;i<position.count;i++) {
+        const j=i%3===2 ? i-2 : i+1;
+        const edge=a.fromBufferAttribute(position,i).distanceTo(b.fromBufferAttribute(position,j));
+        expect(Math.abs(u.fromBufferAttribute(uv,i).distanceTo(v.fromBufferAttribute(uv,j))-edge)).toBeLessThan(.001);
+    }
 });
 
 test("platform seats and canopy posts have separate footprints and leave the boarding aisle free", () => {

@@ -1,87 +1,132 @@
-"""Bake four repeating material swatches. RG store slopes, B reflectance variation and A roughness."""
+"""Bake the ImageGen material source into Harbour's shared 512px GPU data texture.
+
+Run with --sources <four-swatch sheet> <walnut end grain> <awning needlework> to replace the
+offline master. Only surface_grain.png is imported into the game.
+"""
+import argparse
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from scipy.ndimage import gaussian_filter
 
-RECORDS = Path(__file__).resolve().parents[1] / "game/records"
-SIZE, BORDER = 224, 16
+AUTHOR = Path(__file__).resolve().parent
+SOURCE = AUTHOR / "harbour_grain_source.webp"
+OUTPUT = AUTHOR.parent / "game/records/surface_grain.png"
+BORDER, OVERLAP = 16, 22
+# Outer rectangles, including the wrapping gutters. Spend more texels on side grain.
+LAYOUT = {
+    "canvas": (0, 0, 256, 256),
+    "plaster": (256, 0, 256, 256),
+    "walnut": (0, 256, 384, 256),
+    "coating": (384, 256, 128, 96),
+    "end_grain": (384, 352, 128, 96),
+    "hem": (384, 448, 128, 64),
+}
+# Tone contrast, shallow relief, base roughness, roughness variation.
+FINISH = {
+    "canvas": (.21, 1.35, .82, .064),
+    "plaster": (.14, 1.12, .71, .086),
+    "walnut": (.28, .88, .465, .088),
+    "coating": (.065, .80, .46, .052),
+    "end_grain": (.22, 1.05, .52, .085),
+    "hem": (.32, 1.85, .82, .075),
+}
 
 
-def field(rng, radius):
-    a = gaussian_filter(rng.standard_normal((SIZE, SIZE)), radius, mode="wrap")
-    return (a - a.mean()) / max(a.std(), 1e-5)
+def prepare(sheet_path, end_path, cloth_path):
+    with Image.open(sheet_path) as im, Image.open(end_path) as end, Image.open(cloth_path) as cloth:
+        sheet = im.convert("L")
+        w, h = sheet.size
+        # Exclude the quadrant edges. Preserve photographed pixel proportions on every crop.
+        cuts = {}
+        for i, name in enumerate(("canvas", "coating", "plaster", "walnut")):
+            x, y = i % 2 * (w // 2), i // 2 * (h // 2)
+            cuts[name] = sheet.crop((x+7, y+7, x+w//2-7, y+h//2-7))
+        cuts["end_grain"] = end.convert("L")
+        # The two real rows of stitches in the selected ImageGen take are offset
+        # toward the selvedge. Centre the crop on them before resizing.
+        cloth = cloth.convert("L")
+        cw, ch = cloth.size
+        cuts["canvas"] = cloth.crop((7, 7, cw-7, round(ch*.495)))
+        cuts["hem"] = cloth.crop((7, round(ch*.735), cw-7, round(ch*.928)))
+        master = Image.new("L", (1024, 1024))
+        for name, (x, y, w, h) in LAYOUT.items():
+            crop = ImageOps.fit(cuts[name], (2*w, 2*h), Image.Resampling.LANCZOS)
+            master.paste(crop, (2*x, 2*y))
+        master.save(SOURCE, lossless=True, method=6)
 
 
-def pack(height, value, rough):
-    dx = (np.roll(height, 1, axis=1) - np.roll(height, -1, axis=1)) * .5
-    dy = (np.roll(height, 1, axis=0) - np.roll(height, -1, axis=0)) * .5
-    inv = .5 / np.sqrt(1 + dx * dx + dy * dy)
-    return np.dstack((.5 + dx * inv, .5 + dy * inv, value, rough))
+def join_edge(patch, width):
+    """Quilt consecutive rows along their least visible seam, retaining individual fibres."""
+    head, tail = patch[:, :OVERLAP], patch[:, width:width+OVERLAP]
+    difference = head - tail
+    cost = difference**2 + .18*np.gradient(difference, axis=1)**2
+    # Leave both tips of the overlap intact. The seam may move one pixel per row.
+    costs = cost[:, 3:-3].copy()
+    height, span = costs.shape
+    parents = np.zeros((height, span), dtype=np.int8)
+    xs = np.arange(span)
+    for y in range(1, height):
+        previous = np.pad(costs[y-1], 1, constant_values=np.inf)
+        paths = np.stack((previous[:-2], previous[1:-1], previous[2:]))
+        best = paths.argmin(axis=0)
+        parents[y] = best-1
+        costs[y] += paths[best, xs]
+    seam = np.empty(height, dtype=int)
+    seam[-1] = costs[-1].argmin()
+    for y in range(height-1, 0, -1):
+        seam[y-1] = seam[y]+parents[y, seam[y]]
+    mix = np.clip((np.arange(OVERLAP)-seam[:, None]-3+1.5)/3., 0., 1.)
+    out = patch[:, :width].copy()
+    out[:, :OVERLAP] = head*mix+tail*(1-mix)
+    return out
 
 
-def canvas(rng):
-    y, x = (np.indices((SIZE, SIZE)) + .5) / SIZE
-    # Paired warp yarns pass alternately over and under the weft. Slow drift
-    # changes yarn width and dye uptake without introducing panel-sized seams.
-    u = x * 56 + .07 * np.sin(y * np.pi * 4) + .032 * field(rng, (8, 3))
-    v = y * 48 + .06 * np.sin(x * np.pi * 6) + .026 * field(rng, (3, 8))
-    warp = .5 + .5 * np.cos(u * np.pi * 2)
-    weft = .5 + .5 * np.cos(v * np.pi * 2)
-    over = .5 + .5 * np.cos(np.pi * u) * np.cos(np.pi * v)
-    yarn = np.maximum(warp * (.55 + .45 * over), weft * (1 - .45 * over))
-    slub = .55 * field(rng, (10, 1.3)) + .45 * field(rng, (1.1, 7.5))
-    fibre = yarn - yarn.mean()
-    value = .50 + .29 * fibre + .032 * slub + .022 * field(rng, 11)
-    return pack(1.55 * yarn + .12 * slub, value, .82 - .12 * fibre + .022 * slub)
-
-
-def coating(rng):
-    peel = field(rng, 1.15)
-    body = field(rng, 7.5)
-    return pack(.49 * peel + .12 * body, .50 + .024 * peel + .022 * body,
-                .46 - .044 * peel + .024 * body)
-
-
-def plaster(rng):
-    float_marks = field(rng, (5, 17))
-    sand = field(rng, .9)
-    pores = np.maximum(0, -sand - 1.15)
-    return pack(.46 * sand + .65 * float_marks - .8 * pores,
-                .50 + .031 * float_marks + .039 * sand - .061 * pores,
-                .71 + .038 * sand + .046 * pores)
-
-
-def walnut():
-    # Registered colour and pore normals from the photographed café walnut.
-    # Crossfade the extension of each edge into the start of the same cut.
-    def cut(name):
-        with Image.open(RECORDS / name) as im:
-            patch = im.crop((215, 133, 791, 250)).resize((SIZE + BORDER,) * 2, Image.Resampling.LANCZOS)
-            a = np.asarray(patch, dtype=float) / 255
-        t = (np.arange(BORDER) / BORDER)[:, None, None]
-        t = t * t * (3 - 2 * t)
-        for axis in (0, 1):
-            a = np.swapaxes(a, 0, axis)
-            a[:BORDER] = a[SIZE:] * (1 - t) + a[:BORDER] * t
-            a = np.swapaxes(a[:SIZE], 0, axis)
-        return a
-
-    colour = cut("cafe_walnut.jpg") @ np.array([.2126, .7152, .0722])
-    surface = cut("cafe_walnut_surface.png")
-    return np.dstack((surface[:, :, :2], .5 + 1.80 * (colour - colour.mean()), surface[:, :, 2]))
+def swatch(source, name):
+    x, y, outer_w, outer_h = LAYOUT[name]
+    w, h = outer_w-2*BORDER, outer_h-2*BORDER
+    rect = (2*x, 2*y, 2*(x+outer_w), 2*(y+outer_h))
+    extra_h = 0 if name=="hem" else OVERLAP
+    im = ImageOps.fit(source.crop(rect), (w+OVERLAP, h+extra_h), Image.Resampling.LANCZOS)
+    patch = np.asarray(im, dtype=np.float64)/255
+    tile = join_edge(patch, w)
+    if extra_h:
+        tile = join_edge(tile.T, h).T
+    # Discard a broad illumination bias without erasing the material's own figure.
+    slow = gaussian_filter(tile, min(w,h)/6., mode="wrap")
+    detail = tile-tile.mean()-.50*(slow-slow.mean())
+    low, high = np.percentile(detail, (4, 96))
+    detail = np.clip(detail/max(high-low, .015), -1.6, 1.6)
+    if name=="canvas":
+        detail += .9*(gaussian_filter(detail, 2.7, mode="wrap")-gaussian_filter(detail, 15, mode="wrap"))
+    relief = detail-gaussian_filter(detail, 2.8, mode="wrap")
+    tone, strength, base_rough, rough_var = FINISH[name]
+    height = relief*strength
+    dx = (np.roll(height, 1, 1)-np.roll(height, -1, 1))*.5
+    dy = (np.roll(height, 1, 0)-np.roll(height, -1, 0))*.5
+    inv = .5/np.sqrt(1+dx*dx+dy*dy)
+    rough = base_rough-rough_var*relief
+    value = .5+tone*(detail-detail.mean())
+    # The independent BC3 alpha block preserves the fine tone pattern, including
+    # wood grain perpendicular to a highlight. Slopes and roughness are linear data.
+    data = np.dstack((.5+dx*inv, .5+dy*inv, rough, value))
+    pixels = np.uint8(np.rint(255*np.clip(data, 0, 1)))
+    return Image.fromarray(np.pad(pixels, ((BORDER,BORDER),(BORDER,BORDER),(0,0)), mode="wrap"))
 
 
 def build():
-    rng = np.random.default_rng(392)
-    sheet = Image.new("RGBA", (512, 512))
-    for i, swatch in enumerate((canvas(rng), coating(rng), plaster(rng), walnut())):
-        pixels = np.uint8(np.rint(255 * np.clip(swatch, 0, 1)))
-        padded = np.pad(pixels, ((BORDER, BORDER), (BORDER, BORDER), (0, 0)), mode="wrap")
-        sheet.paste(Image.fromarray(padded), ((i % 2) * 256, (i // 2) * 256))
-    sheet.save(RECORDS / "surface_grain.png", optimize=True)
+    with Image.open(SOURCE) as master:
+        sheet = Image.new("RGBA", (512, 512))
+        for name, (x, y, _, _) in LAYOUT.items():
+            sheet.paste(swatch(master.convert("L"), name), (x, y))
+        sheet.save(OUTPUT, optimize=True)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--sources", nargs=3, type=Path, metavar=("SHEET", "CROSSCUT", "NEEDLEWORK"))
+    args = parser.parse_args()
+    if args.sources:
+        prepare(*args.sources)
     build()

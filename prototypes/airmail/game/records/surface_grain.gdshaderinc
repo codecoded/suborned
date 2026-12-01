@@ -1,25 +1,29 @@
-// Channel data stays linear. Each 224-texel swatch has 16 wrapping texels on every edge.
+// Linear data. One lookup for near material detail; every slot has 16 wrapping gutter texels.
 uniform sampler2D grain_sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 
 vec4 material_grain(int kind, vec2 metres) {
-    vec2 cell = vec2(1., 0.), repeat_metres = vec2(.42);
-    float mean_rough = .46;
-    if (kind == 8) {
-        cell = vec2(0.); repeat_metres = vec2(.31, .28); mean_rough = .82;
-    } else if (kind == 6) {
-        cell = vec2(0., 1.); repeat_metres = vec2(1.55, 1.); mean_rough = .71;
-    } else if (kind == 9) {
-        cell = vec2(1.); repeat_metres = vec2(1.50, .23); mean_rough = .512;
+    vec2 origin=vec2(384.,256.), size=vec2(96.,64.);
+    float density=640., mean_rough=.46;
+    if (kind==8) {
+        origin=vec2(0.); size=vec2(224.); density=1050.; mean_rough=.82;
+    } else if (kind==6) {
+        origin=vec2(256.,0.); size=vec2(224.); density=345.; mean_rough=.71;
+    } else if (kind==9) {
+        origin=vec2(0.,256.); size=vec2(352.,224.); density=320.; mean_rough=.465;
+    } else if (kind==10) {
+        origin=vec2(384.,352.); density=150.; mean_rough=.52;
+    } else if (kind==11) {
+        origin=vec2(384.,448.); size=vec2(96.,32.); density=1800.; mean_rough=.82;
     }
-    vec2 tile = metres / repeat_metres;
-    // Differentiate before wrapping. Fade to the swatch average before any
-    // filtered footprint can reach another material at a coarse mip level.
-    vec2 dx = dFdx(tile) * 224., dy = dFdy(tile) * 224.;
-    float footprint = max(length(dx), length(dy));
-    vec4 average = vec4(.5, .5, .5, mean_rough);
-    if (footprint >= 24.) return average;
-    float scale = min(1., 12. / max(footprint, .001)) / 512.;
-    vec2 uv = (cell * 256. + 16. + fract(tile) * 224.) / 512.;
-    return mix(textureGrad(grain_sheet, uv, dx * scale, dy * scale), average,
-               smoothstep(10., 24., footprint));
+    // One physical texel density on both axes, including the long walnut rectangle.
+    vec2 texels=metres*density;
+    vec2 dx=dFdx(metres)*density, dy=dFdy(metres)*density;
+    float footprint=max(length(dx),length(dy));
+    vec4 average=vec4(.5,.5,.5,mean_rough);
+    if (footprint>=24.) return average;
+    float scale=min(1.,12./max(footprint,.001))/512.;
+    vec2 uv=(origin+16.+mod(texels,size))/512.;
+    // Tone gets the independent alpha block. Return the shared RG/brightness/roughness convention.
+    vec4 skin=textureGrad(grain_sheet,uv,dx*scale,dy*scale).rgab;
+    return mix(skin,average,smoothstep(10.,24.,footprint));
 }

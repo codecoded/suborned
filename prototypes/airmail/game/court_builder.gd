@@ -23,7 +23,39 @@ func tool(id: String) -> SurfaceTool:
 func box(at: Vector3, size: Vector3, id: String, angle = 0.):
     var b = BoxMesh.new()
     b.size = size
-    tool(id).append_from(b, 0, Transform3D(Basis(Vector3.UP, angle), at))
+    var piece = timber_board(b, at) if id == "walnut" else b
+    tool(id).append_from(piece, 0, Transform3D(Basis(Vector3.UP, angle), at))
+
+
+func timber_board(box_mesh: BoxMesh, at: Vector3) -> ArrayMesh:
+    # Cabinet stiles are cut vertically and long drawer fronts horizontally.
+    # The exposed ends share the same atlas and material as the broad faces.
+    var size := box_mesh.size
+    var along := size.max_axis_index()
+    var across := (along+1)%3
+    var thick := (along+2)%3
+    if size[across] < size[thick]:
+        var other := across
+        across = thick
+        thick = other
+    var arrays := box_mesh.get_mesh_arrays()
+    var coords: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+    var cut := fposmod(at.x*.37+at.z*.23,1.)
+    var end_scale := minf(150.,minf(94./size[across],62./size[thick]))
+    for i in coords.size():
+        var p: Vector3 = arrays[Mesh.ARRAY_VERTEX][i] + size*.5
+        var n: Vector3 = arrays[Mesh.ARRAY_NORMAL][i]
+        var end_grain := absf(n[along])>.92
+        var u := p[along]+cut*.91
+        var v := p[across if absf(n[thick])>.70 else thick]+cut*.39
+        if end_grain:
+            u=(p[across]*end_scale+1.+cut*(94.-size[across]*end_scale))/150.
+            v=(p[thick]*end_scale+1.+cut*(62.-size[thick]*end_scale))/150.
+        coords[i] = Vector2(-1.-u if end_grain else u,-2.-v)
+    arrays[Mesh.ARRAY_TEX_UV] = coords
+    var mesh := ArrayMesh.new()
+    mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays)
+    return mesh
 
 
 func beam(a: Vector3, b: Vector3, radius: float, id: String, sides = 8):

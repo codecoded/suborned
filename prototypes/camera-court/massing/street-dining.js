@@ -1,5 +1,6 @@
 import * as T from "three";
-import { finish } from "./architectural-finishes.js";
+import { canvasIvory, finish } from "./architectural-finishes.js";
+import { parasolGore } from "./surface-uv.js";
 import { paint as p, cyl } from "./kit.js";
 import { liftFinish } from "./transit-trim.js";
 import { cafeBorder, diningApron, edgeLights, tables, patioBeds } from "./cafe-plan.js";
@@ -9,7 +10,7 @@ function parasol(k, x, z, colour) {
     k.put(cyl(0.037, 0.048, 2.35, 8), x, 1.22, z, p.brass);
     for (let i = 0; i < 8; i++) {
         const segment = new T.CylinderGeometry(0.09, 1.18, 0.41, 3, 1, true, (i * Math.PI) / 4, Math.PI / 4);
-        k.put(segment, x, 2.26, z, i % 2 ? p.cap : colour, { surface: finish.canvas });
+        k.put(parasolGore(segment), x, 2.26, z, i % 2 ? canvasIvory : colour, { surface: finish.canvas, surfaceUV:true });
     }
     k.put(cyl(0.064, 0.07, 0.11, 8), x, 2.51, z, p.brass);
 }

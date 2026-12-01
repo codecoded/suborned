@@ -8,6 +8,9 @@ const stationEnamel = {
 };
 const enamelPigments = new Set([0x427239, 0x213e66, 0xcf735a, 0xb95e47, 0x802f2c, 0x52678b, 0x365d68, 0xa9533e, 0x447770]);
 
+// Cotton reflects less light than ceramic coping in the street daylight grade.
+export const canvasIvory = 0xd7d4cc;
+
 export const citrusLeafTints = [0x33582d,0x577c35,0x708d3c,0x496a2b,0x839645];
 
 export function architecturalFinish(p, pigment, kind, geometry, section, surface) {

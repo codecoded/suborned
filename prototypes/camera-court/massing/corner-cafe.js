@@ -1,6 +1,6 @@
 import * as T from "three";
 import { cyl, paint as p } from "./kit.js";
-import { finish } from "./architectural-finishes.js";
+import { canvasIvory, finish } from "./architectural-finishes.js";
 
 // Dyed canvas on the shopfront picks up the red of the terrace parasols.
 const awningRed = 0xb6352f;
@@ -40,7 +40,7 @@ function awning(k, outline) {
         outer = parallel(outline, 1.05),
         faces = [[], []], clothUV = [[], []];
     const [cx, cz] = outline[0];
-    let length = 0;
+    let length = 0, hem = 0;
     for (let i = 0; i < inner.length; i++) {
         const j = (i + 1) % inner.length,
             a = inner[i],
@@ -48,6 +48,11 @@ function awning(k, outline) {
             c = outer[i],
             d = outer[j];
         const span = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const tx = (b[0] - a[0]) / span, tz = (b[1] - a[1]) / span;
+        // Unfold this cut along its actual outer hem. Both parallel edges of the
+        // trapezium keep their own length, including at the concave corners.
+        const across = Math.hypot((c[0]-a[0])*tz - (c[1]-a[1])*tx, 4.42-4.05);
+        const along = point => hem + (point[0]+cx-c[0])*tx + (point[2]+cz-c[1])*tz;
         const end = length + span;
         for (let u = length; u < end - 1e-7; ) {
             const stripe = Math.floor((u + 1e-7) / 0.51);
@@ -62,20 +67,23 @@ function awning(k, outline) {
             const E = xyz(c, d, t, 3.88),
                 F = xyz(c, d, s, 3.88);
             faces[stripe % 2].push(...A, ...B, ...C, ...A, ...C, ...D, ...E, ...D, ...C, ...E, ...C, ...F);
-            const reach = (a, b) => Math.hypot(a[0]-b[0], a[1]-b[1], a[2]-b[2]);
-            const ca = reach(A,D), cb = reach(B,C);
-            clothUV[stripe % 2].push(u,0, v,0, v,cb, u,0, v,cb, u,ca,
-                u,ca+.17, u,ca, v,cb, u,ca+.17, v,cb, v,cb+.17);
+            const ua=along(A), ub=along(B), uc=along(C), ud=along(D);
+            // The valance stores metres up from its free edge in a separate UV band.
+            // This lets one material sample the needlework only where it was sewn.
+            const bottom=-.875, fold=bottom+.17;
+            clothUV[stripe % 2].push(ua,0, ub,0, uc,across, ua,0, uc,across, ud,across,
+                ud,bottom, ud,fold, uc,fold, ud,bottom, uc,fold, uc,bottom);
             u = v;
         }
         length = end;
+        hem += (d[0]-c[0])*tx + (d[1]-c[1])*tz;
     }
     for (let i = 0; i < 2; i++) {
         const g = new T.BufferGeometry();
         g.setAttribute("position", new T.Float32BufferAttribute(faces[i], 3));
         g.setAttribute("uv", new T.Float32BufferAttribute(clothUV[i], 2));
         g.computeVertexNormals();
-        k.put(g, cx, 0, cz, i ? awningRed : p.cap, { surface: finish.canvas, surfaceUV: true });
+        k.put(g, cx, 0, cz, i ? awningRed : canvasIvory, { surface: finish.canvas, surfaceUV: true });
     }
 }
 function frames(k, ring, y0, y1, spacing, colour) {
