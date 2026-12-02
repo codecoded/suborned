@@ -6,6 +6,7 @@ Exchange Gallery is the finish reference for all dry public paving. The café’
 
 | Surface detail | How it reaches the screen |
 | --- | --- |
+| Daylight sky | One 1024 × 512 panorama stores the blue gradient, cloud highlights and glow towards the sun. The bake reads the street sun from `harbour_floor_light.json` and reprojects the source HDR clouds onto its bearing and elevation. The sky shader samples this texture and composites the distant quays along the horizon. |
 | Daylight bouncing off architecture | A 2048 × 2048 irradiance atlas has charts for the five districts on four public levels. The current Harbour bake traces 64 cosine-weighted rays from each of 872,683 receiving points against the city mesh. Intersected surfaces return reflected daylight and window emission. The café awning also has a visibility-tested disk-light approximation. Godot supplies the direct sun and moving shadows. |
 | The view moving across a stone tile | Nine local captures and five district skylines share a prefiltered radiance atlas. For a tile inside a local capture, the shader intersects its reflected eye ray with the capture box and samples that direction from the capture’s original eye. Outside it, the district skyline supplies distant light. Roughness selects between adjacent prefiltered bands. |
 | Architecture reflected in water | The atom fountain and both Sunset Lido pools have their own 4 × 4 grid of offline captures. A 1536 × 512 texture holds all 48 angular views of the nearby static street. The water shader blends the four closest positions with the wider district reflection. The ripples, moving highlights and jet flow animate in the game. The fountain samples its original mosaic and jet-impact distances from one mipmapped texture. |
@@ -86,6 +87,7 @@ records="$PWD/prototypes/airmail/game/records"
 mkdir -p "$work/mesh" "$work/probes" "$work/frames"
 bun prototypes/camera-court/massing/godot-export.js "$work/mesh"
 bun run guard uv run --python 3.12 --script "$author/kerb_remnants.py" "$work/mesh"
+python3 "$author/harbour_atmosphere.py"
 python3 "$author/office_stage.py" "$work/game"
 bun run guard godot --headless --path "$work/game" --editor --import
 bun run guard godot --headless --path "$work/game" --script "$author/pack_harbour.gd" -- "$work/mesh" "$records"
@@ -99,6 +101,12 @@ bun run guard uv run --python 3.12 --script "$author/harbour_irradiance.py" "$wo
 python3 "$author/office_stage.py" "$work/game"
 bun run guard godot --headless --path "$work/game" --editor --import
 bun run guard godot --headless --path "$work/game" --script "$author/harbour_mirror_mesh.gd" -- "$records/harbour_mirrors.scn"
+bun run guard godot --path "$work/game" --resolution 384x384 --fixed-fps 30 --audio-driver Dummy --script "$author/harbour_radiance.gd" -- --office-review --skytrain "$work/probes"
+python3 "$author/harbour_prefilter.py" "$work/probes" "$records/skytrain_harbour.jpg" --skytrain
+bun run guard godot --path "$work/game" --resolution 384x384 --fixed-fps 30 --audio-driver Dummy --script "$author/harbour_radiance.gd" -- --office-review --tickets "$work/probes"
+python3 "$author/harbour_prefilter.py" "$work/probes" "$records/quay_reflection.jpg" --tickets
+python3 "$author/office_stage.py" "$work/game"
+bun run guard godot --headless --path "$work/game" --editor --import
 bun run guard godot --path "$work/game" --resolution 384x384 --audio-driver Dummy --script "$author/harbour_radiance.gd" -- --office-review "$work/probes"
 bun run guard python3 "$author/harbour_prefilter.py" "$work/probes" "$records/floor_radiance.png"
 bun run guard godot --path "$work/game" --resolution 384x384 --fixed-fps 30 --audio-driver Dummy --script "$author/harbour_radiance.gd" -- --office-review --live-water --water "$work/water-probes"

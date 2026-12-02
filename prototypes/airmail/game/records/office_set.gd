@@ -302,7 +302,7 @@ func lighting():
     sky_mat.shader = preload("res://records/office_sky.gdshader")
     sky_mat.set_shader_parameter("reflections",preload("res://assets/arcade_reflection.jpg"))
     sky_mat.set_shader_parameter("harbour",preload("res://assets/far_quays.png"))
-    sky_mat.set_shader_parameter("daylight",preload("res://assets/sky.hdr"))
+    sky_mat.set_shader_parameter("daylight",preload("res://records/harbour_atmosphere.png"))
     sky.sky_material = sky_mat
     env.sky = sky
     env.background_mode = Environment.BG_SKY
@@ -343,7 +343,6 @@ func lighting():
     sun.shadow_bias = .12
     sun.shadow_normal_bias = 1.45
     add_child(sun)
-    sky_mat.set_shader_parameter("sunward",sun.transform.basis.z)
 
 func set_public_admission(open: bool):
     admission_sign.text="READING ROOM OPEN" if open else "BY APPOINTMENT"
