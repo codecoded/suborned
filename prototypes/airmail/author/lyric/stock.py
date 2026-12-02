@@ -20,7 +20,7 @@ RECTS.update({BULBS:(0,512,256,624), BLADE:(810,512,1024,1024), FEATURE:(0,630,8
               TICKETS:(270,512,565,624), REVUE:(0,756,182,1024), JUPITER:(186,756,368,1024),
               NAME:(375,756,805,930), GRILLE:(572,512,805,624)})
 INSET = 5
-PAL = [(151,43,34), (216,63,30), (186,155,106), (164,178,178),
+PAL = [(133,30,21), (181,48,26), (152,139,114), (167,175,181),
        (215,197,157), (47,39,45), (47,65,74), (91,55,36)]
 ROUGH = [.28,.31,.27,.22,.42,.39,.22,.46]
 MATERIAL = ['enamel','enamel','nickel','nickel','porcelain','basalt','enamel','travertine']
@@ -67,14 +67,15 @@ def panel(slot):
     if slot in (BLADE,FEATURE):
         image.paste((247,222,174),(0,0,w,h))
         if slot==BLADE:
+            image.paste((108,18,32),(0,0,w,h))
             for x,c in [(0,'#a66938'),(2,'#f8d598'),(5,'#b88954'),(w-6,'#b88954'),(w-3,'#f8d598')]:
                 d.line((x,0,x,h),fill=c,width=2)
             # Equal visual weight in five individually set opal cassettes.
             for i,ch in enumerate('LYRIC'):
                 top=round(i*h/5); end=round((i+1)*h/5)
-                d.line((7,top,w-8,top),fill='#c6a980',width=1)
+                d.line((7,top,w-8,top),fill='#832434',width=1)
                 inset={'I':.36,'Y':.16,'L':.22}.get(ch,.17)
-                text_mark(image,ch,(round(w*inset),top+7,round(w*(1-inset)),end-7),dark,(192,145,104))
+                text_mark(image,ch,(round(w*inset),top+7,round(w*(1-inset)),end-7),(255,222,143),(113,60,24))
         else:
             for y in range(8,h,12):d.line((0,y,w,y),fill='#dcc8a4',width=1)
             for y in [1,3,h-4,h-2]:d.line((0,y,w,y),fill='#b0834e',width=1)
@@ -121,6 +122,14 @@ def make():
             image=panel(slot)
             raw=np.asarray(image,dtype=float)+grain[:,:,None]*3.
             image=Image.fromarray(np.uint8(np.clip(raw,0,255)))
+        if slot==WALNUT:
+            with Image.open(GAME/'cafe_walnut.jpg') as walnut:
+                # The cropped leaf is 6:1. The shader restores this physical aspect and lays its grain vertically.
+                veneer=walnut.crop((4,128,764,255)).resize((w,h),Image.Resampling.LANCZOS)
+                sample=np.asarray(veneer,dtype=float)
+                mean=sample.mean(axis=(0,1))
+                image=Image.fromarray(np.uint8(np.clip([91,65,48]+(sample-mean)*.58,0,255)))
+            grain=(np.asarray(image.convert('L'),dtype=float)-54.)/38.
         relief=gaussian_filter(grain,.75)*(.65 if slot<8 else .24)
         if slot==BULBS:
             y,x=np.mgrid[0:h,0:w]

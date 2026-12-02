@@ -144,11 +144,26 @@ func lyric_marquee(t,g):
     if near_mesh==null or far_mesh==null: return
     t.expect(near_mesh.visibility_range_end==far_mesh.visibility_range_begin and near_mesh.custom_aabb==far_mesh.custom_aabb,
         "The blade and canopy change detail together")
-    for lod in [[near_mesh,4700],[far_mesh,1500]]:
+    for lod in [[near_mesh,10000],[far_mesh,2450]]:
         t.expect(lod[0].mesh.get_surface_count()==1 and lod[0].mesh.surface_get_array_index_len(0)<=lod[1]*3
             and lod[0].material_override==near_mesh.material_override,"Lyric single-surface budget for "+str(lod[0].name))
+    for tier in ["Near","Far"]:
+        var trim=near_mesh if tier=="Near" else far_mesh
+        var triangles=trim.mesh.surface_get_array_index_len(0)/3
+        for piece in ["FoyerGlass","CanopyLeaves"]:
+            var item=theatre.find_child(piece+tier,true,false)
+            t.expect(item!=null and item.mesh.get_surface_count()==1 and item.material_override!=null
+                and item.custom_aabb==near_mesh.custom_aabb and item.visibility_range_begin==trim.visibility_range_begin
+                and item.visibility_range_end==trim.visibility_range_end,"Bounded cinema "+piece+tier)
+            if item: triangles+=item.mesh.surface_get_array_index_len(0)/3
+        t.expect(triangles<=(10600 if tier=="Near" else 2850),"Entire cinema fittings, glass and canopy budget at "+tier)
+    var entrance=Vector2(29.,-36.5)
+    var wicket=Vector2(33.1,-36.6)
+    var through=g.nav.route(entrance,wicket)
+    t.expect(not through.is_empty() and through[-1].distance_to(wicket)<.6 and not g.nav.clear(Vector2(35.,-36.5)),
+        "The street-side box office accepts a walk to its public face and blocks the counter")
     var visitors=g.people.district_crowds.matinee
-    t.expect(visitors.legs.size()==visitors.STOPS.size() and visitors.batches.size()==2,
+    t.expect(visitors.legs.size()==visitors.STOPS.size() and visitors.batches.size()==visitors.WARDROBES.size(),
         "The matinee audience can reach its programme, box office and public doors")
     for stop in visitors.STOPS:
         t.expect(g.nav.clear(stop[0]),"Clear Lyric audience stop "+str(stop[0]))

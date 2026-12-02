@@ -6,7 +6,7 @@ export const outlooks = [
     { name: "Fountain Court", camera: { focus: [-60, 4, -11], yaw: 18, pitch: 22, distance: 30 } },
     { name: "Orbit Gardens", camera: { focus: [49, 5, -16], yaw: -68, pitch: 28, distance: 47 } },
     { name: "Crown Circus", camera: { focus: [-276, 10, -160], yaw: -146, pitch: 23, distance: 44 } },
-    { name: "Lyric Cinema", camera: { focus: [38, 10.8, -34], yaw: -36, pitch: 7, distance: 37, bias: 4.5 } },
+    { name: "Lyric Cinema", camera: { focus: [34, 5.5, -36.6], yaw: -59, pitch: 9, distance: 35, bias: 4 } },
     ...quarters.map((d) => ({ name: d.landmark, camera: d.camera })),
 ];
 export function landmarkPicker(select, look) {

@@ -15,6 +15,7 @@ models = {
     "Taxi": "Ground/RFM_CivilianStreamlineTaxiV1", "Micro": "Ground/RFM_CivilianBubbleMicroV1",
     "Wagon": "Ground/RFM_CivilianFamilyWagonV1", "Delivery": "Ground/RFM_ServiceDeliveryVanV1",
     "Tram": "Rail/RFK_RailStreetTramV1",
+    "Sedan": "../civic-street-props/civic-sedan-v1",
 }
 bpy.ops.wm.read_factory_settings(use_empty=True)
 finish = bpy.data.materials.new("Harbour fleet enamel and glass")
@@ -72,6 +73,11 @@ for name, asset in models.items():
                 bsdf=next((n for n in mat.node_tree.nodes if n.type=="BSDF_PRINCIPLED"),None)
                 rgb=list(bsdf.inputs["Base Color"].default_value)[:3] if bsdf else list(mat.diffuse_color)[:3]
                 slot=1 if "glass" in key or "glazing" in key else 2 if any(k in key for k in ["chrome","metal","steel"]) else 3 if "red" in key and "lamp" in key else 4 if any(k in key for k in ["lamp","emiss","light"]) else 5 if "enamel" in key else 0
+                if any(k in key for k in ("rubber","whitewall","leather")): slot=6
+                if name=="Sedan":
+                    # Opaque smoked glazing, chrome spears and ivory whitewalls are separate finishes in this archive.
+                    if "teal" in key: slot=5
+                    if "opal" in key: slot=4
                 kinds.append((rgb,slot))
             clusters={}; remap=[]; ids={}
             for vertex in mesh.vertices:

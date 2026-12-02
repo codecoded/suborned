@@ -3,7 +3,7 @@ extends RefCounted
 const LANES = preload("res://roadkit/lanes.json")
 const PLAN = preload("res://roadkit/precinct.json")
 const FLEET = preload("res://roadkit/fleet.glb")
-const TYPES = ["Taxi","Micro","Delivery","Wagon"]
+const TYPES = ["Taxi","Sedan","Delivery","Wagon","Micro"]
 const LACQUERS = [Color(0,0,0),Color("#397d82"),Color("#c87962"),Color("#83a695"),Color("#afb9bd"),Color("#b89454")]
 var routes = []
 var fleet = []
@@ -78,6 +78,17 @@ func setup(host,network=LANES.data,stops=PLAN.data.crossings):
     rail_stops = network.tram.stops
     tram = body(host,assets.TramNear,Vector3(rail_stops[1],-.147,network.tram.z),PI*.5)
     tram.name = "Fountain Quay shuttle"
+
+func parked_sedan(host,at,heading,colour):
+    # Both levels use the tyre contact datum of the moving fleet. No traffic or animation ticks.
+    var shared_bounds=assets.SedanNear.get_aabb().merge(assets.SedanFar.get_aabb())
+    for tier in ["Near","Far"]:
+        var node=body(host,assets["Sedan"+tier],at,heading,colour)
+        node.name="Parked sedan "+tier
+        node.custom_aabb=shared_bounds
+        node.visibility_range_begin=48. if tier=="Far" else 0.
+        node.visibility_range_end=48. if tier=="Near" else 0.
+        if tier=="Far": node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func position_car(car,cam):
     var curve = routes[car.lane]

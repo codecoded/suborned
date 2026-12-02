@@ -212,8 +212,13 @@ func _ready():
         if mass.id=="cafe":
             occluders.append([section,[AABB(Vector3(r[0],3.58,r[1]),Vector3(r[2],mass.h-3.58,r[3])),
                 AABB(Vector3(r[0],0,r[1]),Vector3(.22,3.58,r[3]))]])
+        elif mass.id=="lyric":
+            # Sight through the street foyer extends to its back wall; the upper screen and offices are solid.
+            occluders.append([section,[AABB(Vector3(r[0],5.5,r[1]),Vector3(r[2],mass.h-5.5,r[3])),
+                AABB(Vector3(r[0]+5.25,0,r[1]),Vector3(r[2]-5.25,5.5,9.6))]])
         else:
-            occluders.append([section,[AABB(Vector3(r[0],0,r[1]),Vector3(r[2],mass.h,r[3]))]])
+            var base=float(mass.get("base",0.))
+            occluders.append([section,[AABB(Vector3(r[0],base,r[1]),Vector3(r[2],mass.h-base,r[3]))]])
     var covers=[]
     for i in layout.HARBOUR.data.decks.size():
         for r in layout.HARBOUR.data.decks[i]:
@@ -234,18 +239,33 @@ func place_lyric_marquee(auditorium: Node3D, centre: Vector2):
     var fittings = preload("res://records/lyric_marquee.glb").instantiate()
     auditorium.add_child(fittings)
     fittings.position = Vector3(centre.x,0,centre.y)
-    var near: MeshInstance3D = fittings.get_node("MarqueeNear")
-    var far: MeshInstance3D = fittings.get_node("MarqueeFar")
-    near.material_override = preload("res://records/lyric_marquee.tres")
-    far.material_override = near.material_override
-    # Use identical bounds and distance so the four-sided sign stays legible in a moving shot.
-    var shared_bounds = near.get_aabb().merge(far.get_aabb())
-    near.custom_aabb = shared_bounds
-    far.custom_aabb = shared_bounds
-    near.visibility_range_end = 54.
-    far.visibility_range_begin = near.visibility_range_end
-    near.visibility_range_end_margin = 0.
-    far.visibility_range_begin_margin = 0.
+    var finishes = {"Marquee": preload("res://records/lyric_marquee.tres"), "FoyerGlass": heritage.glass,
+        "CanopyLeaves": preload("res://records/lyric_foliage.tres")}
+    var shared_bounds: AABB = fittings.get_node("MarqueeNear").get_aabb()
+    for child in fittings.get_children():
+        if child is MeshInstance3D: shared_bounds=shared_bounds.merge(child.get_aabb())
+    for piece in finishes:
+        for tier in ["Near","Far"]:
+            var mesh:MeshInstance3D = fittings.get_node(piece+tier)
+            mesh.material_override = finishes[piece]
+            mesh.custom_aabb = shared_bounds
+            mesh.visibility_range_end = 54. if tier=="Near" else 0.
+            mesh.visibility_range_begin = 54. if tier=="Far" else 0.
+            mesh.visibility_range_begin_margin = 0.
+            mesh.visibility_range_end_margin = 0.
+            if piece=="FoyerGlass": mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    # One short-range diffuse fill reaches the visitors and counters sheltered from the sun.
+    var light=OmniLight3D.new()
+    light.name="Foyer ceiling"
+    light.position=Vector3(-7.10,3.72,-.70)
+    light.light_color=Color("#ffd39a")
+    light.light_energy=1.55
+    light.omni_range=7.4
+    light.light_specular=.53
+    light.distance_fade_enabled=true
+    light.distance_fade_begin=31.
+    light.distance_fade_length=14.
+    fittings.add_child(light)
 
 func place_ticket_office():
     var hall = layout.HARBOUR.data.ticketHall
@@ -441,6 +461,8 @@ func street():
     gate.finish()
     motor_gate.position = Vector3(8.08,0,-5.7)
     traffic.setup(self)
+    # West kerb, opposite the matinee. Both wheels stay on the road and the Apron crossing stays open.
+    traffic.parked_sedan(self,Vector3(17.35,-.145,-35.65),0.,2)
 
 func street_time(t):
     infrastructure.update()

@@ -1,3 +1,5 @@
+import lyric from "./lyric-plan.json";
+
 // The public end of the Orbit Gardens parcel fronts Apron Road. Coordinates match the civic plan.
 export const gardensPlot = [28, -47, 78.5, 53];
 export const apronCrossings = [-24, -4].map((z) => [15.65, z - 2.1, 12.7, 4.2]);
@@ -32,13 +34,17 @@ export const gardenPiers = [
     [71.9, -5.05, 1],
 ];
 export const nave = { x: 77, z: -21, length: 22, radius: 11, spring: 3.25, rise: 12.9 };
-export const cinema = { id: "lyric", rect: [30.4, -42.6, 19.1, 12.35], h: 14.5 };
+export const cinema = { id: "lyric", rect: lyric.parcel, h: lyric.roof };
 export const post = { id: "tube_post", rect: [32.2, -1.4, 23.6, 6.3], h: 7.6 };
 export const postTower = { id: "post_tower", rect: [32.3, -1.1, 8.3, 5.6], h: 72 };
-export const ticketBooth = { id: "lyric_booth", rect: [35.8, -30.5, 4.8, 2.1], h: 3.45 };
+export const ticketBooth = { id: "lyric_booth", rect: [33.76, -38.43, 1.73, 3.76], h: 3.45 };
 export const postCounter = { id: "tube_counter", rect: [44.1, -3.75, 9.9, 0.78], h: 1.15 };
-export const marqueeBlade = { id: "lyric_blade", rect: [35.35, -32.1, 1.45, 3.8], h: 33 };
-export const gardenMasses = [cinema, post, postTower, ticketBooth, postCounter, marqueeBlade];
+const [lx, lz, lw, ld] = cinema.rect;
+const blade = lyric.blade;
+export const marqueeBlade = { id: "lyric_blade", rect: [
+    lx + lw/2 + blade.centre[0] - blade.depth/2, lz + ld/2 + blade.centre[1] - blade.width/2, blade.depth, blade.width
+], h: blade.height, base: blade.base };
+export const gardenMasses = [cinema, { id: "lyric_studios", rect: lyric.studios, h: 18.65 }, post, postTower, ticketBooth, postCounter, marqueeBlade];
 // Solid borders hold the glass ribs and the growing beds. Both axial portals stay open.
 export const gardenBeds = [
     [77, -28.6, 18.6, 5.3],
@@ -59,6 +65,7 @@ export const naveSills = [
 ];
 export const gardenObstacles = [
     ...gardenBeds,
+    [lyric.trees[0][0], lyric.trees[0][1], 1.65, 1.65],
     ...naveSills,
     // Behind the horseshoe counter is the clerk’s working aisle.
     [49.05, -2.43, 9.9, 2.58],

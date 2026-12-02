@@ -2,7 +2,9 @@ import * as T from "three";
 import { paint as p, cyl, hoop } from "./kit.js";
 import { shell, rounded, oval, section } from "./sections.js";
 import { lettering } from "./garden-forms.js";
-import { cinema, post, postCounter, ticketBooth, gardenVase, tubeLine } from "./orbit-plan.js";
+import { rehearsalWing } from "./lyric-studios.js";
+import { lyricEnvelope } from "./lyric-frontage.js";
+import { cinema, post, postCounter, gardenVase, tubeLine } from "./orbit-plan.js";
 
 const coral = 0xcf735a,
     amber = 0xffdc91,
@@ -12,87 +14,25 @@ export function lyricCinema(k) {
         x = left + w / 2,
         z = back + d / 2;
     k.section("lyric");
-    // The auditorium is deep at the screen end; the wrap of foyer glass is only one storey.
-    k.put(
-        shell(rounded, [
-            [0, w - 1.18, d - 1.18],
-            [4.02, w - 1.18, d - 1.18],
-            [4.25, w, d],
-            [4.5, w - 0.65, d - 0.35],
-            [10.7, w - 0.65, d - 0.35],
-            [12.1, w - 2.4, d - 1.9],
-        ]),
-        x,
-        0,
-        z,
-        p.stone,
-    );
-    for (const [y, width, depth, colour] of [
-        [3.87, w - 0.96, d - 0.91, 0x76583f],
-        [4.25, w + 0.55, d + 0.65, p.cap],
-        [10.6, w, d, 0x65404c],
-        [12.0, w - 1.7, d - 1.1, p.cap],
-    ])
-        k.block(x, y, z, width, 0.33, depth, colour, 2.5);
-    k.put(cyl(0.28, 0.38, 0.6, 16), gardenVase.x, 1.02, gardenVase.z, p.gallery);
-    k.put(cyl(0.33, 0.17, 0.47, 20), gardenVase.x, 1.53, gardenVase.z, p.brass);
-    k.put(cyl(0.25, 0.25, 0.02, 20), gardenVase.x, 1.77, gardenVase.z, p.recess);
-    // This envelope also supplies the overhang and red bounce to the paving bake.
+    // The screen sits at the back. The two occupied floors step away from the bright street foyer.
+    // The west bay is open at grade. Its bronze doors and the public counter are in the player kit.
+    k.block(x+2.36, 3.32, z-1.45, 13.7, 6.64, 8.75, p.stone, .55);
+    for (const [y, height, width, depth, finish, window] of [
+        [6.76,.45,15.00,9.3,p.stone,false],
+        [7.28,.61,14.75,9.0,p.stone,false],
+        [8.52,1.87,14.58,8.83,0x967752,true],
+        [9.65,.39,14.97,9.20,p.cap,false],
+        [10.47,1.26,12.43,7.6,p.stone,false],
+        [11.22,.24,12.66,7.8,p.cap,false],
+    ]) k.block(x+2.60,y,z-1.48,width,height,depth,finish,1.70,window ? {window:true} : {});
+    rehearsalWing(k);
+    k.section("lyric");
+    k.put(cyl(.28,.38,.60,16),gardenVase.x,1.02,gardenVase.z,p.gallery);
+    k.put(cyl(.33,.17,.47,20),gardenVase.x,1.53,gardenVase.z,p.brass);
+    k.put(cyl(.25,.25,.02,20),gardenVase.x,1.77,gardenVase.z,p.recess);
     k.section("lyric_fittings");
-    for (const [y, width, height, depth, colour] of [
-        [4.42, 22.8, .27, 17.1, 0xda4928],
-        [4.65, 23.18, .20, 17.48, p.brass],
-        [5.21, 23.10, 1.06, 17.4, 0x982b35],
-        [5.84, 23.00, .16, 17.3, p.brass],
-    ]) k.block(x, y, z+.75, width, height, depth, colour, 3.8);
-    for (const side of [-1, 1]) {
-        k.block(x + side * 6.15, 2.75, -30.12, 5.45, 2.7, 0.25, p.glazing, 0.1, { window: true });
-        for (const off of [-1.74, 0, 1.74]) k.block(x + side * 6.15 + off, 2.8, -29.95, 0.12, 2.75, 0.15, p.brass);
-    }
-    for (let i = 0; i < 3; i++) {
-        const px = 45.75 + i * 1.22;
-        k.block(px, 2.49, -30.05, 1.13, 3.43, 0.34, p.recess, 0.08);
-        k.block(px, 2.84, -29.85, 0.93, 2.05, 0.12, p.glazing, 0.02, { window: true });
-        k.block(px - 0.16, 2.03, -29.76, 0.075, 0.54, 0.07, p.brass);
-    }
-    const [a, b, bw, bd] = ticketBooth.rect,
-        bx = a + bw / 2,
-        bz = b + bd / 2;
-    k.block(bx, 1.41, bz, bw, 1.36, bd, petrol, 0.5);
-    k.block(bx, 2.63, bz, bw - 0.23, 1.1, bd - 0.23, p.glazing, 0.36, { window: true });
-    k.block(bx, 2.04, bz, bw + 0.24, 0.14, bd + 0.32, p.brass, 0.55);
-    k.block(bx, 3.39, bz, bw + 0.44, 0.27, bd + 0.38, p.cap, 0.55);
-    // A backlit double-sided blade rises through the roof, visible from the railway.
-    k.block(36.1, 15.8, -30.2, 1.48, 30.8, 3.72, p.cap, 0.55);
-    k.put(
-        section(
-            [
-                [-0.74, 0],
-                [0.74, 0],
-                [0.7, 2.4],
-                [0.35, 3.0],
-                [-0.3, 2.8],
-                [-0.7, 2.1],
-            ],
-            3.45,
-        ),
-        36.1,
-        30.05,
-        -30.2,
-        p.cap,
-    );
-    for (const side of [-1, 1]) {
-        k.block(36.1 + side * 0.75, 19.4, -30.2, 0.16, 22.35, 2.67, 0xffe3ab, 0.05);
-        lettering(k, "LYRIC", 36.1 + side * 0.84, 26.2, -30.2, 2.26, 0x7b2631, (side * Math.PI) / 2, true);
-    }
-    k.block(36.1, 18.5, -28.33, 0.3, 27.5, 0.15, amber, 0.08);
-    // Two enamel programme cases sit against the auditorium wall, off the stairs.
-    for (const px of [32.55, 42.55]) {
-        k.block(px, 2.68, -30.02, 1.56, 2.54, 0.28, p.brass, 0.095);
-        k.block(px, 2.68, -29.85, 1.37, 2.34, 0.085, petrol, 0.05);
-        k.put(new T.TorusGeometry(0.47, 0.051, 5, 24), px, 2.75, -29.78, amber, { roll: -0.45 });
-        k.put(cyl(0.24, 0.24, 0.055, 20).rotateX(Math.PI / 2), px + 0.14, 2.95, -29.76, coral);
-    }
+    // The exact frontage profile is shared with the Godot model and the offline pavement bake.
+    lyricEnvelope(k,x,z);
     k.section("");
 }
 

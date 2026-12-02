@@ -1,4 +1,5 @@
 // Geometry, plans and walking all use the Godot precinct coordinate system in metres.
+import lyric from "./lyric-plan.json";
 import office from "../../airmail/game/records/office_precinct.json";
 import civic from "../../airmail/game/roadkit/precinct.json";
 import {
@@ -73,6 +74,7 @@ export const plots = [
     ...Object.values(office.plots),
     southPlot,
     gardensPlot,
+    lyric.studiosWalk,
     ...outerPrecincts.map((r) => r.plot),
     ...circusWalks,
     [zephyr.origin[0] - 17.5, zephyr.origin[1] - 50, 32, 5.8],
@@ -112,6 +114,7 @@ export const masses = [
 // Clear pedestrian space inside the street wall, including the outer threshold.
 export const publicPassages = {
     cafe: cafeMass.porch,
+    lyric: lyric.publicPorch,
     exchange: [-69.92, -29.48, 4.05, 2.13],
     clock_hall: [-43.75, -35.19, 5.2, 7.74],
     records: [-2.3, -6.53, 4.6, 3.35],
@@ -272,7 +275,7 @@ export function canStand(x, z, level) {
         return false;
     if (
         masses.some((m) => {
-            if (m.id === "tickets") return false;
+            if (m.id === "tickets" || (m.base && heights[level] + 1.9 < m.base)) return false;
             if (m.h <= heights[level] + 0.15 || !contains(m.rect, x, z, -0.28)) return false;
             if (m.id === "cafe" && !insideCafe(x, z, 0.28)) return false;
             if (level === 0 && publicPassages[m.id] && contains(publicPassages[m.id], x, z)) return false;

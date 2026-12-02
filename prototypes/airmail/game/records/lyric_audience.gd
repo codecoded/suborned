@@ -1,14 +1,18 @@
 extends RefCounted
 # A small circulating matinee audience. Two local wardrobe batches share the city's baked poses.
-const BOX_CENTRE = Vector2(38.,-26.)
-const PATRONS = 6
+const BOX_CENTRE = Vector2(36.,-31.)
+const PATRONS = 16
+const WARDROBES = [2,4,5,6]
 # Street, west steps, programme, counter, entrance, south steps and the walk back.
 # Each held stop includes its duration and the direction the patron faces.
 const STOPS = [
-    [Vector2(28.5,-27.65),0.,0.], [Vector2(32.55,-27.65),2.5,PI],
-    [Vector2(37.60,-27.78),4.,PI], [Vector2(42.53,-28.70),2.2,PI],
-    [Vector2(46.18,-28.72),3.2,PI], [Vector2(45.,-25.4),0.,0.],
-    [Vector2(45.,-21.3),0.,0.], [Vector2(36.8,-20.1),0.,0.], [Vector2(28.7,-24.1),0.,0.]
+    [Vector2(29.1,-41.7),2.,PI*.45], [Vector2(29.2,-37.8),1.8,PI*.5],
+    [Vector2(32.1,-37.6),3.2,PI*.43], [Vector2(33.1,-36.6),4.2,PI*.5],
+    [Vector2(31.1,-35.4),.6,PI], [Vector2(29.3,-34.1),1.7,PI*.28],
+    [Vector2(28.5,-27.65),0.,0.], [Vector2(32.55,-27.65),1.6,PI],
+    [Vector2(42.53,-28.70),2.2,PI], [Vector2(46.18,-28.72),3.2,PI],
+    [Vector2(45.,-21.3),0.,0.], [Vector2(29.,-24.1),0.,0.],
+    [Vector2(28.7,-33.6),0.,0.], [Vector2(28.9,-40.0),1.6,-PI*.45]
 ]
 var legs = []
 var batches = []
@@ -31,19 +35,23 @@ func build(host,paint,outfits,nav):
         var travel = length/1.15
         legs.append({"curve":line,"length":length,"travel":travel,"start":period,"hold":dest[1],"facing":dest[2]})
         period+=travel+dest[1]
-    for i in 2:
+    for i in WARDROBES.size():
         var mm = MultiMesh.new()
         mm.transform_format=MultiMesh.TRANSFORM_3D
         mm.use_custom_data=true
-        mm.mesh=outfits[i].mesh
-        mm.instance_count=PATRONS/2
-        mm.custom_aabb=AABB(Vector3(-12.,-.1,-5.),Vector3(23.,3.2,13.))
+        mm.mesh=outfits[WARDROBES[i]].mesh
+        mm.instance_count=PATRONS/WARDROBES.size() + (1 if i==0 else 0)
+        mm.custom_aabb=AABB(Vector3(-9.,-.1,-12.),Vector3(21.,3.2,24.))
         var batch=MultiMeshInstance3D.new()
         batch.multimesh=mm
         batch.position=Vector3(BOX_CENTRE.x,0.,BOX_CENTRE.y)
         batch.material_override=paint
         host.add_child(batch)
         batches.append(mm)
+    # A member of staff at the wicket shares its wardrobe batch and idle pose.
+    var clerk=Vector3(34.77-BOX_CENTRE.x,.04,-36.48-BOX_CENTRE.y)
+    batches[0].set_instance_transform(PATRONS/WARDROBES.size(),Transform3D(Basis(Vector3.UP,-PI*.5),clerk))
+    batches[0].set_instance_custom_data(PATRONS/WARDROBES.size(),Color(.11,.43,0.,1.))
     advance(0.,nav)
 
 func advance(t,nav):
@@ -66,6 +74,6 @@ func advance(t,nav):
             walk=1.-smoothstep(leg.travel-.12,leg.travel+.26,elapsed)
             yaw=lerp_angle(yaw,leg.facing,1.-walk)
         var local=Vector3(p.x-BOX_CENTRE.x,nav.floor_height(p)+.025,p.y-BOX_CENTRE.y)
-        var mm=batches[i%2]
-        mm.set_instance_transform(i/2,Transform3D(Basis(Vector3.UP,yaw),local))
-        mm.set_instance_custom_data(i/2,Color(fposmod(dist/1.35,1.)*.25,(17.+12.*fposmod(t/8.8+i*.618,1.))/64.,walk,1.))
+        var mm=batches[i%WARDROBES.size()]
+        mm.set_instance_transform(i/WARDROBES.size(),Transform3D(Basis(Vector3.UP,yaw),local))
+        mm.set_instance_custom_data(i/WARDROBES.size(),Color(fposmod(dist/1.35,1.)*.25,(17.+12.*fposmod(t/8.8+i*.618,1.))/64.,walk,1.))
