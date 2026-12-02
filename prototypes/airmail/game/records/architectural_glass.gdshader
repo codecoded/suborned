@@ -13,10 +13,11 @@ void vertex(){
 void fragment(){
     vec3 n=normalize(outward);
     vec3 horizontal=normalize(vec3(n.z,0.,-n.x)+vec3(.00001));
-    vec2 m=vec2(dot(world,horizontal),world.y);
+    bool rooflight=cut==5;
+    vec2 m=vec2(dot(world,horizontal),rooflight?dot(world,normalize(cross(n,horizontal))):world.y);
     vec4 plate=texture(glass_stock,m*vec2(.65,.55));
     bool amber=cut==1 || cut==4;
-    bool reeded=cut==1 || cut==2;
+    bool reeded=cut==1 || cut==2 || rooflight;
     float reed=reeded?texture(glass_stock,m*vec2(1.85,.42)).b-.5:0.;
     n=normalize(n+horizontal*((plate.r-.5)*.043+reed*.24)+vec3(0.,(plate.g-.5)*.033,0.));
     vec3 eye=normalize(CAMERA_POSITION_WORLD-world);
@@ -27,12 +28,12 @@ void fragment(){
     if(OUTPUT_IS_SRGB) environment=1.055*pow(max(environment,vec3(.00001)),vec3(1./2.4))-.055;
     float fres=pow(1.-clamp(dot(n,eye),0.,1.),3.);
     // The lobby is optically clear face-on. The high glass has amber body colour and moulded returns.
-    vec3 tint=amber?vec3(.67,.29,.10):(cut==3?vec3(.47,.38,.29):vec3(.50,.55,.55));
+    vec3 tint=amber?vec3(.67,.29,.10):(rooflight?vec3(.32,.53,.65):(cut==3?vec3(.47,.38,.29):vec3(.50,.55,.55)));
     ALBEDO=mix(tint,environment,.47+.26*fres)*.65;
     EMISSION=environment*(.40+.39*fres)+(amber?vec3(.115,.064,.023)*(.75+reed*.47):vec3(0.));
     NORMAL=normalize(mat3(VIEW_MATRIX)*n);
     ROUGHNESS=.14+.12*plate.a+(reeded?.045:0.);
     SPECULAR=.64;
-    float body=cut==4?.25:(amber?.40:(cut==3?.19:(reeded?.23:.115)));
+    float body=rooflight?.49:(cut==4?.25:(amber?.40:(cut==3?.19:(reeded?.23:.115))));
     ALPHA=clamp(body+.49*fres+reed*.068,0.,.86);
 }

@@ -10,29 +10,51 @@ def studio_bounds():
     x,z,w,d=PLAN['studios']
     return x+w/2-(lx+lw/2),z+d/2-(lz+ld/2),w,d
 
-def wing_roof(p,near):
+def northlight(p,glass,x,z,width,near):
+    # The curb surrounds a silvered light well. The glass slopes up to a flashed ridge.
+    half=width/2;front=z-1.16;rear=z+1.02
+    for zz in (front,rear):p.box((x,18.96,zz),(width+.22,.35,.16),STONE)
+    for xx in (x-half,x+half):p.box((xx,18.96,z-.07),(.15,.35,2.22),STONE)
+    def slope(xx):return [(xx,19.09,front-.035),(xx,19.81,rear+.035)]
+    left,right=slope(x-half),slope(x+half)
+    glass.face([left[0],right[0],right[1],left[1]],0,outward=(0,1,-.33),signal=5)
+    p.face([left[1],right[1],(x+half,19.05,rear),(x-half,19.05,rear)],BRONZE,outward=(0,0,1))
+    for sign,ends in ((-1,left),(1,right)):
+        p.face([ends[0],ends[1],(ends[1][0],19.07,rear)],GOLD,outward=(sign,0,0))
+    # A satin reflector and dark louvres are visible below the lens at street and train angles.
+    p.face([(x-half+.09,18.90,front+.06),(x+half-.09,18.90,front+.06),
+            (x+half-.09,19.04,rear-.05),(x-half+.09,19.04,rear-.05)],OPAL,outward=(0,1,0))
+    if near:
+        for i in range(4):
+            zz=front+.34+i*.46
+            p.face([(x-half+.12,18.99,zz),(x+half-.12,18.99,zz),
+                    (x+half-.12,19.075,zz+.15),(x-half+.12,19.075,zz+.15)],BRONZE,outward=(0,1,-.5))
+    def strip(a,b,w,h):
+        if near:bar(p,a,b,w,h,GOLD)
+        else:
+            dx=b[0]-a[0];dz=b[2]-a[2];l=hypot(dx,dz);u,v=dz*w/(2*l),-dx*w/(2*l)
+            p.face([(q[0]+k*u,q[1]+.02,q[2]+k*v) for q,k in ((a,-1),(a,1),(b,1),(b,-1))],
+                   GOLD,outward=(0,1,0))
+    for i in range(5 if near else 4):
+        a,b=slope(x-half+i*width/(4 if near else 3));strip(a,b,.105,.095)
+    strip(left[0],right[0],.16,.09);strip(left[1],right[1],.17,.10)
+
+def wing_roof(p,glass,near):
     x,z,w,d=studio_bounds();segments=4 if near else 2
     def row(inset,y):return course((w-2*inset,d-2*inset,max(.30,1.36-inset)),(x,z),y,segments)
     # A slight fall to the scuppers, a fully flashed parapet and stone coping on four sides.
     outside=row(-.05,18.63); lip=row(-.07,19.02); cap=row(.19,19.10); ins=row(.26,18.79)
-    band(p,outside,lip,STONE);band(p,lip,cap,GOLD);band(p,cap,ins,BRONZE);top(p,ins,TAR)
+    band(p,outside,lip,STONE);band(p,lip,cap,GOLD);band(p,cap,ins,BRONZE);top(p,ins,TAR,10)
     if near:
         for u in range(-7,9,2):
             bar(p,(x+u,18.806,z-d/2+.73),(x+u,18.806,z+d/2-.73),.035,.025,BRONZE)
-    # A pair of northlights over rehearsal; low enough to keep the railway's swept corridor free.
-    for offset in [-4.5,3.50]:
-        ridge=z-4.63
-        p.box((x+offset,18.94,ridge),(3.16,.31,1.69),BRONZE)
-        a=[(x+offset-1.48,19.08,ridge-.73),(x+offset+1.48,19.08,ridge-.73),
-           (x+offset+1.48,19.58,ridge+.51),(x+offset-1.48,19.58,ridge+.51)]
-        p.face(a,BRONZE,outward=(0,1,-.30))
-        p.face([a[2],a[3],(a[3][0],19.08,a[3][2]),(a[2][0],19.08,a[2][2])],PLASTER,outward=(0,0,1))
-        for side in (0,1):
-            a0,a1=a[side],a[3-side]
-            p.face([a0,a1,(a1[0],19.08,a1[2])],GOLD,outward=(side*2-1,0,0))
-        for i in range(4):
-            xx=x+offset-1.42+i*.945
-            bar(p,(xx,19.095,ridge-.73),(xx,19.59,ridge+.52),.055,.040,GOLD)
+    # Keep the two northlights and the extract hood below the train's swept corridor.
+    northlight(p,glass,x-3.91,z-4.48,5.74,near)
+    northlight(p,glass,x+3.07,z-4.48,4.87,near)
+    vent=Elevation(x+3.14,z+5.18,0,1)
+    vent.box(p,0,19.04,0,2.70,.49,1.36,STONE)
+    vent.face(p,0,19.07,2.40,.31,.697,SHUTTER,0,True)
+    vent.box(p,0,19.335,0,2.85,.13,1.50,GOLD)
     for yy,finish in [(4.53,RUBY),(15.87,RUBY),(18.18,BRONZE)]:
         a=row(-.012,yy);b=row(-.017,yy+(.20 if finish==RUBY else .088))
         band(p,a,b,finish)
@@ -200,7 +222,7 @@ def studios(p,glass,near):
     corner=Elevation(x-w/2+.34,z-d/2+.34,-2**-.5,-2**-.5)
     corner.distant=not near
     stage_front(p,back,corner,near,w/2)
-    wing_roof(p,near)
+    wing_roof(p,glass,near)
 
 def promenade(p,glass,near):
     # The first-floor salon wraps the public foyer. Its recessed seats, back wall and crown lights are real solids.

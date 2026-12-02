@@ -49,6 +49,15 @@ void fragment() {
         ROUGHNESS=.15;METALLIC=.28;
         EMISSION*=1.65;
     }
+    if(light_zone==10) {
+        // Lap joints across mineral roofing rolls. Derivative filtering keeps the seams quiet at squad zoom.
+        vec2 course=vec2(UV.x/5.9+.37*mod(floor(UV.y/1.68),3.),UV.y/1.68);
+        vec2 edge=abs(fract(course+.5)-.5);
+        vec2 seam=1.-smoothstep(vec2(.0015),vec2(.005,.014)+fwidth(UV)/vec2(5.9,1.68),edge);
+        vec3 mineral=vec3(dot(dye,vec3(.30,.59,.11)))*vec3(.91,.97,1.02);
+        ALBEDO=mix(dye,mineral,.78)*(1.-.12*max(seam.x,seam.y));
+        ROUGHNESS=.75;
+    }
     if(light_zone==3) { EMISSION+=dye*vec3(.64,.38,.16); }
     if(light_zone==4) { EMISSION+=vec3(.14,.096,.047)*dye; }
     if(light_zone==5) {

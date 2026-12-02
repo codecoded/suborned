@@ -168,6 +168,7 @@ func lyric_marquee(t,g):
             "The complete stage wing and its glazing stay bounded at "+tier)
         t.expect(wing.material_override==crown.material_override and pane.material_override==
             theatre.find_child("FoyerGlass"+tier,true,false).material_override,"Both elevations share the glass and stone stock")
+        t.expect(pane.get_aabb().end.y>19.7,"The rehearsal northlights retain their optical glazing at "+tier)
         if crown: lyric_rail_clearance(t,g,crown)
     var entrance=Vector2(29.,-36.5)
     var wicket=Vector2(33.1,-36.6)

@@ -50,11 +50,11 @@ def band(p,a,b,slot,signal=0):
         p.face([start,end,b[j],b[i]],slot,coords,n,signal=signal)
         length+=span
 
-def top(p,points,slot):
+def top(p,points,slot,signal=0):
     # Triangulate from an interior point. Collinear coping vertices would make a triangle fan at a corner degenerate.
     centre=tuple(sum(v[i] for v in points)/len(points) for i in range(3))
     for a,b in zip(points,points[1:]+points[:1]):
-        p.face([a,b,centre],slot,outward=(0,1,0))
+        p.face([a,b,centre],slot,outward=(0,1,0),signal=signal)
 
 class Elevation:
     """Local u increases to a viewer's right. v measures projection toward that viewer."""
