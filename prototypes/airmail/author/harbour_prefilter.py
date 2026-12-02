@@ -154,6 +154,8 @@ if __name__=="__main__":
     parser.add_argument("--water",action="store_true",help="Bake the local water reflection field from static street captures")
     parser.add_argument("--skytrain",action="store_true",help="Bake the elevated Rocket Market reflection")
     parser.add_argument("--tickets",action="store_true",help="Bake the static Quay panorama for the clock pavilion")
+    parser.add_argument("--lyric",action="store_true",help="Bake the Lyric's street and railway panorama")
     args=parser.parse_args()
-    if args.tickets or args.skytrain: panorama(args.captures,args.output,"skytrain" if args.skytrain else "tickets")
+    if args.tickets or args.skytrain or args.lyric:
+        panorama(args.captures,args.output,"skytrain" if args.skytrain else ("lyric" if args.lyric else "tickets"))
     else: build(args.captures,args.output,args.samples,args.water)

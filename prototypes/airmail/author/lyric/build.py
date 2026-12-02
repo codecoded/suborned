@@ -1,4 +1,4 @@
-"""Build the surveyed Lyric street foyer, luminous canopy, blade and street trees."""
+"""Build the Lyric cinema, projection lantern and attached rehearsal wing at both viewing distances."""
 from pathlib import Path
 import argparse
 from PIL import Image
@@ -9,10 +9,13 @@ from foyer import millwork, street_windows
 from metalwork import board
 from planting import trees
 from salon import salon
+from palace_stock import make_palace
+from palace_elevations import promenade, studios
+from projection_roof import roof
 
 def ends(p,near):
     # The sections of the street wall carry the auditorium over the public arcade.
-    p.box((-6.74,2.81,-6.04),(5.05,5.62,.56),IVORY)
+    p.box((-6.74,2.08,-6.04),(5.05,4.16,.56),IVORY)
     p.box((8.90,2.88,4.45),(.80,5.76,3.06),IVORY)
     p.box((-6.55,.37,5.27),(2.35,.74,.55),IVORY)
     board(p,(-9.37,2.26,-5.36),1.15,1.78,'west',REVUE,near)
@@ -37,16 +40,20 @@ def main():
         image=Image.open(args.leaf_source).convert('RGBA')
         image.thumbnail((384,384),Image.Resampling.LANCZOS)
         image.save(GAME/'lyric_leaves.webp', lossless=False, quality=89, method=6)
-    make()
+    make(); make_palace()
     parts=[]
     for near in (True,False):
         tier='Near' if near else 'Far'
         metal=Part('Marquee'+tier)
         leaves=Part('CanopyLeaves'+tier)
         glass=Part('FoyerGlass'+tier)
+        palace=Part('Palace'+tier)
+        wing=Part('Rehearsal'+tier)
+        studio_glass=Part('StudioGlass'+tier)
         canopy(metal,near); blade(metal,near); ends(metal,near)
         salon(metal,near); millwork(metal,near); street_windows(metal,glass,near); trees(metal,leaves,near)
-        for part in (metal,glass,leaves):
+        roof(palace,glass,near); promenade(palace,glass,near); studios(wing,studio_glass,near)
+        for part in (metal,glass,leaves,palace,wing,studio_glass):
             print(part.name,len(part.indices)//3,'triangles')
             parts.append(part)
     write_glb(GAME/'lyric_marquee.glb',parts)

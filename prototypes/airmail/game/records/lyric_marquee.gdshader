@@ -128,6 +128,15 @@ void fragment() {
         float height=clamp(UV.y,0.,1.)*1.05;
         float glow=exp(-5.3*length(vec2(side*.80,height+.04)));
         EMISSION+=vec3(.89,.27,.037)*glow+vec3(.18,.034,.009)*exp(-height*4.);
-
+    } else if (circuit==11) {
+        float sheet=UV.x/1.24;
+        float dist=abs(fract(sheet+.5)-.5);
+        float fw=max(fwidth(sheet),.001);
+        float seam=1.-smoothstep(.007,.012+fw,dist);
+        float fold=1.-smoothstep(.004,.011+fw,abs(fract(sheet+.483)-.5));
+        float panel=.5+.5*cos(floor(sheet+.5)*2.40);
+        ALBEDO*=vec3(.87,.63,.68)*(.84+.13*panel)*(1.-.47*seam);
+        ROUGHNESS=.24+seam*.15;
+        EMISSION+=vec3(.16,.095,.052)*fold;
     }
 }

@@ -1,0 +1,10 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://records/architectural_glass.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://records/rolled_glass.png" id="2"]
+[ext_resource type="Texture2D" path="res://records/lyric_reflection.jpg" id="3"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/glass_stock = ExtResource("2")
+shader_parameter/streets = ExtResource("3")

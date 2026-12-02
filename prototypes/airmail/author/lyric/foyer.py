@@ -1,6 +1,6 @@
 """The public arcade, box-office wicket and garden doors, behind real open bays."""
 from math import cos, sin, pi
-from frontage import opal
+from frontage import BROW, opal
 from metalwork import board, cap, trim, rim
 from stock import CLARET, RED, BRASS, NICKEL, IVORY, GLASS, WALNUT, JET, FEATURE, NAME, TICKETS, REVUE, JUPITER, GRILLE
 
@@ -14,6 +14,13 @@ def ring_light(p,x,y,z,r,near):
             def pt(rad,yy,ang):return (x+rad*cos(ang),yy,z+rad*sin(ang))
             p.face([pt(a,h,t),pt(a,h,v),pt(b,k,v),pt(b,k,t)],slot,
                    outward=((h-k)*cos((t+v)/2),b-a,(h-k)*sin((t+v)/2)),signal=3 if slot==IVORY else 2)
+
+def west_ceiling(p):
+    # The west end is the low end of the rising marquee. Both ceiling edges follow its section.
+    profile=[(row[1],row[4]) for row in BROW[:6]]+[(3.75,5.37)]
+    for (z,h),(z1,h1) in zip(profile,profile[1:]):
+        face=[(-9.04,h+.016,z),(-9.04,h1+.016,z1),(-4.42,max(5.55,h1+.16),z1),(-4.42,max(5.55,h+.16),z)]
+        p.face(face,IVORY,outward=(0,-1,0),signal=2)
 
 def distant_counter(p):
     x,z=-5.33,-.12
@@ -30,7 +37,7 @@ def distant_counter(p):
         p.box((-4.67,1.43,zz),(.14,2.86,2.17),WALNUT,signal=2)
     board(p,(-7.9,2.,-5.52),1.34,1.92,'front',REVUE,False)
     board(p,(-4.77,4.98,-.5),3.18,.42,'west',FEATURE,False)
-    p.box((-6.90,5.62,-.96),(4.97,.19,9.91),IVORY,signal=2)
+    west_ceiling(p)
     ring_light(p,-6.98,4.08,-3.17,1.27,False)
 
 def millwork(p,near):
@@ -76,7 +83,7 @@ def millwork(p,near):
         ring_light(p,-6.98,h,zz,1.27,near)
         if near:ring_light(p,-6.98,h+.022,zz,.77,near)
     # A warm ceiling deep enough to read beyond the front. It caps the clerestory instead of the doorstep.
-    p.box((-6.90,5.62,-.96),(4.97,.19,9.91),IVORY,signal=2)
+    west_ceiling(p)
     for zz in [-5.15,-1.16,2.82]:
         p.box((-6.93,5.49,zz),(4.94,.09,.095),BRASS,signal=2)
 
@@ -88,11 +95,11 @@ def street_windows(p,glass,near):
     # Shallow arches follow the eave. A narrow clerestory catches light above each physically open bay.
     for zz,top in [(-5.56,4.03),(-2.65,4.48),(2.18,5.05),(3.16,5.15)]:
         p.box((-9.04,top/2,zz),(.125,top,.095),BRASS,signal=2)
-    def pane(points,normal):
-        glass.face(points,GLASS,outward=normal)
+    def pane(points,normal,reeded=False):
+        glass.face(points,GLASS,outward=normal,signal=2 if reeded else 0)
     def bay(z0,z1,top0,top1,sill):
         x=-9.02
-        pane([(x,sill,z0),(x,sill,z1),(x,top1,z1),(x,top0,z0)],(-1,0,0))
+        pane([(x,sill,z0),(x,sill,z1),(x,top1,z1),(x,top0,z0)],(-1,0,0),sill>=3.2)
         p.box((x,sill,(z0+z1)/2),(.12,.072,z1-z0),BRASS,signal=2)
     bay(-5.54,-2.76,3.06,3.06,.42)
     bay(-5.54,-2.69,4.02,4.47,3.23)

@@ -44,7 +44,13 @@ const blade = lyric.blade;
 export const marqueeBlade = { id: "lyric_blade", rect: [
     lx + lw/2 + blade.centre[0] - blade.depth/2, lz + ld/2 + blade.centre[1] - blade.width/2, blade.depth, blade.width
 ], h: blade.height, base: blade.base };
-export const gardenMasses = [cinema, { id: "lyric_studios", rect: lyric.studios, h: 18.65 }, post, postTower, ticketBooth, postCounter, marqueeBlade];
+const lantern=lyric.lantern;
+function roofMass(id, centre, w, d, base, h) {
+    return { id, rect:[lx+lw/2+centre[0]-w/2,lz+ld/2+centre[1]-d/2,w,d],base,h };
+}
+const dome=roofMass("lyric_lantern",lantern.centre,...lantern.waist.slice(0,2),lantern.sill,lantern.glassTop);
+const crown=roofMass("lyric_crown",lantern.throat,3.65,1.20,lantern.glassTop,lantern.blades[0][2]);
+export const gardenMasses = [cinema, { id: "lyric_studios", rect: lyric.studios, h: 18.65 }, post, postTower, ticketBooth, postCounter, marqueeBlade,dome,crown];
 // Solid borders hold the glass ribs and the growing beds. Both axial portals stay open.
 export const gardenBeds = [
     [77, -28.6, 18.6, 5.3],

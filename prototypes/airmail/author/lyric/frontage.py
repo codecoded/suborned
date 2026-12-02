@@ -45,7 +45,22 @@ def canopy(part,near):
             if slot==CLARET:
                 uv=[(s/1.55,(yy-q[4])/q[6]) for s,yy,q in
                     [(walked,y,a),(walked+span,bb[i][1],b),(walked+span,bb[i+1][1],b),(walked,h,a)]]
+            if i==len(aa)-2:
+                # Standing seams follow the curved survey on the lid, independent of the vertical enamel lip.
+                slot,mood=RED,11
+                uv=[(walked,-u),(walked+span,-bb[i][0]),(walked+span,-bb[i+1][0]),(walked,-v)]
             part.face(pts,slot,uv,normals[0],signal=mood,normals=normals)
+        # Flash the inner roof back to the salon. A circular offset past its centre would fold the
+        # sheets over one another; the curved corner tapers into a single point on the inner wall.
+        def inner(row):
+            x,z,nx,nz=row[:4]
+            return (max(-4.20,x) if nz>.001 else -4.20,7.095,min(z,2.61))
+        lip_a=at(a,-2.10,a[4]+a[6]-.025)
+        lip_b=at(b,-2.10,b[4]+b[6]-.025)
+        ia,ib=inner(a),inner(b)
+        deck=[lip_a,lip_b,ib] if ia==ib else [lip_a,lip_b,ib,ia]
+        coord=[(walked,2.10),(walked+span,2.10),(walked+span,4.4),(walked,4.4)]
+        part.face(deck,RED,coord[:len(deck)],(0,1,0),signal=11)
         # Bulbs hang below the lip. Their globes have silhouettes against people and glass at street height.
         while lamp<walked+span:
             t=(lamp-walked)/span

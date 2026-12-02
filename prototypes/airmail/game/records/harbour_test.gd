@@ -150,13 +150,25 @@ func lyric_marquee(t,g):
     for tier in ["Near","Far"]:
         var trim=near_mesh if tier=="Near" else far_mesh
         var triangles=trim.mesh.surface_get_array_index_len(0)/3
-        for piece in ["FoyerGlass","CanopyLeaves"]:
+        for piece in ["FoyerGlass","CanopyLeaves","Palace"]:
             var item=theatre.find_child(piece+tier,true,false)
             t.expect(item!=null and item.mesh.get_surface_count()==1 and item.material_override!=null
                 and item.custom_aabb==near_mesh.custom_aabb and item.visibility_range_begin==trim.visibility_range_begin
                 and item.visibility_range_end==trim.visibility_range_end,"Bounded cinema "+piece+tier)
             if item: triangles+=item.mesh.surface_get_array_index_len(0)/3
-        t.expect(triangles<=(10600 if tier=="Near" else 2850),"Entire cinema fittings, glass and canopy budget at "+tier)
+        t.expect(triangles<=(15300 if tier=="Near" else 5250),"Auditorium, lantern, fittings and canopy budget at "+tier)
+        var crown=theatre.find_child("Palace"+tier,true,false)
+        t.expect(crown!=null and crown.get_aabb().end.y>23.20,"The sculpted Lyric skyline survives at "+tier)
+        var studio=g.world.harbour.get_node("lyric_studios/Stage fittings")
+        var wing:MeshInstance3D=studio.get_node("Rehearsal"+tier)
+        var pane:MeshInstance3D=studio.get_node("StudioGlass"+tier)
+        t.expect(wing.get_aabb().end.y>=19.5 and wing.custom_aabb==pane.custom_aabb and
+            wing.mesh.get_surface_count()==1 and pane.mesh.get_surface_count()==1 and
+            wing.mesh.surface_get_array_index_len(0)+pane.mesh.surface_get_array_index_len(0)<=(9700 if tier=="Near" else 1850)*3,
+            "The complete stage wing and its glazing stay bounded at "+tier)
+        t.expect(wing.material_override==crown.material_override and pane.material_override==
+            theatre.find_child("FoyerGlass"+tier,true,false).material_override,"Both elevations share the glass and stone stock")
+        if crown: lyric_rail_clearance(t,g,crown)
     var entrance=Vector2(29.,-36.5)
     var wicket=Vector2(33.1,-36.6)
     var through=g.nav.route(entrance,wicket)
@@ -167,6 +179,20 @@ func lyric_marquee(t,g):
         "The matinee audience can reach its programme, box office and public doors")
     for stop in visitors.STOPS:
         t.expect(g.nav.clear(stop[0]),"Clear Lyric audience stop "+str(stop[0]))
+
+func lyric_rail_clearance(t,g,crown):
+    # Check the imported player mesh. The train overhangs the centreline around this curve.
+    var curve=g.L.HARBOUR.data.rail[0].shape
+    var smallest=INF
+    for local in crown.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+        var pos=crown.to_global(local)
+        if pos.y<21.5:continue
+        var at=Vector2(pos.x,pos.z)
+        for i in range(1,curve.size()):
+            var a=curve[i-1];var b=curve[i]
+            if absf(float(a[0])-pos.x)>10. or absf(float(a[1])-pos.z)>10.:continue
+            smallest=minf(smallest,at.distance_to(Geometry2D.get_closest_point_to_segment(at,Vector2(a[0],a[1]),Vector2(b[0],b[1]))))
+    t.expect(smallest>2.55 and smallest<INF,"Train clearance beside the actual high Lyric roof "+str(smallest))
 
 func old_quay_journeys(t):
     var g=t.g

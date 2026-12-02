@@ -3,8 +3,10 @@ import * as T from "three";
 import { paint as p } from "./kit.js";
 import { lettering } from "./garden-forms.js";
 import plan from "./lyric-plan.json";
+import { projectionRoof } from "./lyric-projection.js";
 
 export function lyricEnvelope(k,x,z) {
+    projectionRoof(k,x,z);
     const rows = plan.brow;
     const faces = [];
     for (const [i, a] of rows.slice(0,-1).entries()) {

@@ -17,14 +17,16 @@ export function lyricCinema(k) {
     // The screen sits at the back. The two occupied floors step away from the bright street foyer.
     // The west bay is open at grade. Its bronze doors and the public counter are in the player kit.
     k.block(x+2.36, 3.32, z-1.45, 13.7, 6.64, 8.75, p.stone, .55);
-    for (const [y, height, width, depth, finish, window] of [
-        [6.76,.45,15.00,9.3,p.stone,false],
-        [7.28,.61,14.75,9.0,p.stone,false],
-        [8.52,1.87,14.58,8.83,0x967752,true],
-        [9.65,.39,14.97,9.20,p.cap,false],
-        [10.47,1.26,12.43,7.6,p.stone,false],
-        [11.22,.24,12.66,7.8,p.cap,false],
-    ]) k.block(x+2.60,y,z-1.48,width,height,depth,finish,1.70,window ? {window:true} : {});
+    // Keep the plinth behind the inner flashing under the sloping marquee.
+    // The projecting salon sill begins above the highest of the red roof sheets.
+    for (const [y, height, width, depth, finish] of [
+        [6.91,.76,13.40,7.96,p.stone],
+        [7.355,.46,14.75,9.0,p.stone],
+        [8.52,1.87,11.74,5.65,0x946e4a],
+        [9.65,.39,14.97,9.20,p.cap],
+        [10.47,1.26,12.43,7.6,p.stone],
+        [11.22,.24,12.66,7.8,p.cap],
+    ]) k.block(x+2.60,y,z-1.48,width,height,depth,finish,1.70);
     rehearsalWing(k);
     k.section("lyric");
     k.put(cyl(.28,.38,.60,16),gardenVase.x,1.02,gardenVase.z,p.gallery);

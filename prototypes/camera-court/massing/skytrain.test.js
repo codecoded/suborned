@@ -14,6 +14,20 @@ import { infrastructure } from "./decks.js";
 import { lyricCinema, pneumaticPost } from "./orbit-buildings.js";
 import { palmHouse } from "./palm-house.js";
 import { skytrainWorks } from "./skytrain-works.js";
+import lyric from "./lyric-plan.json";
+import { railPiers as civicPiers } from "./skytrain-route.js";
+import { expressPiers } from "./viaduct.js";
+
+test("the Lyric rehearsal walls and stage-door approach clear the surveyed railway feet", () => {
+    const [x,z,w,d]=lyric.studios;
+    const nearest=(v,low,high)=>Math.max(low,Math.min(high,v));
+    for (const pier of [...civicPiers,...expressPiers]) {
+        const dx=pier.x-nearest(pier.x,x,x+w), dz=pier.z-nearest(pier.z,z,z+d);
+        // Includes the flared stone toe and the moulded pilasters on the stage wing.
+        expect(Math.hypot(dx,dz)).toBeGreaterThan(1.78);
+        expect(Math.hypot(pier.x-(x-.35),pier.z-(z-.75))).toBeGreaterThan(3.);
+    }
+});
 
 function build(draw) {
     const s = new T.Scene(),

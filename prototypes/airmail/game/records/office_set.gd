@@ -203,10 +203,11 @@ func _ready():
     for mass in layout.HARBOUR.data.masses:
         if mass.id=="tickets": continue # Its open workroom has individual solid fixtures.
         var section=harbour.get_node_or_null(NodePath(mass.id))
-        if mass.id in ["lyric_booth","lyric_blade"]: section=harbour.get_node("lyric")
+        if mass.id in ["lyric_booth","lyric_blade","lyric_lantern","lyric_crown"]: section=harbour.get_node("lyric")
         if section==null: section=harbour
         var r=mass.rect
-        if mass.id=="lyric": place_lyric_marquee(section,layout.rect(r).get_center())
+        if mass.id=="lyric":
+            preload("res://records/lyric_cinema.gd").install(section,harbour.get_node("lyric_studios"),layout.rect(r).get_center())
         # Contact silhouettes can be seen directly through the café windows.
         # Its solid upper floors and west service wall still obscure a person.
         if mass.id=="cafe":
@@ -234,38 +235,6 @@ func _ready():
     interiors.dispatch(self,layout.rooms.dispatch_room)
     streets.equipment(self,layout,layout.PLAN.data)
     street()
-
-func place_lyric_marquee(auditorium: Node3D, centre: Vector2):
-    var fittings = preload("res://records/lyric_marquee.glb").instantiate()
-    auditorium.add_child(fittings)
-    fittings.position = Vector3(centre.x,0,centre.y)
-    var finishes = {"Marquee": preload("res://records/lyric_marquee.tres"), "FoyerGlass": heritage.glass,
-        "CanopyLeaves": preload("res://records/lyric_foliage.tres")}
-    var shared_bounds: AABB = fittings.get_node("MarqueeNear").get_aabb()
-    for child in fittings.get_children():
-        if child is MeshInstance3D: shared_bounds=shared_bounds.merge(child.get_aabb())
-    for piece in finishes:
-        for tier in ["Near","Far"]:
-            var mesh:MeshInstance3D = fittings.get_node(piece+tier)
-            mesh.material_override = finishes[piece]
-            mesh.custom_aabb = shared_bounds
-            mesh.visibility_range_end = 54. if tier=="Near" else 0.
-            mesh.visibility_range_begin = 54. if tier=="Far" else 0.
-            mesh.visibility_range_begin_margin = 0.
-            mesh.visibility_range_end_margin = 0.
-            if piece=="FoyerGlass": mesh.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-    # One short-range diffuse fill reaches the visitors and counters sheltered from the sun.
-    var light=OmniLight3D.new()
-    light.name="Foyer ceiling"
-    light.position=Vector3(-7.10,3.72,-.70)
-    light.light_color=Color("#ffd39a")
-    light.light_energy=1.55
-    light.omni_range=7.4
-    light.light_specular=.53
-    light.distance_fade_enabled=true
-    light.distance_fade_begin=31.
-    light.distance_fade_length=14.
-    fittings.add_child(light)
 
 func place_ticket_office():
     var hall = layout.HARBOUR.data.ticketHall

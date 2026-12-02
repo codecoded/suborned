@@ -21,7 +21,8 @@ def salon(p,near):
             p.face([med(.18,0),med(.41,-.13),med(1.09 if j%2==0 else .70,0),med(.41,.13)],BRASS if j%2==0 else WALNUT,outward=(0,1,0))
     # Honey onyx above a dark walnut dado. A wall-width cove washes the gilded fan and the cases.
     for x,z,w,d in [(-4.63,-1.42,.10,8.56),(-6.84,-5.57,4.49,.11),(1.43,3.10,12.78,.10)]:
-        p.box((x,3.74,z),(w,3.54,d),IVORY,signal=7)
+        top_y=4.27 if z< -5. else 5.51
+        p.box((x,(top_y+1.97)/2,z),(w,top_y-1.97,d),IVORY,signal=7)
         p.box((x,2.00,z),(w+.035,.10,d+.035),BRASS,signal=2)
     if near:
         for zz in (-5.30,-3.05,1.15,2.70):

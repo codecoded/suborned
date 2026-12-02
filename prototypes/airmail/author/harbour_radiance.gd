@@ -89,6 +89,11 @@ func capture():
         probes=[{"name":"tickets","at":[origin.x,origin.y+3.95,origin.z+1.90]}]
     if "--skytrain" in args:
         probes=[{"name":"skytrain","at":[-39.,25.45,30.]}]
+    if "--lyric" in args:
+        # See the real railway and garden in the glass. Exclude the reflective building from its own capture.
+        game.world.harbour.get_node("lyric").hide()
+        game.world.harbour.get_node("lyric_studios").hide()
+        probes=[{"name":"lyric","at":[30.15,9.30,-35.15]}]
     var exposures = [.32] if water_only else [1.,.25,.03125]
     for probe in probes:
         camera.position = Vector3(probe.at[0],probe.at[1],probe.at[2])
