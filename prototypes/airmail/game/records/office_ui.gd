@@ -263,6 +263,7 @@ func open_requested_outlook():
 func look_across(view):
     game.follow=false
     game.orbit.survey_bias=view.get("bias",5.)
+    game.orbit.survey_min_distance=view.get("minimumDistance",game.orbit.MIN_DISTANCE)
     game.focus=Vector2(view.focus[0],view.focus[2])
     game.camera_height=view.focus[1]-1.12
     game.pitch=deg_to_rad(view.pitch)

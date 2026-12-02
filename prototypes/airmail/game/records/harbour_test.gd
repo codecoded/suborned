@@ -171,6 +171,13 @@ func lyric_marquee(t,g):
         t.expect(pane.get_aabb().end.y>19.7,"The rehearsal northlights retain their optical glazing at "+tier)
         lyric_stage_hardware(t,wing,pane,tier)
         if crown: lyric_rail_clearance(t,g,crown)
+    for place in g.L.HARBOUR.data.outlooks:
+        if place.name!="Lyric Stage Door":continue
+        var view=place.camera
+        var pavement=Vector2(view.focus[0],view.focus[2])-Vector2(34.89,-63.66)
+        var clearance=pavement.dot(Vector2(-1.,-1.).normalized())-cos(deg_to_rad(view.pitch))*view.distance
+        t.expect(clearance>.86 and view.minimumDistance<view.distance and view.distance<11.,
+            "Turning around at the stage entrance keeps the inspection camera on the pavement")
     var entrance=Vector2(29.,-36.5)
     var wicket=Vector2(33.1,-36.6)
     var through=g.nav.route(entrance,wicket)

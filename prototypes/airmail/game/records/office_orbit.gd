@@ -13,6 +13,7 @@ var origin = Vector2.ZERO
 var speed = 0.
 var indoor = 0.
 var survey_bias = 18.
+var survey_min_distance = MIN_DISTANCE
 
 func reset():
     button = 0
@@ -39,7 +40,8 @@ func modal_open(g):
 func zoom(g, log_change):
     if log_change == 0. or not is_finite(log_change) or modal_open(g): return
     # Add travel in log space so splitting a gesture across events preserves its distance.
-    g.dist = exp(clampf(log(g.dist) + log_change, log(MIN_DISTANCE), log(MAX_DISTANCE)))
+    var nearest=MIN_DISTANCE if g.follow else survey_min_distance
+    g.dist = exp(clampf(log(g.dist) + log_change, log(nearest), log(MAX_DISTANCE)))
 
 func scroll(g, amount):
     zoom(g, amount * SCROLL_GAIN)
@@ -100,6 +102,8 @@ func update(g,dt):
         subject=Vector3.ZERO
         for i in 4: subject+=g.people.nodes[str(i)].position*.25
     if g.follow:
+        if g.dist<MIN_DISTANCE:
+            g.dist=lerpf(g.dist,MIN_DISTANCE,1.-exp(-dt*5.))
         g.focus=g.focus.lerp(Vector2(subject.x,subject.z),1.-exp(-dt*5.))
         g.camera_height=lerpf(g.camera_height,subject.y,1.-exp(-dt*5.))
     var limits=g.L.HARBOUR.data.surveyBounds
