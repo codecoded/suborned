@@ -8,6 +8,7 @@ export const outlooks = [
     { name: "Crown Circus", camera: { focus: [-276, 10, -160], yaw: -146, pitch: 23, distance: 44 } },
     { name: "Lyric Cinema", camera: { focus: [34, 5.5, -36.6], yaw: -59, pitch: 9, distance: 35, bias: 4 } },
     { name: "Lyric Roofline", camera: { focus: [40.4, 12.7, -42.7], yaw: -53, pitch: 25, distance: 36, bias: 1 } },
+    { name: "Lyric Stage Door", camera: { focus: [34.58, 1.93, -64.08], yaw: -142, pitch: 12, distance: 5.8 } },
     ...quarters.map((d) => ({ name: d.landmark, camera: d.camera })),
 ];
 export function landmarkPicker(select, look) {

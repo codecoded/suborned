@@ -1,5 +1,6 @@
 """The four elevations of the Lyric. Exterior panels, deep window bays and a working stage frontage."""
 from math import hypot
+from stage_door import fit_stage_door, stage_canopy
 from frontage import PLAN
 from palace_forms import Elevation, band, bar, course, top
 from palace_stock import (GOLD,STONE,RUBY,TAR,BRONZE,OPAL,PLASTER,TIMBER,MUSE,MATINEE,LAST_TRAIN,
@@ -124,6 +125,22 @@ def rehearsal_bay(p,face,u,y,w,h,kind,near,variant):
                         (.29,floor+.48,RUBY),(.13,floor+1.05,RUBY),(.20,floor+1.36,TIMBER),
                         (.065,floor+1.48,BRONZE)],5)
 
+def upright(p,face,u,y,v,w,h,d,slot,interior=True,signal=0):
+    """Sash heads and feet are embedded in continuous sills. The structural back closes against the wall."""
+    if face.distant and interior:
+        face.face(p,u,y,w,h,v+d/2,slot,signal)
+        return
+    face.face(p,u,y,w,h,v+d/2,slot,signal)
+    for sign in (-1,1):
+        edge=u+sign*w/2
+        p.face([face.at(edge,y-h/2,v-d/2),face.at(edge,y-h/2,v+d/2),
+                face.at(edge,y+h/2,v+d/2),face.at(edge,y+h/2,v-d/2)],slot,
+               outward=(sign*face.ux,0,sign*face.uz),signal=signal)
+    if interior:
+        p.face([face.at(u-w/2,y-h/2,v-d/2),face.at(u+w/2,y-h/2,v-d/2),
+                face.at(u+w/2,y+h/2,v-d/2),face.at(u-w/2,y+h/2,v-d/2)],slot,
+               outward=(-face.nx,0,-face.nz),signal=signal)
+
 def windows(p,glass,face,width,near,side):
     bays=6; span=width-3.03; pane=span/bays
     for level,(y,h) in enumerate(PLAN['studioBays']):
@@ -134,17 +151,23 @@ def windows(p,glass,face,width,near,side):
         for i in range(bays):
             u=(i+.5)*pane-span/2;tag=(i+2*level+side)%4
             face.face(glass,u,y,pane-.10,h-.075,-.14,0,3)
-            face.box(p,u-pane/2,y,-.17,.10,h+.04,.24,GOLD)
+            upright(p,face,u-pane/2,y,-.17,.10,h+.04,.24,GOLD)
             if near or i%2==0:
                 face.box(p,u,y+h*.22,-.18,pane-.09,.061,.11,BRONZE)
             # 1.7m of real bay depth gives the sash, objects and curtains three parallax planes.
-            if near or i%2==0:face.box(p,u-pane/2,y,-.89,.12,h,1.39,PLASTER,1)
+            if near or i%2==0:upright(p,face,u-pane/2,y,-.89,.12,h,1.39,PLASTER,signal=1)
             if near or tag in (1,2):rehearsal_bay(p,face,u,y,pane,h,tag,near,level+side)
-        face.box(p,span/2,y,-.17,.10,h+.04,.24,GOLD)
+        upright(p,face,span/2,y,-.17,.10,h+.04,.24,GOLD)
 
-def panel_pier(p,face,u,high,near):
+def panel_pier(p,face,u,high,near,entrance=False):
     # An architectural upright with cast relief set below a cornice; moulded edge returns cast shadows.
-    face.box(p,u,high/2,.11,3.32,high,.48,STONE)
+    if entrance:
+        face.box(p,u,(high+3.12)/2,.11,3.32,high-3.12,.48,STONE)
+        for side in (-1,1):
+            face.box(p,u+side*1.37,1.56,.11,.58,3.12,.48,STONE)
+            face.box(p,u+side*1.19,1.55,.42,.16,3.10,.50,STONE)
+    else:
+        face.box(p,u,high/2,.11,3.32,high,.48,STONE)
     for side in (-1,1):
         face.box(p,u+side*1.55,high/2,.38,.14,high-.25,.19,GOLD)
         if near:face.box(p,u+side*1.37,high/2,.32,.085,high-.44,.12,STONE)
@@ -155,18 +178,11 @@ def panel_pier(p,face,u,high,near):
         face.box(p,u,y,.43,2.87,.20,.35,GOLD)
     face.box(p,u,high-.16,.16,3.50,.41,.72,STONE)
 
-def stage_front(p,back,corner,near,half_width):
-    panel_pier(p,corner,0,18.15,near)
-    corner.box(p,0,2.02,.44,2.35,3.86,.24,BRONZE)
-    for side in (-1,1):
-        corner.box(p,side*.49,1.57,.59,.95,3.02,.14,TIMBER)
-        corner.box(p,side*.49,2.20,.676,.54,.93,.035,BRONZE)
-        corner.face(p,side*.49,2.20,.46,.84,.703,BRONZE,9)
-        corner.face(p,side*.49,.28,.83,.32,.677,GOLD)
-        if near:corner.box(p,side*.13,1.30,.72,.053,.76,.09,GOLD)
+def stage_front(p,glass,back,corner,near,half_width):
+    panel_pier(p,corner,0,18.15,near,entrance=True)
+    fit_stage_door(p,glass,corner,near)
     corner.board(p,0,3.57,.59,2.18,.39,STAGE,near)
-    corner.box(p,0,4.02,.75,3.47,.37,1.19,RUBY)
-    corner.box(p,0,4.22,.75,3.60,.075,1.28,GOLD)
+    stage_canopy(p,corner,near)
     for u in (-1.29,-.66,0,.66,1.29):
         bx,_,bz=corner.at(u,3.78,1.18)
         p.turn(bx,bz,[(.04,3.72,OPAL),(.112,3.79,OPAL),(.104,3.885,GOLD)],8 if near else 5,2)
@@ -199,7 +215,7 @@ def studios(p,glass,near):
         windows(p,glass,side,width,near,i)
         # Corner posts carry the upper floors and close the return between adjacent strips.
         for sign in (-1,1):
-            side.box(p,sign*(width/2-1.20),9.12,-.09,.62,18.24,.46,STONE)
+            upright(p,side,sign*(width/2-1.20),9.12,-.09,.62,18.24,.46,STONE,interior=False)
             if near:side.box(p,sign*(width/2-1.20),9.12,.16,.10,17.88,.095,GOLD)
     for y,h in PLAN['studioBays']:
         low=course((w-.18,d-.18,1.31),(x,z),y-h/2,3 if near else 2)
@@ -221,7 +237,7 @@ def studios(p,glass,near):
     east.board(p,7.22,2.12,.25,1.22,1.77,MATINEE,near)
     corner=Elevation(x-w/2+.34,z-d/2+.34,-2**-.5,-2**-.5)
     corner.distant=not near
-    stage_front(p,back,corner,near,w/2)
+    stage_front(p,glass,back,corner,near,w/2)
     wing_roof(p,glass,near)
 
 def promenade(p,glass,near):

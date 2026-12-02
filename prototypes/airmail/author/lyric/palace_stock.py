@@ -4,12 +4,16 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
 from stock import GAME, field, text_mark
+from joinery_stock import KICK, PULL, BAKELITE, INTARSIA, sample_joinery
 
 HERE = Path(__file__).resolve().parent
 GOLD, STONE, RUBY, TAR, BRONZE, OPAL, PLASTER, TIMBER = range(8)
 MUSE, MATINEE, LAST_TRAIN, STAGE, REHEARSAL, DELIVERIES, GALLERY, SHUTTER = range(8,16)
-# Fitted artwork in the lower half has its own UV rectangle. The repeating stocks above have identical gutters.
+# All gutters are padded. Give metre-high walnut more vertical texels and the kick sheet a wide horizontal cut.
 RECTS = {i:(i%4*256,i//4*256,(i%4+1)*256,(i//4+1)*256) for i in range(8)}
+RECTS.update({TIMBER:(768,0,1024,512), TAR:(512,256,640,384), OPAL:(640,256,768,384),
+              PLASTER:(512,384,640,512), KICK:(256,256,512,384), PULL:(416,384,512,512),
+              BAKELITE:(640,384,768,512), INTARSIA:(256,384,416,512)})
 RECTS.update({MUSE:(0,512,424,1024),MATINEE:(424,512,688,888),LAST_TRAIN:(688,512,952,888),
               STAGE:(424,888,718,950),REHEARSAL:(718,888,1024,950),DELIVERIES:(424,950,718,1024),
               GALLERY:(718,950,1024,1024),SHUTTER:(952,512,1024,888)})
@@ -45,13 +49,18 @@ def glass_stock(master):
 
 def make_palace():
     master=Image.open(HERE/'palace_stock.webp').convert('RGB')
+    joinery=Image.open(HERE/'joinery_stock.webp').convert('RGB')
+    fan=Image.open(HERE/'joinery_fan.webp').convert('RGB')
     bills=Image.open(HERE/'palace_bills.webp').convert('RGB')
     w0,h0=bills.size
     atlas=Image.new('RGB',(1024,1024)); data=Image.new('RGB',(1024,1024))
     for slot,(x,y,r,b) in RECTS.items():
         w,h=r-x-2*PAD,b-y-2*PAD
         tone=.42
-        if slot<8:
+        packed=None
+        if slot in (TIMBER,KICK,PULL,BAKELITE,INTARSIA):
+            image,packed=sample_joinery(slot,(w,h),joinery,fan)
+        elif slot<8:
             name=('nickel','limestone','enamel','basalt','nickel','porcelain','travertine','travertine')[slot]
             grain=np.asarray(Image.fromarray(field(name)).resize((w,h),Image.Resampling.BILINEAR))
             bases=[(189,155,105),(215,191,159),(142,32,39),(91,82,77),(81,62,49),(244,219,171),(163,123,81),(97,61,43)]
@@ -59,9 +68,6 @@ def make_palace():
                 metal=lightness(sample(master,(520,523,1012,1008),(w,h)))
                 grain=grain*.18+(metal-metal.mean())*8.
             image=rgb(np.array(bases[slot])+grain[:,:,None]*[16,14,11])
-            if slot==TIMBER:
-                with Image.open(GAME/'cafe_walnut.jpg') as veneer:
-                    image=sample(veneer,(4,128,764,255),(w,h)).convert('RGB')
             height=gaussian_filter(grain,.85)*.20
             tone=(.29,.48,.24,.71,.32,.36,.53,.46)[slot]
         elif slot in (MATINEE,LAST_TRAIN):
@@ -83,9 +89,10 @@ def make_palace():
             d=ImageDraw.Draw(image);d.rounded_rectangle((2,2,w-3,h-3),radius=5,outline=(189,153,99),width=2)
             text_mark(image,wording,(13,int(h*.30),w-13,int(h*.74)),(245,214,152))
             height=gaussian_filter(lightness(image),.7)*1.3;tone=.32
-        gy,gx=np.gradient(height)
-        rough=np.clip(tone*255+(lightness(image)-lightness(image).mean())*32,26,224)
-        packed=rgb(np.stack([128-gx*100,128+gy*100,rough],axis=-1))
+        if packed is None:
+            gy,gx=np.gradient(height)
+            rough=np.clip(tone*255+(lightness(image)-lightness(image).mean())*32,26,224)
+            packed=rgb(np.stack([128-gx*100,128+gy*100,rough],axis=-1))
         for sheet,patch in ((atlas,image),(data,packed)):
             sheet.paste(Image.fromarray(np.pad(np.array(patch),((PAD,PAD),(PAD,PAD),(0,0)),mode='edge')),(x,y))
     atlas.save(GAME/'lyric_palace.jpg',quality=91,subsampling=0,optimize=True)

@@ -169,6 +169,7 @@ func lyric_marquee(t,g):
         t.expect(wing.material_override==crown.material_override and pane.material_override==
             theatre.find_child("FoyerGlass"+tier,true,false).material_override,"Both elevations share the glass and stone stock")
         t.expect(pane.get_aabb().end.y>19.7,"The rehearsal northlights retain their optical glazing at "+tier)
+        lyric_stage_hardware(t,wing,pane,tier)
         if crown: lyric_rail_clearance(t,g,crown)
     var entrance=Vector2(29.,-36.5)
     var wicket=Vector2(33.1,-36.6)
@@ -180,6 +181,37 @@ func lyric_marquee(t,g):
         "The matinee audience can reach its programme, box office and public doors")
     for stop in visitors.STOPS:
         t.expect(g.nav.clear(stop[0]),"Clear Lyric audience stop "+str(stop[0]))
+
+func lyric_stage_hardware(t,wing,pane,tier):
+    var facing=Vector2(-1.,-1.).normalized()
+    var across=Vector2(facing.y,-facing.x)
+    var door=Vector2(34.89,-63.66)
+    var plate=[-INF,-INF]
+    var grip=[INF,INF]
+    var highest=[-INF,-INF]
+    var lights=[0,0]
+    for mesh in [wing,pane]:
+        var arrays=mesh.mesh.surface_get_arrays(0)
+        var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+        var tags:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV2]
+        for i in verts.size():
+            var stock=floori(tags[i].x*16.)
+            var stage_glass=mesh==pane and floori(tags[i].y*16.)==6
+            if stock!=16 and stock!=18 and not stage_glass: continue
+            var world=mesh.to_global(verts[i])
+            var delta=Vector2(world.x,world.z)-door
+            if delta.length_squared()>2.25: continue
+            var side=int(delta.dot(across)>0.)
+            var depth=delta.dot(facing)
+            if stage_glass: lights[side]+=1
+            elif stock==16 and world.y<.46: plate[side]=maxf(plate[side],depth)
+            elif stock==18:
+                grip[side]=minf(grip[side],depth)
+                highest[side]=maxf(highest[side],depth)
+    for i in 2:
+        t.expect(plate[i]>.64 and plate[i]<.69 and grip[i]<INF and grip[i]-plate[i]>.075
+            and highest[i]-plate[i]>.145 and lights[i]>=3,
+            "The Lyric stage leaf retains its separate glass, kick sheet and standing pull at "+tier)
 
 func lyric_rail_clearance(t,g,crown):
     # Check the imported player mesh. The train overhangs the centreline around this curve.

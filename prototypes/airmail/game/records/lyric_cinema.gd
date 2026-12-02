@@ -49,11 +49,11 @@ static func install(auditorium:Node3D, studios:Node3D, centre:Vector2):
     # One angled pool serves the stage lamps, case and sill. The lantern and remaining sconces use baked light.
     var stage=SpotLight3D.new()
     stage.name="Stage door pool"
-    stage.position=Vector3(-5.70,3.83,-27.89)
-    stage.basis=Basis.looking_at(Vector3(-.42,-1.,-.42),Vector3.UP)
+    stage.position=Vector3(-5.76,3.76,-28.56)
+    stage.basis=Basis.looking_at(Vector3(.04,-1.,.37),Vector3.UP)
     stage.light_color=Color("#ffce92")
     stage.light_energy=2.35
-    stage.light_specular=.33
+    stage.light_specular=.61
     stage.spot_range=6.5
     stage.spot_angle=58.
     stage.distance_fade_enabled=true

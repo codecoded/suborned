@@ -11,25 +11,75 @@ void vertex() {
 void fragment() {
     vec2 uv=UV, dx=dFdx(UV), dy=dFdy(UV);
     if(stock<8) {
-        vec2 tile=vec2(float(stock%4),float(stock/4))*256.;
-        uv=(tile+vec2(6.5)+fract(uv)*243.)/1024.;
-        dx*=243./1024.;dy*=243./1024.;
+        vec2 origin=vec2(float(stock%4),float(stock/4))*256., size=vec2(256.);
+        if(stock==3) {origin=vec2(512.,256.);size=vec2(128.);}
+        if(stock==5) {origin=vec2(640.,256.);size=vec2(128.);}
+        if(stock==6) {origin=vec2(512.,384.);size=vec2(128.);}
+        if(stock==7) {
+            origin=vec2(768.,0.);size=vec2(256.,512.);
+            if(light_zone!=11) {uv.y*=.5;dx.y*=.5;dy.y*=.5;}
+        }
+        uv=(origin+vec2(6.5)+fract(uv)*(size-13.))/1024.;
+        dx*=(size-13.)/1024.;dy*=(size-13.)/1024.;
     }
     vec3 dye=textureGrad(colour_sheet,uv,dx,dy).rgb;
     vec3 grain=textureGrad(relief_sheet,uv,dx,dy).rgb;
     ALBEDO=dye;NORMAL_MAP=vec3(grain.rg,1.);NORMAL_MAP_DEPTH=stock==8?.78:.38;
     ROUGHNESS=grain.b;
-    if(stock==0 || stock==4 || stock==2) {
-        vec3 n=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
+    bool hardware=stock==16 || stock==17;
+    bool varnish=stock==18 || stock==19 || (stock==7 && light_zone==11);
+    if(stock==0 || stock==4 || stock==2 || hardware || varnish) {
+        vec2 slope=grain.rg*2.-1.;
+        if(stock==16) {
+            // A brake-formed sheet bows slightly between its fasteners. Spread the street highlight across the brushing.
+            vec2 panel=(uv*1024.-vec2(262.5))/vec2(243.,115.);
+            slope+=vec2(.16*(panel.x-.5)+.061*sin(4.2*panel.x+.56*panel.y),.115*(.5-panel.y));
+        }
+        vec3 surface=(hardware || varnish)?normalize(NORMAL + (TANGENT*slope.x + BINORMAL*slope.y)*(hardware?.43:.18)):NORMAL;
+        vec3 n=normalize(mat3(INV_VIEW_MATRIX)*surface);
         vec3 eye=normalize(mat3(INV_VIEW_MATRIX)*VIEW);
         vec3 ray=reflect(-eye,n);
         vec2 pano=vec2(atan(ray.z,ray.x)/TAU+.5,acos(clamp(ray.y,-.999,.999))/PI);
-        vec3 encoded=textureLod(streets,pano,stock==2?2.15:2.9).rgb;
+        float blur=(hardware || varnish)?clamp(.8+grain.b*5.,1.2,4.4):(stock==2?2.15:2.9);
+        vec3 encoded=textureLod(streets,pano,blur).rgb;
         vec3 reflected=4.*encoded*encoded;
         if(OUTPUT_IS_SRGB) reflected=1.055*pow(max(reflected,vec3(.00001)),vec3(1./2.4))-.055;
         float fres=pow(1.-clamp(dot(n,eye),0.,1.),3.);
         METALLIC=stock==2?.13:.44;
         EMISSION=reflected*(stock==2?vec3(.082,.046,.044):vec3(.19,.166,.123))*(.72+1.10*fres);
+        if(hardware) {
+            METALLIC=stock==17?.80:.67;
+            NORMAL_MAP_DEPTH=.66;
+            ROUGHNESS=clamp(grain.b,.20,.57);
+            vec3 alloy=stock==17?vec3(.40,.30,.16):vec3(.33,.30,.251);
+            EMISSION=reflected*alloy*(.75+.81*fres);
+            vec2 bearing=normalize(ray.xz+vec2(.0001));
+            // A tall sunlit return opposite the entrance is reflected along the curved grip and folded sheet.
+            float angular=max(dot(bearing,vec2(-.864,-.504)),0.);
+            float ribbon=pow(angular,stock==16?28.:22.)*smoothstep(-.90,-.28,ray.y)*(1.-smoothstep(.62,.95,ray.y));
+            if(stock==17) {
+                ALBEDO=mix(dye,vec3(dot(dye,vec3(.30,.59,.11))),light_zone==13?.66:.27);
+                EMISSION+=vec3(.58,.49,.36)*ribbon;
+                if(light_zone==13) {
+                    ROUGHNESS=.19;METALLIC=.79;EMISSION+=vec3(.093,.085,.067)+reflected*.10;
+                }
+            }
+            if(stock==16) {
+                // Broad satin reflection of the opposite sunlit frontage, integrated across the brushed lobe.
+                float frontage=max(dot(normalize(ray.xz+vec2(.0001)),vec2(-.474,-.881)),0.);
+                float skyband=exp(-abs(ray.y+.16)*3.5)*pow(frontage,9.);
+                EMISSION+=vec3(.36,.32,.24)*skyband+vec3(.36,.33,.27)*ribbon;
+                ALBEDO=mix(dye,vec3(dot(dye,vec3(.30,.59,.11))),.28);
+            }
+        } else if(varnish) {
+            METALLIC=0.;
+            SPECULAR=.56;
+            EMISSION=reflected*(stock==18?.067:.023)*(.35+1.35*fres);
+            if(stock==18) {
+                float gloss=pow(max(dot(normalize(ray.xz+vec2(.0001)),vec2(-.864,-.504)),0.),22.);
+                EMISSION+=vec3(.105,.085,.080)*gloss*(1.-smoothstep(.66,.95,ray.y));
+            }
+        }
         if(light_zone==6) {
             ALBEDO=mix(dye,vec3(dot(dye,vec3(.30,.59,.11))),.43)*.86;
             METALLIC=.63;ROUGHNESS=.245+.09*(grain.b-.28);
@@ -43,6 +93,13 @@ void fragment() {
         float facing=max(dot(normalize(NORMAL),normalize(VIEW)),0.);
         ALBEDO=vec3(.98,.88,.70);
         EMISSION=mix(vec3(.48,.31,.16),vec3(1.14,.88,.58),smoothstep(.05,.97,facing));
+    }
+    if(light_zone==12 && stock==6) {
+        vec2 q=(UV-vec2(.48,.37))*vec2(2.55,8.2);
+        float glow=exp(-dot(q,q));
+        float spill=exp(-1.6*length((UV-vec2(.48,.38))*vec2(1.3,2.2)));
+        ALBEDO=dye*vec3(.46,.31,.18);
+        EMISSION=vec3(.25,.108,.025)*spill+vec3(1.03,.66,.25)*glow;
     }
     if(light_zone==9) {
         ALBEDO*=vec3(.40,.53,.67);
