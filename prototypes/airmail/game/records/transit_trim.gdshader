@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D trim_sheet : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D neighbourhood : source_color, filter_linear_mipmap, repeat_enable;
 #include "res://records/architectural_finish.gdshaderinc"
+#include "res://records/pier_finish.gdshaderinc"
 varying vec3 place;
 varying vec3 facing;
 varying flat int finish;
@@ -19,7 +20,7 @@ void fragment() {
     if (UV.y < 0.) {
         vec3 dye,n,reflected;
         float rough,metal;
-        clad_surface(place,normalize(facing),normalize(CAMERA_POSITION_WORLD-place),
+        infrastructure_surface(place,normalize(facing),normalize(CAMERA_POSITION_WORLD-place),
                 harbour_pigment(COLOR.rgb),finish,openness,UV,dye,n,rough,metal,reflected);
         ALBEDO=dye; ROUGHNESS=rough; METALLIC=metal; EMISSION=reflected;
         NORMAL=normalize(mat3(VIEW_MATRIX)*n);

@@ -1,3 +1,5 @@
+import { footing, groundSurvey } from "./ground-footing.js";
+import { pierStockUV } from "./pier-shoe.js";
 import * as T from "three";
 import { promenadeFinish, brushedAlloy } from "./quarter-materials.js";
 import { transitFinish, trimUV } from "./transit-trim.js";
@@ -102,7 +104,8 @@ function streetGlazing() {
     return material;
 }
 export function batch(scene, separateRooms = false, encodeFinishes = false) {
-    let room = "";
+    let room = "", terrainSection = "";
+    const survey = groundSurvey();
     const bins = new Map(),
         v = new T.Vector3(),
         quat = new T.Quaternion(),
@@ -194,6 +197,10 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
                     options.glassBase + uv.getY(i) * options.glassHeight);
         } else if (type === "pavers") {
             if (!options.stair) geo.setAttribute("uv",new T.BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
+        } else if (encodeFinishes && options.pierStock) {
+            pierStockUV(geo, options.pierStock);
+        } else if (encodeFinishes && options.footing) {
+            // Footing vertices already carry the baked contact weight in UV.
         } else if (encodeFinishes && options.surfaceUV) {
             // Negative V distinguishes measured surface UVs from rail hardware in a shared sector.
             const uv = geo.attributes.uv;
@@ -205,6 +212,7 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
             options.scale || unit,
         );
         geo.applyMatrix4(matrix);
+        if (terrainSection === "sidewalk" || terrainSection === "carriageway") survey.record(geo);
         const pos = geo.attributes.position,
             rgb = new Float32Array(pos.count * 3);
         // Clear lift panels and smoked passenger windows can share a batch.
@@ -245,7 +253,7 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
         const opaque = [];
         const clay = new T.MeshStandardMaterial({ color: 0xd8d1c2, roughness: 0.91 });
         for (const [id, { items, type, hasTrim }] of bins) {
-            if (hasTrim || (type === "solid" && items.some(item => item.hasAttribute("uv")))) {
+            if (hasTrim || (["solid","viaduct"].includes(type) && items.some(item => item.hasAttribute("uv")))) {
                 for (const part of items) {
                     if (part.attributes.uv) continue;
                     const sentinel = new Float32Array(part.attributes.position.count * 2).fill(-1);
@@ -278,5 +286,8 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
         mesh.castShadow = mesh.receiveShadow = true;
         scene.add(mesh);
     }
-    return { put, block, rod, finish, railwaySection, nativeRailLods:encodeFinishes, section(name) { if (separateRooms) room = name; } };
+    return { put, block, rod, finish, railwaySection, nativeRailLods:encodeFinishes,
+        grade: survey.heightAt,
+        seat(x,z,outline,top,options) { footing(put,survey.heightAt,x,z,outline,top,options); },
+        section(name) { terrainSection=name; if (separateRooms) room=name; } };
 }

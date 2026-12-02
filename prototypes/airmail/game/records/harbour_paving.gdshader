@@ -1,5 +1,6 @@
 shader_type spatial;
 #include "res://records/harbour_floor_light.gdshaderinc"
+#include "res://records/gallery_contact.gdshaderinc"
 
 // Civic courses follow the plan in metres. Each district and the upper walkways
 // use the same eight-module atlas. The finish alpha addresses sealed mineral and brass.
@@ -141,6 +142,11 @@ void fragment() {
             line = max(line,mix(bed,.008,smoothstep(.20,.8,footprint)));
         }
         stone *= (.81+.31*cut.b)*(1.-.23*line);
+        if (soffit) {
+            float shelter=gallery_joint(metres,normal_world);
+            stone*=1.-shelter;
+            AO=1.-shelter;
+        }
         surface.b = .49+.21*cut.a;
         NORMAL = normalize(mat3(VIEW_MATRIX)*(normal_world+tangent*(cut.r-.5)*.15+vec3(0.,(cut.g-.5)*.15,0.)));
     }

@@ -2,6 +2,7 @@
 // the track itself, so crowns follow the curve even where a foot is offset.
 import * as T from "three";
 import { cyl, paint as p } from "./kit.js";
+import { pierShoe } from "./pier-shoe.js";
 import { railPaint as r } from "./skytrain-stock.js";
 
 function rings(rows, close = true) {
@@ -26,10 +27,14 @@ export function forkedPier(k, line, s, opt) {
         shoulder = h - (h > 30 ? 11.0 : 8.65),
         yaw = Math.atan2(s.dx, s.dz);
     const base = h > 30 ? 1.03 : 0.87,
-        foot = (g, y, c) => k.put(g, s.x, y, s.z, c, { ...opt, yaw });
-    foot(cyl(base * 1.1, base * 1.16, 0.19, 22), 0.095, p.stone);
-    foot(cyl(base * 0.91, base * 1.07, 1.52, 24), 0.935, r.cobalt);
-    foot(cyl(base * 0.94, base * 0.99, 0.22, 24), 1.775, r.brass);
+        foot = (g, y, c, stock = {}) => k.put(g, s.x, y, s.z, c, { ...opt, yaw, ...stock });
+    const footprint = Array.from({length:24}, (_,i)=>{
+        const a = yaw + i*Math.PI/12;
+        return [Math.sin(a)*base*1.077,Math.cos(a)*base*1.077];
+    });
+    const footHeight = Math.max(...footprint.map(([x,z])=>k.grade(s.x+x,s.z+z)))+.15;
+    k.seat(s.x,s.z,footprint,footHeight,opt);
+    pierShoe(foot, base, r, footHeight-.018);
     const flute = [];
     for (const [y, rad] of [
         [1.88, base * 0.91],
@@ -46,11 +51,6 @@ export function forkedPier(k, line, s, opt) {
         flute.push(row);
     }
     foot(rings(flute), 0, p.plaster);
-    k.block(s.x + s.dz * base, 0.93, s.z - s.dx * base, 0.065, 1.12, 0.52, r.nickel, 0.026, { ...opt, yaw });
-    k.block(s.x + s.dz * (base + 0.032), 0.92, s.z - s.dx * (base + 0.032), 0.025, 0.98, 0.4, r.cobalt, 0, {
-        ...opt,
-        yaw,
-    });
     // Jaws have continuous convex and concave edges; the eye between them stays open.
     const span = h > 30 ? 4.65 : 3.65,
         headY = h - 2.78;

@@ -29,12 +29,18 @@ export function streetWall(k) {
     const opaque = { tower: true },
         occupied = { ...opaque, floors: true };
     for (const [use, x, z, w, d, h, front = 1] of lots) {
-        const body = (rows, colour) => k.put(shell(rounded, rows), x, 0, z, colour, occupied);
+        const body = (rows, colour) => {
+            k.put(shell(rounded, rows), x, 0, z, colour, occupied);
+            // Seat the two wings of an arcade separately, preserving its open passage.
+            const [base,width,depth,cx=0,cz=0] = rows[0];
+            if (base===0) k.seat(x+cx,z+cz,rounded.map(([u,v])=>[u*width/2,v*depth/2]),.14);
+        };
         if (use === "tramworks") {
             const n = Math.max(3, Math.round(w / 7)),
                 pitch = w / n,
                 spring = h * 0.7;
             k.block(x, spring / 2, z, w, spring, d, p.stone, 0, opaque);
+            k.seat(x,z,[[-w/2,d/2],[w/2,d/2],[w/2,-d/2],[-w/2,-d/2]],.14);
             for (let i = 0; i < n; i++) {
                 const at = x - w / 2 + i * pitch;
                 k.put(

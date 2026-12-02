@@ -109,6 +109,7 @@ func _ready():
     cafe_soffit_lights()
     var stone=ShaderMaterial.new()
     stone.shader=preload("res://records/harbour_paving.gdshader")
+    stone.set_shader_parameter("gallery_contact",preload("res://records/gallery_contact.png"))
     stone.set_shader_parameter("courses",preload("res://records/civic_paving.jpg"))
     stone.set_shader_parameter("finish",preload("res://records/terrace_finish.png"))
     stone.set_shader_parameter("modules",preload("res://records/harbour_courses.jpg"))

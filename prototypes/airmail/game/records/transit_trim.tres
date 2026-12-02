@@ -9,6 +9,12 @@
 
 [ext_resource type="Texture2D" path="res://records/surface_grain.png" id="Grain"]
 
+[ext_resource type="Texture2D" path="res://records/pier_stock.jpg" id="PierStock"]
+[ext_resource type="Texture2D" path="res://records/pier_tooling.png" id="PierRelief"]
+[ext_resource type="Texture2D" path="res://records/skytrain_harbour.jpg" id="HarbourLight"]
+
+[ext_resource type="Texture2D" path="res://records/gallery_contact.png" id="Soffit"]
+
 [resource]
 shader = ExtResource("1")
 shader_parameter/trim_sheet = ExtResource("2")
@@ -16,3 +22,7 @@ shader_parameter/neighbourhood = ExtResource("3")
 shader_parameter/citrus_leaves = ExtResource("CitrusLeaves")
 shader_parameter/architectural_sheet = ExtResource("4")
 shader_parameter/grain_sheet = ExtResource("Grain")
+shader_parameter/pier_colour = ExtResource("PierStock")
+shader_parameter/pier_tooling = ExtResource("PierRelief")
+shader_parameter/pier_surroundings = ExtResource("HarbourLight")
+shader_parameter/gallery_contact = ExtResource("Soffit")

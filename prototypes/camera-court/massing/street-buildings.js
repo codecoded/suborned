@@ -1,6 +1,6 @@
 import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
-import { section, vault, shell, rounded } from "./sections.js";
+import { section, vault, shell, chamfer, rounded } from "./sections.js";
 import { recordsPortal } from "./records-flagship.js";
 import { cornerCafe } from "./corner-cafe.js";
 import { civic, heights, masses, ticketHall } from "./plan.js";
@@ -110,6 +110,15 @@ function newsroom(k, x, z, w, d, h) {
             [0.63, wall * 0.91],
         ];
         k.put(section(pylon, 0.78), start, 0, front - 0.41, p.plaster);
+        // The flared printing-bay piers carry the street frieze. Ease out of the angled stem
+        // into a capstone with a bed joint and a drip projecting beyond the masonry face.
+        const bearing = wall*.82;
+        k.put(shell(chamfer,[
+            [bearing-.64,.91,.76],[bearing-.42,1.01,.86,.035,.025],
+            [bearing-.26,1.21,1.02,.065,.055],[bearing-.16,1.41,1.19,.085,.077],
+            [bearing-.12,1.45,1.20,.09,.08],[bearing-.101,1.39,1.16,.09,.08],
+            [bearing-.072,1.57,1.31,.095,.10],[bearing+.07,1.57,1.31,.095,.10]
+        ]),start+1.02,0,front-.395,p.stone);
         k.block(start + span * 0.5, 1.96, front - 1.45, span * 0.68, 3.92, 0.17, p.recess, 0.1);
         k.block(start + span * 0.56, 4.28, front - 1.06, span * 0.88, 0.36, 1.08, p.cap, 0.08);
         k.block(start + span * 0.55, wall * 0.67, front - 1.38, span * 0.64, 1.67, 0.15, p.glazing, 0, {

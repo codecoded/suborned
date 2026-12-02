@@ -169,6 +169,8 @@ The railings, lift frames and moving cars share a 512 × 256 trim sheet. Three f
 
 Harbour Passenger Railway shares its coach and guideway profiles between the camera study and the Godot player. Pearl enamel carries the railway name and gold leaf. The polished nickel, seat tooling and glass respond to a reflection captured above Rocket Market. A three-car set uses 33,064 triangles at the platform, 7,488 across the street and 388 on the skyline. Doors and articulated gangways continue moving at the middle distance. Godot selects the train by its height on screen and selects each guideway span independently. The four exposed track ends have sealed, stamped covers. [Coach and guideway close-ups](https://records-office.suborned-controls.pages.dev/skytrain/coachwork/)
 
+The 75 skytrain piers share a continuous cobalt stone wrap and a rolled brass collar. Their limestone feet and the low-rise street walls meet the surveyed pavement, asphalt or gravel. At Exchange Gallery, stone capitals join the beams to their piers. Nearby contact shade is baked into one chart from the static geometry during the Harbour export. The close-up film circles the stone at pavement level. [Compare the foundations and gallery joints](https://records-office.suborned-controls.pages.dev/pier-workshop/)
+
 The coach finish recipe reads the existing pavilion PBR maps and DecoKit brushed steel from the art store. The tooling bake projects the rolled metal, enamel, Fresnel lens and dimpled upholstery from high-resolution dies. The route boards and passenger map use the running timetable. Rebuild the route prints after changing a station. [Coach finish authoring](author/coach_enamels.py) · [Blender tooling bake](author/skytrain_tooling.py)
 
 ```sh

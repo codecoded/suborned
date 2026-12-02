@@ -23,6 +23,24 @@ func _initialize():
     elif trim.save_png(trim_path)!=OK:
         quit(1)
         return
+    var contact_path = dst+"/gallery_contact.png"
+    var contact = FileAccess.get_file_as_bytes(src+"/gallery_contact.png")
+    if contact.is_empty():
+        push_error("Missing gallery contact bake")
+        quit(1)
+        return
+    if "--check" in args:
+        if contact != FileAccess.get_file_as_bytes(contact_path):
+            push_error("Gallery contact bake differs")
+            quit(1)
+            return
+    else:
+        var output = FileAccess.open(contact_path,FileAccess.WRITE)
+        if output==null:
+            quit(1)
+            return
+        output.store_buffer(contact)
+        output.close()
     var materials = {}
     var city = Node3D.new()
     city.name = "Harbour"

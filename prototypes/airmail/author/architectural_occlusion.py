@@ -3,6 +3,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["embreex==4.4.0.post1", "numpy", "pillow", "scipy"]
 # ///
+from gallery_contacts import bake_gallery_contacts
 import sys
 from pathlib import Path
 
@@ -35,6 +36,7 @@ def skylight(scene, positions, normals):
 def bake(path):
     recipe=json.loads((RECORDS/'harbour_floor_light.json').read_text())
     (scene,world_mesh),_,_,_=read_geometry(path,recipe)
+    bake_gallery_contacts(scene,path.with_name("gallery_contact.png"))
     touched=0
     with path.open('r+b') as f:
         def size(): return struct.unpack('<I',f.read(4))[0]

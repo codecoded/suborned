@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://records/architectural_finish.gdshaderinc"
+#include "res://records/pier_finish.gdshaderinc"
 #include "res://records/wall_scuffs.gdshaderinc"
 // Fittings assembled in Godot use one stock material per finish.
 uniform int fitting_finish = -1;
@@ -25,7 +26,7 @@ void fragment() {
     vec3 dye,shaped,reflected;
     float rough,metal;
     vec3 pigment=fitting_finish>=0 ? fitting_pigment.rgb : harbour_pigment(COLOR.rgb);
-    clad_surface(point,n,eye,pigment,finish,openness,UV,dye,shaped,rough,metal,reflected);
+    infrastructure_surface(point,n,eye,pigment,finish,openness,UV,dye,shaped,rough,metal,reflected);
     if(scuff_centre.w>0.) wall_contact(point,n,finish==1 || finish==2 || finish==6,dye,rough);
     if(occupied_tower) {
         vec4 bay=texture(storeys,UV);
