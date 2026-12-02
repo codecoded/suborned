@@ -219,6 +219,7 @@ func _ready():
     rail.setup(self)
     reading_hall()
     layout.rooms.setup(self)
+    preload("res://records/wall_scuffs.gd").place(harbour,layout.rooms.cafe_shell)
     interiors.records(self,reading_room)
     interiors.dispatch(self,layout.rooms.dispatch_room)
     streets.equipment(self,layout,layout.PLAN.data)

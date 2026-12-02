@@ -4,6 +4,7 @@ uniform sampler2D finishes : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D relief : filter_linear_mipmap, repeat_disable;
 uniform sampler2D streets : source_color, filter_linear_mipmap, repeat_enable;
 #include "res://records/window_rooms.gdshaderinc"
+#include "res://records/wall_scuffs.gdshaderinc"
 uniform bool occupied_office=false;
 varying vec3 pos;
 varying vec3 facing;
@@ -101,6 +102,7 @@ void fragment() {
         }
     }
     if(kind==12){EMISSION=albedo*.46;}
+    if(scuff_centre.w>0.) wall_contact(pos,n,kind==0,albedo,rough);
     ALBEDO=albedo;
     ROUGHNESS=rough;
     METALLIC=metal;
