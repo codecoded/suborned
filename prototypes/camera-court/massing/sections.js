@@ -56,7 +56,7 @@ export const rounded = [
     [-0.69, 0.94],
 ];
 export const oval = Array.from({ length: 24 }, (_, i) => [Math.sin((i * Math.PI) / 12), Math.cos((i * Math.PI) / 12)]);
-export function shell(outline, rows, storey = 3.75) {
+export function shell(outline, rows, storey = 3.75, capTop = true) {
     const pos = [],
         uv = [];
     const emit = (v, u, y) => {
@@ -89,7 +89,7 @@ export function shell(outline, rows, storey = 3.75) {
         }
     }
     const cap = rows.at(-1);
-    for (let i = 0; i < outline.length; i++) {
+    for (let i = 0; capTop && i < outline.length; i++) {
         emit([cap[3] || 0, cap[0], cap[4] || 0], 0.5, 0.06);
         emit(vertex(outline[i], cap), 0.5, 0.06);
         emit(vertex(outline[(i + 1) % outline.length], cap), 0.5, 0.06);

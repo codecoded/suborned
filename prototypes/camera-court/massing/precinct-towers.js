@@ -2,6 +2,7 @@ import { paint as p, cyl, hoop } from "./kit.js";
 import { bevel, rounded, oval, rectangle, shell, section, vault } from "./sections.js";
 
 import { archiveLantern } from "./records-flagship.js";
+import { beaconPodium } from "./beacon-podium.js";
 
 export const precinctKinds = new Set(["archive", "garden", "skybridge", "beacon", "lantern", "prow", "viaduct"]);
 
@@ -235,15 +236,7 @@ export function precinctTower(k, site, opt) {
     if (kind === "beacon") {
         // Splayed legs bear an occupied observation lens. The narrow stem
         // and the openings between the legs continue down to the first hall.
-        mass(
-            oval,
-            [
-                [0, 0.93, 0.92],
-                [0.075, 0.93, 0.92],
-                [0.11, 0.72, 0.73],
-            ],
-            p.stone,
-        );
+        beaconPodium(k, site, opt);
         mass(
             oval,
             [
@@ -254,29 +247,6 @@ export function precinctTower(k, site, opt) {
             ],
             p.shade,
         );
-        for (const dz of [-0.2, 0.2]) {
-            for (const s of [-1, 1]) {
-                const shape = [
-                    [0.45, 0.075],
-                    [0.393, 0.17],
-                    [0.253, 0.315],
-                    [0.157, 0.51],
-                    [0.126, 0.7],
-                    [0.21, 0.737],
-                    [0.232, 0.755],
-                    [0.074, 0.747],
-                    [0.066, 0.55],
-                    [0.086, 0.37],
-                    [0.171, 0.225],
-                    [0.318, 0.075],
-                ];
-                plate(
-                    shape.map(([xx, f]) => [s * xx, f]),
-                    0.082,
-                    dz,
-                );
-            }
-        }
         mass(
             oval,
             [

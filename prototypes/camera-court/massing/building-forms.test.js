@@ -35,6 +35,49 @@ test("the archive blades, inhabited skybridge and observation lens have actual o
     }
 });
 
+test("all four Pylon Row fins bear on solid stone and stand clear of the observation hall windows", () => {
+    const site = localTowers.find((s) => s.kind === "beacon");
+    const parts = [], material = new T.MeshBasicMaterial({ side: T.DoubleSide });
+    tower({ put(geometry, x, y, z, _color, options) {
+        const mesh = new T.Mesh(geometry, material);
+        mesh.position.set(x, y, z);
+        mesh.updateMatrixWorld();
+        parts.push({ mesh, box: new T.Box3().setFromObject(mesh, true), windows: !!options.floors });
+    } }, site, true);
+    const fins = parts.filter(({ box, windows }) => !windows && box.min.y > 0 && box.min.y < site.h * .15 && box.max.y > site.h * .70);
+    expect(fins).toHaveLength(4);
+    const stone = parts.filter((p) => !p.windows && !fins.includes(p)).map((p) => p.mesh);
+    const hall = parts.filter((p) => p.windows).map((p) => p.mesh);
+    const ray = new T.Raycaster();
+    for (const { mesh, box } of fins) {
+        const bottom = box.min.y, vertices = mesh.geometry.attributes.position;
+        const p = new T.Vector3(), out = new T.Vector3();
+        for (let i = 0; i < vertices.count; i++) {
+            mesh.localToWorld(p.fromBufferAttribute(vertices, i));
+            if (Math.abs(p.y - bottom) > .001) continue;
+            // A strip of stone must remain visible even past the outer corners of the foot.
+            out.set(p.x - site.x, 0, p.z - site.z).normalize();
+            p.addScaledVector(out, .10);
+            p.y += .08;
+            ray.set(p, new T.Vector3(0, -1, 0));
+            const seat = ray.intersectObjects(stone, false)[0];
+            expect(seat?.face.normal.y ?? 0).toBeGreaterThan(.98);
+            expect(seat.distance).toBeLessThan(.12);
+        }
+        const side = Math.sign(box.getCenter(p).x - site.x);
+        const band = box.getSize(p).z;
+        for (const fraction of [-.35, 0, .35]) {
+            const z = (box.min.z + box.max.z) * .5 + fraction * band;
+            for (const y of [bottom + .75, bottom + 3.75, bottom + 6.5]) {
+                ray.set(new T.Vector3(site.x, y, z), new T.Vector3(side, 0, 0));
+                const backOfFin = ray.intersectObject(mesh)[0], window = ray.intersectObjects(hall, false).at(-1);
+                expect(window).toBeDefined();
+                expect(backOfFin.distance - window.distance).toBeGreaterThan(.30);
+            }
+        }
+    }
+});
+
 test("press hall teeth register from above, the Records porch is reachable and the clock bridge has headroom", () => {
     const { scene } = model(frontages);
     const {
