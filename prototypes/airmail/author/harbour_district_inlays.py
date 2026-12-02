@@ -5,6 +5,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from harbour_weather import district_wear
+from wear_transfers import PrintBed
+
 RECORDS = Path(__file__).resolve().parents[1]/"game/records"
 SIZE, PAD = 768, 4
 
@@ -61,7 +64,16 @@ def bake():
             aisle=np.minimum(aisle,line(x,z,nave,places["Ticket window"]))
             inner=stroke(aisle-1.92,.34,px)
             margin=stroke(aisle-2.39,.082,px)
-        rgb=np.uint8(np.stack([inner,margin,damp],axis=-1)*255.+.5)
+        bed=PrintBed(x[0],z[:,0])
+        wear=district_wear(bed,region["id"],plan,places)
+        if region["id"]=="sunset":
+            # RGB565 can represent blue 16/31 exactly. Above it is wet stone, below it
+            # is dry salt. Suppress dry deposits where spray is still falling.
+            neutral=16/31
+            damp=neutral+(1-neutral)*damp/.47-neutral*wear*(1-np.clip(damp/.06,0,1))
+        else:
+            damp=wear
+        rgb=np.uint8(np.clip(np.stack([inner,margin,damp],axis=-1),0,1)*255.+.5)
         col,row=i%2,i//2
         atlas[row*SIZE:(row+1)*SIZE,col*SIZE:(col+1)*SIZE]=np.pad(rgb,((PAD,PAD),(PAD,PAD),(0,0)),mode="edge")
     Image.fromarray(atlas).save(RECORDS/"district_inlays.png",optimize=True)

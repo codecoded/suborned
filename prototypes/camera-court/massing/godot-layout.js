@@ -7,10 +7,10 @@ import { quarters, pools, tidal, lidoPlanting } from "./three-districts.js";
 import { crownArcOrigin } from "./crown-square.js";
 import { connections, lineOf, lines } from "./city-rail.js";
 import { createSkytrain } from "./skytrain-service.js";
-import { carriagePitch } from "./skytrain-route.js";
+import { carriagePitch, forecourtBeds } from "./skytrain-route.js";
 import { localTowers, skylineSites } from "./tower-sites.js";
-import { cafeMass, diningApron, tables, cafeBorder, edgeLights } from "./cafe-plan.js";
-import { cropAisle } from "./orbit-plan.js";
+import { cafeMass, diningApron, tables, cafeBorder, edgeLights, patioBeds } from "./cafe-plan.js";
+import { cropAisle, gardenBeds } from "./orbit-plan.js";
 import { surveyBounds } from "./survey-camera.js";
 import { outlooks } from "./landmark-views.js";
 import { walkLens, openingView, startingFocus } from "./view.js";
@@ -74,6 +74,9 @@ export function writeLayout(path) {
         paving: {
             bounds: [-92, -50, 200, 96],
             plots, diningApron, cafeBorder, edgeLights, cropAisle, tables: tables.map(({ x, z }) => [x, z]),
+            planters: [["cafe", patioBeds], ["station", forecourtBeds], ["garden", gardenBeds]].flatMap(
+                ([area, beds]) => beds.map(([x, z, w, d]) => ({ area, rect: [x-w/2, z-d/2, w, d] }))
+            ),
             poolEdges: pools.map(ring => ring.map(([x,z]) => [x+tidal.origin[0],z+tidal.origin[1]])),
             clockArc: crownArcOrigin,
         },

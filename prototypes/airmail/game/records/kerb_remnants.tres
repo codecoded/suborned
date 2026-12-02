@@ -1,0 +1,12 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://records/kerb_remnants.png" id="1"]
+
+[resource]
+transparency = 2
+alpha_scissor_threshold = 0.48
+albedo_texture = ExtResource("1")
+roughness = 0.91
+metallic_specular = 0.22
+texture_filter = 5
+texture_repeat = false

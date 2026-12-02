@@ -387,6 +387,13 @@ func reading_hall():
 
 func street():
     var plan = layout.PLAN.data
+    var drifts = preload("res://records/kerb_remnants.glb").instantiate()
+    add_child(drifts)
+    for batch in drifts.find_children("*","MeshInstance3D",true,false):
+        batch.material_override = preload("res://records/kerb_remnants.tres")
+        batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+        batch.visibility_range_end = 42.
+        batch.visibility_range_end_margin = 3.
     var square = plan.plots.square
     var cover = preload("res://records/tram_inlet.tres")
     var edge = Vector3(square[0]+square[2]*.22+cover.size.x*.5, .004, square[1]+square[3]-.37)

@@ -1,6 +1,6 @@
 # Light on Harbour stone
 
-Exchange Gallery is the finish reference for all dry public paving. The café’s green terrazzo, Radiogram’s pale travertine, Crown’s rose marble and Zephyr’s dark basalt each keep their own grain, joints and inlays. A broad reflection moves across the stone as the camera turns. Brass, glass and the wet mosaic at Sunset Lido catch sharper highlights. The phone film opens on Exchange Gallery, reaches Zephyr at three seconds and the Lido at six. [Compare Zephyr Hall](https://records-office.suborned-controls.pages.dev/stone.html?view=zephyr) · [Watch the short film](https://records-office.suborned-controls.pages.dev/watch)
+Exchange Gallery is the finish reference for all dry public paving. The café’s warm limestone, Radiogram’s pale travertine, Crown’s rose marble and Zephyr’s dark basalt each keep their own grain, joints and inlays. A broad reflection moves across the stone as the camera turns. Brass, glass and the wet mosaic at Sunset Lido catch sharper highlights. The phone film opens on Exchange Gallery, reaches Zephyr at three seconds and the Lido at six. [Compare Zephyr Hall](https://records-office.suborned-controls.pages.dev/stone.html?view=zephyr) · [Watch the short film](https://records-office.suborned-controls.pages.dev/watch)
 
 ## What the engine renders
 
@@ -16,6 +16,16 @@ For diffuse stone the cosine-weighted sample average estimates irradiance divide
 Baking the fixed street takes work out of every gameplay frame. Local parallax anchors the architectural reflection as the camera turns. Both techniques have been used in shipped games. Harbour uses its own source geometry and camera measurements. [Activision’s large-scale lighting](https://research.activision.com/publications/2021/09/large-scale-global-illumination-in-call-of-duty) · [Sébastien Lagarde on local image-based lighting](https://seblagarde.wordpress.com/2012/09/29/image-based-lighting-approaches-and-parallax-corrected-cubemap/)
 
 Dry stone, asphalt, wet rims and upper decks sample the district bake. The basin shader adds sharper local architecture at street height and blends back to the district capture at planning height. A pedestrian still casts a moving sun shadow. The optional `--live-water` reference also mirrors moving figures with a 384 × 216 second view at 16:9. The ordinary game samples the baked field and creates zero reflection viewports. [Water shader technique](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models) · [Position- and direction-dependent appearance](https://grail.cs.washington.edu/projects/slf/papers/siggraph2000-wood-slf.pdf)
+
+## Wear on the working streets
+
+At Rocket Lane, runoff deposits silt against the drain casting and the low point holds water. Tyres burnish traffic lanes, while dried grit roughens the shoulders. Dispatch has paired trolley scuffs that turn out of its loading door. The café, ticket office and getaway have short runs of reclaimed flags aligned with their 1.2 m paving grid. Sunlight still glances off the better-kept walking routes. [Compare the matched game views and watch the phone film](https://records-office.suborned-controls.pages.dev/street-wear/)
+
+The material authoring scripts print ImageGen masks for silt, rubber, runoff and salt onto the existing compressed maps. Placement uses façade joints, chair positions, actual planter rectangles, street kerbs and the surveyed pool edges. Sunset Lido packs water and dry mineral on opposite sides of a neutral blue value. The shader discards one quantization step around neutral to keep distant dry stone out of the wet reflection path.
+
+The ImageGen source plates are in `paid/395-harbour-street-wear/codex/`. To replace the weathering plate, run `python3 author/wear_transfers.py <four-up.png>` from `prototypes/airmail`, then rebuild the paving, wall and road maps. Pass `--source <four-up.png>` to `kerb_remnants.py` when replacing the papers and leaves. Both optimized sheets ship in the checkout.
+
+Loose leaves, passenger transfers and receipts use a single 256 × 256 cutout sheet. The baker casts down to the rendered pavement and combines 57 pieces into eight local meshes. Each piece takes four triangles for its fold. Godot culls the batches at 42 metres. The whole sheet costs 87,408 bytes in BC3 with its mip chain. In 24 matched native views, the debris added zero to two draws and up to 76 submitted triangles per frame.
 
 ## Where the frame budget goes
 
@@ -75,6 +85,7 @@ author="$PWD/prototypes/airmail/author"
 records="$PWD/prototypes/airmail/game/records"
 mkdir -p "$work/mesh" "$work/probes" "$work/frames"
 bun prototypes/camera-court/massing/godot-export.js "$work/mesh"
+bun run guard uv run --python 3.12 --script "$author/kerb_remnants.py" "$work/mesh"
 python3 "$author/office_stage.py" "$work/game"
 bun run guard godot --headless --path "$work/game" --editor --import
 bun run guard godot --headless --path "$work/game" --script "$author/pack_harbour.gd" -- "$work/mesh" "$records"
@@ -83,6 +94,7 @@ python3 "$author/office_floor.py"
 python3 "$author/harbour_district_inlays.py"
 python3 "$author/terrazzo_chips.py"
 python3 "$author/harbour_lanes.py"
+python3 "$author/architectural_finishes.py"
 bun run guard uv run --python 3.12 --script "$author/harbour_irradiance.py" "$work/mesh/city.meshes" "$records/floor_irradiance.png" --stats "$work/bake.json"
 python3 "$author/office_stage.py" "$work/game"
 bun run guard godot --headless --path "$work/game" --editor --import

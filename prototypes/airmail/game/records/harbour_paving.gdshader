@@ -58,7 +58,11 @@ void fragment() {
             float line = (1.-smoothstep(.004-pixel*.5,.004+pixel*.5,groove))*(1.-smoothstep(.045,.15,pixel));
             float dressed = (1.-smoothstep(.075-pixel,.075+pixel,to_nose));
             stone *= 1.+.055*dressed-.28*line;
-            surface.b = mix(.43,.60,dressed);
+            // A stair runner is polished by shoes. Dust settles by the stringers behind the noses.
+            float sides = smoothstep(.55,1.60,abs(UV.y))*(1.-.75*dressed);
+            float deposit = sides*clamp(.42+1.8*(chips.b-.49),.13,.76);
+            stone *= vec3(1.)-deposit*vec3(.46,.50,.54);
+            surface.b = mix(.38,.60,dressed)+.17*deposit;
             surface.a = .28;
         }
         brass = smoothstep(.62,.91,surface.a);
@@ -75,14 +79,26 @@ void fragment() {
             vec3 laid = texture(inlays,at).rgb;
             vec3 stone_tint = region==1 ? vec3(.48,.71,.64) : (region==2 ? vec3(.72,.57,.61)
                 : (region==3 ? vec3(1.10,.80,.62) : vec3(1.49,1.37,1.12)));
-            stone *= mix(vec3(1.),stone_tint,laid.r)*(1.-.35*laid.b);
+            // Dry quarters use blue for traffic residue. The Lido stores wet and dry
+            // mineral on opposite sides of one neutral BC1 code, with a filtering dead band.
+            bool tidal = region==3;
+            float signed_edge = laid.b-16./31.;
+            // One blue endpoint of drift occurs in BC1 blocks with a brass edge.
+            float band = 1.25/31.;
+            wet = tidal ? max(0.,signed_edge-band)*(.47/(15./31.-band)) : 0.;
+            float residue = tidal ? max(0.,-signed_edge-band)/(16./31.-band) : laid.b;
+            stone *= mix(vec3(1.),stone_tint,laid.r)*(1.-.35*wet);
             stone = mix(stone,vec3(.77,.62,.37),laid.g);
             brass = max(brass,.95*laid.g);
-            // Every district hones its stone inlays. The blue channel is actual pool splash.
-            wet = laid.b;
+            // Every district hones its stone inlays.
             seal = max(seal,max(.65*laid.r,wet));
             surface.b = mix(surface.b,max(.30,surface.b-.05),laid.r);
             surface.b = mix(mix(surface.b,.10,wet),.26,laid.g);
+            residue *= (1.-.83*laid.g);
+            if(tidal) stone = mix(stone,vec3(.91,.865,.76),residue*.79);
+            else stone *= vec3(1.)-residue*vec3(.57,.63,.68);
+            surface.b = mix(surface.b,.78,residue*.90);
+            seal *= 1.-.76*residue;
         }
         float cast = seal*(upstairs ? .68 : smoothstep(.012,.095,stone.g-stone.r));
         if (cast>.01) stone *= mix(vec3(1.),texture(terrazzo,p/1.28).rgb*2.,min(1.,cast*1.45));

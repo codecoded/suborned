@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 from court_masonry import along_return, courses
 from harbour_stock import linoleum
+from harbour_weather import CivicWear
 from harbour_stone import PERIOD, Quarry, Surface, band, inside, radial_blocks, rect
 from PIL import Image
 
@@ -140,20 +141,58 @@ def crossings(s, office):
         s.place(landing, "rim", lambda x, z: courses(x, z, 0.55, 0.55, 0.0))
 
 
+def relaid_flags(s, plan, office):
+    """Repairs to the lighting and drain runs reuse entire stones on the original 1.2 m grid."""
+    cafe=plan["cafe"]
+    x,z,w,d=office["plots"]["square"]
+    tx,tz,tw,td=plan["ticketHall"]["rect"]
+    runs=[
+        ((cafe["doorX"]+2.3,cafe["doorZ"]+.70), ((0,0),(1,0),(2,0),(2,1))),
+        ((x+.22*w+1.38,z+d-1.50), ((0,0),(1,0),(1,-1),(-1,0))),
+        ((tx+tw*.5,tz+td+1.44), ((0,0),(-1,0),(-2,0))),
+        ((office["getaway"][0]-1.4,office["getaway"][1]+.6), ((0,0),(0,1),(1,1))),
+    ]
+    for start,patch in runs:
+        origin=np.floor(np.array(start)/1.2)*1.2
+        for i,(col,row) in enumerate(patch):
+            x,z=origin+1.2*np.array([col,row])
+            keep=(s.x>=x)&(s.x<x+1.2)&(s.z>=z)&(s.z<z+1.2)
+            if not np.any(keep):
+                continue
+            u,v=(s.x[keep]-x)/1.2,(s.z[keep]-z)/1.2
+            # Cooler reclaimed limestone in the trench, with a split corner re-pointed by hand.
+            old=s.colour[keep]
+            lot=np.array([(102,100,89),(132,127,110),(112,108,96),(122,112,101)])[i]
+            pigment=old*.57+lot*.43
+            rough=s.rough[keep]+.114
+            if i in (0,2):
+                fracture=v+.69*u-.38+.032*np.sin(12.*u)+.016*np.sin(33.*u)
+                seam=np.maximum(0.,1.-abs(fracture)/.044)
+                pigment+=(fracture<0.)[:,None]*np.array([8.,6.,3.])-seam[:,None]*55.
+                rough+=.14*seam
+                s.height[keep]-=.0034*seam
+            s.colour[keep]=pigment
+            s.rough[keep]=rough
+            s.seal[keep]*=.68
+
+
 def build_city(quarry, plan, office, dest):
     x0, z0, w, h = plan["paving"]["bounds"]
     width, height = int(w * DENSITY), int(h * DENSITY)
     colour = Image.new("RGB", (width, height))
     finish = Image.new("RGBA", (width, height))
     u = x0 + (np.arange(width, dtype="f") + 0.5) / DENSITY
+    zs = z0 + (np.arange(height, dtype="f") + .5) / DENSITY
+    wear = CivicWear(u, zs, plan, office)
     dispatch = next(m["rect"] for m in plan["masses"] if m["id"] == "dispatch")
     # One row of overlap gives both sides of each strip the same normal derivative.
     for row in range(0, height, 96):
         end = min(row + 96, height)
         start0, end0 = max(row - 1, 0), min(end + 1, height)
-        v = z0 + (np.arange(start0, end0, dtype="f") + 0.5) / DENSITY
+        v = zs[start0:end0]
         x, z = np.meshgrid(u, v)
         s = Surface(quarry, x, z, 1.0 / DENSITY)
+        relaid_flags(s, plan, office)
         basin(s, office["fountain"])
         steps(s, plan["terraces"])
         garden_walk(s, plan["paving"]["cropAisle"])
@@ -166,6 +205,7 @@ def build_city(quarry, plan, office, dest):
             s.place(
                 rect_mask(s, patch), "rim", lambda x, z, ox=bx, oz=bz: courses(x - ox, z - oz, 0.84, 0.62, 0.0)
             )
+        wear.apply(s, slice(start0,end0))
         for out, part in zip((colour, finish), s.images()):
             out.paste(part.crop((0, row - start0, width, end - start0)), (0, row))
     colour.save(dest / "civic_paving.jpg", quality=92, subsampling=0, optimize=True)

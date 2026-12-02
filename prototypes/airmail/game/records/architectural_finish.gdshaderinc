@@ -40,7 +40,7 @@ vec4 physical_finish(int kind, vec2 metres) {
     float footprint=max(length(dx),length(dy));
     // The old masonry sheet has an eight-texel gutter. Retire its fine joints
     // to the measured tile average before the next atlas cell enters the mip.
-    vec2 average=kind==1?vec2(.518,.499):kind==2?vec2(.524,.257):kind==3?vec2(.493,.235):vec2(.497,.303);
+    vec2 average=kind==1?vec2(.515,.501):kind==2?vec2(.521,.261):kind==3?vec2(.491,.238):vec2(.497,.303);
     vec4 flat_value=vec4(.5,.5,average);
     if(footprint>=15.) return flat_value;
     float scale=min(1.,6./max(footprint,.001))/1024.;
@@ -97,6 +97,14 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
         float tone=skin.b-.50;
         dye*=vec3(1.)+tone*(kind==1 ? vec3(.79,.96,1.13) : kind==9 ? vec3(1.30,1.45,1.58) : vec3(.83));
         rough=skin.a;
+        // Splashback at street height. The same stock that marked the panel breaks
+        // its tide line. Upper storeys and horizontal gloss do not take the ground stain.
+        if(kind<=3 || kind==6) {
+            float foot = (1.-smoothstep(.06,.55+.34*tone,position.y))*(1.-smoothstep(.20,.70,abs(n.y)));
+            float deposit = foot*clamp(.48-.94*tone,.20,.77);
+            dye *= vec3(1.)-deposit*vec3(.46,.49,.55);
+            rough = mix(rough,.73,deposit);
+        }
         if(kind==1 || kind==6) {
             dye*=vec3(1.035,.995,.941);
         } else if (kind==8) {

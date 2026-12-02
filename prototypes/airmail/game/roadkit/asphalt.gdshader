@@ -23,10 +23,23 @@ void fragment(){
     float mineral=dot(mix(macro,grain,.24),vec3(.24,.62,.14));
     // A fine, cool mineral surface with broader, warmer resurfaced strips.
     vec3 tar=mix(vec3(.070,.110,.131),vec3(.32,.345,.35),smoothstep(.15,.77,mineral));
-    tar=mix(tar,tar*vec3(.88,.88,.86),wear.g);
+    float damp=harbour_lighting ? smoothstep(.73,.97,wear.g) : wear.g;
+    float dry_grit=harbour_lighting ? min(wear.g/.70,1.)*(1.-damp) : 0.;
+    float tram_band=harbour_lighting ? (1.-smoothstep(1.45,2.4,abs(metres.y-9.45)))*
+        (1.-smoothstep(86.,90.,abs(metres.x+22.))) : 1.;
+    float rail=wear.b*tram_band;
+    float patch=wear.b*(1.-tram_band);
+    // Reconstruct the sawcut from the survey mask. A linear blend would turn a
+    // straight asphalt repair into a metre-wide dark smudge at the shoulder.
+    float aa=min(.15,max(.014,fwidth(patch)));
+    float laid=smoothstep(.31-aa,.31+aa,patch);
+    float joint=(1.-smoothstep(.025,.07+aa,abs(patch-.31)))*(1.-smoothstep(.10,.29,aa));
+    tar=mix(tar,tar*vec3(.74,.72,.68)+.042*(grain-macro),laid)*(1.-.23*joint);
+    tar=mix(tar,tar*vec3(.88,.88,.86),damp);
+    tar=mix(tar,vec3(.267,.238,.194)*(.74+.51*grain.g),dry_grit*.73);
     tar+=.026*(macro-grain);
-    ALBEDO=tar*(1.-.17*wear.r-.22*wear.g-.30*wear.b);
-    ROUGHNESS=clamp(.83-.32*wear.r-.40*wear.b-.50*wear.g,.19,.87);
+    ALBEDO=tar*(1.-.17*wear.r-.22*damp-.30*rail);
+    ROUGHNESS=clamp(mix(.83-.32*wear.r-.40*rail-.17*patch,.88,dry_grit*.82)-.50*damp,.19,.89);
     vec3 bump=texture(relief,fine).rgb;
     NORMAL_MAP=bump;
     NORMAL_MAP_DEPTH=.21-wear.r*.075;

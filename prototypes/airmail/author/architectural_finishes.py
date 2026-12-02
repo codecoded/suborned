@@ -6,6 +6,7 @@ from PIL import Image
 
 from harbour_stock import cut
 from surface_grain import OVERLAP, join_edge
+from wear_transfers import PrintBed
 
 GAME = Path(__file__).resolve().parents[1] / "game"
 TILE, GUTTER = 496, 8
@@ -16,6 +17,29 @@ PANELS = {
     "enamel": (3.6, 2.72, 3, 2),
     "nickel": (.91, .53, 1, 1),
 }
+
+
+def rain_marks(kind,width,height,cols,rows):
+    # Higher V points up on the facade. Start each streak on a horizontal panel joint.
+    bed=PrintBed((np.arange(TILE)+.5)*width/TILE,(np.arange(TILE)+.5)*height/TILE)
+    marks=bed.layer()
+    rng=np.random.default_rng({"limestone":39541,"porcelain":39542,"enamel":39543}[kind])
+    span_x,span_y=width/cols,height/rows
+    for row in range(rows):
+        offset=.5*(row%2) if kind=="limestone" else 0.
+        for col in range(cols):
+            if rng.random()<.32:
+                continue
+            length=span_y*rng.uniform(.31,.88)
+            breadth=span_x*rng.uniform(.16,.54)
+            x=(col+(.06 if col%2 else .89)-offset)*span_x
+            top=(row+1)*span_y-.011
+            strength=rng.uniform(.60,1.)
+            # A drip beside the wrapping edge has a matching half on the adjacent tile.
+            for shift in (-width,0,width):
+                bed.stamp(marks,"runoff",(x+shift,top-length*.5),(breadth,length),
+                          strength=strength,invert_y=True)
+    return marks
 
 
 def wall_tile(kind):
@@ -57,6 +81,9 @@ def wall_tile(kind):
             tone = .49 + .153*fibre + .014*lot + .022*crown - .205*joint
             rough = .23 - .075*fibre + .19*joint
             relief = .0028*bevel + .004*crown + .00055*fibre
+        marks=rain_marks(kind,width,height,cols,rows)
+        tone-=marks*{"limestone":.34,"porcelain":.275,"enamel":.26}[kind]
+        rough+=(.71-rough)*marks*.83
     dx = (np.roll(relief,1,1) - np.roll(relief,-1,1))/(2*px)
     dy = (np.roll(relief,1,0) - np.roll(relief,-1,0))/(2*py)
     inv = .5/np.sqrt(1+dx*dx+dy*dy)
