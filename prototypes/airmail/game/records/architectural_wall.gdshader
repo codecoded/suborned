@@ -6,6 +6,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform int fitting_finish = -1;
 uniform vec4 fitting_pigment : source_color = vec4(1.);
 uniform bool occupied_tower=false;
+uniform vec4 porch_lamp=vec4(0.); // static luminous centre and scale, on its receiving wall
 uniform sampler2D storeys : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 varying vec3 point;
 varying vec3 facing;
@@ -35,6 +36,15 @@ void fragment() {
         rough=mix(rough,.245,bay.a);
         metal=mix(metal,.16,bay.a);
         shaped=normalize(mix(shaped,n,bay.a));
+    }
+    if(porch_lamp.w>0.) {
+        vec3 to_lamp=porch_lamp.xyz-point;
+        float d2=dot(to_lamp,to_lamp);
+        if(d2<1.44) {
+            float incidence=max(0.,dot(n,to_lamp))*inversesqrt(max(d2,.012));
+            float fill=.108*porch_lamp.w*incidence*(1.-smoothstep(.56,1.44,d2))/(d2+.23);
+            reflected+=dye*vec3(1.,.65,.33)*fill;
+        }
     }
     ALBEDO=dye; ROUGHNESS=rough; METALLIC=metal; EMISSION=reflected;
     NORMAL=normalize(mat3(VIEW_MATRIX)*shaped);

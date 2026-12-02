@@ -32,6 +32,8 @@ This standalone mission reads an offline extract from Harbour's SurrealDB relati
 
 These two landmarks test a 60/30/10 palette from the squad camera. Judge the dominant surface, secondary colour and focal accent together as the squad moves. At Sunset Lido the warm stone leads into two blue pools. Tangerine sails mark the public sun deck above them. At Civic Records the lapis arch and brass seal mark the public steps. The same arch appears between the fins of the 118 m archive tower. The entrance board changes when Inez gets Arthur to admit the cell. The gallery pairs each Godot view with its previous build and concept painting. [Sunset Lido and Civic Records](https://records-office.suborned-controls.pages.dev/lido-records/)
 
+At No. 18 Records Square, twin fluted opal lanterns frame the public landing. The left pier carries the address and department plaque. A paper service directory, changeable admission strip and hooded correspondence slot occupy the right pier. Clock Hall and Exchange Gallery use smaller lanterns. Dispatch and the Zephyr parcel office use guarded service lamps. The assemblies share a print atlas and each frontage switches to its simpler mesh at 30 m. [See the five entrances](https://records-office.suborned-controls.pages.dev/civic-entrances/)
+
 ## Run from the repository root
 
 ```sh

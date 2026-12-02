@@ -251,7 +251,7 @@ func sync_access():
     var admit = mission.phase == "safe" or (mission.route == "front" and mission.heard_from.has("guard"))
     if nav.reading_open != admit:
         nav.open_reading_room(admit)
-        world.admission_sign.text = "READING ROOM OPEN" if admit else "BY APPOINTMENT"
+        world.set_public_admission(admit)
 
 func sync_goals():
     sync_access()

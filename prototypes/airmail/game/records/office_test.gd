@@ -28,7 +28,7 @@ func reset():
     g.last_goals.clear()
     g.vertical.restore_state(g.people,{})
     g.nav.open_motor_gate(false)
-    g.nav.open_reading_room(false)
+    g.sync_access()
     g.cancel_talk()
     g.active = 1
     g.all_selected = false
@@ -159,9 +159,27 @@ func camera_controls():
     for key in [KEY_D, KEY_UP, KEY_W]: press_key(key, false)
     expect(g.orbit.keyboard_pan() == Vector2.ZERO, "Releasing pan keys stops travel")
 
+func entrance_fittings():
+    var kit=preload("res://records/entrance_fittings.gd")
+    for id in kit.LAYOUT.data:
+        var site=kit.LAYOUT.data[id]
+        var frontage=g.world.harbour.get_node(NodePath(id))
+        var near=frontage.get_node(NodePath(site.part+"Near"))
+        var far=frontage.get_node(NodePath(site.part+"Far"))
+        expect(near.mesh.get_surface_count()==1 and far.mesh.get_surface_count()==1,"One hardware surface per level at "+id)
+        expect(far.mesh.surface_get_array_index_len(0)<near.mesh.surface_get_array_index_len(0),"Simpler distant hardware at "+id)
+        expect(near.custom_aabb==far.custom_aabb and near.visibility_range_end==far.visibility_range_begin,"Matching hardware switch at "+id)
+        expect(near.material_override==far.material_override,"Identical finish and sign state across levels at "+id)
+    var records=g.world.harbour.get_node("records/RecordsNear")
+    expect(records.material_override==g.world.directory_finish and not g.world.directory_finish.get_shader_parameter("reading_open"),"Public directory starts by appointment")
+    g.nav.rooms.draw_for("records_door")
+    expect(not records.is_visible_in_tree(),"Records fittings follow the entrance when viewed from inside")
+    g.nav.rooms.draw_for("")
+
 func run(city):
     g = city
     reset()
+    entrance_fittings()
     fountain()
     camera_controls()
     var legacy = g.snapshot()
@@ -203,7 +221,7 @@ func run(city):
             expect(g.mission.heard_from.get("driver")=="porter" and "driver" not in g.mission.known,"Indirect attribution")
         if lane == "front":
             expect(g.mission.heard_from.get("guard")=="waitress" and g.nav.reading_open,"Inez's call and entry")
-            expect(g.world.admission_sign.text=="READING ROOM OPEN","Public admission board follows the guard")
+            expect(g.world.admission_sign.text=="READING ROOM OPEN" and g.world.directory_finish.get_shader_parameter("reading_open"),"Both public admission boards follow the guard")
             expect(g.L.READING_ROOM.has_point(g.location("councillor")),"Indoor appointment")
         if not talk("councillor","escort"): break
         g.approach("car")

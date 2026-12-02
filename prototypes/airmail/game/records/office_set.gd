@@ -20,6 +20,7 @@ var motor_gate
 var reading_room
 var reading_wicket
 var admission_sign: Label3D
+var directory_finish: ShaderMaterial
 
 func paint(key, colour, metal = 0., rough = .72):
     var m = StandardMaterial3D.new()
@@ -220,6 +221,7 @@ func _ready():
     reading_hall()
     layout.rooms.setup(self)
     preload("res://records/wall_scuffs.gd").place(harbour,layout.rooms.cafe_shell)
+    directory_finish=preload("res://records/entrance_fittings.gd").install(harbour,layout.HARBOUR.data)
     interiors.records(self,reading_room)
     interiors.dispatch(self,layout.rooms.dispatch_room)
     streets.equipment(self,layout,layout.PLAN.data)
@@ -341,6 +343,10 @@ func lighting():
     sun.shadow_normal_bias = 1.45
     add_child(sun)
     sky_mat.set_shader_parameter("sunward",sun.transform.basis.z)
+
+func set_public_admission(open: bool):
+    admission_sign.text="READING ROOM OPEN" if open else "BY APPOINTMENT"
+    directory_finish.set_shader_parameter("reading_open",open)
 
 func reading_hall():
     var frontage = group("Records entrance lettering")
