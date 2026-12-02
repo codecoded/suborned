@@ -62,7 +62,6 @@ export const gardenObstacles = [
     ...naveSills,
     // Behind the horseshoe counter is the clerk’s working aisle.
     [49.05, -2.43, 9.9, 2.58],
-    [41.5, -26.3, 1.2, 1.15],
     [54.2, -4.05, 0.68, 0.68],
     [38.6, -27.08, 0.6, 0.6],
     [43.98, -4.05, 0.55, 0.55],

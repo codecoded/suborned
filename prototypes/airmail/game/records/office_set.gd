@@ -203,8 +203,10 @@ func _ready():
     for mass in layout.HARBOUR.data.masses:
         if mass.id=="tickets": continue # Its open workroom has individual solid fixtures.
         var section=harbour.get_node_or_null(NodePath(mass.id))
+        if mass.id in ["lyric_booth","lyric_blade"]: section=harbour.get_node("lyric")
         if section==null: section=harbour
         var r=mass.rect
+        if mass.id=="lyric": place_lyric_marquee(section,layout.rect(r).get_center())
         # Contact silhouettes can be seen directly through the café windows.
         # Its solid upper floors and west service wall still obscure a person.
         if mass.id=="cafe":
@@ -227,6 +229,23 @@ func _ready():
     interiors.dispatch(self,layout.rooms.dispatch_room)
     streets.equipment(self,layout,layout.PLAN.data)
     street()
+
+func place_lyric_marquee(auditorium: Node3D, centre: Vector2):
+    var fittings = preload("res://records/lyric_marquee.glb").instantiate()
+    auditorium.add_child(fittings)
+    fittings.position = Vector3(centre.x,0,centre.y)
+    var near: MeshInstance3D = fittings.get_node("MarqueeNear")
+    var far: MeshInstance3D = fittings.get_node("MarqueeFar")
+    near.material_override = preload("res://records/lyric_marquee.tres")
+    far.material_override = near.material_override
+    # Use identical bounds and distance so the four-sided sign stays legible in a moving shot.
+    var shared_bounds = near.get_aabb().merge(far.get_aabb())
+    near.custom_aabb = shared_bounds
+    far.custom_aabb = shared_bounds
+    near.visibility_range_end = 54.
+    far.visibility_range_begin = near.visibility_range_end
+    near.visibility_range_end_margin = 0.
+    far.visibility_range_begin_margin = 0.
 
 func place_ticket_office():
     var hall = layout.HARBOUR.data.ticketHall

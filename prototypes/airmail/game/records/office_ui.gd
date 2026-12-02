@@ -130,6 +130,7 @@ func setup(city):
     journal.hide()
     rail_map.setup(self)
     redraw()
+    open_requested_outlook()
 
 func redraw():
     goal.text = game.mission.goal()
@@ -247,11 +248,23 @@ func city_choice(id):
     elif id>=100:
         if not game.world.rail.book(game,destinations[id-100]): game.feedback("Select agents in the same district with a route to the station.")
     else:
-        var view=L.HARBOUR.data.outlooks[id-10].camera
-        game.follow=false
-        game.orbit.survey_bias=view.get("bias",5.)
-        game.focus=Vector2(view.focus[0],view.focus[2])
-        game.camera_height=view.focus[1]-1.12
-        game.pitch=deg_to_rad(view.pitch)
-        game.yaw=deg_to_rad(view.yaw)
-        game.dist=view.distance
+        look_across(L.HARBOUR.data.outlooks[id-10].camera)
+
+func open_requested_outlook():
+    for arg in OS.get_cmdline_user_args():
+        if arg.begins_with("--outlook="):
+            var wanted=arg.trim_prefix("--outlook=")
+            for place in game.L.HARBOUR.data.outlooks:
+                if String(place.name).to_lower().replace(" ","-")==wanted:
+                    look_across(place.camera)
+                    game.camera_at(0.)
+                    return
+
+func look_across(view):
+    game.follow=false
+    game.orbit.survey_bias=view.get("bias",5.)
+    game.focus=Vector2(view.focus[0],view.focus[2])
+    game.camera_height=view.focus[1]-1.12
+    game.pitch=deg_to_rad(view.pitch)
+    game.yaw=deg_to_rad(view.yaw)
+    game.dist=view.distance

@@ -60,9 +60,8 @@ func _initialize():
         var uv = buffer(f).to_vector2_array()
         if not uv.is_empty(): a[Mesh.ARRAY_TEX_UV] = uv
         a[Mesh.ARRAY_INDEX] = buffer(f).to_int32_array()
-        # The ticket hall's low-detail envelope feeds the floor bake. The player
-        # places the finished one-surface pavilion on the same plot.
-        if section=="tickets": continue
+        # These envelopes feed the paving bake. The player installs their detailed fittings.
+        if section in ["tickets", "lyric_fittings"]: continue
         var lods = {}
         if kind in ["railnear","railmid","railfar"]:
             # Send one draw to the renderer. Each index set addresses its own authored

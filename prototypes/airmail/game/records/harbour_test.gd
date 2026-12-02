@@ -9,6 +9,7 @@ func run(t):
     var pavilion=city.get_node("tickets")
     var near_mesh=pavilion.get_node("BookingNear")
     var far_mesh=pavilion.get_node("BookingFar")
+    lyric_marquee(t,g)
     architecture_finishes(t,city,near_mesh,far_mesh)
     rolling_stock(t,g)
     t.expect(near_mesh.visibility_range_end==far_mesh.visibility_range_begin and near_mesh.material_override==far_mesh.material_override,"Meridian Tickets shares one finish across both ranges")
@@ -134,6 +135,23 @@ func run(t):
             t.until(func():return g.people.aims.is_empty(),"Walk the cell through "+q.name)
     t.expect(completed,"Circuit returns the squad to Civic Records")
     print("HARBOUR PLAN AND RAIL ", "PASS" if t.errors.is_empty() else str(t.errors))
+
+func lyric_marquee(t,g):
+    var theatre=g.world.harbour.get_node("lyric")
+    var near_mesh=theatre.find_child("MarqueeNear",true,false)
+    var far_mesh=theatre.find_child("MarqueeFar",true,false)
+    t.expect(near_mesh!=null and far_mesh!=null,"The Lyric has both marquee meshes on its own auditorium")
+    if near_mesh==null or far_mesh==null: return
+    t.expect(near_mesh.visibility_range_end==far_mesh.visibility_range_begin and near_mesh.custom_aabb==far_mesh.custom_aabb,
+        "The blade and canopy change detail together")
+    for lod in [[near_mesh,4700],[far_mesh,1500]]:
+        t.expect(lod[0].mesh.get_surface_count()==1 and lod[0].mesh.surface_get_array_index_len(0)<=lod[1]*3
+            and lod[0].material_override==near_mesh.material_override,"Lyric single-surface budget for "+str(lod[0].name))
+    var visitors=g.people.district_crowds.matinee
+    t.expect(visitors.legs.size()==visitors.STOPS.size() and visitors.batches.size()==2,
+        "The matinee audience can reach its programme, box office and public doors")
+    for stop in visitors.STOPS:
+        t.expect(g.nav.clear(stop[0]),"Clear Lyric audience stop "+str(stop[0]))
 
 func old_quay_journeys(t):
     var g=t.g

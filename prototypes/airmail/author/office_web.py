@@ -74,6 +74,12 @@ text = text.replace(icon, 'let link=document.getElementById("-gd-engine-icon");i
 js.write_text(loader + text.replace(call,"return fetchOfficeAsset(file).then(function (response)"))
 page = args.publish/"index.html"
 html = page.read_text().replace("<title>The Suborned - The Handover</title>","<title>The Handover · The Suborned</title>")
+engine_start = "const engine = new Engine(GODOT_CONFIG);"
+if html.count(engine_start) != 1:
+    raise SystemExit("The Godot web engine bootstrap changed")
+html = html.replace(engine_start, """const outlook = new URLSearchParams(location.search).get("look");
+if (outlook && /^[a-z]+(?:-[a-z]+)*$/.test(outlook)) GODOT_CONFIG.args.push("--", "--outlook=" + outlook);
+""" + engine_start)
 if args.poster:
     shutil.copyfile(args.poster,args.publish/"civic-records.jpg")
     html = html.replace('src="index.png" alt=""','src="civic-records.jpg" alt="Loading the Civic Records Office"')

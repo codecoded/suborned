@@ -1,75 +1,22 @@
 import * as T from "three";
 import { paint as p, cyl, hoop } from "./kit.js";
 import { shell, rounded, oval, section } from "./sections.js";
-import { sheet, lettering } from "./garden-forms.js";
+import { lettering } from "./garden-forms.js";
 import { cinema, post, postCounter, ticketBooth, gardenVase, tubeLine } from "./orbit-plan.js";
 
 const coral = 0xcf735a,
     amber = 0xffdc91,
     petrol = 0x315e65;
-function wing(k, side) {
-    const x = 41.5,
-        z = -26.3;
-    const point = (t, v) => {
-        const breadth = 0.35 + 3.17 * Math.sin(Math.PI * t) ** 0.64;
-        return [
-            side * (0.15 + 10.8 * t),
-            1.62 + 7.48 * Math.sqrt(t) + 1.2 * t * (1 - v * v),
-            -0.42 + (side > 0 ? 7.35 : 1.1) * t + v * breadth,
-        ];
-    };
-    const face = (u, v) => point(u, v * 2 - 1);
-    const top = (u, v) => {
-        const q = face(u, v);
-        q[1] += 0.42;
-        return q;
-    };
-    k.put(sheet(22, 6, top, side > 0), x, 0, z, p.cap);
-    k.put(sheet(22, 6, face, side < 0), x, 0, z, coral);
-    for (const end of [0, 1]) {
-        k.put(
-            sheet(
-                1,
-                1,
-                (u, v) => {
-                    const q = point(end, u * 2 - 1);
-                    q[1] += 0.42 * v;
-                    return q;
-                },
-                side > 0 === Boolean(end),
-            ),
-            x,
-            0,
-            z,
-            p.plaster,
-        );
-    }
-    for (const border of [-1, 1]) {
-        let previous = point(0, border);
-        for (let i = 1; i <= 22; i++) {
-            const q = point(i / 22, border);
-            k.rod(
-                [x + previous[0], previous[1] + 0.18, z + previous[2]],
-                [x + q[0], q[1] + 0.18, z + q[2]],
-                0.235,
-                p.plaster,
-            );
-            previous = q;
-        }
-    }
-    for (const t of [0.38, 0.66, 0.87]) {
-        const q = point(t, 0);
-        k.put(cyl(0.26, 0.23, 0.1, 16), x + q[0], q[1] - 0.02, z + q[2], amber);
-    }
-}
 export function lyricCinema(k) {
     const [left, back, w, d] = cinema.rect,
         x = left + w / 2,
         z = back + d / 2;
+    k.section("lyric");
     // The auditorium is deep at the screen end; the wrap of foyer glass is only one storey.
     k.put(
         shell(rounded, [
-            [0, w, d],
+            [0, w - 1.18, d - 1.18],
+            [4.02, w - 1.18, d - 1.18],
             [4.25, w, d],
             [4.5, w - 0.65, d - 0.35],
             [10.7, w - 0.65, d - 0.35],
@@ -81,12 +28,23 @@ export function lyricCinema(k) {
         p.stone,
     );
     for (const [y, width, depth, colour] of [
-        [3.7, w + 0.18, d + 0.1, p.gallery],
+        [3.87, w - 0.96, d - 0.91, 0x76583f],
         [4.25, w + 0.55, d + 0.65, p.cap],
-        [10.6, w, d, p.gallery],
+        [10.6, w, d, 0x65404c],
         [12.0, w - 1.7, d - 1.1, p.cap],
     ])
         k.block(x, y, z, width, 0.33, depth, colour, 2.5);
+    k.put(cyl(0.28, 0.38, 0.6, 16), gardenVase.x, 1.02, gardenVase.z, p.gallery);
+    k.put(cyl(0.33, 0.17, 0.47, 20), gardenVase.x, 1.53, gardenVase.z, p.brass);
+    k.put(cyl(0.25, 0.25, 0.02, 20), gardenVase.x, 1.77, gardenVase.z, p.recess);
+    // This envelope also supplies the overhang and red bounce to the paving bake.
+    k.section("lyric_fittings");
+    for (const [y, width, height, depth, colour] of [
+        [4.42, 22.8, .27, 17.1, 0xda4928],
+        [4.65, 23.18, .20, 17.48, p.brass],
+        [5.21, 23.10, 1.06, 17.4, 0x982b35],
+        [5.84, 23.00, .16, 17.3, p.brass],
+    ]) k.block(x, y, z+.75, width, height, depth, colour, 3.8);
     for (const side of [-1, 1]) {
         k.block(x + side * 6.15, 2.75, -30.12, 5.45, 2.7, 0.25, p.glazing, 0.1, { window: true });
         for (const off of [-1.74, 0, 1.74]) k.block(x + side * 6.15 + off, 2.8, -29.95, 0.12, 2.75, 0.15, p.brass);
@@ -124,16 +82,10 @@ export function lyricCinema(k) {
         p.cap,
     );
     for (const side of [-1, 1]) {
-        k.block(36.1 + side * 0.75, 19.4, -30.2, 0.16, 22.35, 2.67, petrol, 0.05);
-        lettering(k, "LYRIC", 36.1 + side * 0.84, 26.2, -30.2, 2.26, amber, (side * Math.PI) / 2, true);
+        k.block(36.1 + side * 0.75, 19.4, -30.2, 0.16, 22.35, 2.67, 0xffe3ab, 0.05);
+        lettering(k, "LYRIC", 36.1 + side * 0.84, 26.2, -30.2, 2.26, 0x7b2631, (side * Math.PI) / 2, true);
     }
     k.block(36.1, 18.5, -28.33, 0.3, 27.5, 0.15, amber, 0.08);
-    k.put(cyl(0.23, 0.59, 2.42, 16), 41.5, 1.92, -26.3, p.cap);
-    wing(k, -1);
-    wing(k, 1);
-    k.put(cyl(0.28, 0.38, 0.6, 16), gardenVase.x, 1.02, gardenVase.z, p.gallery);
-    k.put(cyl(0.33, 0.17, 0.47, 20), gardenVase.x, 1.53, gardenVase.z, p.brass);
-    k.put(cyl(0.25, 0.25, 0.02, 20), gardenVase.x, 1.77, gardenVase.z, p.recess);
     // Two enamel programme cases sit against the auditorium wall, off the stairs.
     for (const px of [32.55, 42.55]) {
         k.block(px, 2.68, -30.02, 1.56, 2.54, 0.28, p.brass, 0.095);
@@ -141,6 +93,7 @@ export function lyricCinema(k) {
         k.put(new T.TorusGeometry(0.47, 0.051, 5, 24), px, 2.75, -29.78, amber, { roll: -0.45 });
         k.put(cyl(0.24, 0.24, 0.055, 20).rotateX(Math.PI / 2), px + 0.14, 2.95, -29.76, coral);
     }
+    k.section("");
 }
 
 export function pneumaticPost(k) {

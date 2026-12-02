@@ -1,6 +1,7 @@
 extends RefCounted
 # Each precinct has its own culling bounds. Residents follow the study's authored circuits.
 var districts=[]
+var matinee=preload("res://records/lyric_audience.gd").new()
 func build(host,paint,meshes,nav):
     for quarter in nav.HARBOUR.data.quarters:
         var crowd=[]
@@ -38,9 +39,12 @@ func build(host,paint,meshes,nav):
             host.add_child(n)
             boxes.append(mm)
         districts.append({"centre":centre,"people":crowd,"boxes":boxes})
+    matinee.build(host,paint,meshes,nav)
     advance(0.,Vector3.ZERO,nav,true)
 
 func advance(t,camera,nav,force=false):
+    var eye=Vector2(camera.x,camera.z)
+    if force or matinee.BOX_CENTRE.distance_squared_to(eye)<100.*100.: matinee.advance(t,nav)
     for d in districts:
         if not force and d.centre.distance_squared_to(Vector2(camera.x,camera.z))>170.*170.: continue
         for i in d.people.size():

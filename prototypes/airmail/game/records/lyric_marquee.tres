@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://records/lyric_marquee.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://records/lyric_print.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://records/lyric_finish.png" id="3"]
+[ext_resource type="Texture2D" path="res://records/skytrain_harbour.jpg" id="4"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/print_sheet = ExtResource("2")
+shader_parameter/finish_sheet = ExtResource("3")
+shader_parameter/neighbourhood = ExtResource("4")
