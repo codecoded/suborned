@@ -5,7 +5,7 @@ from frontage import PLAN
 from palace_forms import Elevation, band, bar, course, top
 from light_fittings import fitting
 from palace_stock import (GOLD,STONE,RUBY,TAR,BRONZE,OPAL,PLASTER,TIMBER,MUSE,MATINEE,LAST_TRAIN,
-                          STAGE,REHEARSAL,DELIVERIES,SHUTTER)
+                          STAGE,REHEARSAL,DELIVERIES,SHUTTER,PLAYBILL)
 
 def studio_bounds():
     lx,lz,lw,ld=PLAN['parcel']
@@ -196,6 +196,8 @@ def stage_front(p,glass,back,corner,near,half_width):
     fit_stage_door(p,glass,corner,near)
     corner.board(p,0,3.57,.59,2.18,.39,STAGE,near)
     stage_canopy(p,corner,near)
+    # Paste the bill between the stone stiles on the canted pier, below the muse's sill.
+    corner.face(p,0,5.92,2.56,2.94,.362,PLAYBILL,fitted=True)
     for u in SOCKETS:
         bx,_,bz=corner.at(u,3.82,SOCKET_DEPTH)
         fitting(p,"stage" if near else "dot",(bx,3.822 if near else 3.837,bz),.164)

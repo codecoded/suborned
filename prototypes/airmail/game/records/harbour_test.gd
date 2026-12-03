@@ -220,12 +220,20 @@ func lyric_stage_hardware(t,wing,pane,tier):
     var sockets=[-1.29,-.66,0.,.66,1.29]
     var capped={}
     var mounted={}
+    var bill_corners={}
     for mesh in [wing,pane]:
         var arrays=mesh.mesh.surface_get_arrays(0)
         var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
         var tags:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV2]
         for i in verts.size():
             var stock=floori(tags[i].x*16.)
+            if mesh==wing and stock==20:
+                var uv:Vector2=arrays[Mesh.ARRAY_TEX_UV][i]
+                var point:Vector3=wing.to_global(verts[i])
+                var offset=Vector2(point.x,point.z)-door
+                var wall=Vector3(offset.dot(across),point.y,offset.dot(facing))
+                var corner=Vector3(lerpf(-1.28,1.28,uv.x),lerpf(7.39,4.45,uv.y),.362)
+                if wall.distance_to(corner)<.025: bill_corners[Vector2i(uv.round())]=true
             if mesh==wing and floori(tags[i].y*16.)==14:
                 var position=mesh.to_global(verts[i])
                 var local=Vector2(position.x,position.z)-door
@@ -248,6 +256,8 @@ func lyric_stage_hardware(t,wing,pane,tier):
             elif stock==18:
                 grip[side]=minf(grip[side],depth)
                 highest[side]=maxf(highest[side],depth)
+    t.expect(bill_corners.size()==4 and wing.material_override.get_shader_parameter("stage_playbill")!=null,
+        "The outdoor playbill reads upright between the canopy and the muse at "+tier)
     t.expect(capped.size()==5 and mounted.size()==5,"Five closed lenses and five exposed sockets under the Lyric canopy at "+tier)
     for i in 2:
         t.expect(plate[i]>.64 and plate[i]<.69 and grip[i]<INF and grip[i]-plate[i]>.075

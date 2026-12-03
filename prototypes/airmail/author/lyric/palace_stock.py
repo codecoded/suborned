@@ -9,6 +9,7 @@ from joinery_stock import KICK, PULL, BAKELITE, INTARSIA, sample_joinery
 HERE = Path(__file__).resolve().parent
 GOLD, STONE, RUBY, TAR, BRONZE, OPAL, PLASTER, TIMBER = range(8)
 MUSE, MATINEE, LAST_TRAIN, STAGE, REHEARSAL, DELIVERIES, GALLERY, SHUTTER = range(8,16)
+PLAYBILL = 20  # The large outdoor print has its own sheet in the shared palace material.
 # All gutters are padded. Give metre-high walnut more vertical texels and the kick sheet a wide horizontal cut.
 RECTS = {i:(i%4*256,i//4*256,(i%4+1)*256,(i//4+1)*256) for i in range(8)}
 RECTS.update({TIMBER:(768,0,1024,512), TAR:(512,256,640,384), OPAL:(640,256,768,384),
@@ -20,6 +21,8 @@ RECTS.update({MUSE:(0,512,424,1024),MATINEE:(424,512,688,888),LAST_TRAIN:(688,51
 PAD=6
 
 def uv(slot,u,v):
+    if slot == PLAYBILL:
+        return u,v
     x,y,r,b=RECTS[slot]
     return ((x+PAD+.5+u*(r-x-2*PAD-1))/1024,(y+PAD+.5+v*(b-y-2*PAD-1))/1024)
 

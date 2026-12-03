@@ -8,7 +8,7 @@ export const outlooks = [
     { name: "Crown Circus", camera: { focus: [-276, 10, -160], yaw: -146, pitch: 23, distance: 44 } },
     { name: "Lyric Cinema", camera: { focus: [34, 5.5, -36.6], yaw: -59, pitch: 9, distance: 35, bias: 4 } },
     { name: "Lyric Roofline", camera: { focus: [40.4, 12.7, -42.7], yaw: -53, pitch: 25, distance: 36, bias: 1 } },
-    { name: "Lyric Stage Door", camera: { focus: [32.683, 2.5849, -66.508], yaw: -142, pitch: 12, distance: 2.65, minimumDistance: 1.4 } },
+    { name: "Lyric Stage Door", camera: { focus: [32.27, 4.136, -67.675], yaw: -147.856, pitch: 12, distance: 3.05, minimumDistance: 1.4 } },
     ...quarters.map((d) => ({ name: d.landmark, camera: d.camera })),
 ];
 export function landmarkPicker(select, look) {

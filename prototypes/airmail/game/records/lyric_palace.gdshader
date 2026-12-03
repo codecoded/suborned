@@ -4,6 +4,7 @@ render_mode diffuse_burley,specular_schlick_ggx;
 uniform sampler2D colour_sheet : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D relief_sheet : filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D streets : filter_linear_mipmap,repeat_enable;
+uniform sampler2D stage_playbill : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 varying flat int stock;
 varying flat int light_zone;
 void vertex() {
@@ -13,6 +14,10 @@ void fragment() {
     if (light_zone == 14) {
         fit_luminaire(UV,normalize(mat3(INV_VIEW_MATRIX)*NORMAL),normalize(mat3(INV_VIEW_MATRIX)*VIEW),
                 streets,OUTPUT_IS_SRGB,ALBEDO,EMISSION,ROUGHNESS,METALLIC);
+    } else if (stock == 20) {
+        ALBEDO=texture(stage_playbill,UV).rgb;
+        ROUGHNESS=.86;
+        SPECULAR=.18;
     } else {
     vec2 uv=UV, dx=dFdx(UV), dy=dFdy(UV);
     if(stock<8) {
