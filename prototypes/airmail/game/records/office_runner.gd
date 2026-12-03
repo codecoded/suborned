@@ -1,6 +1,8 @@
 extends Node3D
 
+const Balance=preload("res://records/patrol_balance.gd")
 const Rounds=preload("res://records/robot_rounds.gd")
+const Drive=preload("res://records/robot_drive.gd")
 const STEP=1./15.
 const CELL=4.
 var kit=preload("res://records/service_robot.gd").new()
@@ -20,7 +22,7 @@ func setup(world,people,_story):
         kit.dress(bot,run[1])
     var points=people.nav.PLAN.data.patrol.map(func(p):return people.nav.point(p))
     patrol=start("Records patrol","Patrol",points,1.45,1.35,people)
-    world.heritage.place(patrol.body,"Patrol104",Vector3.ZERO)
+    patrol.rig=Balance.new(patrol.body,kit.paint,kit.amber_display)
     index_robots()
 
 func start(duty,kind,points,pace,dwell,people):
@@ -29,11 +31,18 @@ func start(duty,kind,points,pace,dwell,people):
     add_child(shell)
     var stops=points.map(func(p):return people.nav.restore_point(p))
     var at=stops[0]
-    var path=people.nav.route(at,stops[1])
-    var direction=(path[0]-at) if not path.is_empty() else Vector2.DOWN
-    var bot={"body":shell,"bottom":float(contacts.PRINTS.data[kind].bottom),"lods":[],"wheels":[],"flag":null,"head":null,"at":at,"prev":at,
-        "stops":stops,"index":1,"path":path,"wait":0.,"blocked":0.,"spin":0.,"last_spin":0.,
-        "yaw":atan2(direction.x,direction.y),"pace":pace,"dwell":dwell,"radius":.67,"tier":-1}
+    var raw=people.nav.route(at,stops[1])
+    var radius=kit.RADII.get(kind,.67)
+    var lane=Drive.lane(at,raw,people.nav,radius,[])
+    var direction=at.direction_to(lane[1]) if lane.size()>1 else Vector2.DOWN
+    var yaw=atan2(direction.x,direction.y)
+    var drive=Drive.DRIVE[kind]
+    var axle=at+direction*drive.x
+    var bot={"body":shell,"bottom":float(contacts.PRINTS.data[kind].bottom),"lods":[],"rig":null,"at":at,
+        "axle":axle,"previous_axle":axle,"yaw":yaw,"previous_yaw":yaw,"drive":drive,"speed":0.,"turn":0.,
+        "travel":0.,"stops":stops,"index":1,"wait":0.,"blocked":0.,"pace":pace,"dwell":dwell,
+        "stroke":0.,"previous_stroke":0.,"radius":radius,"tier":-1}
+    Drive.set_lane(bot,lane)
     shell.position=kit.seated(bot,at,people)
     contacts.track(kind,shell,true)
     shell.rotation.y=bot.yaw
@@ -88,51 +97,29 @@ func neighbours(bot):
     return points
 
 func tick(bot,people):
-    bot.prev=bot.at
-    bot.last_spin=bot.spin
+    bot.previous_axle=bot.axle
+    bot.previous_yaw=bot.yaw
+    bot.previous_stroke=bot.stroke
+    var previous_travel=bot.travel
     if bot.wait>0.:
         bot.wait=maxf(0.,bot.wait-STEP)
-        return
-    if bot.path.is_empty():
-        if bot==patrol and siding and bot.at.distance_to(bot.stops[2])<.2:return
-        if bot.at.distance_to(bot.stops[bot.index])<.2:
+        var phase=1.-bot.wait/bot.dwell
+        bot.stroke=smoothstep(0.,.37,phase)*(1.-smoothstep(.63,1.,phase))
+    elif not bot.path.is_empty():
+        Drive.step(bot,STEP,people,neighbours(bot))
+    elif not (bot==patrol and siding and bot.at.distance_to(bot.stops[2])<.20):
+        if bot.at.distance_to(bot.stops[bot.index])<.20:
             bot.index=(bot.index+1)%(2 if bot==patrol else bot.stops.size())
             bot.wait=bot.dwell
-        bot.path=people.nav.route(bot.at,bot.stops[bot.index])
-        return
-    var close=neighbours(bot)
-    var remaining=STEP*bot.pace
-    while remaining>.00001 and not bot.path.is_empty():
-        var aim=bot.path[0]
-        var next=bot.at.move_toward(aim,remaining)
-        if people.traffic and not people.traffic.entering(bot.at,next):break
-        var blocked=false
-        for item in close:
-            var d=next.distance_squared_to(item[0])
-            if d<(bot.radius+item[1]+.10)**2 and d<bot.at.distance_squared_to(item[0]):
-                blocked=true
-                break
-        if blocked:
-            bot.blocked+=STEP
-            if bot.blocked>1.2:
-                var detour=people.nav.avoid(bot.at,bot.stops[bot.index],close,bot.radius+.18)
-                if not detour.is_empty():bot.path=detour
-                bot.blocked=0.
-            break
-        var dist=bot.at.distance_to(next)
-        if dist>.001:bot.yaw=atan2(next.x-bot.at.x,next.y-bot.at.y)
-        bot.spin+=dist*8.7
-        remaining-=dist
-        bot.at=next
-        bot.blocked=0.
-        if next.distance_squared_to(aim)<.00001:bot.path.remove_at(0)
-        else:break # Partial step spent this tick, including sub-ULP distances in the outer city.
+            bot.turn=0.
+        Drive.route(bot,people.nav.route(bot.at,bot.stops[bot.index]),people.nav)
+    if bot.rig:bot.rig.roll(bot.travel-previous_travel,bot.yaw-bot.previous_yaw,STEP)
 
 func advance(dt,people,camera,service):
     if siding!=service:
         siding=service
         patrol.index=2 if service else 0
-        patrol.path=people.nav.route(patrol.at,patrol.stops[patrol.index])
+        Drive.route(patrol,people.nav.route(patrol.at,patrol.stops[patrol.index]),people.nav)
         patrol.wait=0.
     accumulator+=minf(dt,.25)
     while accumulator>=STEP:
@@ -140,5 +127,5 @@ func advance(dt,people,camera,service):
         for bot in bots:tick(bot,people)
         index_robots()
         accumulator-=STEP
-    for bot in bots:kit.pose(bot,accumulator/STEP,dt,people,camera)
+    for bot in bots:kit.pose(bot,accumulator/STEP,people,camera)
     contacts.draw_near(camera)

@@ -49,16 +49,18 @@ func run(t):
     t.expect(g.mission.words("exchange_press")!=bulletin,"The news kiosk carries the late edition")
     t.reset()
 
+    preload("res://records/robot_motion_test.gd").new().run(t)
     var robots=g.runner.bots
     var visits=[]
     var clearances=[]
+    var left_pavement={}
     for bot in robots:
         visits.append({})
         clearances.append(INF)
         if bot!=g.runner.patrol:
             var paint=g.runner.kit.paint
             t.expect(paint.get_shader_parameter("paint_sheet") and paint.get_shader_parameter("service_response") and
-                range(bot.lods[1].mesh.get_surface_count()).any(func(i):return bot.lods[1].mesh.surface_get_material(i)==paint),
+                range(bot.lods[1].mesh.get_surface_count()).any(func(i):return bot.lods[1].get_active_material(i)==paint),
                 "Shared service paint on both robot tiers")
             var foot=bot.lods[1].position.y+bot.lods[1].mesh.get_aabb().position.y
             t.expect(absf(foot-bot.bottom)<.002,"Both robot tiers meet the same surface")
@@ -70,6 +72,7 @@ func run(t):
         g.people.update_crowd(.1,g.mission.clock)
         for i in robots.size():
             var bot=robots[i]
+            if not g.nav.clear(bot.at):left_pavement[bot.body.name]=bot.at
             for j in bot.stops.size():
                 if bot.at.distance_squared_to(bot.stops[j])<.12:visits[i][j]=true
             for site in Services.SITES.values():
@@ -77,6 +80,7 @@ func run(t):
                 var box=Services.area(site)
                 var edge=bot.at.distance_to(bot.at.clamp(box.position,box.end))-bot.radius
                 clearances[i]=minf(clearances[i],edge)
+    t.expect(left_pavement.is_empty(),"Machines stay on walkable pavement through turns: "+str(left_pavement))
     for i in robots.size():
         if robots[i]==g.runner.patrol:continue
         t.expect(visits[i].size()==robots[i].stops.size(),"Complete the working round for "+str(robots[i].body.name))
