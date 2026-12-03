@@ -9,6 +9,7 @@ from mathutils import Vector
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from atomic.traction import add_to_fleet
+from motor_trim import material_chart, coordinates, replaced_fitting, fit_sedan
 
 store = Path.home() / "Projects/the-suborned-store/testbed-art/mobility"
 models = {
@@ -64,7 +65,7 @@ for name, asset in models.items():
         # A metric error bound preserves the longitudinal body shell. A percentage
         # decimator gives a broad windscreen the same budget as a tiny wiper bracket.
         grid = (.085 if lod=="Near" else .255) if name=="Tram" else (.059 if lod=="Near" else .158)
-        coords, faces, colours, slots = [], [], [], []
+        coords, faces, colours, slots, charts = [], [], [], [], []
         for obj in source:
             mesh=obj.data
             kinds=[]
@@ -78,7 +79,7 @@ for name, asset in models.items():
                     # Opaque smoked glazing, chrome spears and ivory whitewalls are separate finishes in this archive.
                     if "teal" in key: slot=5
                     if "opal" in key: slot=4
-                kinds.append((rgb,slot))
+                kinds.append((key,rgb,slot))
             clusters={}; remap=[]; ids={}
             for vertex in mesh.vertices:
                 v=obj.matrix_world@vertex.co
@@ -91,17 +92,27 @@ for name, asset in models.items():
             archived=mesh.attributes.get("archived_running_gear") if name=="Tram" else None
             for face in mesh.polygons:
                 if archived and archived.data[face.index].value: continue
+                key,rgb,slot=kinds[face.material_index]
+                centre=obj.matrix_world@face.center
+                if name=="Sedan" and replaced_fitting(key,centre): continue
                 tri=[ids[remap[i]] for i in face.vertices]
                 fingerprint=tuple(sorted(tri))
                 if len(set(tri))<3 or fingerprint in seen:continue
                 seen.add(fingerprint)
                 faces.append(tri)
-                rgb,slot=kinds[face.material_index]
-                colours.append(rgb);slots.append(slot)
+                chart=material_chart(key,slot)
+                if name=="Sedan" and "prop paint" in key and centre.z<.904:
+                    slot=7 # Two-tone main shell, registered to the original chrome belt.
+                    normal=obj.matrix_world.to_3x3()@face.normal
+                    if abs(normal.x)>.68:chart=1
+                colours.append(rgb);slots.append(slot);charts.append(chart)
         # Keep the existing datum even where an original contact face is replaced.
         bottom = min(v[2] for v in coords)
         if name=="Tram":
             add_to_fleet(lod,coords,faces,colours,slots,bottom)
+            charts=[7]*len(faces)
+        elif name=="Sedan":
+            fit_sedan(lod,coords,faces,colours,slots,charts)
         data = bpy.data.meshes.new(name+lod)
         data.from_pydata([(x,y,z-bottom) for x,y,z in coords], [], faces)
         data.materials.append(finish)
@@ -111,11 +122,16 @@ for name, asset in models.items():
             if lod=="Near" and slot==1:face.material_index=1
         data.set_sharp_from_angle(angle=math.radians(38))
         col = data.color_attributes.new(name="Coachwork",type="BYTE_COLOR",domain="CORNER")
-        uv = data.uv_layers.new(name="Finish")
-        for face, rgb, slot in zip(data.polygons,colours,slots):
+        data.uv_layers.new(name="Finish")
+        stock = data.uv_layers.new(name="SurfaceMetres")
+        uv = data.uv_layers["Finish"]
+        for face, rgb, slot, chart in zip(data.polygons,colours,slots,charts):
             for idx in face.loop_indices:
                 col.data[idx].color = (*rgb,1.)
-                uv.data[idx].uv = ((slot+.5)/8.,.5)
+                uv.data[idx].uv = ((slot+.5)/8.,1.-(chart+.5)/8.)
+                pos=data.vertices[data.loops[idx].vertex_index].co
+                u,v=coordinates(chart,pos,face.normal) if name!="Tram" else (0.,0.)
+                stock.data[idx].uv=(u,1.-v)
         obj = bpy.data.objects.new(name+lod, data)
         bpy.context.collection.objects.link(obj)
         print("FLEET",name,lod,len(faces),flush=True)

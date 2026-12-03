@@ -1,7 +1,21 @@
 extends RefCounted
 
+func check_motor_surfaces(t,traffic):
+    for vehicle in traffic.TYPES:
+        for tier in ["Near","Far"]:
+            var mesh=traffic.assets[vehicle+tier]
+            var surface=mesh.surface_get_arrays(0)
+            var stock=surface[Mesh.ARRAY_TEX_UV2]
+            var mapped=false
+            if stock!=null and stock.size()==surface[Mesh.ARRAY_VERTEX].size():
+                var extent=Rect2(stock[0],Vector2.ZERO)
+                for uv in stock:extent=extent.expand(uv)
+                mapped=extent.size.x>.8 and extent.size.y>.8
+            t.expect(mapped,vehicle+tier+" keeps two-dimensional coachwork coordinates")
+
 func run(t):
     var g=t.g
+    check_motor_surfaces(t,g.world.traffic)
     var levels=g.nav.levels
     g.select(-1,false)
     t.expect(g.move_to(Vector2(-56.,-23.1),1,0),"Board the Exchange lift as a cell")

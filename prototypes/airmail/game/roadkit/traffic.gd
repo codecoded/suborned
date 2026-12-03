@@ -4,7 +4,7 @@ const LANES = preload("res://roadkit/lanes.json")
 const PLAN = preload("res://roadkit/precinct.json")
 const FLEET = preload("res://roadkit/fleet.glb")
 const TYPES = ["Taxi","Sedan","Delivery","Wagon","Micro"]
-const LACQUERS = [Color(0,0,0),Color("#397d82"),Color("#c87962"),Color("#83a695"),Color("#afb9bd"),Color("#b89454")]
+const LACQUERS = [Color(0,0,0),Color("#355f86"),Color("#ae3e29"),Color("#638b77"),Color("#738a9c"),Color("#c49542")]
 var routes = []
 var fleet = []
 var assets = {}
@@ -48,6 +48,7 @@ func setup(host,network=LANES.data,stops=PLAN.data.crossings):
             var mat = ShaderMaterial.new()
             mat.shader = preload("res://roadkit/coachwork.gdshader")
             mat.set_shader_parameter("brakes",braking)
+            mat.set_shader_parameter("motor_stock",preload("res://roadkit/motor_finishes.png"))
             mat.set_shader_parameter("lacquer",Vector4(colour.r,colour.g,colour.b,1.))
             mat.set_shader_parameter("harbour",preload("res://assets/arcade_reflection.jpg"))
             paints.append(mat)

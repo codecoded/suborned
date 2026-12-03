@@ -126,6 +126,7 @@ func _ready():
     glass.set_shader_parameter("room_atlas",preload("res://records/sealed_rooms.png"))
     glass.set_shader_parameter("reflection",preload("res://assets/arcade_reflection.jpg"))
     var clock_glass = glass.duplicate()
+    clock_glass.set_shader_parameter("room_atlas",preload("res://records/crown_shop_rooms.png"))
     var clock = FLOOR_LIGHT.data.clockGallery
     var arc = layout.HARBOUR.data.paving.clockArc
     clock_glass.set_shader_parameter("shop_emission",Vector3(clock.glass[0],clock.glass[1],clock.glass[2]))
@@ -175,6 +176,7 @@ func _ready():
     portal.set_shader_parameter("porch_irradiance",preload("res://records/records_porch_light.png"))
     var towers=walls.duplicate()
     towers.set_shader_parameter("occupied_tower",true)
+    towers.set_shader_parameter("office_rooms",preload("res://records/occupied_storeys.jpg"))
     for n in harbour.find_children("*","MeshInstance3D",true,false):
         var section=String(n.get_parent().name)
         if section=="sidewalk" or String(n.name).begins_with("pavers_"):

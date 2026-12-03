@@ -114,7 +114,7 @@
    "usd": 0.0
   },
   "2026-12-03": {
-   "calls": 16,
+   "calls": 24,
    "usd": 0.0
   }
  },
@@ -144,7 +144,7 @@
    "usd": 16.80114
   },
   "codex:image_gen": {
-   "calls": 284,
+   "calls": 292,
    "usd": 0.0
   },
   "fishaudio:s2.1@pro": {
@@ -200,7 +200,7 @@
    "usd": 3.4
   }
  },
- "calls": 916,
+ "calls": 924,
  "failed": 28,
  "jobs": {
   "007-concepts": {
@@ -2857,6 +2857,63 @@
    "cost_per_used": null,
    "failed": 0,
    "ok": 3,
+   "total_usd": 0.0,
+   "unknown_cost_calls": 0,
+   "used": 0,
+   "used_usd": 0.0
+  },
+  "405-harbour-shopfronts": {
+   "blocked": 0,
+   "by_day": {
+    "2026-12-03": {
+     "calls": 8,
+     "usd": 0.0
+    }
+   },
+   "by_model": {
+    "codex:image_gen": {
+     "calls": 8,
+     "usd": 0.0
+    }
+   },
+   "by_pass": {
+    "atomic-shop-displays": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "atomic-storeys": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "concept": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "display-stock": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "motor-stock": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "rocket-direction": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "shop-stock": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "storeys": {
+     "calls": 1,
+     "usd": 0.0
+    }
+   },
+   "calls": 8,
+   "cost_per_used": null,
+   "failed": 0,
+   "ok": 8,
    "total_usd": 0.0,
    "unknown_cost_calls": 0,
    "used": 0,
