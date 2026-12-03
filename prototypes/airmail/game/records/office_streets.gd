@@ -1,8 +1,10 @@
 extends RefCounted
 
 var lamps = {}
+var machines=preload("res://records/street_machines.gd").new()
 
 func equipment(w,nav,plan):
+    machines.install(w.harbour,nav)
     var group = w.group("Civic watch and control posts")
     w.heritage.place(group,"CivicCabinet",nav.place(plan.cabinet),PI*.5)
     w.heritage.place(group,"SquareMast",nav.place(plan.squareMast))
@@ -41,3 +43,22 @@ func observe(nav,story,person):
         if square_view.x>0. and square_view.x<17. and absf(square_view.y)<.65*square_view.x:
             story.recorded_at.append("square_panel")
             story.remember("The square operator entered Popovic in the Fountain Quay log.")
+
+func pick(g,pos,include_cell):
+    var nearest = ""
+    var best = INF
+    var cover=g.world.infrastructure.hit(g.camera.project_ray_origin(pos),g.camera.project_ray_normal(pos))
+    for id in g.people.nodes.keys()+["car"]+g.nav.controls.keys()+g.L.Rooms.DOORS.keys():
+        if id.is_valid_int() and not include_cell: continue
+        if id == "councillor" and g.mission.phase == "safe": continue
+        var world_pos = g.people.nodes[id].position if id in g.people.nodes and g.contact_marker(id)==g.location(id) else g.people.place(g.contact_marker(id))
+        if not id.is_valid_int() and cover!=null and g.camera.global_position.distance_to(world_pos+Vector3.UP)>cover[2]+1.8: continue
+        if g.camera.is_position_behind(world_pos): continue
+        var a = g.camera.unproject_position(world_pos+Vector3.UP*.15)
+        var b = g.camera.unproject_position(world_pos+Vector3.UP*(1.8 if id != "car" else 1.2))
+        var distance = pos.distance_to(Geometry2D.get_closest_point_to_segment(pos,a,b))
+        if distance < clampf(a.distance_to(b)*.25,11.,34.) and distance < best:
+            nearest = id
+            best = distance
+    if nearest=="": return machines.hit(g.camera.project_ray_origin(pos),g.camera.project_ray_normal(pos),INF if cover==null else float(cover[2]))
+    return nearest

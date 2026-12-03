@@ -41,7 +41,7 @@ var trips = {}
 func clear_machine(start: Vector2, proposed: Vector2) -> Vector2:
     if machine == null: return proposed
     var obstacle = machine.nearest(proposed)
-    if obstacle == null: return proposed
+    if obstacle == null or proposed.distance_squared_to(obstacle)>start.distance_squared_to(obstacle): return proposed
     var direction = (proposed-start).normalized()
     for sign in [1.,-1.]:
         var side = start+(direction.orthogonal()*sign+direction*.28).normalized()*start.distance_to(proposed)
@@ -269,7 +269,7 @@ func step_walker(w,i,clock):
 
 func update_crowd(dt,clock):
     var eye=get_viewport().get_camera_3d()
-    if eye: district_crowds.advance(clock,eye.position,nav)
+    if eye: district_crowds.advance(clock,eye.position,nav,false,machine)
     var elapsed=minf(dt,.25)
     accumulator+=elapsed
     update_clock+=elapsed

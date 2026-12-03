@@ -30,6 +30,7 @@ func civil_minute() -> int:
     return 17*60+24+floori(clock/12.)
 
 func name_of(id):
+    if id in L.Services.SITES: return L.Services.title(id)
     if id in PANELS: return PANELS[id]
     if id == "car": return "Getaway car"
     return DATA.data.cast[id].name
@@ -69,6 +70,8 @@ func connect_roles(a, b):
     return left.get("lover","") == b
 
 func choices(id):
+    if id in L.Services.SITES:
+        return [["soda","Turn the coin slide · $1"]] if L.Services.SITES[id][0]=="Sunpop" and balance>0 else []
     var options = []
     if id in PANELS:
         options.append(["restore","Resume the live picture."] if held.get(id,false) else ["hold","Hold the picture on this circuit."])
@@ -100,6 +103,7 @@ func choices(id):
     return options
 
 func words(id):
+    if id in L.Services.SITES: return L.Services.words(id,self)
     if id in PANELS:
         return "The console is holding a still frame. The operator can restore the live picture here." if held.get(id,false) else "A green pilot shows the operator has a live picture. These switches are marked for a cell technician."
     match id:
@@ -133,6 +137,9 @@ func act(id, choice, agent):
     if not choices(id).any(func(c): return c[0] == choice):
         return false
     match choice:
+        "soda":
+            balance-=1
+            remember(L.CREW[agent]+" collected a cold bottle of Sunpop.")
         "hold","restore":
             if agent != 2: return false
             held[id] = choice == "hold"

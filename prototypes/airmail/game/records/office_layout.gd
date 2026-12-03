@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Services=preload("res://records/street_services.gd")
 const PLAN = preload("res://records/office_precinct.json")
 const Rooms = preload("res://records/office_rooms.gd")
 const ANCHORS = {
@@ -102,24 +103,36 @@ func hit_floor(origin,ray):
 func route(a: Vector2, b: Vector2) -> PackedVector2Array:
     return levels.walk.route(a,b,0)
 
-# Replan around the machines at this instant. The shared pavement grid is
-# restored before the next resident asks for a route.
+# Temporarily reserve nearby bodies on the correct precinct grid. A path query
+# is synchronous, so the shared street is restored before the next traveller asks.
+func avoid(a,b,obstacles,margin):
+    var region=levels.walk.region_at(a)
+    if region.is_empty():return PackedVector2Array()
+    var grid=levels.walk.grid(region,0)
+    var step=grid.cell_size.x
+    var start=Vector2i((a/step).round())
+    var goal=Vector2i((b/step).round())
+    var changed=[]
+    for item in obstacles:
+        var radius=margin+item[1]
+        var centre=Vector2i((item[0]/step).round())
+        var extent=ceili(radius/step)
+        for x in range(-extent,extent+1):
+            for z in range(-extent,extent+1):
+                var cell=centre+Vector2i(x,z)
+                if cell==start or cell==goal or not grid.is_in_boundsv(cell) or grid.is_point_solid(cell):continue
+                if (Vector2(cell)*step).distance_squared_to(item[0])<radius*radius:
+                    grid.set_point_solid(cell,true)
+                    changed.append(cell)
+    var path=route(a,b)
+    for cell in changed:grid.set_point_solid(cell,false)
+    return path
+
 func detour(a,b,machines):
-    var blocked = []
-    var start = Vector2i((a/STEP).round())
-    var goal = Vector2i((b/STEP).round())
-    for robot in machines:
-        var centre = Vector2i((robot.at/STEP).round())
-        for x in range(-2,3):
-            for z in range(-2,3):
-                var cell = centre+Vector2i(x,z)
-                if cell==start or cell==goal or not nav.is_in_boundsv(cell) or nav.is_point_solid(cell): continue
-                if (Vector2(cell)*STEP).distance_squared_to(robot.at)<.99:
-                    nav.set_point_solid(cell,true)
-                    blocked.append(cell)
-    var result = route(a,b)
-    for cell in blocked: nav.set_point_solid(cell,false)
-    return result
+    var close=[]
+    for machine in machines:
+        if a.distance_squared_to(machine.at)<25.:close.append([machine.at,machine.radius])
+    return avoid(a,b,close,.47)
 
 func restore_point(at: Vector2) -> Vector2:
     return levels.walk.nearest(at)

@@ -17,6 +17,7 @@ const STOPS = [
 var legs = []
 var batches = []
 var period = 0.
+var ground_feet=PackedVector2Array()
 
 func build(host,paint,outfits,nav):
     for i in STOPS.size():
@@ -56,6 +57,7 @@ func build(host,paint,outfits,nav):
 
 func advance(t,nav):
     if batches.is_empty():return
+    ground_feet.clear()
     for i in PATRONS:
         var at=fposmod(t+(i+.37)*period/PATRONS,period)
         var leg=legs.back()
@@ -67,6 +69,7 @@ func advance(t,nav):
         var dist=minf(leg.length,elapsed*1.15)
         var line: Curve2D=leg.curve
         var p=line.sample_baked(dist)
+        ground_feet.append(p)
         var direction=line.sample_baked(minf(leg.length,dist+.12))-line.sample_baked(maxf(0.,dist-.12))
         var yaw=atan2(direction.x,direction.y)
         var walk=1.

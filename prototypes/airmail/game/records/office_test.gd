@@ -198,6 +198,8 @@ func run(city):
     forecourt.actors.clerk = [-14.65,-9.]
     expect(g.apply_snapshot(forecourt) and g.location("waitress")==g.L.ANCHORS.waitress and g.location("clerk")==g.L.ANCHORS.clerk,"Previous café and dispatch residents")
     reset()
+    preload("res://records/street_services_test.gd").new().run(self)
+    reset()
     preload("res://roadkit/route_test.gd").new().run(self)
     reset()
     preload("res://records/harbour_test.gd").new().run(self)

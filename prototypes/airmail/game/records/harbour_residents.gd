@@ -1,6 +1,7 @@
 extends RefCounted
 # Each precinct has its own culling bounds. Residents follow the study's authored circuits.
 var districts=[]
+var ground_feet=PackedVector2Array()
 var matinee=preload("res://records/lyric_audience.gd").new()
 func build(host,paint,meshes,nav):
     for quarter in nav.HARBOUR.data.quarters:
@@ -42,17 +43,31 @@ func build(host,paint,meshes,nav):
     matinee.build(host,paint,meshes,nav)
     advance(0.,Vector3.ZERO,nav,true)
 
-func advance(t,camera,nav,force=false):
+func advance(t,camera,nav,force=false,machines=null):
+    ground_feet.clear()
     var eye=Vector2(camera.x,camera.z)
-    if force or matinee.BOX_CENTRE.distance_squared_to(eye)<100.*100.: matinee.advance(t,nav)
+    if force or matinee.BOX_CENTRE.distance_squared_to(eye)<100.*100.:
+        matinee.advance(t,nav)
+        ground_feet.append_array(matinee.ground_feet)
     for d in districts:
         if not force and d.centre.distance_squared_to(Vector2(camera.x,camera.z))>170.*170.: continue
+        var dt=clampf(t-d.get("last",t),0.,.25)
+        d.last=t
         for i in d.people.size():
             var a=d.people[i]
-            var s=fposmod(a.offset+t*a.speed,a.span)
+            var s=fposmod(a.offset+(t-a.get("delay",0.))*a.speed,a.span)
             var p=a.route.sample_baked(s)
+            if a.level==0:
+                var obstacle=machines.nearest(p) if machines else null
+                if obstacle!=null and a.has("at") and p.distance_squared_to(a.at)<1. and p.distance_squared_to(obstacle)<a.at.distance_squared_to(obstacle):
+                    a.delay=a.get("delay",0.)+dt
+                    s=fposmod(s-dt*a.speed,a.span)
+                    p=a.at
+                a.at=p
+                ground_feet.append(p)
             var ahead=a.route.sample_baked(fposmod(s+.18,a.span))-p
-            var pos=Vector3(p.x-d.centre.x,nav.levels.HEIGHT[a.level]+.025,p.y-d.centre.y)
+            var height=nav.levels.HEIGHT[a.level] if a.level>0 else nav.floor_height(p)
+            var pos=Vector3(p.x-d.centre.x,height+.025,p.y-d.centre.y)
             var mm=d.boxes[i%d.boxes.size()]
             var slot=floori(float(i)/d.boxes.size())
             mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,atan2(ahead.x,ahead.y)),pos))

@@ -1,0 +1,71 @@
+extends RefCounted
+
+const Services=preload("res://records/street_services.gd")
+
+func run(t):
+    var g=t.g
+    var displays=g.world.harbour.get_node("Street machines")
+    for id in Services.SITES:
+        var site=Services.SITES[id]
+        var counter=Services.counter(id)
+        t.expect(not g.nav.clear(site[1]) and g.nav.clear(counter),"Pavement and counter at "+id)
+        var near=displays.get_node(id+"_Near")
+        var play=displays.get_node(id+"_Play")
+        t.expect(near.mesh.get_surface_count()==1 and play.mesh.get_surface_count()==1 and
+            near.material_override==play.material_override and near.custom_aabb==play.custom_aabb and
+            near.visibility_range_end==play.visibility_range_begin,"Street machine tiers at "+id)
+        var eye=g.people.place(counter)+Vector3.UP
+        var ray=(near.position+Vector3.UP-eye).normalized()
+        t.expect(g.world.streets.machines.hit(eye,ray,6.)==id,"Select "+id+" from the counter")
+        var region=g.nav.levels.walk.region_at(counter)
+        var reachable=false
+        for run_data in g.runner.bots:
+            if g.nav.levels.walk.region_at(run_data.at).id==region.id and not g.nav.route(run_data.at,counter).is_empty():
+                reachable=true
+                break
+        t.expect(reachable,"Public approach to "+id)
+
+    var legacy=g.snapshot()
+    legacy.layout=8
+    var former=Services.SITES.exchange_press[1]
+    legacy.actors["1"]=[former.x,former.y]
+    t.expect(g.apply_snapshot(legacy) and g.nav.clear(g.location("1")),"Restore an older save on the kiosk footprint")
+    t.reset()
+    t.talk("exchange_drinks","soda")
+    t.expect(g.mission.balance==2,"One dollar spent at the Sunpop coin slide")
+    g.mission.balance=0
+    t.expect(not g.mission.act("exchange_drinks","soda",1),"Coin slide refuses an empty pocket")
+    g.approach("exchange_press")
+    t.until(func():return g.speaker=="exchange_press","Walk to the news kiosk")
+    var bulletin=g.mission.words("exchange_press")
+    g.mission.shift_passed=true
+    t.expect(g.mission.words("exchange_press")!=bulletin,"The news kiosk carries the late edition")
+    t.reset()
+
+    var robots=g.runner.bots
+    var visits=[]
+    var clearances=[]
+    for bot in robots:
+        visits.append({})
+        clearances.append(INF)
+        if bot!=g.runner.patrol:
+            t.expect(bot.lods.size()==2 and bot.lods[1].mesh.get_surface_count()<=2,"Batched robot tier for "+str(bot.body.name))
+    var districts=[Vector2(-58,-22),Vector2(-60,-225),Vector2(33,105),Vector2(-240,193),Vector2(-287,-181)]
+    for tick in 1500:
+        g.camera.position=g.people.place(districts[floori(tick/300.)])+Vector3.UP*4
+        g.advance(.1)
+        g.people.update_crowd(.1,g.mission.clock)
+        for i in robots.size():
+            var bot=robots[i]
+            for j in bot.stops.size():
+                if bot.at.distance_squared_to(bot.stops[j])<.12:visits[i][j]=true
+            for site in Services.SITES.values():
+                if bot.at.distance_squared_to(site[1])>16.:continue
+                var box=Services.area(site)
+                var edge=bot.at.distance_to(bot.at.clamp(box.position,box.end))-bot.radius
+                clearances[i]=minf(clearances[i],edge)
+    for i in robots.size():
+        if robots[i]==g.runner.patrol:continue
+        t.expect(visits[i].size()==robots[i].stops.size(),"Complete the working round for "+str(robots[i].body.name))
+        t.expect(clearances[i]>=0.,"Full robot body clears street furniture for "+str(robots[i].body.name))
+    print("HARBOUR STREET SERVICES ",Services.SITES.size()," counters and ",robots.size()-1," utility rounds ",t.errors)

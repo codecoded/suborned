@@ -162,6 +162,7 @@ func cancel_talk():
 
 func location(id):
     if id == "car": return L.ANCHORS.car
+    if id in L.Services.SITES: return L.Services.counter(id)
     if id in nav.controls: return nav.controls[id]
     if id in L.Rooms.DOORS: return L.Rooms.DOORS[id]
     return people.point(people.nodes[id])
@@ -190,6 +191,12 @@ func approach(id):
         var threshold = L.Rooms.OUTSIDE[id] if inside else L.Rooms.INSIDE[id]
         if move_to(threshold): follow = true
         return
+    if id in L.Services.SITES:
+        cancel_talk()
+        if people.walk(str(active),location(id)):
+            pending=id
+            follow=true
+        return
     if id != "car" and not people.nodes.has(id) and id not in nav.controls: return
     cancel_talk()
     var who = people.point(people.nodes[str(active)])
@@ -211,7 +218,7 @@ func attempt_talk():
     if not people.on_ground(str(active)) and people.layers[str(active)]!=people.layers.get(pending,0): return
     if absf(people.nodes[str(active)].position.y-people.place(location(pending),people.layers.get(pending,0)).y)>1.85: return
     var room_id = nav.rooms.at_room(location(pending))
-    if at.distance_to(location(pending)) <= 1.8 and (room_id == "" or nav.rooms.at_room(at) == room_id):
+    if at.distance_to(location(pending)) <= (.42 if pending in L.Services.SITES else 1.8) and (room_id == "" or nav.rooms.at_room(at) == room_id):
         var id = pending
         pending = ""
         people.paths[str(active)] = PackedVector2Array()
@@ -350,22 +357,7 @@ func contact_marker(id):
     return location(id)
 
 func pick(pos,include_cell):
-    var nearest = ""
-    var best = INF
-    var cover=world.infrastructure.hit(camera.project_ray_origin(pos),camera.project_ray_normal(pos))
-    for id in people.nodes.keys()+["car"]+nav.controls.keys()+L.Rooms.DOORS.keys():
-        if id.is_valid_int() and not include_cell: continue
-        if id == "councillor" and mission.phase == "safe": continue
-        var world_pos = people.nodes[id].position if id in people.nodes and contact_marker(id)==location(id) else people.place(contact_marker(id))
-        if not id.is_valid_int() and cover!=null and camera.global_position.distance_to(world_pos+Vector3.UP)>cover[2]+1.8: continue
-        if camera.is_position_behind(world_pos): continue
-        var a = camera.unproject_position(world_pos+Vector3.UP*.15)
-        var b = camera.unproject_position(world_pos+Vector3.UP*(1.8 if id != "car" else 1.2))
-        var distance = pos.distance_to(Geometry2D.get_closest_point_to_segment(pos,a,b))
-        if distance < clampf(a.distance_to(b)*.25,11.,34.) and distance < best:
-            nearest = id
-            best = distance
-    return nearest
+    return world.streets.pick(self,pos,include_cell)
 
 func hover_contact():
     if orbit.dragged or ui.dialogue.visible or ui.journal.visible or get_viewport().gui_get_hovered_control() != null:
@@ -426,7 +418,7 @@ func snapshot():
     for id in people.aims:
         var at = people.aims[id]
         aims[id] = [at.x,at.y]
-    return {"version":1,"layout":8,"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    return {"version":1,"layout":9,"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow,pitch]}
 
 func apply_snapshot(data):
@@ -448,6 +440,7 @@ func apply_snapshot(data):
         if vertical.restore_ride(people,transit,id,at,previous<8): continue
         if old_layout: at = migrate_point(at,previous)
         elif previous<8: at=nav.restore_walk_point(at,int(people.layers[id]))
+        if previous<9 and people.layers[id]==0: at=L.Services.restore_foot(nav,at)
         people.nodes[id].position = people.place(at,int(people.layers[id]))
     for id in data.aims:
         if not people.nodes.has(id) or people.trips.has(id): continue
@@ -455,6 +448,7 @@ func apply_snapshot(data):
         var floor_level=int(transit.get("goals",{}).get(id,0))
         if old_layout: aim=migrate_point(aim,previous)
         elif previous<8: aim=nav.restore_walk_point(aim,floor_level)
+        if previous<9 and floor_level==0: aim=L.Services.restore_foot(nav,aim)
         people.walk(id,aim,floor_level)
     world.rail.restore(self,data.get("rail",{}))
     active = clampi(int(data.active),0,3)
