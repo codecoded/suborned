@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#142326">
+<title>Harbour by skyrail · The Suborned</title>
+<style>
+*{box-sizing:border-box}
+html{background:#142326;color:#f4ebd6;font:16px/1.45 "Avenir Next",system-ui,sans-serif}
+body{margin:0 auto;max-width:1160px;padding:clamp(14px,3vw,40px) max(12px,env(safe-area-inset-right)) 24px max(12px,env(safe-area-inset-left))}
+header,nav,.formats{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,nav{justify-content:space-between}
+header{margin-bottom:14px}h1{font:normal clamp(28px,5vw,50px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:0}
+button,select{background:#243738;color:#f5ecd6;border:1px solid #687776;border-radius:4px;padding:7px 12px;font:inherit}
+.formats{gap:0}.formats button{cursor:pointer;border-radius:0}.formats button:first-child{border-radius:5px 0 0 5px}
+.formats button:last-child{border-radius:0 5px 5px 0;border-left:0}
+button[aria-pressed=true]{background:#e6d3a3;color:#192b2d}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #efba71;outline-offset:3px}
+.stage{background:#0a1316;border-radius:6px;overflow:hidden;display:grid;place-items:center}
+video{display:block;width:100%;max-height:77svh;object-fit:contain;aspect-ratio:16/9}video.phone{aspect-ratio:4/5}
+nav{margin-top:12px}.links{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+a{color:#f2d197;text-decoration-thickness:1px;text-underline-offset:4px}
+details{margin-top:22px}summary{width:fit-content;cursor:pointer}
+details p{margin:10px 0;max-width:65ch}
+@media(max-width:600px){header{gap:8px}h1{font-size:29px}.formats button{font-size:14px;padding:7px 9px}nav{gap:9px}}
+</style>
+<header><h1>Harbour by skyrail</h1>
+<div class="formats" role="group" aria-label="Film framing"><button type="button" data-cut="phone">Portrait</button><button type="button" data-cut="wide">Widescreen</button></div></header>
+<main>
+<div class="stage"><video id="film" controls playsinline preload="metadata" poster="wide.jpg" aria-label="Harbour by skyrail, filmed in the playable city">
+<source media="(orientation:portrait)" src="phone.mp4" type="video/mp4">
+<source src="wide.mp4" type="video/mp4">
+<track kind="subtitles" srclang="en" label="Place names" src="places.vtt">
+</video></div>
+<nav aria-label="Film controls"><select id="chapter" aria-label="Jump to a place"><option value="">Jump to a place</option></select>
+<div class="links"><a id="direct" href="wide.mp4">Open MP4</a><a href="/?look=fountain-court">Explore Harbour</a></div></nav>
+<details><summary>The new buildings</summary>
+<p>The copper recording halls and wireless exchange belong to the Broadcast Quarter. Sun balconies and a glazed rotunda face the Lido. At Zephyr, passengers can see through the gap between the booking wings.</p>
+<div class="links"><a href="concept.jpg">Concept sheet</a><a href="/?look=broadcast-works">Broadcast Works</a><a href="/?look=lido-sun-terraces">Lido Sun Terraces</a><a href="/?look=zephyr-booking-hall">Zephyr Booking Hall</a></div>
+</details>
+</main>
+<script>
+const film=document.querySelector('video'),direct=document.querySelector('#direct'),chapter=document.querySelector('#chapter');
+const buttons=[...document.querySelectorAll('[data-cut]')];
+let current=matchMedia('(orientation:portrait)').matches?'phone':'wide';
+function labelCut(){
+  film.classList.toggle('phone',current==='phone');
+  film.poster=current+'.jpg';direct.href=current+'.mp4';
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cut===current)));
+}
+labelCut();film.src=current+'.mp4';
+buttons.forEach(b=>b.addEventListener('click',()=>{
+  if(current===b.dataset.cut)return;
+  const time=film.currentTime,resume=!film.paused;
+  const selected=b.dataset.cut;current=selected;labelCut();film.src=current+'.mp4';
+  film.addEventListener('loadedmetadata',()=>{
+    if(current!==selected)return;
+    film.currentTime=Math.min(time,film.duration);
+    if(resume)film.play().catch(()=>{});
+  },{once:true});
+  film.load();
+}));
+fetch('places.vtt').then(r=>r.text()).then(text=>{
+  for(const cue of text.trim().split(/\n\s*\n/).slice(1)){
+    const [timing,name]=cue.split('\n');const [h,m,s]=timing.split(' --> ')[0].split(':').map(Number);
+    chapter.add(new Option(name,String(h*3600+m*60+s)));
+  }
+});
+chapter.addEventListener('change',()=>{
+  if(chapter.value==='')return;
+  film.currentTime=Number(chapter.value);film.play().catch(()=>{});chapter.value='';
+});
+</script>
+</html>

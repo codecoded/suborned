@@ -1,5 +1,6 @@
 // Street-scale buildings and roof gardens give each landmark an inhabited edge.
 import * as T from "three";
+import { precinctBuilding } from "./precinct-buildings.js";
 import { canvasIvory, finish } from "./architectural-finishes.js";
 import { parasolGore } from "./surface-uv.js";
 import { paint as p, cyl, hoop, floorFinish } from "./kit.js";
@@ -32,25 +33,6 @@ function parasol(k, x, y, z, r = 1.4) {
         k.block(x + side * r * 0.65, y + 0.42, z, 0.53, 0.16, 0.59, p.gallery, 0.1);
         k.block(x + side * r * 0.77, y + 0.72, z, 0.11, 0.52, 0.57, p.gallery, 0.04);
     }
-}
-function front(k, x, z, w, d, h, finish) {
-    k.put(
-        shell(rounded, [
-            [0, w, d],
-            [h * 0.38, w, d],
-            [h * 0.38, w * 0.93, d * 0.96],
-            [h, w * 0.93, d * 0.96],
-        ]),
-        x,
-        0,
-        z,
-        finish,
-        { tower: true, floors: true },
-    );
-    k.block(x, 3.3, z + d * 0.43, w + 0.6, 0.45, d * 0.26, p.gallery, 1.28);
-    k.block(x, h - 0.1, z, w * 0.95, 0.52, d * 0.97, p.cap, 2.4);
-    k.block(x + w * 0.13, h + 0.83, z, w * 0.52, 1.23, d * 0.55, p.glazing, 2.4, { window: true });
-    for (const u of [-0.36, 0.36]) k.block(x + u * w, h * 0.49, z + d * 0.48, 0.34, h * 0.97, 1.1, p.cap, 0.14);
 }
 function radiogramCourt(base) {
     const k = localKit(base, broadcast);
@@ -94,9 +76,9 @@ function radiogramCourt(base) {
         [9, -32, 3.8],
     ])
         flowerBed(k, x, 0, z, w, 1.24);
-    front(k, -13, -47.5, 23, 12, 18, p.plaster);
-    front(k, 10, -48.5, 18.2, 14, 13.4, 0xdbad98);
-    front(k, 27.9, -20.1, 9.3, 20, 21, p.stone);
+    precinctBuilding(k, "studios", -13, -47.5, 23, 12, 18, "south");
+    precinctBuilding(k, "sortingWorks", 10, -48.5, 18.2, 14, 13.4, "south");
+    precinctBuilding(k, "wireless", 27.9, -20.1, 9.3, 20, 21, "west");
     for (const x of [-14, 0, 12]) cypress(k, x, -39.5, 5.1);
 }
 function bathingTerrace(base) {
@@ -163,8 +145,8 @@ function bathingTerrace(base) {
         [9, 71, 4.8],
     ])
         flowerBed(k, x, y, -29.15, w, 1.25);
-    front(k, 40, -20.7, 13.8, 22.9, 17.2, p.plaster);
-    front(k, 41.9, 5.3, 17.9, 19.1, 10.8, 0xd6b9a8);
+    precinctBuilding(k, "sunLoggias", 40, -20.7, 13.8, 22.9, 17.2, "west");
+    precinctBuilding(k, "rotunda", 41.9, 5.3, 17.9, 19.1, 10.8, "west");
     for (const [x, z] of [
         [28.5, -26],
         [29.7, -32],
@@ -223,8 +205,8 @@ function aerodromeGardens(base) {
         flowerBed(k, x, 0, z, w, 1.41);
     for (const z of [-10.4, 0.5, 10.2]) flowerBed(k, 13.63, 9.44, z, 1.34, 2.1);
     k.block(20.8, 6.6, -0.75, 8.65, 0.29, 10.65, p.cap, 3.17);
-    front(k, -53, 3, 12.9, 27.8, 8.4, p.plaster);
-    front(k, -59, -18.4, 19.8, 11.2, 14.7, 0xd4b4a0);
+    precinctBuilding(k, "sortingWorks", -53, 3, 12.9, 27.8, 8.4, "east");
+    precinctBuilding(k, "ticketWings", -59, -18.4, 19.8, 11.2, 14.7, "east");
     for (const [x, z] of [
         [-28, 4],
         [-29.4, -3.2],

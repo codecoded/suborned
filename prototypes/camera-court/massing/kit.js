@@ -145,7 +145,7 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
               ? "alloy"
               : options.pavers
                 ? "pavers"
-                : options.window
+                : options.window && !(encodeFinishes && options.unbrokenPane)
                   ? "window"
                   : options.tower
                     ? "tower"
@@ -182,6 +182,11 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
                     const u = uv.getX(i) / 4, v = uv.getY(i) / 2;
                     uv.setXY(i, dwelling ? -1 - u : u, service ? -1 - v : v);
                 }
+            } else if (options.unbrokenPane) {
+                // Centre of a clear, undivided bay on the architectural sheet.
+                // Its reflected view still turns across a curved clerestory.
+                const uv = geo.attributes.uv;
+                for (let i = 0; i < uv.count; i++) uv.setXY(i,1.36/4,.57/2);
             } else {
                 const uv = new Float32Array(geo.attributes.position.count * 2);
                 uv.fill(0.015);

@@ -14,6 +14,9 @@ export const outlooks = [
     { name: "Crown Arcade", camera: { focus: [-263.8, 7.07, -141.72], yaw: -144, pitch: 6, distance: 6.15, bias: 2.4, minimumDistance: 2 } },
     { name: "Rocket Lane Dispatch", camera: { focus: [-56.82, 24.45, 50.22], yaw: 164, pitch: 6, distance: 7.1, bias: 3, minimumDistance: 2 } },
     { name: "Rocket Lane Terraces", camera: { focus: [-80, 25, 69], yaw: -15, pitch: 9, distance: 37, bias: 1, minimumDistance: 2 } },
+    { name: "Broadcast Works", camera: { focus: [-83, 29, -276], yaw: -149, pitch: 23, distance: 54, bias: 1 } },
+    { name: "Lido Sun Terraces", camera: { focus: [67, 7.4, 118], yaw: -54, pitch: 11, distance: 30, bias: 1 } },
+    { name: "Zephyr Booking Hall", camera: { focus: [-316, 8.3, 186], yaw: 84, pitch: 10, distance: 21, bias: 1 } },
 ];
 export function landmarkPicker(select, look) {
     select.append(...outlooks.map((d, i) => new Option(d.name, i)));

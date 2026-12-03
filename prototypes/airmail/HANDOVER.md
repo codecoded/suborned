@@ -1,6 +1,6 @@
 # The Handover
 
-[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch on a phone](https://records-office.suborned-controls.pages.dev/watch) · [Review the Harbour floors](https://records-office.suborned-controls.pages.dev/floors/) · [Compare the floor finishes](https://records-office.suborned-controls.pages.dev/stone.html?view=arcade) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
+[Play The Handover in your browser](https://records-office.suborned-controls.pages.dev/) · [Watch the city flyby](https://records-office.suborned-controls.pages.dev/harbour-tour/) · [Review the Harbour floors](https://records-office.suborned-controls.pages.dev/floors/) · [Compare the floor finishes](https://records-office.suborned-controls.pages.dev/stone.html?view=arcade) · [Download for Apple silicon](https://records-office.suborned-controls.pages.dev/mac.html)
 
 Bring Councillor Uros Popovic and his original file to the cell's car. The corner café opens onto Fountain Square. Walk around the fountain, cross Orbit Walk at the signal studs and take the public steps or the service entrance to Records. The café and Records doors are 75 metres apart. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
 
@@ -25,6 +25,8 @@ The glass lifts follow the Fountain Square painting. Brushed gold bands mark the
 Each public stair reserves a level approach at both ends. Its rise, run and width set the rail openings and how far to cut back an overhead deck. The cut ends on a riser and leaves at least 2.20 m from every tread to the structure above. The city geometry test checks the full walking width, and the route test walks each connection in both directions. [Compare the Quay, Palm House and Clock Hall junctions](https://records-office.suborned-controls.pages.dev/stairs/)
 
 The architecture and pedestrian grids come from the Civic Records massing study. The L-shaped café opens onto its pavement tables. The Records tower rises 118 metres behind the raised entrance. Rocket Market, Orbit Gardens, Radiogram House, Sunset Lido and Zephyr Hall keep their authored positions and connections. The comparison gallery shows both engines from equal camera positions and orthographic plan extents. [Matched views](https://records-office.suborned-controls.pages.dev/layout.html#compare)
+
+Twenty-two exterior lots around Broadcast Works, Sunset Lido and Zephyr Hall draw from six building types. Copper barrel vaults enclose the recording studios. Tuning discs crown the wireless exchange. The Lido has deep sun balconies and a glazed bathing rotunda. Rooflights face across the sorting works, and a high glass bridge joins the booking hall wings. Each building turns its entrance to the adjoining court. The occupied storeys, glazing, metalwork and ceramic trim share the existing opaque city batches. [Concept sheet](https://records-office.suborned-controls.pages.dev/harbour-tour/concept.jpg) · [Look across Broadcast Works](https://records-office.suborned-controls.pages.dev/?look=broadcast-works)
 
 Six story residents share Civic Records with the street crowd, skywalk commuters, a postal runner, a hospitality clerk, a freight porter and a patrol robot. The outer districts use their own walking circuits. The Tech can hold or restore the three camera circuits and use the Records cabinet to send the patrol to the dispatch siding. Street traffic yields at the crossings.
 
@@ -156,6 +158,8 @@ To film a staged build, run the same 30-second move order and camera track used 
 ```sh
 bun run guard godot --path "$work/game" --fixed-fps 30 --audio-driver Dummy --write-movie "$work/street.avi" --script "$PWD/prototypes/airmail/author/office_street_film.gd" -- --office-review
 ```
+
+For the 48-second Harbour tour, use [the city camera track](author/harbour_city_tour.gd) in the same command. Stage a 1920 × 1080 or 864 × 1080 viewport. The portrait track gives the moving train extra room. Pass `--places=/absolute/path/places.vtt` after `--office-review` to write the location captions. The published edit uses the original Suborned teaser music, street ambience and a tram pass.
 
 ## Rebuild the city from the greybox
 
