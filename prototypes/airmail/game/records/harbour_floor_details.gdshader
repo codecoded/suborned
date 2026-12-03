@@ -44,7 +44,7 @@ void fragment() {
         colour = texture(turf,p/2.).rgb*(.90+.18*texture(turf,p/11.).g)*vec3(.94,1.08,.89);
         slope = (finish.rg-.5)*.43;
         rough = clamp(finish.b,.68,.96);
-    } else if (kind>=7) {
+    } else if (kind==7) {
         // The saloon uses a continuous roll with a 4 mm welded joint at each sheet edge.
         float roll = floor(p.x/1.83);
         vec4 sheet = linoleum_at(p, false, vec2(0.,fract(roll*.731)));
@@ -60,6 +60,10 @@ void fragment() {
             float seam = joint(UV.y,.018);
             float cut = fract(floor(UV.y)*.61803);
             colour *= (.69+.29*stone+.17*grain.b)*(.94+.08*cut)*(1.-.30*seam);
+            // Two replacement pieces are bounded by the original radial saw cuts at the Lido exit.
+            float slab=floor(UV.y);
+            if (p.x>26. && p.x<42. && p.y>132. && p.y<137. && slab>=7. && slab<9.)
+                colour*=vec3(.97,.78,.73);
             rough = .42+.10*grain.a+.17*seam;
         } else if (kind==3) {
             vec2 tiles = p/.054;
@@ -84,6 +88,27 @@ void fragment() {
             metal = .34*rib;
             // Sky bounce on the upward-facing grip survives the deep canopy shade.
             EMISSION = vec3(.13,.096,.047)*rib*max(n.y,0.);
+        } else if (kind==8) {
+            // Coordinates follow the actual curved band. Resolving the saw joints to
+            // their pixel coverage avoids a sparkling line of white grout in planning view.
+            vec2 tiles=vec2(UV.y/.076,(UV.x-8.)*32.);
+            vec2 id=floor(tiles);
+            float visible=1.-smoothstep(.32,1.25,max(fwidth(tiles.x),fwidth(tiles.y)));
+            float hue=fract(dot(id,vec2(.382,.618))+fract(id.x*.141)*.67);
+            vec3 glaze=mix(vec3(.135,.24,.40),vec3(.34,.51,.65),mix(.43,hue,visible));
+            float u=mix(UV.y,(id.x+.5)*.076,visible);
+            float v=mix((UV.x-8.)*4.,(id.y+.5)/8.,visible);
+            float tail=smoothstep(-1.72,-1.18,u)*(1.-smoothstep(1.0,1.48,u));
+            float curve=.48+.20*sin(u*3.4);
+            float wave=tail*(1.-smoothstep(.055,.14,abs(v-curve)));
+            float fork=smoothstep(-1.35,-.91,u)*(1.-smoothstep(-.05,.36,u));
+            wave=max(wave,fork*(1.-smoothstep(.045,.115,abs(v-(curve-.19)))));
+            float border=1.-smoothstep(.042,.10,min(v,1.-v));
+            glaze=mix(glaze,vec3(.84,.76,.59),max(wave,border*.88));
+            float grout=max(joint(tiles.x,.09),joint(tiles.y,.09));
+            colour=mix(glaze*(.90+.20*grain.b),vec3(.33,.36,.36),grout*.72);
+            rough=mix(.35+.05*grain.a,.63,grout);
+            slope*=.48;
         }
     }
     if (horizontal) NORMAL = normalize(mat3(VIEW_MATRIX)*normalize(n+vec3(slope.x,0.,slope.y)));

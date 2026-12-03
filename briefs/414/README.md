@@ -9,3 +9,5 @@ Three ImageGen paving studies use frames from the Godot Handover build at game r
 | Sunset Lido | A cobalt ceramic wave follows the pool. Replacement coping stones and a short drying trail mark the edge bathers use. | (20.55, 5, 135.2) → (28.77, 0.69, 126.86), 55° |
 
 The gallery includes the full-resolution paintings and the art briefs. The Studio holds the masters in `paid/414-harbour-surface-studies/codex/`.
+
+The playable pass uses two spare cells in the Harbour paving atlas and follows the original pool rim with curved mosaic courses. The comparison includes matched screenshots of the two game builds and the three paintings. [See the in-game paving and visit each place](https://records-office.suborned-controls.pages.dev/harbour-underfoot/).

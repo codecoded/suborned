@@ -9,7 +9,7 @@ import { districtInterests } from "./quarter-interests.js";
 import { infrastructure } from "./decks.js";
 import { stationCourts } from "./station-courts.js";
 import { network, canStand, links, heights } from "./plan.js";
-import { quarters, broadcast, tidal, zephyr, ferryBerth } from "./three-districts.js";
+import { quarters, broadcast, tidal, zephyr, ferryBerth, pools } from "./three-districts.js";
 import { outerPrecincts } from "./rail-precincts.js";
 import { positionWalkCamera, walkLens } from "./view.js";
 import { surveyCamera, surveyBounds } from "./survey-camera.js";
@@ -50,6 +50,20 @@ test("the modeled bathing basins, public rotunda and rocket ferry agree with the
             scene.children,
         );
     };
+    // The near bath carries the crest by the pedestrian entrance. Its sloping screen
+    // projection still addresses the full width of the ring from a single pair of triangles.
+    for (const [id, cx, cz, scale] of [[0,-5,-1,1.14],[1,8,15.2,1.216]]) {
+        const rim = pools[id].map(([x,z]) => [cx+(x-cx)*scale,cz+(z-cz)*scale]);
+        const toEntry = ([x,z]) => Math.hypot(x+tidal.origin[0]-tidal.entry.x,z+tidal.origin[1]-tidal.entry.z);
+        const i = rim.reduce((best,point,k) => toEntry(point)<toEntry(rim[best]) ? k : best,0);
+        const next=pools[id][(i+1)%rim.length], point=pools[id][i];
+        const halfway=(scale+1.093)*.5;
+        const x=cx+((point[0]+next[0])*.5-cx)*halfway, z=cz+((point[1]+next[1])*.5-cz)*halfway;
+        const [hit]=cast(tidal,x,.3,z,[0,-1,0],.28);
+        expect(hit.uv.x).toBeCloseTo(floorFinish.poolBorder.floorDetail+.125,2);
+        if (id===1) expect(Math.abs(hit.uv.y)).toBeLessThan(1.);
+        else expect(hit.uv.y).toBeGreaterThan(100.);
+    }
     // The pathfinder and the rendered street must both open the former pier sites.
     const crossings = [
         [-89.96, -8.5], [-83.3, 5], [-50.5, 5], [-42.8, -12.5],

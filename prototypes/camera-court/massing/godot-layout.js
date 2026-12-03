@@ -61,7 +61,11 @@ export function writeLayout(path) {
         surveyBounds,
         outlooks: [...outlooks, { name: "Tramworks Lane", camera: {
             focus: [-48.70, 2.44, 26.34], yaw: 150, pitch: 3.0, distance: 10.20, bias: 0.8, minimumDistance: 2,
-        } }],
+        } }, ...[
+            ["Records Steps", [-.45,1.42,-1.55], -23.73,16.16,9.70],
+            ["Atlas Daily", [-58.50,.86,-24.03], 32.89,18.76,8.36],
+            ["Lido Poolside", [28.77,.69,126.86], -44.58,20.21,12.48],
+        ].map(([name,focus,yaw,pitch,distance]) => ({name,camera:{focus,yaw,pitch,distance,bias:0,minimumDistance:3}}))],
         streetTops,
         decks: surfaces.slice(1),
         heights,
@@ -75,6 +79,7 @@ export function writeLayout(path) {
         cafeTables: tables,
         paving: {
             bounds: [-92, -50, 200, 96],
+            publicCourts: {records: [-6,-3,12,8.4], exchange: [-64.8,-28.8,13.2,11.4]},
             plots, diningApron, cafeBorder, edgeLights, cropAisle, tables: tables.map(({ x, z }) => [x, z]),
             planters: [["cafe", patioBeds], ["station", forecourtBeds], ["garden", gardenBeds]].flatMap(
                 ([area, beds]) => beds.map(([x, z, w, d]) => ({ area, rect: [x-w/2, z-d/2, w, d] }))

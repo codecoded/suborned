@@ -27,7 +27,7 @@ export const paint = {
 // The floor-detail material reads this constant per face. All finishes in a
 // sector share a draw, including the small metal inlays and boarding plates.
 export const floorFinish = Object.fromEntries(
-    ["ground", "planting", "coping", "mosaic", "metal", "stone", "boarding", "linoleum"].map((name, floorDetail) =>
+    ["ground", "planting", "coping", "mosaic", "metal", "stone", "boarding", "linoleum", "poolBorder"].map((name, floorDetail) =>
         [name, { floorDetail }]),
 );
 export function roundBlock(w, h, d, r = 0.7) {
@@ -194,9 +194,10 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
             }
         } else if (type === "floorwork") {
             const finish = new Float32Array(geo.attributes.position.count * 2);
+            const border = options.floorDetail === floorFinish.poolBorder.floorDetail;
             for (let i = 0; i < geo.attributes.position.count; i++) {
-                finish[i*2] = options.floorDetail;
-                finish[i*2+1] = options.course ? geo.attributes.uv.getX(i) : geo.attributes.position.getZ(i);
+                finish[i*2] = options.floorDetail + (border ? .25*geo.attributes.uv.getY(i) : 0);
+                finish[i*2+1] = options.course || border ? geo.attributes.uv.getX(i) : geo.attributes.position.getZ(i);
             }
             geo.setAttribute("uv", new T.BufferAttribute(finish, 2));
         } else if (type === "hardware") {

@@ -121,6 +121,11 @@ func _ready():
     set_floor_light(stone)
     var bounds=layout.HARBOUR.data.paving.bounds
     stone.set_shader_parameter("city_bounds",Vector4(bounds[0],bounds[1],bounds[2],bounds[3]))
+    for court in layout.HARBOUR.data.paving.publicCourts:
+        var b=layout.HARBOUR.data.paving.publicCourts[court]
+        stone.set_shader_parameter(court+"_court",Vector4(b[0],b[1],b[2],b[3]))
+    var stair=layout.HARBOUR.data.terraces[0].flights[0].area
+    stone.set_shader_parameter("records_stair",Vector4(stair[0],stair[1],stair[2],stair[3]))
     stone.set_shader_parameter("fountain_centre",layout.point(layout.PLAN.data.fountain))
     var glass=ShaderMaterial.new()
     glass.shader=preload("res://records/harbour_windows.gdshader")

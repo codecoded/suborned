@@ -47,14 +47,25 @@ def bake():
             inner=np.maximum(stroke(r-17.,.86,px),stroke(r-29.3,1.03,px))
             margin=np.maximum(stroke(r-18.08,.10,px),stroke(r-30.54,.10,px))
         elif region["id"]=="sunset":
-            edge=np.full_like(x,200.)
-            for pool in plan["paving"]["poolEdges"]:
-                for a,b in zip(pool,pool[1:]+pool[:1]):
-                    edge=np.minimum(edge,line(x,z,a,b))
-            inner=stroke(edge-.97,.20,px)
-            margin=stroke(edge-1.48,.075,px)
-            reach=.97+.10*np.sin(.81*x+.53*z)+.09*np.cos(.38*z)
-            damp=.47*np.clip((reach-edge)/.58+.5,0,1)
+            # The pool-edge mesh now carries the ceramic. Swimmers leave the small
+            # bath at its southern return; the rest of the sandblasted deck is dry.
+            inner,margin=np.zeros_like(x),np.zeros_like(x)
+            ring=np.asarray(plan["paving"]["poolEdges"][1])
+            centre=ring.mean(axis=0)
+            outer=centre+1.216*(ring-centre)
+            entry=next(q["entry"] for q in plan["quarters"] if q["name"]=="Tidal Quarter")
+            toward=np.array([entry["x"],entry["z"]])
+            lip=outer[np.linalg.norm(outer-toward,axis=1).argmin()]
+            direction=(toward-lip)/np.linalg.norm(toward-lip)
+            dx,dz=x-lip[0],z-lip[1]
+            along=dx*direction[0]+dz*direction[1]
+            across=dz*direction[0]-dx*direction[1]
+            spread=.54+.14*np.cos(along*3.1)
+            trail=np.exp(-(across/spread)**2)*np.clip(1.-along/2.85,0.,1.)
+            damp=.43*trail*np.clip(1.+along/.48,0.,1.)
+            for side,step in ((-.28,1.24),(.08,1.69),(-.31,2.18)):
+                heel=np.exp(-((across-side)/.14)**2-((along-step)/.24)**2)
+                damp=np.maximum(damp,(.40-.075*step)*heel)
         else:
             nave=places["Zephyr nave"]
             entry=plan["quarters"][-1]["entry"]

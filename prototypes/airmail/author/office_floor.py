@@ -8,6 +8,7 @@ from court_masonry import along_return, courses
 from harbour_stock import linoleum
 from harbour_weather import CivicWear
 from harbour_stone import PERIOD, Quarry, Surface, band, inside, radial_blocks, rect
+from public_paving import public_charts
 from PIL import Image
 
 GAME = Path(__file__).resolve().parents[1] / "game"
@@ -220,6 +221,7 @@ def district_module(s, index):
         s.place(np.ones_like(x),"travertine",lambda x,z:courses(x,z,2.40,.72,period=PERIOD))
     elif index == 5:  # Sandblasted tiles retain their grip on the dry deck surrounding the pool mosaics.
         s.place(np.ones_like(x),"pool_rose",lambda x,z:courses(x,z,1.20,.90,.5,period=PERIOD))
+        s.colour *= [1.01,.974,.915]
         s.seal *= .55
         s.rough += .10
     elif index == 6:  # Large honed basalt flags in the terminal. Its aisle is in the district plan.
@@ -239,11 +241,14 @@ def build_repeat(quarry, dest):
     x, z = np.meshgrid(u, u)
     sheets = [Image.new("RGB", (dim * 4, dim * 2)), Image.new("RGBA", (dim * 4, dim * 2))]
     for i, mat in enumerate(("field","porphyry","setts","gallery","travertine","pool_rose","basalt","rose")):
+        if i in (1,2):
+            continue  # These registered courts replace the two unreferenced repeating swatches.
         s = Surface(quarry, x, z, PERIOD / n, mat)
         district_module(s,i)
         for dst, tile in zip(sheets, s.images(wrap=True)):
             wrapped = np.pad(np.asarray(tile), ((guard, guard), (guard, guard), (0, 0)), mode="wrap")
             dst.paste(Image.fromarray(wrapped), ((i % 4) * dim, (i // 4) * dim))
+    public_charts(sheets,dest,json.loads((dest/"harbour_plan.json").read_text()))
     sheets[0].save(dest / "harbour_courses.jpg", quality=93, subsampling=0, optimize=True)
     sheets[1].save(dest / "harbour_course_finish.png", optimize=True)
 

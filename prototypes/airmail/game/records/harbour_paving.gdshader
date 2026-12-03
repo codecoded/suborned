@@ -3,8 +3,11 @@ shader_type spatial;
 #include "res://records/gallery_contact.gdshaderinc"
 
 // Civic courses follow the plan in metres. Each district and the upper walkways
-// use the same eight-module atlas. The finish alpha addresses sealed mineral and brass.
+// share a course atlas with two registered public entrances. Finish alpha addresses sealer and brass.
 uniform vec4 city_bounds;
+uniform vec4 records_court;
+uniform vec4 exchange_court;
+uniform vec4 records_stair;
 uniform vec2 fountain_centre;
 uniform sampler2D courses : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D finish : filter_linear_mipmap_anisotropic, repeat_disable;
@@ -29,6 +32,7 @@ void fragment() {
     // Explicit unwrapped derivatives keep atlas boundaries stable while panning.
     vec2 dx = dFdx(repeat_uv) * (488. / vec2(2048.,1024.));
     vec2 dy = dFdy(repeat_uv) * (488. / vec2(2048.,1024.));
+    vec2 metres_dx=dFdx(p), metres_dy=dFdy(p);
     bool flight = UV.x >= .95;
     bool upstairs = metres.y > 3. || flight;
     vec3 stone = COLOR.rgb;
@@ -41,7 +45,16 @@ void fragment() {
     float transmission = 1.;
     if (normal_world.y > .60) {
         int region = floor_region(p);
-        if (!upstairs && all(greaterThanEqual(uv,vec2(0.))) && all(lessThanEqual(uv,vec2(1.)))) {
+        // Ground and stair treads share these world-space charts; overhead walks keep their own stone.
+        bool at_records=all(greaterThanEqual(p,records_court.xy)) && all(lessThan(p,records_court.xy+records_court.zw));
+        bool at_exchange=all(greaterThanEqual(p,exchange_court.xy)) && all(lessThan(p,exchange_court.xy+exchange_court.zw));
+        if (metres.y<1.1 && (at_records || at_exchange)) {
+            vec4 bounds=at_records ? records_court : exchange_court;
+            vec2 scale=488./(bounds.zw*vec2(2048.,1024.));
+            vec2 chart=(p-bounds.xy)*scale + vec2((at_records ? 524. : 1036.)/2048.,12./1024.);
+            stone=textureGrad(modules,chart,metres_dx*scale,metres_dy*scale).rgb;
+            surface=textureGrad(module_finish,chart,metres_dx*scale,metres_dy*scale);
+        } else if (!upstairs && all(greaterThanEqual(uv,vec2(0.))) && all(lessThanEqual(uv,vec2(1.)))) {
             stone = texture(courses, uv).rgb;
             surface = texture(finish, uv);
         } else {
@@ -88,7 +101,7 @@ void fragment() {
             float band = 1.25/31.;
             wet = tidal ? max(0.,signed_edge-band)*(.47/(15./31.-band)) : 0.;
             float residue = tidal ? max(0.,-signed_edge-band)/(16./31.-band) : laid.b;
-            stone *= mix(vec3(1.),stone_tint,laid.r)*(1.-.35*wet);
+            stone *= mix(vec3(1.),stone_tint,laid.r)*(1.-.58*wet);
             stone = mix(stone,vec3(.77,.62,.37),laid.g);
             brass = max(brass,.95*laid.g);
             // Every district hones its stone inlays.
@@ -142,6 +155,12 @@ void fragment() {
             line = max(line,mix(bed,.008,smoothstep(.20,.8,footprint)));
         }
         stone *= (.81+.31*cut.b)*(1.-.23*line);
+        if (normal_world.z>.75 && metres.y<.77 && all(greaterThanEqual(p,records_stair.xy-vec2(.02)))
+                && all(lessThanEqual(p,records_stair.xy+records_stair.zw+vec2(.02)))) {
+            float course=fract(metres.y/.125);
+            float joint_shadow=.13*(1.-smoothstep(.03,.27,course))+.09*smoothstep(.82,.98,course);
+            stone=vec3(.55,.51,.48)*(.89+.22*cut.b)*(1.-joint_shadow-.18*line);
+        }
         if (soffit) {
             float shelter=gallery_joint(metres,normal_world);
             stone*=1.-shelter;

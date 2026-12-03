@@ -183,10 +183,10 @@ def district_wear(bed,region,plan,places):
     rng=np.random.default_rng({"boulevard":1711,"crown":1712,"sunset":1713,"park":1714}[region])
     if region=="sunset":
         for pool in plan["paving"]["poolEdges"]:
-            for pos,along,out in perimeter(pool,2.45,rng):
+            for pos,along,out in perimeter(pool,4.85,rng):
                 angle=np.arctan2(along[1],along[0])
                 bed.stamp(wear,"salt",pos+out*rng.uniform(1.18,1.59),
-                          (rng.uniform(1.05,2.95),rng.uniform(.73,1.39)),angle,rng.uniform(.64,.98))
+                          (rng.uniform(.70,1.64),rng.uniform(.28,.64)),angle,rng.uniform(.28,.53))
         return wear
     kerb_silt(bed,wear,plan["paving"]["plots"],rng)
     wall_feet(bed,wear,plan)

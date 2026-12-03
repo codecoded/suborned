@@ -4,6 +4,8 @@ Exchange Gallery is the finish reference for all dry public paving. The café’
 
 ## What the engine renders
 
+The public approaches to Civic Records and Atlas Daily occupy cells 1 and 2 of the 2048 × 1024 paving atlas. `author/public_paving.py` samples the underlying city sheet at their edges and bakes the mineral stock, joints, inlay and roughness into the same two maps. At Sunset Lido the existing pool border carries an arclength coordinate and a coordinate across the rim. They keep the ceramic courses and the ivory wave attached to the curved pool as the camera turns. [Compare the three playable locations](https://records-office.suborned-controls.pages.dev/harbour-underfoot/).
+
 | Surface detail | How it reaches the screen |
 | --- | --- |
 | Daylight sky | One 1024 × 512 panorama stores the blue gradient, cloud highlights and glow towards the sun. The bake reads the street sun from `harbour_floor_light.json` and reprojects the source HDR clouds onto its bearing and elevation. The sky shader samples this texture and composites the distant quays along the horizon. |

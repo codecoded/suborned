@@ -6,18 +6,27 @@ import { tidal, pools, lidoGalleryPiers } from "./three-districts.js";
 
 import { sunDeck, cabana, citrusCourt, bathGarden } from "./lido-fittings.js";
 
-function coping(k, ring, cx, cz) {
+function coping(k, ring, cx, cz, wave = false) {
     k.put(band(ring, cx, cz, 1.093, 0.984), 0, 0.16, 0, p.cap, { ...floorFinish.coping, course: true });
-    k.put(band(ring, cx, cz, 1.12, 1.093), 0, 0.065, 0, 0xcf8968, floorFinish.mosaic);
+    const border = band(ring, cx, cz, wave ? 1.216 : 1.14, 1.093);
+    const uv = border.attributes.uv, pos = border.attributes.position;
+    // Face the district entry across the pool deck. Keep the arclength seam on the east end.
+    const distanceToEntry = i => Math.hypot(pos.getX(i)+tidal.origin[0]-tidal.entry.x,
+        pos.getZ(i)+tidal.origin[1]-tidal.entry.z);
+    let exit = 0;
+    for (let i = 1; i < pos.count; i++) if (distanceToEntry(i) < distanceToEntry(exit)) exit = i;
+    const origin = wave ? uv.getX(exit) : -240;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i)-origin)*.76, 1-uv.getY(i));
+    k.put(border, 0, 0.065, 0, 0x354e76, floorFinish.poolBorder);
     const p0 = scaled(ring, cx, cz, 0.985),
-        pos = [];
+        wall = [];
     for (let i = 0; i < ring.length; i++) {
         const [a, b] = p0[i],
             [c, d] = p0[(i + 1) % ring.length];
-        pos.push(a, 0.16, b, c, 0.16, d, a, -0.39, b, c, 0.16, d, c, -0.39, d, a, -0.39, b);
+        wall.push(a, 0.16, b, c, 0.16, d, a, -0.39, b, c, 0.16, d, c, -0.39, d, a, -0.39, b);
     }
     const g = new T.BufferGeometry();
-    g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute("position", new T.Float32BufferAttribute(wall, 3));
     g.computeVertexNormals();
     k.put(g, 0, 0, 0, 0x315c8b, floorFinish.mosaic);
 }
@@ -128,7 +137,7 @@ export function lidoArchitecture(k0) {
     k.put(paving(tidal.outline, pools), 0, 0.035, 0, 0xe7d3b9, { pavers: true });
     perimeterKerb(k,tidal.outline,.035);
     coping(k, pools[0], -5, -1);
-    coping(k, pools[1], 8, 15.2);
+    coping(k, pools[1], 8, 15.2, true);
     hotel(k);
     diving(k);
     rotunda(k);
