@@ -34,6 +34,8 @@ These two landmarks test a 60/30/10 palette from the squad camera. Judge the dom
 
 At No. 18 Records Square, twin fluted opal lanterns frame the public landing. The left pier carries the address and department plaque. A paper service directory, changeable admission strip and hooded correspondence slot occupy the right pier. Clock Hall and Exchange Gallery use smaller lanterns. Dispatch and the Zephyr parcel office use guarded service lamps. The assemblies share a print atlas and each frontage switches to its simpler mesh at 30 m. [See the five entrances](https://records-office.suborned-controls.pages.dev/civic-entrances/)
 
+Rocket Lane uses a 1950s vision of an atomic-powered city. Large flats have a curved copper sunroom above their balconies. Small stair halls have a ventilated lantern. The pneumatic dispatch drum, route board and microfilm reels each belong to a named suite in the tower plan. Ordinary bays use smoke glass, ivory shades, bronze louvres and occasional furnished windows. The exporter folds the pieces into the existing tower batches. [Compare the Godot facades from matched cameras](https://records-office.suborned-controls.pages.dev/rocket-lane-kit/)
+
 ## Run from the repository root
 
 ```sh

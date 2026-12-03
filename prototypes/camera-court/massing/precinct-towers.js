@@ -3,6 +3,7 @@ import { bevel, rounded, oval, rectangle, shell, section, vault } from "./sectio
 
 import { archiveLantern } from "./records-flagship.js";
 import { beaconPodium } from "./beacon-podium.js";
+import { finish } from "./architectural-finishes.js";
 
 export const precinctKinds = new Set(["archive", "garden", "skybridge", "beacon", "lantern", "prow", "viaduct"]);
 
@@ -13,7 +14,8 @@ export function precinctTower(k, site, opt) {
     const y = (f) => base + (h - base) * f;
     function mass(outline, rows, color = p.plaster, floors = true) {
         const scaled = rows.map(([f, width, depth, dx = 0, dz = 0]) => [y(f), width * w, depth * d, dx * w, dz * d]);
-        k.put(shell(outline, scaled), x, 0, z, color, floors ? { ...opt, floors: true } : opt);
+        const bayUse = kind === "garden" ? "dwelling" : kind === "beacon" ? "service" : "civic";
+        k.put(shell(outline, scaled), x, 0, z, color, floors ? { ...opt, floors: true, bayUse } : opt);
     }
     function plate(profile, depth, dz = 0, color = p.cap) {
         k.put(
@@ -352,9 +354,7 @@ export function precinctTower(k, site, opt) {
         ];
         // A continuous sloping occupied face runs from the pointed prow up
         // to the stern. Its two projecting decks are visible along the quay.
-        mass(
-            bow,
-            [
+        const flights = [
                 [0, 0.9, 0.81, -0.035],
                 [0.115, 0.9, 0.81, -0.035],
                 [0.145, 1, 0.95, 0],
@@ -363,9 +363,20 @@ export function precinctTower(k, site, opt) {
                 [0.7, 0.51, 0.64, -0.24],
                 [0.848, 0.31, 0.46, -0.317],
                 [0.922, 0.17, 0.32, -0.361],
-            ],
-            p.stone,
-        );
+        ];
+        mass(bow, flights, p.stone);
+        if (site.name === "Rocket Lane") {
+            // The pneumatic riser follows the actual glazed setbacks. The folded
+            // cobalt jacket and nickel arrises run up the one public-facing stern.
+            for (const offset of [-.70, 0, .70]) {
+                const enamel = offset === 0;
+                const width = enamel ? 1.38 : .105;
+                const rows = flights.slice(2,7).map(([f,ww,dd,dx]) =>
+                    [y(f),width,enamel?.46:.32,(dx-ww*.38)*w+offset,-dd*d*.5-.07]);
+                k.put(shell(bevel,rows),x,0,z,enamel ? 0x284a75 : p.metal,
+                    {...opt,surface:enamel ? finish.enamel : finish.nickel});
+            }
+        }
         for (const [f, width, depth, dx] of [
             [0.151, 1.012, 0.99, 0],
             [0.49, 0.767, 0.85, -0.121],

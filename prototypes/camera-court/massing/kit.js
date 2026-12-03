@@ -174,7 +174,14 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
         if (type === "tower" || type === "distant") {
             if (options.floors) {
                 const uv = geo.attributes.uv;
-                for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 4, uv.getY(i) / 2);
+                // Store the bay's use in the sign of the packed coordinates.
+                // The shell's arclength and floor scale survive sector merging.
+                const dwelling = encodeFinishes && type === "tower" && options.bayUse === "dwelling";
+                const service = encodeFinishes && type === "tower" && options.bayUse === "service";
+                for (let i = 0; i < uv.count; i++) {
+                    const u = uv.getX(i) / 4, v = uv.getY(i) / 2;
+                    uv.setXY(i, dwelling ? -1 - u : u, service ? -1 - v : v);
+                }
             } else {
                 const uv = new Float32Array(geo.attributes.position.count * 2);
                 uv.fill(0.015);

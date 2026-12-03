@@ -12,6 +12,7 @@ func run(t):
     lyric_marquee(t,g)
     public_lights(t,city)
     architecture_finishes(t,city,near_mesh,far_mesh)
+    workroom_addresses(t,city,plan.towers)
     rolling_stock(t,g)
     t.expect(near_mesh.visibility_range_end==far_mesh.visibility_range_begin and near_mesh.material_override==far_mesh.material_override,"Meridian Tickets shares one finish across both ranges")
     for item in [[near_mesh,5100],[far_mesh,1500]]:
@@ -307,6 +308,49 @@ func old_quay_journeys(t):
             "Place a former Quay lift passenger on the nearer usable floor")
         t.until(func():return not g.people.aims.has("1"),"Finish the saved order via the rebuilt concourse")
         t.expect(g.people.layers["1"]==2 and g.location("1").distance_to(Vector2(-36.,1.))<.1,"Reach the original destination")
+
+func workroom_addresses(t,city,lots):
+    var expected={}
+    for lot in lots:
+        if lot.has("workroom"): expected[String(lot.name).replace(" ","_")]=lot.workroom
+    var placed={}
+    var ordinary=true
+    for node in city.find_children("tower_*","MeshInstance3D",true,false):
+        var room=expected.get(String(node.get_parent().name))
+        var material=node.get_active_material(0)
+        var origin=material.get_shader_parameter("workroom_origin")
+        if room==null:
+            if origin!=null and origin.w>=0.: ordinary=false
+        elif origin!=null and int(origin.w)==int(room.tile):
+            var key=material.get_shader_parameter("workroom_key")
+            var centre=Vector3(origin.x,origin.y,origin.z)
+            if key==Vector2(room.suite,room.floor) and window_at_address(node,key,centre):
+                placed[room.name]=true
+    t.expect(ordinary and placed.size()==expected.size() and placed.size()==3,
+        "The three machine rooms each occupy their named suite and ordinary towers use the window kit")
+
+func window_at_address(node,key,centre):
+    if not (node.global_transform*node.get_aabb()).grow(.15).has_point(centre): return false
+    var a=node.mesh.surface_get_arrays(0)
+    var vertices=a[Mesh.ARRAY_VERTEX]
+    var uv=a[Mesh.ARRAY_TEX_UV]
+    var idx=a[Mesh.ARRAY_INDEX]
+    var wanted=Vector2(3.*key.x-fposmod(key.y,3.)+1.5,key.y+.52)/Vector2(4.,2.)
+    for k in range(0,idx.size(),3):
+        var p=uv[idx[k]]
+        var target=wanted
+        if p.x<-.5: target.x=-1.-target.x
+        if p.y<-.5: target.y=-1.-target.y
+        var b=uv[idx[k+1]]-p
+        var c=uv[idx[k+2]]-p
+        var det=b.cross(c)
+        if absf(det)<.0001: continue
+        var u=(target-p).cross(c)/det
+        var v=b.cross(target-p)/det
+        if u<0. or v<0. or u+v>1.: continue
+        var hit=vertices[idx[k]]*(1.-u-v)+vertices[idx[k+1]]*u+vertices[idx[k+2]]*v
+        if node.to_global(hit).distance_to(centre)<.15: return true
+    return false
 
 func architecture_finishes(t,city,near_mesh,far_mesh):
     var wall=preload("res://records/architectural_wall.tres")

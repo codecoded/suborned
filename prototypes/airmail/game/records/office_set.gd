@@ -175,8 +175,14 @@ func _ready():
     portal.set_shader_parameter("porch_origin",entrances.mount("records",entrances.LAYOUT.data.records,layout.HARBOUR.data).origin)
     portal.set_shader_parameter("porch_irradiance",preload("res://records/records_porch_light.png"))
     var towers=walls.duplicate()
-    towers.set_shader_parameter("occupied_tower",true)
-    towers.set_shader_parameter("office_rooms",preload("res://records/occupied_storeys.jpg"))
+    towers.set_shader_parameter("tower_bays",true)
+    towers.set_shader_parameter("office_rooms",preload("res://records/facade_bays.jpg"))
+    # Named rooms each have one street address. Ordinary lots share the base glass.
+    var workrooms={}
+    for lot in layout.HARBOUR.data.towers:
+        if lot.has("workroom"):
+            workrooms[String(lot.name).replace(" ","_")]=lot.workroom
+    var tower_materials={}
     for n in harbour.find_children("*","MeshInstance3D",true,false):
         var section=String(n.get_parent().name)
         if section=="sidewalk" or String(n.name).begins_with("pavers_"):
@@ -200,7 +206,13 @@ func _ready():
         elif String(n.name).begins_with("tower_"):
             if towers.get_shader_parameter("storeys")==null:
                 towers.set_shader_parameter("storeys",n.mesh.surface_get_material(0).albedo_texture)
-            n.material_override=towers
+            if workrooms.has(section) and not tower_materials.has(section):
+                var dedicated=towers.duplicate()
+                var room=workrooms[section]
+                dedicated.set_shader_parameter("workroom_origin",Vector4(room.centre[0],room.centre[1],room.centre[2],room.tile))
+                dedicated.set_shader_parameter("workroom_key",Vector2(room.suite,room.floor))
+                tower_materials[section]=dedicated
+            n.material_override=tower_materials.get(section,towers)
         elif String(n.name).begins_with("solid_") or String(n.name).begins_with("viaduct_") or String(n.name).begins_with("alloy_"):
             n.material_override=portal if section=="records" else walls
     preload("res://records/civic_fountain.gd").place(self)

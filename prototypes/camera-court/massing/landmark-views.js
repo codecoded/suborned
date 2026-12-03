@@ -13,6 +13,7 @@ export const outlooks = [
     { name: "Civic Records Porch", camera: { focus: [-3.66, 2.61, -0.42], yaw: 21, pitch: 8, distance: 1.95, bias: 5, minimumDistance: 1.25 } },
     { name: "Crown Arcade", camera: { focus: [-263.8, 7.07, -141.72], yaw: -144, pitch: 6, distance: 6.15, bias: 2.4, minimumDistance: 2 } },
     { name: "Rocket Lane Dispatch", camera: { focus: [-56.82, 24.45, 50.22], yaw: 164, pitch: 6, distance: 7.1, bias: 3, minimumDistance: 2 } },
+    { name: "Rocket Lane Terraces", camera: { focus: [-80, 25, 69], yaw: -15, pitch: 9, distance: 37, bias: 1, minimumDistance: 2 } },
 ];
 export function landmarkPicker(select, look) {
     select.append(...outlooks.map((d, i) => new Option(d.name, i)));

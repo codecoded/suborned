@@ -1,6 +1,7 @@
 import { paint as p } from "./kit.js";
 import { rounded, shell, section, vault } from "./sections.js";
 import { tramworks, marketNeighbours } from "./terraces.js";
+import { apartmentTerrace, roofSunroom, stairLantern } from "./facade-kit.js";
 
 // The near street wall is visible between the cell and the high-rises. Each
 // entry has a use and a public-facing roof profile at the scale of this lot.
@@ -26,9 +27,9 @@ const lots = [
 ];
 
 export function streetWall(k) {
-    const opaque = { tower: true },
-        occupied = { ...opaque, floors: true };
+    const opaque = { tower: true };
     for (const [use, x, z, w, d, h, front = 1] of lots) {
+        const occupied = { ...opaque, floors: true, bayUse: use === "flats" ? "dwelling" : "civic" };
         const body = (rows, colour) => {
             k.put(shell(rounded, rows), x, 0, z, colour, occupied);
             // Seat the two wings of an arcade separately, preserving its open passage.
@@ -125,22 +126,10 @@ export function streetWall(k) {
                 ],
                 p.stone,
             );
-            k.block(x - w * 0.29, h * 0.5, z - d * 0.23, w * 0.23, h, d * 0.23, p.cap, 0.28, opaque);
-            for (const [f, depth, dz] of [
-                [0.32, 1, 0],
-                [0.61, 0.79, -0.09],
-            ])
-                k.block(
-                    x,
-                    h * f,
-                    z + d * dz,
-                    w * (f === 0.32 ? 1 : 0.93) + 0.3,
-                    0.38,
-                    d * depth + 0.32,
-                    p.cap,
-                    0.43,
-                    opaque,
-                );
+            const crown = w >= 22 ? roofSunroom : stairLantern;
+            crown(k, x - w * .10, h * .88, z - d * .19, w * .44, d * .38, Math.min(3.0, h * .12));
+            apartmentTerrace(k, x, h*.32+.12, z, w, d);
+            apartmentTerrace(k, x, h*.61+.12, z-d*.09, w*.93, d*.79);
         }
     }
 }

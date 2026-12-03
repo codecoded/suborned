@@ -9,15 +9,18 @@ export const recordsTower = {
     d: 19.7,
     h: 118,
     base: 15.83,
+    workroom: { name: "Microfilm archive", centre: [-.652,24.452,-4.544], suite: 0, floor: 6, tile: 4 },
 };
 export const localTowers = [
     recordsTower,
     { name: "Garden Row", kind: "garden", x: -50.5, z: -83, w: 34, d: 29, h: 142 },
     { name: "Starline House", kind: "skybridge", x: -121, z: -48, w: 30, d: 28, h: 126 },
-    { name: "Pylon Row", kind: "beacon", x: -1.5, z: -84, w: 30, d: 33, h: 168 },
+    { name: "Pylon Row", kind: "beacon", x: -1.5, z: -84, w: 30, d: 33, h: 168,
+        workroom: { name: "Route board", centre: [-1.624,20.701,-89.415], suite: 2, floor: 5, tile: 2 } },
     { name: "Lamplight House", kind: "lantern", x: -141, z: -97, w: 32, d: 30, h: 98 },
     // Leave a station forecourt between the 24 m platform and the prow's street wall.
-    { name: "Rocket Lane", kind: "prow", x: -48, z: 62.5, w: 43, d: 26, h: 106 },
+    { name: "Rocket Lane", kind: "prow", x: -48, z: 62.5, w: 43, d: 26, h: 106,
+        workroom: { name: "Pneumatic dispatch", centre: [-56.816,24.450,50.225], suite: 8, floor: 6, tile: 0 } },
     { name: "South Arcade", kind: "viaduct", x: 2, z: 52, w: 40, d: 32, h: 134 },
 ];
 // Outer precinct lots keep their original street addresses. Their occupied
