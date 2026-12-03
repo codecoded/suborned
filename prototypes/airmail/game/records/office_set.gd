@@ -268,6 +268,8 @@ func place_ticket_office():
     var far = kiosk.get_node("BookingFar") as MeshInstance3D
     near.material_override = preload("res://records/meridian_tickets.tres")
     far.material_override = near.material_override
+    near.custom_aabb = near.get_aabb().merge(far.get_aabb())
+    far.custom_aabb = near.custom_aabb
     near.visibility_range_end = 33.
     far.visibility_range_begin = near.visibility_range_end
     var shapes = [AABB(Vector3(r.position.x,2.98,r.position.y),Vector3(r.size.x,.69,r.size.y)),

@@ -21,11 +21,20 @@ def clerk_room(p,low):
         p.add(module("ShelfLamp",low),(x,2.47,-1.90))
     if low:
         p.box((-2.47,1.24,.015),(.36,.38,.27),"enamel")
+        plate(p,-2.47,1.353,.134,.22,.069,"dial")
+        for i in range(4):
+            x=-2.46+(i-1.5)*.485
+            plate(p,x,1.209,-1.619,.46,.194,"walnut")
+            plate(p,x,1.263,-1.616,.147,.069,"escutcheon")
     else:
         ticket_press(p,-2.47,.015)
         p.add(module("StockDrawers",low),(-2.46,1.112,-1.890))
         counter_bell(p,2.64,.045)
-        for x in [-3.36,-.64,2.05]:
+    for x in [-3.36,-.64,2.05]:
+        if low:
+            p.face([(x+dx,1.0565,-.016+dz) for dx,dz in
+                    [(-.37,-.1645),(-.37,.1645),(.37,.1645),(.37,-.1645)]],"oxblood",outward=(0,1,0))
+        else:
             # A quilted leather writing pad and rolled nickel lip sit flush in the desk.
             p.box((x,1.052,-.016),(.74,.009,.329),"oxblood")
             p.box((x,1.060,.15),(.73,.008,.012),"brass")

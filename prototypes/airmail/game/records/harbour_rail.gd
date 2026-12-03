@@ -61,10 +61,13 @@ func setup(world):
     board_finish.set_shader_parameter("railway_print",PRINT)
     var prints=0
     var finishes={}
+    var cabin_finishes={}
     for line in PLAN.data.rail:
         services[line.id]=line
         finishes[line.id]=STOCK_FINISH.duplicate()
         finishes[line.id].set_shader_parameter("service_index",finishes.size()-1)
+        cabin_finishes[line.id]=finishes[line.id].duplicate()
+        cabin_finishes[line.id].set_shader_parameter("baked_cabin",true)
         for stop in line.stops:
             prints+=1
             board(world,stop,line,prints,board_finish)
@@ -84,8 +87,9 @@ func setup(world):
                 car.add_child(group)
                 group.hide()
                 train.groups[tier].append(group)
-                fit(kit,group,["car","midCar","farCar"][tier],paint)
-                if i!=1: fit(kit,group,["nose","midNose","farNose"][tier],paint).rotation.y=angle
+                var shell_finish=paint if tier==0 else cabin_finishes[line.id]
+                fit(kit,group,["car","midCar","farCar"][tier],shell_finish)
+                if i!=1: fit(kit,group,["nose","midNose","farNose"][tier],shell_finish).rotation.y=angle
                 if tier==0:
                     fit(kit,group,"windows",doors_glass).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
                     if i!=1:

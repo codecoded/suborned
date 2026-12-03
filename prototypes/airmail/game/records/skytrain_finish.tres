@@ -6,6 +6,7 @@
 
 [ext_resource type="Texture2D" path="res://records/skytrain_coachwork.png" id="4"]
 [ext_resource type="Texture2D" path="res://records/skytrain_materials.png" id="5"]
+[ext_resource type="Texture2D" path="res://records/skytrain_cabin.png" id="6"]
 
 [resource]
 shader = ExtResource("1")
@@ -13,3 +14,4 @@ shader_parameter/tooling = ExtResource("2")
 shader_parameter/railway_sky = ExtResource("3")
 shader_parameter/coachwork = ExtResource("4")
 shader_parameter/material_sheet = ExtResource("5")
+shader_parameter/cabin_stock = ExtResource("6")

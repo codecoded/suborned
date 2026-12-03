@@ -6,23 +6,39 @@ from geometry import FinishMesh, casing, frame, plate
 def pigeonholes(p, x, y, z, low):
     """Open-front walnut compartments. Packages sit inside the dividers."""
     cols, rows, width, height, depth = 5, 3, 2.06, 1.02, .31
-    if low: cols,rows=3,2
     p.box((x,y,z-depth*.49),(width,height,.04),"shadow")
     for row in range(rows+1):
-        p.box((x,y-height/2+row*height/rows,z),(width+.06,.047,depth),"walnut")
+        sy=y-height/2+row*height/rows
+        if low:
+            plate(p,x,sy,z+depth*.5,width+.06,.047,"walnut")
+            for dy in (-.0235,.0235):
+                p.face([(x+dx,sy+dy,z+dz) for dx,dz in
+                        [(-width/2,-depth/2),(-width/2,depth/2),(width/2,depth/2),(width/2,-depth/2)]],
+                       "walnut",outward=(0,dy,0))
+        else:
+            p.box((x,sy,z),(width+.06,.047,depth),"walnut")
     for col in range(cols+1):
-        p.box((x-width/2+col*width/cols,y,z),(.038,height,depth),"walnut")
-    if not low:
-        for row in range(rows):
-            shelf_y=y-height/2+row*height/rows
-            plate(p,x,shelf_y,z+depth*.5+.002,width-.018,.041,"labels")
-    parcels = [(0,0),(2,1)] if low else [(0,0),(1,0),(1,2),(2,1),(3,0),(3,2),(4,1)]
+        xx=x-width/2+col*width/cols
+        if low and 0<col<cols:
+            plate(p,xx,y,z+depth*.5,.038,height,"walnut")
+        else:
+            p.box((xx,y,z),(.038,height,depth),"walnut")
+    for row in range(rows):
+        shelf_y=y-height/2+row*height/rows
+        plate(p,x,shelf_y,z+depth*.5+.002,width-.018,.041,"labels")
+    parcels = [(0,0),(1,0),(1,2),(2,1),(3,0),(3,2),(4,1)]
     for col,row in parcels:
         mid=x-width/2+(col+.5)*width/cols
         shelf=y-height/2+row*height/rows+.0235
         thick=.038*(1+(col+row)%3)
-        p.box((mid,shelf+thick/2,z+.008*(col-row)),(.27,thick,.22),"paper",.032*(col-row))
-        if not low:
+        if low:
+            front=z+.008*(col-row)+.11
+            plate(p,mid,shelf+thick/2,front,.27,thick,"paper")
+            p.face([(mid+dx,shelf+thick+.016,front+dz) for dx,dz in
+                    [(-.14,0.),(.14,0.),(.14,-.22),(-.14,-.22)]],
+                   "oxblood" if row==1 else "linen",outward=(0,1,0))
+        else:
+            p.box((mid,shelf+thick/2,z+.008*(col-row)),(.27,thick,.22),"paper",.032*(col-row))
             p.box((mid,shelf+thick+.008,z+.010),(.28,.016,.232),"oxblood" if row==1 else "linen")
             # Paper bands run over the broad cutting edge of each ticket stock.
             p.box((mid+.048,shelf+thick+.019,z+.009),(.045,.007,.235),"paper")
@@ -67,9 +83,10 @@ def outbound(p,low):
     for y in (.018,.61,1.21): p.box((0,y,.17),(2.09,.038,.34),"walnut")
     for x,y,mat in [(-.54,.038,"oxblood"),(.56,.038,"linen"),(.43,.63,"shadow")]:
         casing(p,x,.17,.66,.24,.047,[(y,0,mat),(y+.013,0,mat),(y+.301,0,"brass"),(y+.316,-.012,mat)],1 if low else 2)
-        if not low:
-            for dx in (-.19,.19): p.box((x+dx,y+.149,.294),(.021,.285,.012),"brass")
-            plate(p,x,y+.205,.296,.14,.064,"escutcheon")
+        for dx in (-.19,.19):
+            if low: plate(p,x+dx,y+.149,.3,.021,.285,"brass")
+            else: p.box((x+dx,y+.149,.294),(.021,.285,.012),"brass")
+        plate(p,x,y+.205,.296,.14,.064,"escutcheon")
 
 
 def shelf_light(p):

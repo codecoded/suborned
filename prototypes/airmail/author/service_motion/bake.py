@@ -1,8 +1,6 @@
-"""Bind both existing Harbour robot meshes to their original mechanical pivots.
+"""Bind the Harbour robots and derive squad meshes from the same articulated castings.
 
-Run with Python 3, NumPy and SciPy. The distance models were authored with rigid
-islands fused into a single draw. Match each entire casting to the detailed
-part occupying it, so the two tiers use the same pose without extra surfaces.
+Run with Python 3, NumPy, Pillow and the installed camera-court Node dependencies.
 """
 import json
 import struct
@@ -15,9 +13,6 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 from hubcaps import insert, paint_bytes, unwrap
-from scipy.spatial import cKDTree
-from scipy.sparse import coo_matrix
-from scipy.sparse.csgraph import connected_components
 
 ROOT = Path(__file__).resolve().parents[2] / "game/records"
 DTYPES = {5121: "u1", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
@@ -91,19 +86,45 @@ class Output:
                          + meta + struct.pack("<I4s", len(self.bin), b"BIN\0") + self.bin)
 
 
-def castings(vertices, indices):
-    # Weld only for finding islands. Preserve every original hard normal and UV seam.
-    _, ids = np.unique(np.round(vertices, 5), axis=0, return_inverse=True)
-    tris = ids[indices].reshape(-1, 3)
-    graph = coo_matrix((np.ones(tris.size), (tris.ravel(), np.roll(tris, 1, axis=1).ravel())),
-                       shape=(ids.max()+1, ids.max()+1))
-    count, components = connected_components(graph, directed=False)
-    return (np.flatnonzero(components[ids] == n) for n in range(count))
+def squad_mesh(pieces):
+    """Simplify one finish at a time. Preserve each joint's extents and the original LED lettering."""
+    result=[]
+    patches=[]
+    source=[]
+    for material,attrs,indices,bindings in pieces:
+        if material!="HarbourServiceFinish":
+            result.append((material,attrs,indices,bindings))
+            continue
+        triangles=indices.reshape(-1,3)
+        cells=np.floor(np.clip(attrs["TEXCOORD_0"],0.,.999999)*4).astype(int)
+        tiles=cells[:,0]+4*cells[:,1]
+        if np.any(tiles[triangles]!=tiles[triangles[:,:1]]):
+            raise ValueError("A service triangle spans two atlas finishes")
+        for slot in np.unique(tiles[triangles[:,0]]):
+            faces=triangles[tiles[triangles[:,0]]==slot]
+            used,local=np.unique(faces.ravel(),return_inverse=True)
+            # Weld exact chart vertices, preserving the UV and normal of every surviving corner.
+            pos=attrs["POSITION"][used]
+            detail=np.column_stack((attrs["NORMAL"][used],attrs["TEXCOORD_0"][used]))
+            _,first,remap=np.unique(np.column_stack((pos,detail)),axis=0,return_index=True,return_inverse=True)
+            pos=pos[first]
+            locks=np.zeros(len(pos),dtype="u1")
+            locks[pos.argmin(axis=0)]=1
+            locks[pos.argmax(axis=0)]=1
+            patches.append(dict(indices=remap[local].tolist(),points=pos.ravel().tolist(),
+                                attributes=detail[first].ravel().tolist(),locks=locks.tolist()))
+            source.append((attrs,bindings,used[first]))
+    reducer=Path(__file__).resolve().parents[3]/"camera-court/massing/reduce-service-mesh.js"
+    output=subprocess.run(["node",str(reducer)],input=json.dumps(patches),capture_output=True,
+                          text=True,check=True).stdout
+    for (attrs,bindings,original),indices in zip(source,json.loads(output),strict=True):
+        used,indices=np.unique(original[indices],return_inverse=True)
+        result.append(("HarbourServiceFinish",{k:v[used] for k,v in attrs.items()},indices,bindings[used]))
+    return result
 
 
 def rig(name):
     close = Source(ROOT/f"{name}_1.glb")
-    play = Source(ROOT/f"{name}_2.glb")
     doc = {k: close.doc[k] for k in ("asset", "materials", "textures", "samplers", "extensionsUsed")}
     doc.update(accessors=[], bufferViews=[], images=[], meshes=[], nodes=[], scene=0)
     out = Output(doc)
@@ -120,35 +141,20 @@ def rig(name):
     inverse[:, 3, :3] = -close.origins
     doc["skins"] = [{"joints": list(range(len(joints))), "skeleton": root,
                      "inverseBindMatrices": out.array(inverse, "MAT4", 5126)}]
-    references = {}
-    for joint, mat, attrs, indices in close.pieces():
-        tris = attrs["POSITION"][indices].reshape(-1, 3, 3)
-        samples = np.concatenate((tris.reshape(-1, 3), tris.mean(axis=1),
-                                  ((tris+np.roll(tris, 1, axis=1))*.5).reshape(-1, 3)))
-        references.setdefault(mat, []).append((joint, cKDTree(samples)))
-
-    for tier, source in enumerate((close, play)):
+    detailed=[]
+    for joint,mat,attrs,indices in close.pieces():
+        bindings=np.zeros((len(attrs["POSITION"]),4),dtype="u1")
+        bindings[:,0]=joint
+        if mat=="HarbourServiceFinish":
+            attrs,indices,bindings=unwrap(attrs,indices,bindings,names,close.origins)
+        detailed.append((mat,attrs,indices,bindings))
+    for tier,pieces in enumerate((detailed,squad_mesh(detailed))):
         groups = {}
-        for joint, mat, attrs, indices in source.pieces():
-            pos = attrs["POSITION"]
-            bindings = np.full((len(pos), 4), 0, dtype="u1")
-            if tier == 0:
-                bindings[:, 0] = joint
-            else:
-                node = source.doc["nodes"][joint]["name"]
-                if node in names and not node.endswith(("_Body", "_Flowers")):
-                    bindings[:, 0] = names.index(node)
-                else:
-                    for island in castings(pos, indices):
-                        points = pos[island]
-                        closest = min(references[mat], key=lambda ref: np.mean(ref[1].query(points)[0]))[0]
-                        bindings[island, 0] = closest
-            if mat == "HarbourServiceFinish":
-                attrs, indices, bindings = unwrap(attrs, indices, bindings, names, close.origins)
+        for mat,attrs,indices,bindings in pieces:
             material = next(i for i, m in enumerate(doc["materials"]) if m["name"] == mat)
             groups.setdefault(material, []).append((attrs, indices, bindings))
         primitives = []
-        for mat, parts in groups.items():
+        for mat, parts in sorted(groups.items()):
             attributes = {key: out.array(np.concatenate([a[key] for a, _, _ in parts]), shape, 5126, key=="POSITION")
                           for key, shape in (("POSITION", "VEC3"), ("NORMAL", "VEC3"), ("TEXCOORD_0", "VEC2"))}
             bindings = np.concatenate([j for _, _, j in parts])

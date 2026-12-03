@@ -92,9 +92,11 @@ def rehearsal_bay(p,face,u,y,w,h,kind,near,variant):
         if kind==1:
             face.face(p,u,floor+.7,w*.75,1.40,-.87,TIMBER)
             face.face(p,u,floor+.91,w*.72,.09,-.67,OPAL)
-        else:
+        elif kind==2:
             face.face(p,u,y+h*.34,w*.46,.08,-.61,OPAL,2)
             face.face(p,u,floor+1.14,.62,.44,-.61,OPAL)
+        else:
+            face.face(p,u+w*.18,y+.09,w*.40,h*.66,-1.48,MATINEE if variant%2 else LAST_TRAIN,4,True)
         return
     if kind==1:
         # Upright rehearsal piano. The keyboard, keybed and recessed pedals read at street zoom.
@@ -156,9 +158,13 @@ def windows(p,glass,face,width,near,side):
             for dy in (-.0305,.0305):
                 p.face([face.at(a*span/2,sy+dy,b) for a,b in
                         [(-1,-.235),(1,-.235),(1,-.125),(-1,-.125)]],BRONZE,outward=(0,dy,0))
+        else:
+            # The finish samples in world metres. One sheet behind the sashes
+            # has the same reflections and frees geometry for the occupied bays.
+            face.face(glass,0,y,span-.10,h-.075,-.14,0,3)
         for i in range(bays):
             u=(i+.5)*pane-span/2;tag=(i+2*level+side)%4
-            face.face(glass,u,y,pane-.10,h-.075,-.14,0,3)
+            if near:face.face(glass,u,y,pane-.10,h-.075,-.14,0,3)
             # The outside sash bears on the glass pocket; the street sees its face and returns.
             if near:upright(p,face,u-pane/2,y,-.17,.10,h+.04,.24,GOLD,interior=False)
             else:face.face(p,u-pane/2,y,.10,h+.04,-.05,GOLD)
@@ -166,9 +172,9 @@ def windows(p,glass,face,width,near,side):
             if near:
                 # This return ends behind the continuous plaster back wall.
                 upright(p,face,u-pane/2,y,-.89,.12,h,1.39,PLASTER,interior=False,signal=1)
-            elif i%2==0:
+            elif i in (2,4):
                 face.face(p,u-pane/2,y,.12,h,-.195,PLASTER,1)
-            if near or tag in (1,2):rehearsal_bay(p,face,u,y,pane,h,tag,near,level+side)
+            rehearsal_bay(p,face,u,y,pane,h,tag,near,level+side)
         if near:upright(p,face,span/2,y,-.17,.10,h+.04,.24,GOLD,interior=False)
         else:face.face(p,span/2,y,.10,h+.04,-.05,GOLD)
 

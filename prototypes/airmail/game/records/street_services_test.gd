@@ -2,12 +2,38 @@ extends RefCounted
 
 const Services=preload("res://records/street_services.gd")
 
+func printed_corners(mesh):
+    var data=mesh.surface_get_arrays(0)
+    var points={}
+    for i in data[Mesh.ARRAY_VERTEX].size():
+        var stock=floori(data[Mesh.ARRAY_TEX_UV2][i].x*16.)
+        if stock<8 or stock>13:continue
+        if not points.has(stock):points[stock]=[]
+        points[stock].append(data[Mesh.ARRAY_VERTEX][i])
+    return points
+
+func same_print(a,b):
+    if a.is_empty() or a.size()!=b.size():return false
+    for slot in a:
+        if not b.has(slot):return false
+        for point in a[slot]:
+            if not b[slot].any(func(v):
+                var delta=(v-point).abs()
+                # Bottle labels wrap around the coarser cylinder at squad zoom.
+                return maxf(delta.x,delta.y)<.003 and delta.z<(.019 if slot==8 else .003)):return false
+    return true
+
 func run(t):
     var g=t.g
     var displays=g.world.harbour.get_node("Street machines")
     var contacts=g.world.streets.machines.contacts
     var audited={"market_drinks":1.20,"lyric_drinks":.72,"radio_daily":.034,"lido_drinks":.035,"zephyr_press":.032}
     t.expect(contacts.stamps.size()==Services.SITES.size()+g.runner.bots.size(),"One contact footprint for every working machine")
+    for id in ["exchange_press","exchange_drinks","clock_daily"]:
+        var near_print=printed_corners(displays.get_node(id+"_Near").mesh)
+        var play_print=printed_corners(displays.get_node(id+"_Play").mesh)
+        t.expect(same_print(near_print,play_print) and same_print(play_print,near_print),
+            "Every printed cover, bottle label and masthead stays on the same shelf at "+id)
     for id in Services.SITES:
         var site=Services.SITES[id]
         var counter=Services.counter(id)

@@ -17,6 +17,11 @@ func run(t):
             else:t.expect(absf((w.roll-w.last_roll)*w.radius+.4*w.x)<.0001,live.role+" differential tyre travel")
         rig.roll(0.,0.,.1)
         for w in rig.wheels:t.expect(w.roll==w.last_roll and w.steer==w.last_steer,"Parked wheel holds its pose")
+        var close=bot.lods[0].mesh
+        var play=bot.lods[1].mesh
+        t.expect(close.surface_get_material(1)==play.surface_get_material(1) and
+            close.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV]==play.surface_get_arrays(1)[Mesh.ARRAY_TEX_UV],
+            live.role+" keeps its original LED face at squad distance")
         for lod in bot.lods:
             t.expect(lod.skin and lod.get_node(lod.skeleton)==rig.bones and lod.mesh.get_surface_count()==2,
                 live.role+" uses the same physical joints in both two-surface meshes")

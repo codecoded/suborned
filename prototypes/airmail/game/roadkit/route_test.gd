@@ -1,6 +1,11 @@
 extends RefCounted
 
 func check_motor_surfaces(t,traffic):
+    for vehicle in traffic.TYPES+["Tram"]:
+        var near=traffic.assets[vehicle+"Near"]
+        var far=traffic.assets[vehicle+"Far"]
+        t.expect(near.get_surface_count()==2 and far.get_surface_count()==2 and
+            far.surface_get_material(1)==near.surface_get_material(1),"Glazing survives the range change on "+vehicle)
     for vehicle in traffic.TYPES:
         for tier in ["Near","Far"]:
             var mesh=traffic.assets[vehicle+tier]

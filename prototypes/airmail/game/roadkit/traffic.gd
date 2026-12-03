@@ -89,7 +89,6 @@ func parked_sedan(host,at,heading,colour):
         node.custom_aabb=shared_bounds
         node.visibility_range_begin=48. if tier=="Far" else 0.
         node.visibility_range_end=48. if tier=="Near" else 0.
-        if tier=="Far": node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 func position_car(car,cam):
     var curve = routes[car.lane]
@@ -104,7 +103,6 @@ func position_car(car,cam):
         car.far = far
         car.body.mesh = assets[car.type+("Far" if far else "Near")]
         dress(car.body,car.braking)
-    car.body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if far else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func occupied(c,points):
     for p in points:
@@ -199,7 +197,8 @@ func tram_tick(dt,cam):
         if is_equal_approx(tram.position.x,stops[stop_index]):
             tram_wait=4.1
             tram_speed=0.
-    var coach=assets.TramFar if cam.distance_squared_to(tram.position)>68.*68. else assets.TramNear
+    var radius=65. if tram.mesh==assets.TramFar else 71.
+    var coach=assets.TramFar if cam.distance_squared_to(tram.position)>radius*radius else assets.TramNear
     if coach!=tram.mesh:
         tram.mesh=coach
         dress(tram,false)

@@ -133,10 +133,8 @@ def barrel(p,segments,low):
                outward=ns[0],normals=ns)
     for hand in [-1,1]:
         p.face([arc(hand*length/2,i) for i in range(segments+1)],"glass",outward=(hand,0,0))
-    rib_count=6 if low else 11
-    for j in range(rib_count):
-        if not low and j not in (0,3,7,rib_count-1): continue # minor glazing bars live in the glass finish
-        x=(j/(rib_count-1)-.5)*length; wide=.038 if j in [0,rib_count-1] else .023
+    for j in (0,3,7,10):
+        x=(j/10-.5)*length; wide=.038 if j in (0,10) else .023
         for i in range(segments):
             p.face([arc(x-wide,i,.016),arc(x+wide,i,.016),arc(x+wide,i+1,.016),arc(x-wide,i+1,.016)],
                    "brass",outward=norm(i),normals=[norm(i),norm(i),norm(i+1),norm(i+1)])

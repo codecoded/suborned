@@ -12,12 +12,15 @@ static func place(world):
     world.set_floor_light(shell)
     var jets = ShaderMaterial.new()
     jets.shader = preload("res://records/fountain_jets.gdshader")
+    var bounds=fountain.get_node("BodyNear").get_aabb().merge(fountain.get_node("BodyPlay").get_aabb())
     for part in fountain.find_children("*","MeshInstance3D",true,false):
         match String(part.name):
             "BodyNear":
+                part.custom_aabb = bounds
                 part.material_override = shell
                 part.visibility_range_end = 10.
             "BodyPlay":
+                part.custom_aabb = bounds
                 part.material_override = shell
                 part.visibility_range_begin = 10.
             "Streams":

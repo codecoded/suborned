@@ -43,6 +43,8 @@ func shopfit(parent, room, at, heading=0.):
     var distant = place(parent,room+"Far",at,heading)
     close.material_override = FIT_FINISH
     distant.material_override = FIT_FINISH
+    close.custom_aabb = close.get_aabb().merge(distant.get_aabb())
+    distant.custom_aabb = close.custom_aabb
     close.visibility_range_end = 33.
     distant.visibility_range_begin = close.visibility_range_end
 

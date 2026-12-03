@@ -5,6 +5,8 @@ uniform sampler2D tooling : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D coachwork : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D material_sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D railway_sky : filter_linear_mipmap, repeat_enable;
+uniform sampler2D cabin_stock : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform bool baked_cabin=false;
 uniform bool gangway=false;
 uniform vec4 coupler_positions;
 uniform vec4 coupler_axes=vec4(1.,0.,1.,0.);
@@ -12,8 +14,10 @@ uniform int service_index=0;
 varying flat int finish;
 varying vec3 world_point;
 varying vec3 facing;
+varying vec3 coach_point;
 
 void vertex(){
+    coach_point=VERTEX;
     finish=railway_finish_id(COLOR.a);
     if(gangway) {
         float t=clamp(VERTEX.z/.91+.5,0.,1.);
@@ -73,5 +77,25 @@ void fragment(){
     } else {
         float strength=metal?.52+.35*fres:inlaid?mix(.075+.17*fres,.43,gold):glass?.24+.40*fres:cap?.19:finish==3?.012:.068+.20*fres;
         EMISSION=light*strength*(metal?mix(vec3(1.),pigment,.38):vec3(1.));
+    }
+    if(baked_cabin && glass && (abs(coach_point.x)>1.1 || coach_point.z>3.48)){
+        // The three charts look through the near coach. Windows stay opaque
+        // at these ranges, with the seats behind the skin and the sky moving on it.
+        vec3 local_eye=transpose(mat3(MODEL_MATRIX))*eye;
+        bool cab=coach_point.z>3.48;
+        float side=sign(coach_point.x);
+        float along=cab ? coach_point.x : -side*coach_point.z;
+        float depth=cab ? local_eye.z : side*local_eye.x;
+        vec2 shift=vec2(cab ? local_eye.x : -side*local_eye.z,local_eye.y)*(.26/max(.42,depth));
+        vec2 size=cab ? vec2(144.,96.) : vec2(320.,96.);
+        vec2 start=cab ? vec2(336.,4.) : vec2(4.,side>0. ? 4. : 108.);
+        vec2 st=vec2(.5+(along-shift.x)/(cab ? 3.24 : 7.2),(2.68-coach_point.y+shift.y)/2.16);
+        vec4 stock=texture(cabin_stock,(start+.5+clamp(st,0.,1.)*(size-1.))/vec2(512.,256.));
+        vec3 room=mix(mix(vec3(.12,.095,.077),vec3(.36,.44,.53),smoothstep(-.18,.13,-eye.y)),stock.rgb,stock.a);
+        float glaze=.45+.4*fres;
+        ALBEDO=vec3(.066,.057,.049)*glaze;
+        ROUGHNESS=.17;
+        METALLIC=.18;
+        EMISSION=mix(room,light*(.76+.55*fres),glaze);
     }
 }

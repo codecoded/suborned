@@ -41,6 +41,30 @@ class Machine(Part):
         self.face(rings[-1],name,[(0,1),(1,1),(1,0),(0,0)],outward=(0,0,1))
 
 
+def soda_rack(p,near):
+    p.panel(-.099,1.032,.166,.715,.91,"rubber")
+    for row in range(3):
+        y=.591+row*.306
+        p.box((-.102,y,.254),(.70,.019,.18),"nickel")
+        for j in range(4):
+            x=-.350+j*.162
+            tint=("bottle","cherry","ochre","ink")[(row+j)%4]
+            profile=[(.043,.012,tint),(.049,.031,tint),(.049,.075,"ivory"),(.049,.142,tint),
+                     (.046,.170,tint),(.028,.203,tint),(.019,.213,tint),(.019,.251,"nickel"),
+                     (.025,.257,"ochre"),(0.,.257,"ochre")]
+            if not near:
+                # Keep the label band, shoulders and crown at their original heights.
+                profile=[profile[i] for i in (0,2,3,4,6,7,9)]
+            facets=8 if near else 4
+            p.turn(x,.255,[(r,y+h,finish) for r,h,finish in profile],facets)
+            # The label follows the two front facets. A flat card floats in
+            # front of the squarer bottle shoulders when seen from the side.
+            for left,right in ((-.027,0.),(0.,.027)):
+                corners=[(left,-.0285),(right,-.0285),(right,.0285),(left,.0285)]
+                p.face([(x+dx,y+.109+dy,.255+.049-abs(dx)*math.tan(math.pi/facets)+.001) for dx,dy in corners],
+                       "sunpop",[(.5+dx/.054,.5-dy/.057) for dx,dy in corners],outward=(0,0,1))
+
+
 def cabinet(p,press,near):
     n=4 if near else 2
     coat="ink" if press else "cherry"
@@ -73,26 +97,12 @@ def cabinet(p,press,near):
     else:
         p.box((.381,1.04,.263),(.197,.93,.195),"ivory")
         p.panel(.382,1.07,.364,.157,.72,"coin")
-        if near:
-            disk(p,.381,1.345,.372,.042,"nickel",1,10)
-        p.panel(-.099,1.032,.166,.715,.91,"rubber" if near else "rack")
-        if near:
-            for row in range(3):
-                y=.591+row*.306
-                p.box((-.102,y,.254),(.70,.019,.18),"nickel")
-                for j in range(4):
-                    x=-.350+j*.162
-                    tint=("bottle","cherry","ochre","ink")[(row+j)%4]
-                    p.turn(x,.255,[(.043,y+.012,tint),(.049,y+.031,tint),(.049,y+.075,"ivory"),
-                        (.049,y+.142,tint),(.046,y+.170,tint),(.028,y+.203,tint),(.019,y+.213,tint),
-                        (.019,y+.251,"nickel"),(.025,y+.257,"ochre"),(0.,y+.257,"ochre")],8)
-                    p.panel(x,y+.109,.305,.054,.057,"sunpop")
-    if near:
-        # Side vents remain pressed into the body when the camera orbits behind it.
-        for side in (-1,1):
-            for j in range(4):
-                x=side*(w/2+.001);y=.73+.036*j
-                p.face([(x,y,-.23),(x,y,-.02),(x,y+.01,-.02),(x,y+.01,-.23)],"rubber",outward=(side,0,0))
+        disk(p,.381,1.345,.372,.042,"nickel",1,10 if near else 6)
+        soda_rack(p,near)
+    for side in (-1,1):
+        for j in range(4):
+            x=side*(w/2+.001);y=.73+.036*j
+            p.face([(x,y,-.23),(x,y,-.02),(x,y+.01,-.02),(x,y+.01,-.23)],"rubber",outward=(side,0,0))
 
 
 def newsstand(p,near):
@@ -104,23 +114,23 @@ def newsstand(p,near):
     for end in (-1,1):
         for z in (-.45,.42):
             p.turn(end*1.32,z,[(.044,1.0,"nickel"),(.044,2.17,"nickel")],8 if near else 5)
-    if near:
-        for x,stock in ((-.91,"flight"),(-.60,"science"),(.64,"revue"),(.95,"paper")):
-            p.panel(x,1.64,-.29,.275,.36,stock,.04)
-        for side in (-1,1):
-            p.box((side*.79,1.45,-.29),(.69,.033,.22),"timber")
-        p.panel(0,1.75,-.372,.57,.17,"daily")
-    for row in range(2 if near else 1):
-        count=5 if near else 4
-        for j in range(count):
-            x=(j-(count-1)*.5)*.365
+    for x,stock in ((-.91,"flight"),(-.60,"science"),(.64,"revue"),(.95,"paper")):
+        p.panel(x,1.64,-.29,.275,.36,stock,.04)
+    for side in (-1,1):
+        p.box((side*.79,1.45,-.29),(.69,.033,.22),"timber")
+    p.panel(0,1.75,-.384,.57,.17,"daily")
+    for row in range(2):
+        for j in range(5):
+            x=(j-2)*.365
             y=1.198+row*.275;z=.485-row*.22
             p.panel(x,y,z,.337,.357,("revue","paper","flight","science")[(j+row)%4],.062)
-        p.box((0,y-.169,z+.064),(count*.365+.06,.028,.038),"nickel")
-    if near:
-        for side in (-1,1):
+        p.box((0,y-.169,z+.064),(5*.365+.06,.028,.038),"nickel")
+    for side in (-1,1):
+        if near:
             for j in range(3):
                 p.box((side*.998,1.019+j*.018,.35),(.232,.016,.32),"ivory")
+        else:
+            p.box((side*.998,1.037,.35),(.232,.052,.32),"ivory")
     casing(p,0,0,3.32,1.84,.58,[(2.12,-.074,"rubber"),(2.146,0,"nickel"),(2.195,.026,"ivory"),
         (2.276,.015,"ivory"),(2.333,-.078,"ivory"),(2.356,-.17,"ivory")],n)
     # Broad tapered advertising fin is a silhouette cut from enamelled plate.
@@ -141,9 +151,8 @@ def newsstand(p,near):
                    "ivory",outward=(0,0,side))
     p.box((0,.66,.733),(1.01,.302,.02),"nickel")
     p.panel(0,.66,.745,.966,.267,"daily")
-    if near:
-        for x in (-.95,0,.95):
-            p.turn(x,.59,[(0.,2.109,"opal"),(.078,2.109,"nickel"),(.092,2.132,"nickel")],8)
+    for x in (-.95,0,.95):
+        p.turn(x,.59,[(0.,2.109,"opal"),(.078,2.109,"nickel"),(.092,2.132,"nickel")],8 if near else 5)
 
 
 if __name__=="__main__":

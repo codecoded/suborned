@@ -1,4 +1,4 @@
-"""Blender background script. Bake the original Harbour fleet to single-surface near and far meshes."""
+"""Bake the original Harbour fleet with a shared coachwork and glazing finish at both ranges."""
 import math
 import sys
 from pathlib import Path
@@ -83,7 +83,10 @@ for name, asset in models.items():
             clusters={}; remap=[]; ids={}
             for vertex in mesh.vertices:
                 v=obj.matrix_world@vertex.co
-                cell=tuple(round(c/grid) for c in v)
+                # The sedan's thin windscreen pillars and roof lip share a shell.
+                # A 16 cm weld can swallow a pillar into the glass during the swap.
+                step=.059 if name=="Sedan" and v.z>.82 and abs(v.y)<1.30 else grid
+                cell=(step, *(round(c/step) for c in v))
                 if cell not in clusters:clusters[cell]=[Vector(),0]
                 clusters[cell][0]+=v;clusters[cell][1]+=1;remap.append(cell)
             for cell,(acc,count) in clusters.items():
@@ -116,10 +119,10 @@ for name, asset in models.items():
         data = bpy.data.meshes.new(name+lod)
         data.from_pydata([(x,y,z-bottom) for x,y,z in coords], [], faces)
         data.materials.append(finish)
-        if lod=="Near": data.materials.append(glass)
+        data.materials.append(glass)
         for face,slot in zip(data.polygons,slots):
             face.use_smooth=True
-            if lod=="Near" and slot==1:face.material_index=1
+            if slot==1:face.material_index=1
         data.set_sharp_from_angle(angle=math.radians(38))
         col = data.color_attributes.new(name="Coachwork",type="BYTE_COLOR",domain="CORNER")
         data.uv_layers.new(name="Finish")
