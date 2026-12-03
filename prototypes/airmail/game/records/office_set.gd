@@ -169,6 +169,10 @@ func _ready():
     lift_glass.shader = preload("res://records/lift_glass.gdshader")
     lift_glass.set_shader_parameter("neighbourhood",preload("res://assets/arcade_reflection.jpg"))
     var walls=preload("res://records/architectural_wall.tres")
+    var portal=walls.duplicate()
+    var entrances=preload("res://records/entrance_fittings.gd")
+    portal.set_shader_parameter("porch_origin",entrances.mount("records",entrances.LAYOUT.data.records,layout.HARBOUR.data).origin)
+    portal.set_shader_parameter("porch_irradiance",preload("res://records/records_porch_light.png"))
     var towers=walls.duplicate()
     towers.set_shader_parameter("occupied_tower",true)
     for n in harbour.find_children("*","MeshInstance3D",true,false):
@@ -196,7 +200,7 @@ func _ready():
                 towers.set_shader_parameter("storeys",n.mesh.surface_get_material(0).albedo_texture)
             n.material_override=towers
         elif String(n.name).begins_with("solid_") or String(n.name).begins_with("viaduct_") or String(n.name).begins_with("alloy_"):
-            n.material_override=walls
+            n.material_override=portal if section=="records" else walls
     preload("res://records/civic_fountain.gd").place(self)
     place_ticket_office()
     for mass in layout.HARBOUR.data.masses:

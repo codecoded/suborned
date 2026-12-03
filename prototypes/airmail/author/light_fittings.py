@@ -18,6 +18,8 @@ def library():
 def fitting(part, kind, centre, radius, axis=(0, 1)):
     # The open back of a half-cylinder sits in the escutcheon, +Z faces the street.
     nx,nz = axis
+    if hasattr(part, "lamps") and kind in ("wall","stage","apron","ceiling"):
+        part.lamps.append((kind,centre,radius,axis))
     def rotate(x,y,z):
         return (nz*x+nx*z,y,-nx*x+nz*z)
     for face in library()[kind]:

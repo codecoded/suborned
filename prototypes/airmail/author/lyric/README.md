@@ -15,3 +15,11 @@ The stage-door joinery follows the ImageGen study `paid/400-lyric-joinery/codex/
 The outdoor *Robot Revue* bill above the stage door advertises the show on the main marquee. The ImageGen print in `paid/402-lyric-playbill/codex/robot-revue.png` uses the original foyer bill in `tools/decokit/art/posters/revue.png` as its reference. The shipping sheet is its full composition reduced to 768 × 878 pixels. Both rehearsal-wing meshes carry the same two-triangle print between the canopy and the muse. In the player, choose **Lyric Stage Door** to see it from across the pavement.
 
 The cast pulls stand clear of each leaf on two oval escutcheons. Each moulded vision light sits ahead of its own lit recess. The kick sheet has a folded perimeter and picks up a broad, view-dependent street reflection. The distant door keeps the gap behind the grips and uses a simpler profile. The **Lyric Stage Door** outlook in the city menu frames the northwest entrance.
+
+The scenery dock lighting follows the street-level study in `paid/403-harbour-arcade-light/codex/scenery-dock.png`. The limestone, shutters and folded champagne soffit share a 1024 px light map with the other receiving faces of the theatre. Both mesh detail levels use the same charts. The three linear channels store local sky access, the square root of daylight reflected off nearby surfaces, and the fixed lamps’ irradiance compressed as `E/(1+E)`. Keep this map lossless so the independent channels survive at close range. The Civic Records porch uses a separate 256 px projection registered to the actual door recess, five overhead bowls and two wall lanterns. Its fourth channel holds the front wall depth or the ceiling’s pressed brass profile.
+
+After moving a wall, canopy or fixed lamp, export the Harbour city meshes and rebake from the repository root. Embree traces against the city and the theatre’s close mesh. The normal prop build reuses the checked-in light maps.
+
+```sh
+bun run guard uv run --python 3.12 --with embreex==4.4.0.post1 --with numpy --with scipy --with pillow python prototypes/airmail/author/lyric/build.py --bake-light /path/to/city.meshes
+```

@@ -122,6 +122,17 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
             }
         }
     }
-    dye*=mix(.86,1.,openness);
+    if(kind==0 || kind==1 || kind==6 || kind==8) {
+        // Solid masonry and soffits receive cool open sky and a warmer return from the pavement.
+        // The geometric bake distinguishes a sheltered wall head from an exposed face at the same height.
+        float pocket=1.-smoothstep(.07,.96,openness);
+        float lower=clamp(.22-.78*n.y,0.,1.);
+        vec3 pigment_before_shade=dye;
+        dye*=mix(vec3(1.),vec3(.61,.68,.77),pocket*(.76+.24*lower));
+        float street_edge=lower*openness*(.30+.70*openness);
+        reflected+=pigment_before_shade*vec3(.112,.078,.043)*street_edge;
+    } else {
+        dye*=mix(.86,1.,openness);
+    }
     reflected*=shelter;
 }

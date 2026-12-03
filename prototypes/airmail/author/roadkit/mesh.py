@@ -97,6 +97,8 @@ def write_glb(path,parts,placements=None):
         max_index=len(v)-1;small=max_index<65535
         index=accessor(np.array(part.indices,dtype='uint16' if small else '<u4'),"SCALAR",5123 if small else 5125,34963)
         attrs={name:accessor(np.ascontiguousarray(v[:,a:b]),t,5126,34962,name=="POSITION") for name,a,b,t in [('POSITION',0,3,'VEC3'),('NORMAL',3,6,'VEC3'),('TEXCOORD_0',6,8,'VEC2'),('TEXCOORD_1',8,10,'VEC2')]}
+        if hasattr(part,"lighting_uv"):
+            attrs["TEXCOORD_2"]=accessor(np.asarray(part.lighting_uv,dtype='<f4'),"VEC2",5126,34962)
         meshes.append({"name":part.name,"primitives":[{"attributes":attrs,"indices":index,"material":kinds.index(part.kind)}]})
         node={"name":part.name,"mesh":len(meshes)-1}
         if part.sockets:node['extras']={"sockets":json.dumps(part.sockets,separators=(',',':'))}

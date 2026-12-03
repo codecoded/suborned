@@ -191,6 +191,23 @@ def panel_pier(p,face,u,high,near,entrance=False):
         face.box(p,u,y,.43,2.87,.20,.35,GOLD)
     face.box(p,u,high-.16,.16,3.50,.41,.72,STONE)
 
+def dock_canopy(p,back):
+    # Folded champagne sheets underside, claret fascia above. Both use the original six faces.
+    left,right=-3.825,5.385
+    inner,outer=-.135,1.255
+    bottom,top=3.58,3.94
+    uv=[(0.,0.),(right-left,0.),(right-left,outer-inner),(0.,outer-inner)]
+    perimeter=[(left,inner),(right,inner),(right,outer),(left,outer)]
+    lower=[back.at(u,bottom,v) for u,v in perimeter]
+    upper=[back.at(u,top,v) for u,v in perimeter]
+    p.face(lower,OPAL,uv,(0,-1,0),16)
+    p.face(upper,RUBY,outward=(0,1,0))
+    edges=[(-back.nx,0,-back.nz),(back.ux,0,back.uz),
+           (back.nx,0,back.nz),(-back.ux,0,-back.uz)]
+    for i,normal in enumerate(edges):
+        k=(i+1)%4
+        p.face([lower[i],lower[k],upper[k],upper[i]],RUBY,outward=normal)
+
 def stage_front(p,glass,back,corner,near,half_width):
     panel_pier(p,corner,0,18.15,near,entrance=True)
     fit_stage_door(p,glass,corner,near)
@@ -214,7 +231,7 @@ def stage_front(p,glass,back,corner,near,half_width):
         if i==0:
             back.box(p,u,1.16,-.90,1.56,.08,.73,BRONZE)
             for j in (-1,0,1): back.box(p,u+j*.40,.64,-.97,.30,1.00,.26,RUBY if j==0 else TIMBER)
-    back.box(p,.78,3.76,.56,9.21,.36,1.39,RUBY)
+    dock_canopy(p,back)
     back.box(p,.78,3.95,.56,9.33,.065,1.48,GOLD)
     back.board(p,-4.46,2.54,.10,1.76,.43,DELIVERIES,near)
     back.board(p,6.50,1.68,.16,1.12,1.49,MATINEE,near)

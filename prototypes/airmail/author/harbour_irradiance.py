@@ -54,7 +54,7 @@ def fixed_fountain():
     return xyz[static]+np.array([x,0,z],dtype="f"), colours[tags[static[:,0]]]
 
 
-def read_geometry(path, recipe):
+def read_geometry(path, recipe, additions=()):
     lit_windows = recipe["shopWindows"]
     triangles, receivers, diffuse, emission = [], [], [], []
     with path.open("rb") as stream:
@@ -89,6 +89,10 @@ def read_geometry(path, recipe):
     triangles.append(fountain)
     diffuse.append(finishes)
     emission.append(np.zeros_like(finishes))
+    for surfaces, reflectance in additions:
+        triangles.append(surfaces)
+        diffuse.append(reflectance)
+        emission.append(np.zeros_like(reflectance))
     def accel(parts):
         scene = EmbreeScene()
         verts = np.concatenate(parts).reshape(-1,3).astype("f",copy=False)

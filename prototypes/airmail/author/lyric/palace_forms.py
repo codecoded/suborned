@@ -1,7 +1,7 @@
 """Metre-scale glazing, formed sheet and fitted architectural artwork."""
 from math import cos, hypot, sin, sqrt
 from roadkit.mesh import unit
-from palace_stock import GOLD, BRONZE, STONE, uv
+from palace_stock import GOLD, BRONZE, STONE, OPAL, uv
 from metalwork import rim
 from light_fittings import fitting
 
@@ -82,7 +82,12 @@ class Elevation:
         if near:self.box(p,u,y,v+.065,w+.053,h+.056,.033,GOLD)
         self.face(p,u,y,w,h,v+.092,art,4 if lit else 0,True)
     def sconce(self,p,u,y,v,near):
-        self.box(p,u,y-.19,v-.07,.69,1.48,.11,STONE)
-        self.face(p,u,y-.37,.60,1.03,v-.009,STONE,5)
-        self.box(p,u,y,v,.37,.82,.11,BRONZE)
-        fitting(p,"wall" if near else "wallFar",self.at(u,y,v+.054),.15,(self.nx,self.nz))
+        self.box(p,u,y,v+.035,.37,.82,.18,BRONZE)
+        fitting(p,"wall" if near else "wallFar",self.at(u,y,v+.124),.15,(self.nx,self.nz))
+        # Slots in the two returns of the escutcheon wash the stone past the solid end caps.
+        for sign in (-1,1):
+            level=y+sign*.413
+            points=[self.at(u+dx,level,v+depth) for dx,depth in
+                    [(-.144,.078),(.144,.078),(.144,.117),(-.144,.117)]]
+            p.face(points,OPAL,outward=(0,sign,0),signal=2)
+            if near: p.lamps.append(("upslot" if sign>0 else "downslot",self.at(u,level,v+.098),.12,(self.nx,self.nz)))

@@ -13,6 +13,8 @@ from salon import salon
 from palace_stock import make_palace
 from palace_elevations import promenade, studios
 from projection_roof import roof
+from light_charts import ReceiverPart, layout
+import palace_stock as palace_material
 
 def ends(p,near):
     # The sections of the street wall carry the auditorium over the public arcade.
@@ -36,6 +38,7 @@ def ends(p,near):
 def main():
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--leaf-source',type=Path,help='Optional original DecoKit shrub_leaves_v1_alpha.png to refresh the runtime cutout')
+    cli.add_argument('--bake-light',type=Path,metavar='city.meshes',help='Rebake wall and soffit lighting against the exported city')
     args=cli.parse_args()
     if args.leaf_source:
         image=Image.open(args.leaf_source).convert('RGBA')
@@ -45,11 +48,13 @@ def main():
     parts=[]
     for near in (True,False):
         tier='Near' if near else 'Far'
-        metal=Part('Marquee'+tier)
+        metal=ReceiverPart('Marquee'+tier,(IVORY,CLARET,RED,JET))
         leaves=Part('CanopyLeaves'+tier)
         glass=Part('FoyerGlass'+tier)
-        palace=Part('Palace'+tier)
-        wing=Part('Rehearsal'+tier)
+        faces=(palace_material.STONE,palace_material.RUBY,palace_material.PLASTER,palace_material.BRONZE,
+               palace_material.SHUTTER,palace_material.OPAL)
+        palace=ReceiverPart('Palace'+tier,faces)
+        wing=ReceiverPart('Rehearsal'+tier,faces)
         studio_glass=Part('StudioGlass'+tier)
         canopy(metal,near); blade(metal,near); ends(metal,near)
         salon(metal,near); millwork(metal,near); street_windows(metal,glass,near); trees(metal,leaves,near)
@@ -57,6 +62,10 @@ def main():
         for part in (metal,glass,leaves,palace,wing,studio_glass):
             print(part.name,len(part.indices)//3,'triangles')
             parts.append(part)
+    charts=layout(parts)
+    if args.bake_light:
+        from facade_bake import bake
+        bake(args.bake_light,parts,charts,GAME/'lyric_wall_light.png')
     write_glb(GAME/'lyric_marquee.glb',parts)
 
 if __name__=='__main__':main()

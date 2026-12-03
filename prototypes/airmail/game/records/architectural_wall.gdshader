@@ -3,6 +3,7 @@ render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://records/architectural_finish.gdshaderinc"
 #include "res://records/pier_finish.gdshaderinc"
 #include "res://records/wall_scuffs.gdshaderinc"
+#include "res://records/records_porch_light.gdshaderinc"
 // Fittings assembled in Godot use one stock material per finish.
 uniform int fitting_finish = -1;
 uniform vec4 fitting_pigment : source_color = vec4(1.);
@@ -38,13 +39,15 @@ void fragment() {
         metal=mix(metal,.16,bay.a);
         shaped=normalize(mix(shaped,n,bay.a));
     }
-    if(porch_lamp.w>0.) {
+    float mapped=0.;
+    if(porch_origin.y> -999.) mapped=records_irradiance(point,n,dye,reflected);
+    if(porch_lamp.w>0. && mapped<1.) {
         vec3 to_lamp=porch_lamp.xyz-point;
         float d2=dot(to_lamp,to_lamp);
         if(d2<1.44) {
             float incidence=max(0.,dot(n,to_lamp))*inversesqrt(max(d2,.012));
             float fill=.108*porch_lamp.w*incidence*(1.-smoothstep(.56,1.44,d2))/(d2+.23);
-            reflected+=dye*vec3(1.,.65,.33)*fill;
+            reflected+=dye*vec3(1.,.65,.33)*fill*(1.-mapped);
         }
     }
     ALBEDO=dye; ROUGHNESS=rough; METALLIC=metal; EMISSION=reflected;

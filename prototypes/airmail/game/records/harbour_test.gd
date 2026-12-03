@@ -169,6 +169,19 @@ func lyric_marquee(t,g):
             "The complete stage wing and its glazing stay bounded at "+tier)
         t.expect(wing.material_override==crown.material_override and pane.material_override==
             theatre.find_child("FoyerGlass"+tier,true,false).material_override,"Both elevations share the glass and stone stock")
+        var surfaces=wing.mesh.surface_get_arrays(0)
+        var chart_uv=surfaces[Mesh.ARRAY_CUSTOM0]
+        var shared_light=wing.material_override.get_shader_parameter("baked_wall_irradiance")
+        t.expect(shared_light!=null and shared_light.get_width()==1024 and
+            shared_light==trim.material_override.get_shader_parameter("baked_wall_irradiance"),
+            "The Lyric elevations share their baked light at "+tier)
+        var underside_vertices=0
+        if chart_uv is PackedFloat32Array and chart_uv.size()==2*surfaces[Mesh.ARRAY_VERTEX].size():
+            for i in surfaces[Mesh.ARRAY_VERTEX].size():
+                if floori(surfaces[Mesh.ARRAY_TEX_UV2][i].y*16.)!=16:continue
+                if surfaces[Mesh.ARRAY_NORMAL][i].y<-.99 and chart_uv[2*i]>0. and chart_uv[2*i+1]>0.:
+                    underside_vertices+=1
+        t.expect(underside_vertices>=4,"Both detail levels keep the canopy underside in the light atlas at "+tier)
         t.expect(pane.get_aabb().end.y>19.7,"The rehearsal northlights retain their optical glazing at "+tier)
         lyric_stage_hardware(t,wing,pane,tier)
         if crown: lyric_rail_clearance(t,g,crown)
@@ -297,6 +310,10 @@ func old_quay_journeys(t):
 
 func architecture_finishes(t,city,near_mesh,far_mesh):
     var wall=preload("res://records/architectural_wall.tres")
+    var portal=city.get_node("records/solid_-1_-1").material_override
+    var porch_map=portal.get_shader_parameter("porch_irradiance")
+    t.expect(porch_map!=null and porch_map.get_width()==256 and portal.get_shader_parameter("porch_origin").y>0.
+        and wall.get_shader_parameter("porch_irradiance")==null,"Only the Records porch uses its depth-registered light bake")
     for site in ["exchange","Garden_Row","Records_tower","Radiogram_House","Zephyr_Hall"]:
         var treated=false
         for node in city.get_node(NodePath(site)).get_children():

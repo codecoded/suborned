@@ -1,6 +1,7 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 #include "res://records/luminaire.gdshaderinc"
+#include "res://records/lyric_wall_light.gdshaderinc"
 uniform sampler2D print_sheet : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D finish_sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D neighbourhood : filter_linear_mipmap, repeat_enable;
@@ -12,6 +13,7 @@ void vertex() {
     finish = int(UV2.x * 16.0);
     circuit = int(UV2.y * 16.0);
     local_point = VERTEX;
+    wall_light_uv=CUSTOM0.xy;
 }
 
 void fragment() {
@@ -144,5 +146,6 @@ void fragment() {
         ROUGHNESS=.24+seam*.15;
         EMISSION+=vec3(.16,.095,.052)*fold;
     }
+    if(wall_light_uv.x>0.) theatre_irradiance(ALBEDO,EMISSION,AO);
     }
 }

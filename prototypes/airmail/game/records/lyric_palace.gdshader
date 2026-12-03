@@ -1,14 +1,18 @@
 shader_type spatial;
 render_mode diffuse_burley,specular_schlick_ggx;
 #include "res://records/luminaire.gdshaderinc"
+#include "res://records/lyric_wall_light.gdshaderinc"
 uniform sampler2D colour_sheet : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D relief_sheet : filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D streets : filter_linear_mipmap,repeat_enable;
 uniform sampler2D stage_playbill : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 varying flat int stock;
 varying flat int light_zone;
+varying vec3 building_point;
 void vertex() {
     stock=int(UV2.x*16.0); light_zone=int(UV2.y*16.0);
+    wall_light_uv=CUSTOM0.xy;
+    building_point=VERTEX;
 }
 void fragment() {
     if (light_zone == 14) {
@@ -127,11 +131,6 @@ void fragment() {
     }
     if(light_zone==3) { EMISSION+=dye*vec3(.64,.38,.16); }
     if(light_zone==4) { EMISSION+=vec3(.14,.096,.047)*dye; }
-    if(light_zone==5) {
-        // Local lamp wash baked into quad coordinates. Light pools end within their mounting surround.
-        float pool=exp(-1.65*UV.y-3.8*pow((UV.x-.5)/(UV.y+.39),2.));
-        EMISSION+=vec3(.56,.32,.104)*pool;
-    }
     if(light_zone==7) {
         float s=UV.x/1.32;
         float seam=1.-smoothstep(.003,.013+fwidth(s),abs(fract(s+.5)-.5));
@@ -154,5 +153,31 @@ void fragment() {
         METALLIC=.45; ROUGHNESS=.37;
         EMISSION+=vec3(.326,.227,.121)*wash*(.44+.56*contact);
     }
+    if(light_zone==16) {
+        // Folded panels return into the claret lip. UVs follow their length and depth in metres.
+        float across=UV.x/1.18;
+        float edge=abs(fract(across+.5)-.5);
+        float joint=1.-smoothstep(.002,.005+fwidth(across),edge);
+        float fold=1.-smoothstep(.004,.018+fwidth(across),edge);
+        float lip=1.-smoothstep(.007,.040+fwidth(UV.y),abs(UV.y-1.21));
+        float value=dot(dye,vec3(.25,.62,.13));
+        ALBEDO=mix(dye,vec3(value),.42)*vec3(.98,.965,.93)*(1.-.37*joint-.14*lip);
+        ROUGHNESS=.44+.19*joint;
+        METALLIC=.19;
+        EMISSION+=vec3(.033,.025,.016)*(fold-joint);
+    }
+    if(stock==1 && wall_light_uv.x>0.) {
+        vec3 facing=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
+        if(abs(facing.y)<.4) {
+            float along=dot(building_point.xz,normalize(vec2(facing.z,-facing.x)));
+            vec2 coursing=vec2(along/1.68+mod(floor((building_point.y+.21)/.82),2.)*.5,(building_point.y+.21)/.82);
+            vec2 edge=abs(fract(coursing+.5)-.5);
+            vec2 joint=1.-smoothstep(vec2(.001),vec2(.0035)+fwidth(coursing),edge);
+            float mortar=max(joint.x,joint.y)*(1.-smoothstep(.045,.16,max(fwidth(along),fwidth(building_point.y))));
+            ALBEDO*=1.-.14*mortar;
+            ROUGHNESS+=.09*mortar;
+        }
+    }
+    if(wall_light_uv.x>0.) theatre_irradiance(ALBEDO,EMISSION,AO);
     }
 }
