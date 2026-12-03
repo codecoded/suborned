@@ -6,6 +6,8 @@ export const outlooks = [
     { name: "Fountain Court", camera: { focus: [-60, 4, -11], yaw: 18, pitch: 22, distance: 30 } },
     { name: "Orbit Gardens", camera: { focus: [49, 5, -16], yaw: -68, pitch: 28, distance: 47 } },
     { name: "Crown Circus", camera: { focus: [-276, 10, -160], yaw: -146, pitch: 23, distance: 44 } },
+    { name: "Crown Avenue", camera: { focus: [-165, 47, -169], yaw: 92, pitch: 9, distance: 57, bias: 7, skyTilt: 12 } },
+    { name: "Harbour Roofs", camera: { focus: [-132, 143, 52], yaw: 65, pitch: 10, distance: 64, bias: 7, skyTilt: 4 } },
     { name: "Lyric Cinema", camera: { focus: [34, 5.5, -36.6], yaw: -59, pitch: 9, distance: 35, bias: 4 } },
     { name: "Lyric Roofline", camera: { focus: [40.4, 12.7, -42.7], yaw: -53, pitch: 25, distance: 36, bias: 1 } },
     { name: "Lyric Stage Door", camera: { focus: [32.27, 4.136, -67.675], yaw: -147.856, pitch: 12, distance: 3.05, minimumDistance: 1.4 } },

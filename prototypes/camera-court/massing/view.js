@@ -21,7 +21,7 @@ export function positionWalkCamera(camera, focus, view, skylineBias = 18) {
         y = focus.y + Math.sin(pitch) * view.distance,
         z = focus.z + Math.cos(yaw) * r;
     camera.position.set(x, y, z);
-    const look = pitch - Math.min(skylineBias, view.pitch * 0.82) * radians;
+    const look = pitch - (Math.min(skylineBias, view.pitch * 0.82) + (view.skyTilt ?? 0)) * radians;
     camera.lookAt(x - Math.sin(yaw) * Math.cos(look), y - Math.sin(look), z - Math.cos(yaw) * Math.cos(look));
     camera.updateMatrixWorld();
 }

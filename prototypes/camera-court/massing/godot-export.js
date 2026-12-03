@@ -17,7 +17,7 @@ const dir = process.argv[2];
 if (!dir) throw Error("Supply a scratch directory");
 mkdirSync(dir, { recursive: true });
 const scene = new T.Scene();
-buildDistrict(scene, true, { furnishedCafe: true, originalFountain: true, encodeFinishes: true });
+buildDistrict(scene, true, { furnishedCafe: true, originalFountain: true, originalLandmarks: true, encodeFinishes: true });
 districtInterests(scene);
 scene.updateMatrixWorld(true);
 const buildings = scene.children.filter((n) => n.isMesh && !n.material.isShaderMaterial);

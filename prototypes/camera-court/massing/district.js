@@ -21,6 +21,7 @@ import { zephyrArchitecture } from "./zephyr-hall.js";
 
 import { quarterEdges } from "./quarter-edges.js";
 import { quarterFrontages } from "./quarter-frontages.js";
+import { outerQuays } from "./outer-quays.js";
 
 function streets(k, originalFountain) {
     k.section?.("city_ground");
@@ -112,11 +113,12 @@ function outerBuildings(k) {
         tower(k, { x: (xx + x0) / 2, z: (zz + z0) / 2, w, d, ...parcel });
     }
 }
-function flagships(k) {
+function flagships(k, originalLandmarks) {
     const far = { distant: true };
     for (const site of skylineSites) tower(k, site);
     tower(k, { kind: "disc", x: -189, z: -97, w: 29, d: 28, h: 107 });
     tower(k, { kind: "disc", x: 102, z: -168, w: 36, d: 35, h: 136 });
+    if (originalLandmarks) return; // The Records player places the Unity models from these same addresses.
     for (const m of office.landmarks) {
         const [x, z] = m.at,
             h = m.height;
@@ -134,9 +136,10 @@ function flagships(k) {
         } else if (m.mesh === "Skylon") k.put(cyl(0.34, 8, h, 12), x, h / 2, z, p.plaster, far);
     }
 }
-export function cityBuildings(k) {
+export function cityBuildings(k, originalLandmarks = false) {
     outerBuildings(k);
-    flagships(k);
+    flagships(k, originalLandmarks);
+    outerQuays(k);
     k.section?.("Radiogram_House");
     radiogram(k);
     k.section?.("Sunset_Lido");
@@ -147,7 +150,7 @@ export function cityBuildings(k) {
     quarterFrontages(k);
     quarterEdges(k);
 }
-export function buildDistrict(scene, separateRooms = false, { furnishedCafe = false, originalFountain = false, encodeFinishes = false } = {}) {
+export function buildDistrict(scene, separateRooms = false, { furnishedCafe = false, originalFountain = false, originalLandmarks = false, encodeFinishes = false } = {}) {
     const k = batch(scene, separateRooms, encodeFinishes);
     streets(k, originalFountain);
     raisedEntrances(k);
@@ -158,7 +161,7 @@ export function buildDistrict(scene, separateRooms = false, { furnishedCafe = fa
     pneumaticPost(k);
     palmHouse(k);
     gardenPaving(k);
-    cityBuildings(k);
+    cityBuildings(k, originalLandmarks);
     infrastructure(k);
     skytrainWorks(k);
     crownSquare(k);

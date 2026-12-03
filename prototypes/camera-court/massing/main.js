@@ -94,6 +94,7 @@ function launch() {
     landmarkPicker($("lookout"), (landmark) => {
         if (view.map) plan(false);
         surveyBias = landmark.camera.bias ?? 5;
+        view.skyTilt = landmark.camera.skyTilt ?? 0;
         survey.look(landmark.camera);
         notice(landmark.name + " · F returns to the cell", 3800);
     });
@@ -123,6 +124,7 @@ function launch() {
         if (on) {
             survey.resume();
             surveyBias = null;
+            view.skyTilt = 0;
         }
         $("follow").setAttribute("aria-pressed", on);
     }

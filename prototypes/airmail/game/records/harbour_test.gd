@@ -1,5 +1,28 @@
 extends RefCounted
 
+func skyline(t,g):
+    var quarter = g.world.get_node("Outer Harbour")
+    var count = 0
+    for site in g.L.PLAN.data.landmarks:
+        if site.mesh=="CrownMonument": continue
+        var model = quarter.get_node_or_null(NodePath(site.id))
+        t.expect(model is MeshInstance3D,"Surveyed skyline address "+site.id)
+        if model==null: continue
+        var box = model.transform*model.get_aabb()
+        t.expect(absf(box.size.y-site.height)<.02 and
+            Vector2(model.position.x,model.position.z).distance_to(Vector2(site.at[0],site.at[1]))<.005,
+            "Authored skyline height and address "+site.id)
+        t.expect(model.mesh.get_surface_count()==1 and model.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
+            "One opaque skyline surface outside the street shadow pass "+site.id)
+        count+=1
+    var batches = quarter.find_children("*","MultiMeshInstance3D",false,false)
+    var copies = 0
+    for item in batches: copies += item.multimesh.instance_count
+    t.expect(count==9 and batches.size()==6 and copies==18,"Survey monuments and instanced far shore")
+    var env = g.world.find_children("*","WorldEnvironment",true,false)[0].environment
+    t.expect(env.sky.sky_material.get_shader_parameter("orbits").get_width()==1024 and
+        env.fog_depth_begin>=90. and env.fog_depth_end<g.camera.far,"Celestial atlas and clear foreground with a hazed horizon")
+
 func run(t):
     var g=t.g
     preload("res://records/office_cafe_test.gd").new().run(t)
@@ -14,6 +37,7 @@ func run(t):
     architecture_finishes(t,city,near_mesh,far_mesh)
     workroom_addresses(t,city,plan.towers)
     rolling_stock(t,g)
+    skyline(t,g)
     t.expect(near_mesh.visibility_range_end==far_mesh.visibility_range_begin and near_mesh.material_override==far_mesh.material_override,"Meridian Tickets shares one finish across both ranges")
     for item in [[near_mesh,5100],[far_mesh,1500]]:
         var mesh=item[0].mesh

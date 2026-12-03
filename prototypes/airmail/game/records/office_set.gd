@@ -104,6 +104,7 @@ func _ready():
     lighting()
     harbour=CITY.instantiate()
     add_child(harbour)
+    preload("res://records/harbour_skyline.gd").install(self)
     preload("res://records/lido_garden.gd").place(self)
     preload("res://records/lido_garden.gd").bathers(self)
     cafe_soffit_lights()
@@ -166,6 +167,8 @@ func _ready():
     water.set_shader_parameter("lido_caustics",preload("res://records/lido_caustics.png"))
     water.set_shader_parameter("fountain_mosaic",preload("res://records/fountain_mosaic.png"))
     street_surfaces = [stone,water]
+    var inlet = ShaderMaterial.new()
+    inlet.shader = preload("res://records/harbour_inlet.gdshader")
     var lift_glass = ShaderMaterial.new()
     lift_glass.shader = preload("res://records/lift_glass.gdshader")
     lift_glass.set_shader_parameter("neighbourhood",preload("res://assets/arcade_reflection.jpg"))
@@ -196,7 +199,7 @@ func _ready():
             n.material_override=preload("res://records/cafe_walnut.tres")
             n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         elif String(n.name).begins_with("liftglass_"): n.material_override=lift_glass
-        elif String(n.name).begins_with("water_"): n.material_override=water
+        elif String(n.name).begins_with("water_"): n.material_override=inlet if section=="harbour_inlet" else water
         elif String(n.name).begins_with("arcade_"): n.material_override=clock_glass
         elif String(n.name).begins_with("opal_"):
             n.material_override = ground_lens if section=="cafe_edge" else lantern
@@ -318,18 +321,18 @@ func lighting():
     var sky_mat = ShaderMaterial.new()
     sky_mat.shader = preload("res://records/office_sky.gdshader")
     sky_mat.set_shader_parameter("reflections",preload("res://assets/arcade_reflection.jpg"))
-    sky_mat.set_shader_parameter("harbour",preload("res://assets/far_quays.png"))
     sky_mat.set_shader_parameter("daylight",preload("res://records/harbour_atmosphere.png"))
+    sky_mat.set_shader_parameter("orbits",preload("res://records/harbour_orbits.png"))
     sky.sky_material = sky_mat
     env.sky = sky
     env.background_mode = Environment.BG_SKY
     env.fog_enabled = true
     env.fog_mode = Environment.FOG_MODE_DEPTH
-    env.fog_depth_begin = 90.
-    env.fog_depth_end = 1050.
-    env.fog_density = .52
-    env.fog_depth_curve = .96
-    env.fog_light_color = Color("#b9cee3")
+    env.fog_depth_begin = 100.
+    env.fog_depth_end = 1160.
+    env.fog_density = 1.
+    env.fog_depth_curve = .90
+    env.fog_light_color = Color("#dce2e6")
     env.fog_sky_affect = .0
     env.background_energy_multiplier = .97
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

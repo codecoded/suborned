@@ -13,6 +13,7 @@ var origin = Vector2.ZERO
 var speed = 0.
 var indoor = 0.
 var survey_bias = 18.
+var survey_sky_tilt = 0.
 var survey_min_distance = MIN_DISTANCE
 
 func reset():
@@ -102,6 +103,7 @@ func update(g,dt):
         subject=Vector3.ZERO
         for i in 4: subject+=g.people.nodes[str(i)].position*.25
     if g.follow:
+        survey_sky_tilt=0.
         if g.dist<MIN_DISTANCE:
             g.dist=lerpf(g.dist,MIN_DISTANCE,1.-exp(-dt*5.))
         g.focus=g.focus.lerp(Vector2(subject.x,subject.z),1.-exp(-dt*5.))
@@ -119,7 +121,7 @@ func update(g,dt):
     g.camera.position=aim+Vector3(sin(g.yaw)*cos(elevation),sin(elevation),cos(g.yaw)*cos(elevation))*radius
     g.camera.look_at(aim)
     var lift=minf(18. if g.follow else survey_bias,rad_to_deg(elevation)*.82)
-    g.camera.rotate_object_local(Vector3.RIGHT,deg_to_rad(lerpf(lift,1.,indoor)))
+    g.camera.rotate_object_local(Vector3.RIGHT,deg_to_rad(lerpf(lift+survey_sky_tilt,1.,indoor)))
     g.nav.rooms.draw_for(room if entering else "")
     g.world.reading_room.visible=room=="records_door" and entering
     g.world.reading_wicket.visible=not g.nav.reading_open

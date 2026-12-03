@@ -5,17 +5,16 @@ const FPS = 30
 # Title, seconds, railway time, eye start/end, aim start/end, vertical field of view.
 # The coach shot uses the moving middle car's coordinates.
 const SHOTS = [
-    ["Fountain Square",4.6,14.,Vector3(-50.7,10.4,-1.1),Vector3(-59.2,5.3,-5.0),Vector3(-67,2.8,-15.8),Vector3(-74,3,-15.6),54.],
-    ["Lyric Cinema",4.3,28.,Vector3(7.3,7.6,-21.1),Vector3(13.8,7.3,-23.5),Vector3(37,9.8,-38.6),Vector3(35.6,9.3,-38),54.],
-    ["The Robot Revue",3.2,16.,Vector3(28.1,5.3,-75.8),Vector3(30.3,5.0,-71.0),Vector3(34.61,4.0,-63.94),Vector3(34.62,4.6,-63.93),51.],
-    ["Civic Records",3.8,17.,Vector3(-7,4.5,10.2),Vector3(-4.2,3.7,6.1),Vector3(-.9,5.5,-4.4),Vector3(-.1,6.1,-5.3),55.],
-    ["The west curve",4.8,46.2,Vector3(-13,4.7,23.8),Vector3(-10,3.95,21.1),Vector3(0,1.3,4.5),Vector3(0,1.4,4.9),43.],
-    ["Rocket Market Station",3.6,30.5,Vector3(-34,33,47),Vector3(-41,29.3,44.1),Vector3(-54,25.2,29.1),Vector3(-55,25.3,29.5),46.],
-    ["Broadcast Works",4.5,18.,Vector3(-105,51.5,-317),Vector3(-92.5,55,-312),Vector3(-72,27,-254),Vector3(-62,29,-244),55.],
-    ["Sunset Lido",4.8,21.,Vector3(42,12,147),Vector3(32.4,7.8,141.5),Vector3(25,3.7,111),Vector3(23,4.8,108),53.],
-    ["Lido Sun Terraces",3.8,22.,Vector3(46,13,132),Vector3(50.5,15,129),Vector3(66.1,9,110),Vector3(66,11.6,104),49.],
-    ["Zephyr Hall",4.5,11.,Vector3(-235,23,249),Vector3(-245,17.5,244),Vector3(-259,15,205),Vector3(-260,15,201),51.],
-    ["Harbour skyline",6.1,23.,Vector3(76,59,27),Vector3(80,93,21),Vector3(-61,65,-77),Vector3(-67,85,-92),52.],
+    ["Crown Avenue",5.1,23.,Vector3(-99,42,-172),Vector3(-129,56,-166),Vector3(-520,127,-169),Vector3(-520,135,-158),57.],
+    ["Fountain Square",4.2,14.,Vector3(-50.7,10.4,-1.1),Vector3(-59.2,5.3,-5.0),Vector3(-67,2.8,-15.8),Vector3(-74,3,-15.6),54.],
+    ["The west curve",4.6,46.2,Vector3(-13,4.7,23.8),Vector3(-10,3.95,21.1),Vector3(0,1.3,4.5),Vector3(0,1.4,4.9),43.],
+    ["Lyric Cinema",3.9,28.,Vector3(7.3,7.6,-21.1),Vector3(13.8,7.3,-23.5),Vector3(37,9.8,-38.6),Vector3(35.6,9.3,-38),54.],
+    ["The Crown gate",5.4,20.,Vector3(-365,54,-172),Vector3(-388,70,-185),Vector3(-537,116,-176),Vector3(-537,129,-176),65.],
+    ["Sphere Station",4.5,21.,Vector3(-207,60,247),Vector3(-244,73,209),Vector3(-403,107,27),Vector3(-421,117,0),56.],
+    ["Ocean liner berth",5.3,24.,Vector3(-57,19,-514),Vector3(-78,24,-543),Vector3(-215,40,-463),Vector3(-259,51,-420),56.],
+    ["Sunset Lido",4.4,21.,Vector3(42,12,147),Vector3(32.4,7.8,141.5),Vector3(25,3.7,111),Vector3(23,4.8,108),53.],
+    ["Zephyr Hall",4.,11.,Vector3(-235,23,249),Vector3(-245,17.5,244),Vector3(-259,15,205),Vector3(-260,15,201),51.],
+    ["The outer harbour",6.6,33.,Vector3(-7,147,-115),Vector3(-70,100,-147),Vector3(-516,179,-143),Vector3(-517,165,-172),58.],
 ]
 var game
 var shot_index := 0
@@ -99,6 +98,9 @@ func _process(_dt):
     if root.size.x < root.size.y:
         # Keep the train nose and its trailing carriage inside the vertical frame.
         var retreat := .29 if shot[0] == "The west curve" else .14
+        # The skyline shots use clear gaps in the actual city. Retreating puts
+        # the portrait eye into the elevated railway, arch leg or a facade.
+        if shot[0] in ["Crown Avenue","The Crown gate","The outer harbour"]: retreat = 0.
         eye += (eye-target)*retreat
     game.camera.fov = shot[7]
     game.camera.look_at_from_position(eye,target,Vector3.UP)

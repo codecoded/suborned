@@ -57,7 +57,50 @@ def finish(material, kit):
     return (*rgb, 1.0), kind
 
 
-def build(kit, output):
+SHORE_MODELS = {
+    # The old L1 Sphere devotes 61 triangles to its hull and 4,509 to the steel.
+    # Keep the intact hull and replace only its lattice with the distant mesh.
+    "SphereStation": "Landmarks/DK_SphereStation",
+    "CrownTerminal": "Landmarks/DK_SpaceHQ",
+    "GateDisc": "Landmarks/DK_DiscTower@crown-vista_L1",
+    "AvenueArch": "Landmarks/DK_ParabolicArch@crown-avenue_L1",
+    "HarbourSkyport": "Skyport/DK_Skyport_Tower_L1",
+    "OceanLiner": "Landmarks/DK_OceanLiner",
+    "ShoreMassif": "Horizon/DK_Horizon_Massif",
+    "NeedleTrio": "Horizon/DK_Horizon_Spire_D",
+}
+
+
+def harbour_finish(material, kit, piece):
+    # These colours were applied per instance in Unity's DecoKitColourways.
+    name = re.sub(r"\.\d+$", "", material.name)
+    if piece == "SphereStation" and name == "DK_Hull_Ivory":
+        return (156/255, 46/255, 43/255, 1), 7
+    if name == "DK_Steel_Ivory":
+        return (184/255, 67/255, 46/255, 1), 4
+    if name in ("DK_Crown_Gold", "DK_Gold"):
+        return (242/255, 193/255, 78/255, 1), 2
+    if name.startswith("DK_Far_"):
+        colour = {"Shade": (.49,.57,.64), "Band": (.57,.64,.68),
+                  "Gold": (.86,.76,.58), "Stone": (.83,.83,.81)}
+        if name[7:] in colour:
+            return (*colour[name[7:]],1), 0
+    return finish(material, kit)
+
+
+def keep_sphere_parts(obj, steel):
+    import bmesh
+    mesh = obj.data
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    remove = [face for face in bm.faces if
+              mesh.materials[face.material_index].name.startswith("DK_Steel_Ivory") != steel]
+    bmesh.ops.delete(bm, geom=remove, context="FACES")
+    bm.to_mesh(mesh)
+    bm.free()
+
+
+def build(kit, output, sources=SOURCES):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     shared = bpy.data.materials.new("Harbour skyline finishes")
     shared.use_nodes = True
@@ -69,10 +112,20 @@ def build(kit, output):
         shared.node_tree.nodes.get("Principled BSDF").inputs["Base Color"],
     )
     products = []
-    for title, stem in SOURCES.items():
+    for title, stem in sources.items():
         before = set(bpy.context.scene.objects)
         bpy.ops.import_scene.fbx(filepath=str(kit / "Models" / (stem + ".fbx")))
         imported = set(bpy.context.scene.objects) - before
+        if sources is SHORE_MODELS and title == "SphereStation":
+            for obj in imported:
+                if obj.type == "MESH":
+                    keep_sphere_parts(obj, False)
+            bpy.ops.import_scene.fbx(filepath=str(kit / "Models" / (stem + "_L1.fbx")))
+            steel = set(bpy.context.scene.objects) - before - imported
+            for obj in steel:
+                if obj.type == "MESH":
+                    keep_sphere_parts(obj, True)
+            imported |= steel
         parts = [o for o in imported if o.type == "MESH"]
         helpers = [o for o in imported if o.type != "MESH"]
         for ob in parts:
@@ -96,7 +149,8 @@ def build(kit, output):
                     reduce.ratio = limit / len(mesh.loop_triangles)
                     bpy.ops.object.modifier_apply(modifier=reduce.name)
                     mesh = ob.data
-            slots = [finish(m, kit) for m in mesh.materials]
+            slots = [harbour_finish(m, kit, title) if sources is SHORE_MODELS else finish(m, kit)
+                     for m in mesh.materials]
             while mesh.uv_layers:
                 mesh.uv_layers.remove(mesh.uv_layers[0])
             while mesh.color_attributes:
@@ -176,5 +230,6 @@ def build(kit, output):
 
 
 if __name__ == "__main__":
-    kit, output = map(Path, sys.argv[sys.argv.index("--") + 1 :])
-    build(kit, output)
+    args = sys.argv[sys.argv.index("--") + 1 :]
+    kit, output = (Path(value).resolve() for value in args[:2])
+    build(kit, output, SHORE_MODELS if "--harbour-shore" in args[2:] else SOURCES)

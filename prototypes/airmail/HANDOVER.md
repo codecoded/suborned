@@ -38,6 +38,10 @@ At No. 18 Records Square, twin fluted opal lanterns frame the public landing. Th
 
 Rocket Lane uses a 1950s vision of an atomic-powered city. Large flats have a curved copper sunroom above their balconies. Small stair halls have a ventilated lantern. The pneumatic dispatch drum, route board and microfilm reels each belong to a named suite in the tower plan. Ordinary bays use smoke glass, ivory shades, bronze louvres and occasional furnished windows. The exporter folds the pieces into the existing tower batches. [Compare the Godot facades from matched cameras](https://records-office.suborned-controls.pages.dev/rocket-lane-kit/)
 
+Crown Avenue looks west through the gold observation towers to the 252 m Crown Terminal. The red Sphere, parabolic gateway, Skylon, skyport, liner and berth occupy their Unity survey addresses. The far shore uses six instanced groups. High clouds partly cover the ringed planet, moon and orbital wheel as the view turns. [Explore the avenue](https://records-office.suborned-controls.pages.dev/?look=crown-avenue) · [Watch the skyline from the street, train and harbour](https://records-office.suborned-controls.pages.dev/harbour-tour/)
+
+On the M4 Air, Chrome at 1280 × 720 held 60.0 fps on the second and third camera orbits at Crown Circus, Crown Avenue and Harbour Roofs. At Crown Circus the first orbit averaged 57.6 fps against 59.2 in the previous build. The first pass on the new Crown Avenue view averaged 45.5 fps with one 617 ms frame. The compressed browser game data grew by 2.76 MB.
+
 ## Run from the repository root
 
 ```sh
@@ -160,6 +164,14 @@ bun run guard godot --path "$work/game" --fixed-fps 30 --audio-driver Dummy --wr
 ```
 
 For the 48-second Harbour tour, use [the city camera track](author/harbour_city_tour.gd) in the same command. Stage a 1920 × 1080 or 864 × 1080 viewport. The portrait track gives the moving train extra room. Pass `--places=/absolute/path/places.vtt` after `--office-review` to write the location captions. The published edit uses the original Suborned teaser music, street ambience and a tram pass.
+
+With the Unity kit and Old Town art installed, the commands below rebuild the Godot skyline assets. The Sphere combines the original hull with the first steelwork LOD. The planet, moon and orbital station share one mipmapped sky atlas. Unity’s horizon silhouette and cirrus are baked into the daylight panorama.
+
+```sh
+bun run guard blender -b --factory-startup --python-exit-code 1 -P prototypes/airmail/author/horizon_kit.py -- unity/Assets/Suborned/Kit prototypes/airmail/game/records/outer_harbour.glb --harbour-shore
+bun run guard python3 prototypes/airmail/author/orbital_sky.py
+bun run guard python3 prototypes/airmail/author/harbour_atmosphere.py
+```
 
 ## Rebuild the city from the greybox
 
