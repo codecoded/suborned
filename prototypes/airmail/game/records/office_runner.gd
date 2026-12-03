@@ -5,6 +5,7 @@ const STEP=1./15.
 const CELL=4.
 var kit=preload("res://records/service_robot.gd").new()
 var bots=[]
+var contacts
 var patrol
 var siding=false
 var robot_zones={}
@@ -12,15 +13,17 @@ var feet={}
 var accumulator=0.
 
 func setup(world,people,_story):
+    contacts=world.streets.machines.contacts
+    kit.setup(world)
     for run in Rounds.RUNS:
-        var bot=start(run[0],run[4],run[2],run[3],people)
+        var bot=start(run[0],run[1],run[4],run[2],run[3],people)
         kit.dress(bot,run[1])
     var points=people.nav.PLAN.data.patrol.map(func(p):return people.nav.point(p))
-    patrol=start("Records patrol",points,1.45,1.35,people)
+    patrol=start("Records patrol","Patrol",points,1.45,1.35,people)
     world.heritage.place(patrol.body,"Patrol104",Vector3.ZERO)
     index_robots()
 
-func start(duty,points,pace,dwell,people):
+func start(duty,kind,points,pace,dwell,people):
     var shell=Node3D.new()
     shell.name=duty
     add_child(shell)
@@ -28,10 +31,11 @@ func start(duty,points,pace,dwell,people):
     var at=stops[0]
     var path=people.nav.route(at,stops[1])
     var direction=(path[0]-at) if not path.is_empty() else Vector2.DOWN
-    var bot={"body":shell,"lods":[],"wheels":[],"flag":null,"head":null,"at":at,"prev":at,
+    var bot={"body":shell,"bottom":float(contacts.PRINTS.data[kind].bottom),"lods":[],"wheels":[],"flag":null,"head":null,"at":at,"prev":at,
         "stops":stops,"index":1,"path":path,"wait":0.,"blocked":0.,"spin":0.,"last_spin":0.,
         "yaw":atan2(direction.x,direction.y),"pace":pace,"dwell":dwell,"radius":.67,"tier":-1}
-    shell.position=people.place(at)
+    shell.position=kit.seated(bot,at,people)
+    contacts.track(kind,shell,true)
     shell.rotation.y=bot.yaw
     bots.append(bot)
     return bot
@@ -137,3 +141,4 @@ func advance(dt,people,camera,service):
         index_robots()
         accumulator-=STEP
     for bot in bots:kit.pose(bot,accumulator/STEP,dt,people,camera)
+    contacts.draw_near(camera)

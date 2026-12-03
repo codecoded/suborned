@@ -1,33 +1,34 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://records/street_object_light.gdshaderinc"
 uniform sampler2D print_sheet:source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D finish_sheet:filter_linear_mipmap_anisotropic,repeat_disable;
-uniform sampler2D harbour_sky:filter_linear_mipmap,repeat_enable;
 varying flat int stock;
 varying flat float glazing;
+varying float cavity;
+varying float rack_light;
 
 void vertex() {
     stock=int(UV2.x*16.);
-    glazing=step(.0625,UV2.y);
+    cavity=clamp((fract(UV2.x*16.)-.125)/.75,0.,1.);
+    glazing=floor(UV2.y*16.);
+    rack_light=clamp((fract(UV2.y*16.)-.125)/.75,0.,1.);
+    street_metres=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+    street_region=floor_region(street_metres.xz);
+    street_fill=street_diffuse(street_metres,normalize(MODEL_NORMAL_MATRIX*NORMAL),street_region);
 }
 void fragment() {
     vec3 dye=texture(print_sheet,UV).rgb;
     vec4 finish=texture(finish_sheet,UV);
     NORMAL_MAP=vec3(finish.rg,1.);
     ROUGHNESS=mix(finish.b,.23,glazing);
-    AO=finish.a;
+    METALLIC=stock==3?.76:0.;
+    AO=finish.a*mix(.23,1.,cavity);
+    AO_LIGHT_AFFECT=.18;
     ALBEDO=dye;
-    float metal=stock==3?.78:0.;
-    METALLIC=metal;
-    if(stock<7 || stock==8 || stock==9 || glazing>.5) {
-        vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,normalize(NORMAL));
-        vec2 sky_uv=vec2(atan(ray.z,ray.x)/TAU+.5,acos(clamp(ray.y,-.999,.999))/PI);
-        vec3 sample_sky=textureLod(harbour_sky,sky_uv,2.7).rgb;
-        vec3 light=4.*sample_sky*sample_sky;
-        if(OUTPUT_IS_SRGB) light=1.055*pow(max(light,vec3(.00001)),vec3(1./2.4))-.055;
-        float fresnel=pow(1.-clamp(dot(normalize(NORMAL),VIEW),0.,1.),3.);
-        EMISSION=light*(.038+.10*fresnel+.37*metal+glazing*(.045+.26*fresnel))*(1.-ROUGHNESS);
-    } else if(stock==7 && UV.y<.375) {
-        EMISSION=dye*.57;
-    }
+    IRRADIANCE=street_fill;
+    IRRADIANCE.rgb+=vec3(.47,.32,.18)*rack_light;
+    vec3 n=normalize(NORMAL+TANGENT*(finish.r*2.-1.)+BINORMAL*(finish.g*2.-1.));
+    RADIANCE=street_specular(street_metres,mat3(INV_VIEW_MATRIX)*reflect(-VIEW,n),ROUGHNESS,street_region);
+    if(stock==7 && UV.y<.375) EMISSION=dye*.57;
 }

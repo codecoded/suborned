@@ -107,6 +107,8 @@ def build(source,bake):
     images=source_images(source)
     art=Image.open(HERE/'harbour_print.webp').convert("RGB")
     colour=Image.new("RGB",(1024,1024));surface=Image.new("RGBA",colour.size)
+    enamel=Image.open(HERE/'tx_vitreous_enamel_ivory_albedo_512.png').convert('L').resize((SIZE,SIZE),Image.Resampling.LANCZOS)
+    enamels={'ivory','cherry','ink','ochre'}
     paints=[('ivory_enamel','#ebdeb9',104),('ivory_enamel','#b33b2a',84),('teal_enamel','#234564',95),
         ('brushed_stainless','#c1b9a7',80),('ivory_enamel','#dc9b39',92),('tire_rubber','#242e32',159),
         ('teal_enamel','#436e57',62),('ivory_enamel','#ffe6ae',106)]
@@ -115,13 +117,16 @@ def build(source,bake):
         surf[:]=(128,128,175,255)
         if i<8:
             substrate,dye,rough=paints[i]
-            grain=np.asarray(images[substrate+'_basecolor'].convert('L'),float)
+            grain=np.asarray(enamel if slot in enamels else images[substrate+'_basecolor'].convert('L'),float)
             grain=(grain-np.mean(grain))/(max(2.,np.std(grain)))
             colour_value=np.asarray(tuple(bytes.fromhex(dye[1:])),float)
-            pic=Image.fromarray(np.uint8(np.clip(colour_value+grain[:,:,None]*(3.8 if slot=="nickel" else 2.),0,255)))
+            pic=Image.fromarray(np.uint8(np.clip(colour_value+grain[:,:,None]*(4.0 if slot in enamels or slot=="nickel" else 2.),0,255)))
             nrm=np.asarray(images[substrate+'_normal'])[:,:,:2].astype(float)
             surf[:,:,:2]=np.clip(128+(nrm-128)*.48,0,255)
-            surf[:,:,2]=np.clip(rough+grain*4.,0,255)
+            surf[:,:,2]=np.clip(rough+grain*(7. if slot in enamels else 4.),0,255)
+            if slot in enamels:
+                dy,dx=np.gradient(grain)
+                surf[:,:,:2]=np.clip(128+np.stack([-dx,dy],axis=-1)*4.5,0,255)
             if slot=="opal":
                 wood=Image.open(GAME/'cafe_walnut.jpg').convert('RGB')
                 pic.paste(ImageOps.fit(wood,(SIZE,122)),(0,126))
@@ -141,6 +146,10 @@ def build(source,bake):
             target.paste(Image.fromarray(gutter),at)
     colour.save(GAME/'street_machine_print.jpg',quality=92,subsampling=0,optimize=True)
     surface.save(GAME/'street_machine_finish.png',optimize=True)
+    # Recover the original service-robot response lost when the FBX was converted.
+    original=HERE.parents[3]/'unity/Assets/Suborned/Scenery/HarbourRobots/ServiceSurface.png'
+    metal,coat,_,smooth=Image.open(original).convert('RGBA').split()
+    Image.merge('RGB',(metal,ImageOps.invert(smooth),coat)).resize((128,128),Image.Resampling.BOX).save(GAME/'service_response.png',optimize=True)
 
 
 if __name__=="__main__":

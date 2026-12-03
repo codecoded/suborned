@@ -49,7 +49,7 @@ def cabinet(p,press,near):
     casing(p,0,-.105,w,.53,.113,[(.015,-.033,"rubber"),(.090,0,"nickel"),(.13,0,coat),
         (1.55,0,coat)],n)
     # The lip projects beyond the front wall so the pick-up throat has visible depth.
-    casing(p,0,0,w,.74,.102,[(.035,-.035,"rubber"),(.093,-.008,"nickel"),(.13,0,coat),
+    casing(p,0,0,w,.74,.102,[(.015,-.035,"rubber"),(.093,-.008,"nickel"),(.13,0,coat),
         (.55,0,coat),(.576,-.02,"nickel")],n)
     p.recess(0,.328,.443,.61,.22,.059,"rubber")
     if press:
@@ -155,4 +155,6 @@ if __name__=="__main__":
             else: cabinet(mesh,name=="Atlas",near)
             pieces.append(mesh)
             print(mesh.name,len(mesh.indices)//3,'triangles')
+    from occlusion import bake
+    bake(pieces,GAME)
     write_glb(GAME/'street_machines.glb',pieces)

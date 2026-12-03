@@ -4,8 +4,13 @@ const Services=preload("res://records/street_services.gd")
 const KIT=preload("res://records/street_machines.glb")
 const FINISH=preload("res://records/street_machines.tres")
 var bounds={}
+var contacts=preload("res://records/street_contacts.gd").new()
 
-func install(host,nav):
+func install(world,nav):
+    var host=world.harbour
+    world.set_floor_light(FINISH)
+    contacts.name="Street contact shadows"
+    host.add_child(contacts)
     var source=KIT.instantiate()
     var meshes={}
     for n in source.find_children("*","MeshInstance3D",true,false): meshes[String(n.name)]=n.mesh
@@ -15,7 +20,7 @@ func install(host,nav):
     host.add_child(row)
     for id in Services.SITES:
         var site=Services.SITES[id]
-        var floor_y=nav.floor_height(site[1])+.023
+        var floor_y=contacts.ground(site[1],nav.floor_height(site[1]))
         var base=Vector3(site[1].x,floor_y,site[1].y)
         var rect=Services.area(site)
         bounds[id]=AABB(Vector3(rect.position.x,floor_y,rect.position.y),Vector3(rect.size.x,Services.HEIGHT[site[0]],rect.size.y))
@@ -26,13 +31,14 @@ func install(host,nav):
             body.mesh=meshes[site[0]+tier]
             body.custom_aabb=local_bounds
             body.material_override=FINISH
-            body.position=base
+            body.position=base-Vector3.UP*contacts.PRINTS.data[site[0]].bottom
             body.rotation.y=deg_to_rad(site[2])
             if tier=="Near": body.visibility_range_end=21.
             else:
                 body.visibility_range_begin=21.
                 body.visibility_range_end=98.
             row.add_child(body)
+            if tier=="Near":contacts.track(site[0],body)
 
 func hit(origin,ray,max_distance):
     var selected=""

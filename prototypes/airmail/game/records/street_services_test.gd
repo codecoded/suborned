@@ -5,6 +5,9 @@ const Services=preload("res://records/street_services.gd")
 func run(t):
     var g=t.g
     var displays=g.world.harbour.get_node("Street machines")
+    var contacts=g.world.streets.machines.contacts
+    var audited={"market_drinks":1.20,"lyric_drinks":.72,"radio_daily":.034,"lido_drinks":.035,"zephyr_press":.032}
+    t.expect(contacts.stamps.size()==Services.SITES.size()+g.runner.bots.size(),"One contact footprint for every working machine")
     for id in Services.SITES:
         var site=Services.SITES[id]
         var counter=Services.counter(id)
@@ -14,6 +17,10 @@ func run(t):
         t.expect(near.mesh.get_surface_count()==1 and play.mesh.get_surface_count()==1 and
             near.material_override==play.material_override and near.custom_aabb==play.custom_aabb and
             near.visibility_range_end==play.visibility_range_begin,"Street machine tiers at "+id)
+        var actual=audited.get(id,0.)
+        for body in [near,play]:
+            t.expect(absf(body.position.y+body.mesh.get_aabb().position.y-actual)<.002,
+                "Plinth touches the surveyed pavement at "+id)
         var eye=g.people.place(counter)+Vector3.UP
         var ray=(near.position+Vector3.UP-eye).normalized()
         t.expect(g.world.streets.machines.hit(eye,ray,6.)==id,"Select "+id+" from the counter")
@@ -49,6 +56,12 @@ func run(t):
         visits.append({})
         clearances.append(INF)
         if bot!=g.runner.patrol:
+            var paint=g.runner.kit.paint
+            t.expect(paint.get_shader_parameter("paint_sheet") and paint.get_shader_parameter("service_response") and
+                range(bot.lods[1].mesh.get_surface_count()).any(func(i):return bot.lods[1].mesh.surface_get_material(i)==paint),
+                "Shared service paint on both robot tiers")
+            var foot=bot.lods[1].position.y+bot.lods[1].mesh.get_aabb().position.y
+            t.expect(absf(foot-bot.bottom)<.002,"Both robot tiers meet the same surface")
             t.expect(bot.lods.size()==2 and bot.lods[1].mesh.get_surface_count()<=2,"Batched robot tier for "+str(bot.body.name))
     var districts=[Vector2(-58,-22),Vector2(-60,-225),Vector2(33,105),Vector2(-240,193),Vector2(-287,-181)]
     for tick in 1500:
