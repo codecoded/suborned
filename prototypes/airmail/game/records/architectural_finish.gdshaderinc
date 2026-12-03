@@ -1,8 +1,7 @@
-// Kiln-fired coping, enamel skins, sawn ashlar and drawn metal share one sheet.
+// Kiln-fired coping, enamel skins, sawn ashlar and drawn metal share colour and data atlases.
 // The mesh supplies finish and local sky visibility. Texture coordinates are metres.
 #include "res://records/surface_grain.gdshaderinc"
 uniform sampler2D citrus_leaves : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D architectural_sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 
 vec3 harbour_pigment(vec3 colour) {
     if (OUTPUT_IS_SRGB) return colour;
@@ -32,21 +31,7 @@ vec3 harbour_reflected_light(vec3 ray) {
     return mix(apron,sky,smoothstep(-.044,.099,horizon));
 }
 
-vec4 physical_finish(int kind, vec2 metres) {
-    vec2 repeat_size=kind==1 ? vec2(6.4,2.88) : kind==2 ? vec2(3.9,2.4) : kind==3 ? vec2(3.6,2.72) : vec2(.91,.53);
-    vec2 cell=kind==1 ? vec2(0.) : kind==2 ? vec2(1.,0.) : kind==3 ? vec2(0.,1.) : vec2(1.);
-    vec2 coord=metres/repeat_size;
-    vec2 dx=dFdx(coord)*496., dy=dFdy(coord)*496.;
-    float footprint=max(length(dx),length(dy));
-    // The old masonry sheet has an eight-texel gutter. Retire its fine joints
-    // to the measured tile average before the next atlas cell enters the mip.
-    vec2 average=kind==1?vec2(.515,.501):kind==2?vec2(.521,.261):kind==3?vec2(.491,.238):vec2(.497,.303);
-    vec4 flat_value=vec4(.5,.5,average);
-    if(footprint>=15.) return flat_value;
-    float scale=min(1.,6./max(footprint,.001))/1024.;
-    return mix(textureGrad(architectural_sheet,cell*.5+8./1024.+fract(coord)*(496./1024.),dx*scale,dy*scale).rgab,
-               flat_value,smoothstep(6.,15.,footprint));
-}
+#include "res://records/wall_facing.gdshaderinc"
 
 void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float openness, vec2 surface_uv,
         out vec3 dye, out vec3 normal, out float rough, out float metallic, out vec3 reflected) {
@@ -63,7 +48,7 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
         dye=leaves*mix(vec3(.65,.72,.61),vec3(1.14,1.17,.98),openness)*(.71+pigment.g*.85);
         rough=.69;
     } else {
-        bool grain=kind==0 || kind==6 || kind==8 || kind==9;
+        bool grain=kind==0 || kind==8 || kind==9;
         int grain_kind=kind;
         bool valance=kind==8 && surface_uv.y <= -1.12 && surface_uv.y > -1.9;
         if ((kind==8 || kind==9) && (surface_uv.y < -1.9 || valance)) {
@@ -90,12 +75,12 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
         }
         vec4 skin;
         if (grain) skin=material_grain(grain_kind,metres);
-        else skin=physical_finish(kind,metres);
-        float strength=kind==1?.46:kind==2?.38:kind==3?.49:kind==8?.38:kind==9?.45:.23;
+        else skin=facing_stock(kind,metres,!horizontal,dye);
+        float strength=grain ? (kind==9?.45:kind==8?.38:.23) : .94;
         vec3 slope=(u-n*dot(u,n))*(skin.r*2.-1.)+(v-n*dot(v,n))*(skin.g*2.-1.);
         normal=normalize(n+strength*slope);
         float tone=skin.b-.50;
-        dye*=vec3(1.)+tone*(kind==1 ? vec3(.79,.96,1.13) : kind==9 ? vec3(1.30,1.45,1.58) : vec3(.83));
+        if(grain) dye*=vec3(1.)+tone*(kind==9 ? vec3(1.30,1.45,1.58) : vec3(.83));
         rough=skin.a;
         // Splashback at street height. The same stock that marked the panel breaks
         // its tide line. Upper storeys and horizontal gloss do not take the ground stain.
@@ -118,7 +103,7 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
                 vec3 tint=kind==5 ? vec3(1.,.76,.45) : vec3(.88,.96,1.);
                 reflected=radiance*tint*(.43+.27*rim);
             } else {
-                reflected=radiance*(kind==3?.14:.076)*(.55+1.75*rim*rim);
+                reflected=radiance*(kind==3?.14:.108)*(.55+1.75*rim*rim);
             }
         }
     }

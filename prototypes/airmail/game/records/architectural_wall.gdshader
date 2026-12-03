@@ -27,7 +27,12 @@ void fragment() {
     vec3 dye,shaped,reflected;
     float rough,metal;
     vec3 pigment=fitting_finish>=0 ? fitting_pigment.rgb : harbour_pigment(COLOR.rgb);
-    infrastructure_surface(point,n,eye,pigment,finish,openness,UV,dye,shaped,rough,metal,reflected);
+    // The walls carrying the civic plaques have a dressed dado up to the porch soffit.
+    int facing_kind=finish;
+    if(porch_origin.y> -999. && finish==6 && abs(n.y)<.50 && point.y<porch_origin.y+3.79) {
+        facing_kind=1;
+    }
+    infrastructure_surface(point,n,eye,pigment,facing_kind,openness,UV,dye,shaped,rough,metal,reflected);
     if(scuff_centre.w>0.) wall_contact(point,n,finish==1 || finish==2 || finish==6,dye,rough);
     if(occupied_tower) {
         vec4 bay=texture(storeys,UV);

@@ -8,11 +8,14 @@
 [ext_resource type="Texture2D" path="res://records/architectural_finishes.png" id="6"]
 [ext_resource type="Texture2D" path="res://records/meridian_dial.jpg" id="7"]
 
+[ext_resource type="Texture2D" path="res://records/architectural_colour.jpg" id="FacingColour"]
+
 [resource]
 shader = ExtResource("1")
 shader_parameter/print_sheet = ExtResource("2")
 shader_parameter/finish_sheet = ExtResource("3")
 shader_parameter/street_sky = ExtResource("4")
 shader_parameter/passenger_map = ExtResource("5")
+shader_parameter/architectural_colour = ExtResource("FacingColour")
 shader_parameter/architectural_sheet = ExtResource("6")
 shader_parameter/dial_print = ExtResource("7")

@@ -311,6 +311,14 @@ func old_quay_journeys(t):
 func architecture_finishes(t,city,near_mesh,far_mesh):
     var wall=preload("res://records/architectural_wall.tres")
     var portal=city.get_node("records/solid_-1_-1").material_override
+    var colour=preload("res://records/architectural_colour.jpg")
+    var relief=preload("res://records/architectural_finishes.png")
+    t.expect(colour.get_size()==Vector2(2048,2048) and relief.get_size()==Vector2(1024,1024),
+        "Harbour preserves twice the linear resolution for the mineral colour")
+    for material in [wall,portal,near_mesh.material_override,preload("res://records/transit_trim.tres")]:
+        t.expect(material.get_shader_parameter("architectural_colour")==colour
+            and material.get_shader_parameter("architectural_sheet")==relief,
+            "Wall, porch, ticket pavilion and rail trim share both physical facing maps")
     var porch_map=portal.get_shader_parameter("porch_irradiance")
     t.expect(porch_map!=null and porch_map.get_width()==256 and portal.get_shader_parameter("porch_origin").y>0.
         and wall.get_shader_parameter("porch_irradiance")==null,"Only the Records porch uses its depth-registered light bake")

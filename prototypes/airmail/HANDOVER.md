@@ -116,25 +116,26 @@ Rebuild the diffuse light and district reflections when geometry, reflected colo
 
 The Harbour kit shares its finishes by material. Choose `surface: finish.canvas` for a shade of either colour and `finish.walnut` for a timber block. Cloth patterns use local metres. Measure along both edges of an awning cut and down its fold. For a sewn valance, the strip carries distance from its bottom edge. Benches and cabinet fronts take grain along the longest dimension and a separate crosscut at the ends. These pieces stay in the existing sector or room draws.
 
-The 512 × 512 material sheet contains ImageGen-derived cotton duck, needlework, powder coat, lime plaster and the face and end grain of walnut. Each slot has equal texel density in both directions, 16 wrapped border texels and mipmaps. The independent alpha channel stores brightness variation. The other channels carry shallow surface slopes and roughness inferred from the source. The café pavement inlay uses its original scanned veneer.
+The 512 × 512 grain sheet contains ImageGen-derived cotton duck, needlework, powder coat and the face and end grain of walnut. It also holds the earlier lime plaster specimen. Each slot has equal texel density in both directions, 16 wrapped border texels and mipmaps. The independent alpha channel stores brightness variation. The other channels carry shallow surface slopes and roughness inferred from the source. The café pavement inlay uses its original scanned veneer.
 
 The offline source is [a lossless greyscale master](author/harbour_grain_source.webp). Run `python3 prototypes/airmail/author/surface_grain.py` to regenerate the game sheet. The three ImageGen originals and their prompts are recorded under `393-harbour-materials` in the production ledger. Compare a material at street and squad distance, and check the compressed player on the Air. [In-game material comparison](https://records-office.suborned-controls.pages.dev/material-scans/)
 
 ### What supplies each city texture
 
-The Handover export uses 66 external images. The model inventory covers 24 GLBs and 15 embedded images. For a physical material, choose a source that has the right grain and scale, then let the generator lay out the actual pieces. The street and squad captures show what remains visible after Godot imports the textures. [Compare the material changes in the game](https://records-office.suborned-controls.pages.dev/material-stock/)
+For a physical material, choose a source that has the right grain and scale, then let the generator lay out the actual pieces. The street and squad captures show what remains visible after Godot imports the textures. [Compare the material changes in the game](https://records-office.suborned-controls.pages.dev/material-stock/)
 
 | Where | Source and treatment |
 | --- | --- |
 | Radiogram House, Crown Circus, Zephyr and the Lido | ImageGen crosscut travertine, fossil limestone, basalt and green serpentine supply the mineral figure. Each slab is cut at its real width and depth, turned and offset at the joint. The Lido uses a pale, sandblasted lot of rose stone. |
 | Dispatch and Zephyr saloon | A half-metre swatch of calendered linoleum supplies the flecks. Welds follow the width of the roll in Zephyr. Dispatch lays smaller cuts in alternate directions. One 256 × 256 image carries pigment, shallow slope and roughness. |
 | Records, rail platforms and upper concourses | The archive's ivory terrazzo supplies the colours and shapes of cast aggregate. The generator lays the brass divisions and boarding ribs. |
-| Portals, glazed fascias, railings and glass-lift frames | Archived limestone, glazed tile, pressed enamel and brushed steel supply the surface figure. The kit places the masonry joints, formed edges, nickel ferrules and brass collars at their measured positions. The game's existing wall and rail atlases carry the result. |
+| Building walls, portals and glazed fascias | Full-colour ImageGen specimens supply the shell limestone, ivory faience, trowelled lime plaster and kiln enamel. The Civic Records porch has a dressed limestone base and glazed piers. Its masonry courses measure 1.60 × 0.72 m. Horizontal bedding continues along each cut and runoff starts at a joint. [Inspect the materials on Civic Records](https://records-office.suborned-controls.pages.dev/civic-facing/) |
+| Railings and glass-lift frames | Archived brushed steel, the rail trim atlas and measured ferrules and brass collars supply the finish. |
 | Citrus at Sunset Lido | A continuous crop of the original shrub image supplies the different leaf shapes. An overlap through matching foliage closes the repeat. The 256 × 256 opaque tile has mipmaps. |
 | Main paving, tarmac, grass, walnut inlay, fountain and train | The kit already uses quarry, road, turf, veneer, ceramic and coachwork sources. Their existing finishes supply the material detail. |
 | Network map, dials, lane markings, window divisions, lighting and crowd motion | Code encodes actual stops, angular or metric positions, captured light, visibility or vertex positions. These textures are rebuilt from the corresponding plan, camera or animation. |
 
-The four quarry cuts and linoleum originals belong to production job `394-harbour-stock`. Their compact authoring master also contains four archived building finishes. Run the following from the repo root to recook the material maps on the art workstation. The completed maps are included in the game checkout.
+The four paving quarry cuts and linoleum originals belong to production job `394-harbour-stock`. The separate wall specimens belong to job `404-civic-facing`. Its [colour master](author/civic_facing_source.webp) preserves the pigments, while surface height and roughness are estimated per material. The renderer shares one 2048² colour page and one 1024² linear data page. The data page stores surface slope in red and green, roughness in blue and joint runoff in alpha. Run the following from the repo root to recook the maps. The completed maps are included in the game checkout.
 
 ```sh
 a=prototypes/airmail/author

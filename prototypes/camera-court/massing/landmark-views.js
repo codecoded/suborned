@@ -10,6 +10,7 @@ export const outlooks = [
     { name: "Lyric Roofline", camera: { focus: [40.4, 12.7, -42.7], yaw: -53, pitch: 25, distance: 36, bias: 1 } },
     { name: "Lyric Stage Door", camera: { focus: [32.27, 4.136, -67.675], yaw: -147.856, pitch: 12, distance: 3.05, minimumDistance: 1.4 } },
     ...quarters.map((d) => ({ name: d.landmark, camera: d.camera })),
+    { name: "Civic Records Porch", camera: { focus: [-3.66, 2.61, -0.42], yaw: 21, pitch: 8, distance: 1.95, bias: 5, minimumDistance: 1.25 } },
 ];
 export function landmarkPicker(select, look) {
     select.append(...outlooks.map((d, i) => new Option(d.name, i)));

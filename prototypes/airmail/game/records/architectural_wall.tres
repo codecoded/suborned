@@ -13,9 +13,12 @@
 
 [ext_resource type="Texture2D" path="res://records/gallery_contact.png" id="Soffit"]
 
+[ext_resource type="Texture2D" path="res://records/architectural_colour.jpg" id="FacingColour"]
+
 [resource]
 shader = ExtResource("1")
 shader_parameter/citrus_leaves = ExtResource("CitrusLeaves")
+shader_parameter/architectural_colour = ExtResource("FacingColour")
 shader_parameter/architectural_sheet = ExtResource("2")
 shader_parameter/grain_sheet = ExtResource("Grain")
 shader_parameter/pier_colour = ExtResource("PierStock")
