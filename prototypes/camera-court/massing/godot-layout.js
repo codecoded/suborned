@@ -59,7 +59,9 @@ function service(line) {
 export function writeLayout(path) {
     const data = {
         surveyBounds,
-        outlooks,
+        outlooks: [...outlooks, { name: "Tramworks Lane", camera: {
+            focus: [-48.70, 2.44, 26.34], yaw: 150, pitch: 3.0, distance: 10.20, bias: 0.8, minimumDistance: 2,
+        } }],
         streetTops,
         decks: surfaces.slice(1),
         heights,

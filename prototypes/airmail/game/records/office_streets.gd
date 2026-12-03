@@ -5,6 +5,7 @@ var machines=preload("res://records/street_machines.gd").new()
 
 func equipment(w,nav,plan):
     machines.install(w,nav)
+    preload("res://records/tramworks.gd").install(w)
     var group = w.group("Civic watch and control posts")
     w.heritage.place(group,"CivicCabinet",nav.place(plan.cabinet),PI*.5)
     w.heritage.place(group,"SquareMast",nav.place(plan.squareMast))

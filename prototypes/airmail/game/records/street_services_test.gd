@@ -23,8 +23,31 @@ func same_print(a,b):
                 return maxf(delta.x,delta.y)<.003 and delta.z<(.019 if slot==8 else .003)):return false
     return true
 
+func receiving_lane(t):
+    var g=t.g
+    var works=g.world.harbour.get_node("Tramworks receiving")
+    var batches=works.find_children("*","MeshInstance3D",true,false)
+    t.expect(batches.size()==1 and batches[0].mesh.get_surface_count()==1 and
+        batches[0].mesh.surface_get_array_index_len(0)<6500*3,"Receiving frontage and litter share one bounded mesh")
+    var layout=Services.WORKS.data
+    var front=Vector2(layout.front[0],layout.front[1])
+    var legacy=g.snapshot()
+    legacy.layout=9
+    for item in [layout.cart,layout.empties,layout.bin]:
+        var at=front-Vector2(item[0],item[1])
+        t.expect(not g.nav.clear(at),"Freight footprints keep the cell and porters out of the load")
+        legacy.actors["2"]=[at.x,at.y]
+        legacy.aims["1"]=[at.x,at.y]
+        t.expect(g.apply_snapshot(legacy) and g.nav.clear(g.location("2")) and
+            g.nav.clear(g.people.aims.get("1",g.location("1"))),"Restore a previous save beside the freight")
+    t.reset()
+    for i in 38:
+        t.expect(g.nav.clear(Vector2(-56.+i*.5,23.)), "Continuous porter and pedestrian lane at the works")
+    t.expect(not g.nav.route(g.location("0"),Vector2(-49.,23.)).is_empty(),"Cell can walk from the civic block to Tramworks Lane")
+
 func run(t):
     var g=t.g
+    receiving_lane(t)
     var displays=g.world.harbour.get_node("Street machines")
     var contacts=g.world.streets.machines.contacts
     var audited={"market_drinks":1.20,"lyric_drinks":.72,"radio_daily":.034,"lido_drinks":.035,"zephyr_press":.032}

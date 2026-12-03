@@ -1,6 +1,7 @@
 extends RefCounted
 
 # [model, centre in metres, heading in degrees]. Front is +Z in the kit.
+const WORKS=preload("res://records/tramworks_lane.json")
 const SITES = {
     "exchange_press":["Newsstand",Vector2(-59.5,-25.75),0.],
     "exchange_drinks":["Sunpop",Vector2(-56.4,-26.65),0.],
@@ -25,10 +26,19 @@ static func counter(id):
     var site=SITES[id]
     return site[1]+Vector2.DOWN.rotated(-deg_to_rad(site[2]))*(DEPTH[site[0]]*.5+1.18)
 
+static func footprints():
+    var footprints_list=SITES.values().map(area)
+    var front=WORKS.data.front
+    for stock in [WORKS.data.cart,WORKS.data.empties,WORKS.data.bin]:
+        var centre=Vector2(front[0]-stock[0],front[1]-stock[1])
+        var size=Vector2(stock[2],stock[3])
+        footprints_list.append(Rect2(centre-size*.5,size))
+    return footprints_list
+
 static func reserve(grid,area_id):
-    for site in SITES.values():
-        if not area_id.has_point(site[1]): continue
-        var rect=area(site).grow(.42)
+    for footprint:Rect2 in footprints():
+        if not area_id.has_point(footprint.get_center()): continue
+        var rect=footprint.grow(.42)
         var low=Vector2i((rect.position/grid.cell_size).ceil())
         var high=Vector2i((rect.end/grid.cell_size).floor())
         grid.fill_solid_region(Rect2i(low,high-low+Vector2i.ONE).intersection(grid.region),true)
@@ -36,8 +46,8 @@ static func reserve(grid,area_id):
 static func restore_foot(nav,at):
     # Only migrate cells this kit actually reserved. Old café and mission anchors
     # can legitimately stand inside purpose-built, otherwise unwalkable counters.
-    for site in SITES.values():
-        var footprint=area(site).grow(.42)
+    for rect:Rect2 in footprints():
+        var footprint=rect.grow(.42)
         if not footprint.grow(.71).has_point(at):continue
         var district=nav.levels.walk.region_at(at)
         var step=nav.levels.walk.grid(district,0).cell_size

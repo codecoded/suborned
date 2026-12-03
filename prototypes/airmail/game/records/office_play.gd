@@ -418,7 +418,7 @@ func snapshot():
     for id in people.aims:
         var at = people.aims[id]
         aims[id] = [at.x,at.y]
-    return {"version":1,"layout":9,"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    return {"version":1,"layout":10,"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow,pitch]}
 
 func apply_snapshot(data):
@@ -440,7 +440,7 @@ func apply_snapshot(data):
         if vertical.restore_ride(people,transit,id,at,previous<8): continue
         if old_layout: at = migrate_point(at,previous)
         elif previous<8: at=nav.restore_walk_point(at,int(people.layers[id]))
-        if previous<9 and people.layers[id]==0: at=L.Services.restore_foot(nav,at)
+        if previous<10 and people.layers[id]==0: at=L.Services.restore_foot(nav,at)
         people.nodes[id].position = people.place(at,int(people.layers[id]))
     for id in data.aims:
         if not people.nodes.has(id) or people.trips.has(id): continue
@@ -448,7 +448,7 @@ func apply_snapshot(data):
         var floor_level=int(transit.get("goals",{}).get(id,0))
         if old_layout: aim=migrate_point(aim,previous)
         elif previous<8: aim=nav.restore_walk_point(aim,floor_level)
-        if previous<9 and floor_level==0: aim=L.Services.restore_foot(nav,aim)
+        if previous<10 and floor_level==0: aim=L.Services.restore_foot(nav,aim)
         people.walk(id,aim,floor_level)
     world.rail.restore(self,data.get("rail",{}))
     active = clampi(int(data.active),0,3)
