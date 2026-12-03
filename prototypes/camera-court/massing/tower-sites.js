@@ -9,7 +9,7 @@ export const recordsTower = {
     d: 19.7,
     h: 118,
     base: 15.83,
-    workroom: { name: "Microfilm archive", centre: [-.652,24.452,-4.544], suite: 0, floor: 6, tile: 4 },
+    workroom: { name: "Microfilm archive", centre: [-.340,28.202,-23.456], suite: 4, floor: 7, tile: 4 },
 };
 export const localTowers = [
     recordsTower,
