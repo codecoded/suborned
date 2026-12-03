@@ -1,8 +1,9 @@
 """The four elevations of the Lyric. Exterior panels, deep window bays and a working stage frontage."""
-from math import hypot
-from stage_door import fit_stage_door, stage_canopy
+from math import cos, hypot, sin, tau
+from stage_door import SOCKET_DEPTH, SOCKETS, fit_stage_door, stage_canopy
 from frontage import PLAN
 from palace_forms import Elevation, band, bar, course, top
+from light_fittings import fitting
 from palace_stock import (GOLD,STONE,RUBY,TAR,BRONZE,OPAL,PLASTER,TIMBER,MUSE,MATINEE,LAST_TRAIN,
                           STAGE,REHEARSAL,DELIVERIES,SHUTTER)
 
@@ -148,16 +149,28 @@ def windows(p,glass,face,width,near,side):
         if level==0 and side in (2,3):continue  # loading bays and the shared wall with the auditorium
         face.box(p,0,base-.005,-.055,span+.22,.14,.27,BRONZE)
         face.box(p,0,base+h+.018,-.06,span+.22,.12,.28,GOLD)
+        # One continuous cross-sash passes behind the intervening uprights.
+        sy=y+h*.22
+        face.face(p,0,sy,span,.061,-.125,BRONZE)
+        if near:
+            for dy in (-.0305,.0305):
+                p.face([face.at(a*span/2,sy+dy,b) for a,b in
+                        [(-1,-.235),(1,-.235),(1,-.125),(-1,-.125)]],BRONZE,outward=(0,dy,0))
         for i in range(bays):
             u=(i+.5)*pane-span/2;tag=(i+2*level+side)%4
             face.face(glass,u,y,pane-.10,h-.075,-.14,0,3)
-            upright(p,face,u-pane/2,y,-.17,.10,h+.04,.24,GOLD)
-            if near or i%2==0:
-                face.box(p,u,y+h*.22,-.18,pane-.09,.061,.11,BRONZE)
+            # The outside sash bears on the glass pocket; the street sees its face and returns.
+            if near:upright(p,face,u-pane/2,y,-.17,.10,h+.04,.24,GOLD,interior=False)
+            else:face.face(p,u-pane/2,y,.10,h+.04,-.05,GOLD)
             # 1.7m of real bay depth gives the sash, objects and curtains three parallax planes.
-            if near or i%2==0:upright(p,face,u-pane/2,y,-.89,.12,h,1.39,PLASTER,signal=1)
+            if near:
+                # This return ends behind the continuous plaster back wall.
+                upright(p,face,u-pane/2,y,-.89,.12,h,1.39,PLASTER,interior=False,signal=1)
+            elif i%2==0:
+                face.face(p,u-pane/2,y,.12,h,-.195,PLASTER,1)
             if near or tag in (1,2):rehearsal_bay(p,face,u,y,pane,h,tag,near,level+side)
-        upright(p,face,span/2,y,-.17,.10,h+.04,.24,GOLD)
+        if near:upright(p,face,span/2,y,-.17,.10,h+.04,.24,GOLD,interior=False)
+        else:face.face(p,span/2,y,.10,h+.04,-.05,GOLD)
 
 def panel_pier(p,face,u,high,near,entrance=False):
     # An architectural upright with cast relief set below a cornice; moulded edge returns cast shadows.
@@ -183,9 +196,9 @@ def stage_front(p,glass,back,corner,near,half_width):
     fit_stage_door(p,glass,corner,near)
     corner.board(p,0,3.57,.59,2.18,.39,STAGE,near)
     stage_canopy(p,corner,near)
-    for u in (-1.29,-.66,0,.66,1.29):
-        bx,_,bz=corner.at(u,3.78,1.18)
-        p.turn(bx,bz,[(.04,3.72,OPAL),(.112,3.79,OPAL),(.104,3.885,GOLD)],8 if near else 5,2)
+    for u in SOCKETS:
+        bx,_,bz=corner.at(u,3.82,SOCKET_DEPTH)
+        fitting(p,"stage" if near else "dot",(bx,3.822 if near else 3.837,bz),.164)
     for side in (-1,1):
         corner.sconce(p,side*1.38,2.76,.46,near)
     # The street crew can see the recess and the half-open delivery shutter.
@@ -269,7 +282,8 @@ def promenade(p,glass,near):
     # Cast opal pendants and their brass stems are visible through the curve from the promenade.
     for bx,bz in [(-2.71,1.68),(1.80,2.03),(5.92,2.03),(-3.65,-1.63)]:
         bar(p,(bx,8.77,bz),(bx,9.50,bz),.045,.045,BRONZE)
-        p.turn(bx,bz,[(.06,8.62,OPAL),(.25,8.70,OPAL),(.26,8.81,GOLD),(.04,8.86,GOLD)],10 if near else 6,2)
+        fitting(p,"apron" if near else "dot",(bx,8.83,bz),.26)
+        p.face([(bx+.24*cos(i*tau/10),8.834,bz+.24*sin(i*tau/10)) for i in range(10)],BRONZE,outward=(0,1,0))
     garden=Elevation(8.99,4.64,1,0)
     garden.board(p,.12,2.40,.17,1.37,1.98,LAST_TRAIN,near)
     garden.sconce(p,.12,3.78,.18,near)

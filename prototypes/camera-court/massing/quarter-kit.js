@@ -1,3 +1,4 @@
+import { fitting } from "./public-lights.js";
 import * as T from "three";
 import { paint as p, cyl, floorFinish } from "./kit.js";
 import { shell, oval } from "./sections.js";
@@ -110,8 +111,7 @@ export function ribbon(k, pts, width, y, color, finish = floorFinish.metal) {
 }
 export function lamp(k, x, z, h = 3.5) {
     k.put(cyl(0.08, 0.17, h, 8), x, h / 2, z, p.gallery);
-    k.put(cyl(0.28, 0.15, 0.22, 10), x, h, z, p.brass);
-    k.put(new T.SphereGeometry(0.29, 10, 6), x, h + 0.19, z, 0xffdfab, { opal: true });
+    fitting(k, "street", x, h, z, .36);
 }
 export function cypress(k, x, z, h = 4) {
     k.put(cyl(0.11, 0.16, h * 0.46, 7), x, h * 0.23, z, 0x95816b);

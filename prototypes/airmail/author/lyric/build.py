@@ -5,6 +5,7 @@ from PIL import Image
 from stock import make, GAME, BRASS, IVORY, CLARET, RED, NICKEL, JET, GLASS, REVUE, JUPITER
 from roadkit.mesh import Part, write_glb
 from frontage import blade, canopy
+from light_fittings import cafe_mesh
 from foyer import millwork, street_windows
 from metalwork import board
 from planting import trees
@@ -40,7 +41,7 @@ def main():
         image=Image.open(args.leaf_source).convert('RGBA')
         image.thumbnail((384,384),Image.Resampling.LANCZOS)
         image.save(GAME/'lyric_leaves.webp', lossless=False, quality=89, method=6)
-    make(); make_palace()
+    make(); make_palace(); cafe_mesh(GAME)
     parts=[]
     for near in (True,False):
         tier='Near' if near else 'Far'

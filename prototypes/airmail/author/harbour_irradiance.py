@@ -65,7 +65,7 @@ def read_geometry(path, recipe):
             p = np.frombuffer(take(),"<f4").reshape(-1,3)
             take()  # geometric normals suffice at diffuse bounce distances
             c = np.frombuffer(take(),"<f4").reshape(-1,4)
-            take()
+            uv = np.frombuffer(take(),"<f4").reshape(-1,2)
             ix = np.frombuffer(take(),"<i4").reshape(-1,3)
             if kind in ("glass", "liftglass", "amberglass", "railnear", "railfar") or section in ("train", "liftcar"):
                 continue
@@ -81,7 +81,9 @@ def read_geometry(path, recipe):
             elif kind=="arcade":
                 le[:] = .58*linear(recipe["clockGallery"]["glass"])
             elif kind=="opal":
-                le[:] = light_color(recipe["opalLanterns"])
+                # Legacy lightboxes have (0,0) UVs. Only the glass half of a fitted optic emits.
+                emitting=uv[ix[:,0],1]<.5 if len(uv) else slice(None)
+                le[emitting] = light_color(recipe["opalLanterns"])
             emission.append(le)
     fountain, finishes = fixed_fountain()
     triangles.append(fountain)

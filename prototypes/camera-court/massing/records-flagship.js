@@ -1,3 +1,4 @@
+import { fitting } from "./public-lights.js";
 // The portal and roof share a lapis archivolt and three index fins. The portal
 // is raised with the existing podium; everything spanning the door is overhead.
 import * as T from "three";
@@ -50,7 +51,7 @@ export function recordsPortal(k, x, front, w) {
     k.block(x, 3.87, front + 1.12, 11.53, 0.16, 4.28, p.brass, 1.79);
     k.block(x, 4.37, front + 1.06, 11.49, 0.1, 4.22, lapis, 1.73);
     for (const dx of [-4.2, -2.1, 0, 2.1, 4.2])
-        k.put(cyl(0.23, 0.23, 0.06, 16), x + dx, 3.76, front + 2.25, 0xffd293, { opal: true });
+        fitting(k, "ceiling", x + dx, 3.79, front + 2.25, .226);
     for (const sign of [-1, 1]) {
         for (let i = 0; i < 3; i++) {
             const px = x + sign * (w * 0.342 + i * 0.37);

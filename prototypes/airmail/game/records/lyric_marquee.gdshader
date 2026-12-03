@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
+#include "res://records/luminaire.gdshaderinc"
 uniform sampler2D print_sheet : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D finish_sheet : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D neighbourhood : filter_linear_mipmap, repeat_enable;
@@ -14,6 +15,10 @@ void vertex() {
 }
 
 void fragment() {
+    if (circuit == 14) {
+        fit_luminaire(UV,normalize(mat3(INV_VIEW_MATRIX)*NORMAL),normalize(mat3(INV_VIEW_MATRIX)*VIEW),
+                neighbourhood,OUTPUT_IS_SRGB,ALBEDO,EMISSION,ROUGHNESS,METALLIC);
+    } else {
     vec2 uv = UV;
     vec2 dx = dFdx(UV), dy = dFdy(UV);
     if (finish <= 8) {
@@ -138,5 +143,6 @@ void fragment() {
         ALBEDO*=vec3(.87,.63,.68)*(.84+.13*panel)*(1.-.47*seam);
         ROUGHNESS=.24+seam*.15;
         EMISSION+=vec3(.16,.095,.052)*fold;
+    }
     }
 }

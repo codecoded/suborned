@@ -5,8 +5,11 @@
 [ext_resource type="Texture2D" path="res://records/lyric_palace_finish.png" id="3"]
 [ext_resource type="Texture2D" path="res://records/lyric_reflection.jpg" id="4"]
 
+[ext_resource type="Texture2D" path="res://records/luminaire_optics.png" id="5"]
+
 [resource]
 shader = ExtResource("1")
 shader_parameter/colour_sheet = ExtResource("2")
 shader_parameter/relief_sheet = ExtResource("3")
 shader_parameter/streets = ExtResource("4")
+shader_parameter/fixture_optics = ExtResource("5")

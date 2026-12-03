@@ -1,3 +1,4 @@
+import { fitting } from "./public-lights.js";
 import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
 import { oval, rounded, shell } from "./sections.js";
@@ -53,7 +54,7 @@ export function crownSquare(k) {
         if (i % 3 === 1) {
             const [u, , v] = point(28.7, a, 0);
             k.put(cyl(0.08, 0.17, 2.25, 8), u, 1.12, v, p.gallery);
-            k.put(new T.SphereGeometry(0.34, 9, 6), u, 2.47, v, 0xffde9e, { opal: true });
+            fitting(k, "street", u, 2.25, v, .39);
         }
     }
     // Clock drum and fluted fins make the public timepiece readable from the high platform.

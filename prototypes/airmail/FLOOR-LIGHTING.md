@@ -18,6 +18,12 @@ Baking the fixed street takes work out of every gameplay frame. Local parallax a
 
 Dry stone, asphalt, wet rims and upper decks sample the district bake. The basin shader adds sharper local architecture at street height and blends back to the district capture at planning height. A pedestrian still casts a moving sun shadow. The optional `--live-water` reference also mirrors moving figures with a 384 × 216 second view at 16:9. The ordinary game samples the baked field and creates zero reflection viewports. [Water shader technique](https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-1-effective-water-simulation-physical-models) · [Position- and direction-dependent appearance](https://grail.cs.washington.edu/projects/slf/papers/siggraph2000-wood-slf.pdf)
 
+## Public light fittings
+
+The Lyric, Civic Records, café awning and boulevard lanterns share a 512 × 512 mipmapped atlas. The two upper quadrants supply the glass face and flutes. The lower quadrants supply spun nickel and brass. The shader combines the pressed pattern with the Harbour reflection capture. Each fitting has a closed lens and an opaque metal socket. The Lyric soffit carries the local reflected light, and the floor bake samples the glass faces.
+
+The measured profiles live in `prototypes/camera-court/massing/luminaire-profiles.js`. The city exporter and the Lyric and café mesh builders all read those profiles. Run `python3 prototypes/airmail/author/luminaire_stock.py` to rebuild the optics from the checked-in ImageGen stock. Run `python3 prototypes/airmail/author/lyric/build.py` for the theatre and instanced café mesh. The city mesh and floor light use the rebuild commands below.
+
 ## Wear on the working streets
 
 At Rocket Lane, runoff deposits silt against the drain casting and the low point holds water. Tyres burnish traffic lanes, while dried grit roughens the shoulders. Dispatch has paired trolley scuffs that turn out of its loading door. The café, ticket office and getaway have short runs of reclaimed flags aligned with their 1.2 m paving grid. Sunlight still glances off the better-kept walking routes. [Compare the matched game views and watch the phone film](https://records-office.suborned-controls.pages.dev/street-wear/)

@@ -6,6 +6,8 @@ from palace_stock import BRONZE, GOLD, PLASTER, RUBY, TIMBER, uv
 from joinery_stock import BAKELITE, INTARSIA, KICK, PULL
 
 LEAF = .655
+SOCKET_DEPTH = 1.095
+SOCKETS = (-1.29,-.66,0,.66,1.29)
 
 def rectangle(left, bottom, right, top):
     return [(left,bottom),(right,bottom),(right,top),(left,top)]
@@ -199,4 +201,11 @@ def stage_canopy(part,face,near):
             facing=unit(tuple(sum(n[c] for n in normals) for c in range(3)))
             part.face([v[0] for v in strip],profile[k][3],outward=facing,normals=normals)
     for k,direction in ((0,-1),(-1,1)):
-        part.face([v[0] for v in rings[k]],BRONZE,outward=(0,direction,0))
+        points=[v[0] for v in rings[k]]
+        if direction<0:
+            origin=face.at(0,0,0)
+            relative=[(p[0]-origin[0],p[2]-origin[2]) for p in points]
+            sockets=[(x*face.ux+z*face.uz,x*face.nx+z*face.nz-SOCKET_DEPTH) for x,z in relative]
+            part.face(points,BRONZE,sockets,outward=(0,-1,0),signal=15)
+        else:
+            part.face(points,BRONZE,outward=(0,1,0))

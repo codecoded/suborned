@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode diffuse_burley,specular_schlick_ggx;
+#include "res://records/luminaire.gdshaderinc"
 uniform sampler2D colour_sheet : source_color,filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D relief_sheet : filter_linear_mipmap_anisotropic,repeat_disable;
 uniform sampler2D streets : filter_linear_mipmap,repeat_enable;
@@ -9,6 +10,10 @@ void vertex() {
     stock=int(UV2.x*16.0); light_zone=int(UV2.y*16.0);
 }
 void fragment() {
+    if (light_zone == 14) {
+        fit_luminaire(UV,normalize(mat3(INV_VIEW_MATRIX)*NORMAL),normalize(mat3(INV_VIEW_MATRIX)*VIEW),
+                streets,OUTPUT_IS_SRGB,ALBEDO,EMISSION,ROUGHNESS,METALLIC);
+    } else {
     vec2 uv=UV, dx=dFdx(UV), dy=dFdy(UV);
     if(stock<8) {
         vec2 origin=vec2(float(stock%4),float(stock/4))*256., size=vec2(256.);
@@ -132,5 +137,17 @@ void fragment() {
         float fall=exp(-1.7*UV.y-3.1*u*u/(.12+UV.y));
         ALBEDO*=vec3(.85,.72,.62);
         EMISSION=dye*vec3(.76,.46,.23)*(.22+.78*fall);
+    }
+    if(light_zone==15) {
+        // Champagne soffit receives each nearby bowl. UVs are metres from the socket row.
+        float u=abs(UV.x);
+        float across=min(min(u,abs(u-.66)),abs(u-1.29));
+        float gap=max(0.,length(vec2(across,UV.y))-.150);
+        float wash=1./(1.+gap*gap*28.);
+        float contact=smoothstep(.0,.049,gap);
+        ALBEDO=mix(vec3(.205,.137,.076),vec3(.42,.297,.17),grain.b)*(.64+.36*contact);
+        METALLIC=.45; ROUGHNESS=.37;
+        EMISSION+=vec3(.326,.227,.121)*wash*(.44+.56*contact);
+    }
     }
 }

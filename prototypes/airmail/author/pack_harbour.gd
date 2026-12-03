@@ -107,7 +107,9 @@ func _initialize():
                 m.cull_mode=BaseMaterial3D.CULL_DISABLED
             materials[kind] = m
         var geo: ArrayMesh
-        if kind in ["hardware","viaduct"] and section!="liftcar":
+        var reduce_mesh = kind in ["hardware","viaduct"] and section!="liftcar"
+        if kind=="opal" and section!="cafe_edge": reduce_mesh=true
+        if reduce_mesh:
             # A distant punched post can cover a single pixel. Build index LODs per
             # existing sector so close fittings keep their eyes without city-wide cost.
             var reducer = ImporterMesh.new()

@@ -195,6 +195,9 @@ export function batch(scene, separateRooms = false, encodeFinishes = false) {
             for (let i = 0; i < uv.count; i++)
                 uv.setXY(i, options.arcStart + uv.getX(i) * options.arcSpan,
                     options.glassBase + uv.getY(i) * options.glassHeight);
+        } else if (type === "opal") {
+            // Keep fitted optics and existing sign / pavement lenses in the same sector batch.
+            if (!options.fixture) geo.setAttribute("uv", new T.BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
         } else if (type === "pavers") {
             if (!options.stair) geo.setAttribute("uv",new T.BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
         } else if (encodeFinishes && options.pierStock) {

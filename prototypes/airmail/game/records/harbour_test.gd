@@ -10,6 +10,7 @@ func run(t):
     var near_mesh=pavilion.get_node("BookingNear")
     var far_mesh=pavilion.get_node("BookingFar")
     lyric_marquee(t,g)
+    public_lights(t,city)
     architecture_finishes(t,city,near_mesh,far_mesh)
     rolling_stock(t,g)
     t.expect(near_mesh.visibility_range_end==far_mesh.visibility_range_begin and near_mesh.material_override==far_mesh.material_override,"Meridian Tickets shares one finish across both ranges")
@@ -189,6 +190,25 @@ func lyric_marquee(t,g):
     for stop in visitors.STOPS:
         t.expect(g.nav.clear(stop[0]),"Clear Lyric audience stop "+str(stop[0]))
 
+func public_lights(t,city):
+    var finish=preload("res://records/public_lights.tres")
+    var optics=finish.get_shader_parameter("fixture_optics")
+    t.expect(optics!=null and optics.get_width()==512,"The fitted lamps share a 512 px optics atlas")
+    var awning=city.get_node("cafe/Awning downlights")
+    t.expect(awning.material_override==finish and awning.multimesh.instance_count==5 and
+        awning.multimesh.mesh.get_surface_count()==1,"Five café fittings use one opaque instanced mesh")
+    var districts={}
+    for mesh in city.find_children("opal_*","MeshInstance3D",true,false):
+        if mesh.material_override!=finish:continue
+        var uv=mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+        if uv==null:continue
+        for st in uv:
+            if st.y>.51:
+                districts[String(mesh.get_parent().name)]=true
+                break
+    for id in ["records","city","Radiogram_House","Sunset_Lido","Zephyr_Hall"]:
+        t.expect(districts.has(id),"Glass and metal share an existing public light batch in "+id)
+
 func lyric_stage_hardware(t,wing,pane,tier):
     var facing=Vector2(-1.,-1.).normalized()
     var across=Vector2(facing.y,-facing.x)
@@ -197,12 +217,25 @@ func lyric_stage_hardware(t,wing,pane,tier):
     var grip=[INF,INF]
     var highest=[-INF,-INF]
     var lights=[0,0]
+    var sockets=[-1.29,-.66,0.,.66,1.29]
+    var capped={}
+    var mounted={}
     for mesh in [wing,pane]:
         var arrays=mesh.mesh.surface_get_arrays(0)
         var verts:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
         var tags:PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV2]
         for i in verts.size():
             var stock=floori(tags[i].x*16.)
+            if mesh==wing and floori(tags[i].y*16.)==14:
+                var position=mesh.to_global(verts[i])
+                var local=Vector2(position.x,position.z)-door
+                var depth=local.dot(facing)-1.095
+                var st:Vector2=arrays[Mesh.ARRAY_TEX_UV][i]
+                if position.y>3.65 and position.y<3.85 and absf(depth)<.19:
+                    for socket in sockets:
+                        var radius=Vector2(local.dot(across)-socket,depth).length()
+                        if st.y>.5 and radius>.10 and radius<.18:mounted[socket]=true
+                        if st.y<.5 and st.x<.5 and radius<.018:capped[socket]=true
             var stage_glass=mesh==pane and floori(tags[i].y*16.)==6
             if stock!=16 and stock!=18 and not stage_glass: continue
             var world=mesh.to_global(verts[i])
@@ -215,6 +248,7 @@ func lyric_stage_hardware(t,wing,pane,tier):
             elif stock==18:
                 grip[side]=minf(grip[side],depth)
                 highest[side]=maxf(highest[side],depth)
+    t.expect(capped.size()==5 and mounted.size()==5,"Five closed lenses and five exposed sockets under the Lyric canopy at "+tier)
     for i in 2:
         t.expect(plate[i]>.64 and plate[i]<.69 and grip[i]<INF and grip[i]-plate[i]>.075
             and highest[i]-plate[i]>.145 and lights[i]>=3,

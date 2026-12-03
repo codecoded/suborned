@@ -1,9 +1,10 @@
 """Bent enamel canopy and porcelain cinema blade. Local coordinates match the street survey."""
 import json
-from math import cos, sin, hypot, pi
+from math import hypot
 from pathlib import Path
-from metalwork import board, print_face
+from metalwork import print_face
 from roadkit.mesh import unit
+from light_fittings import fitting
 from stock import BRASS, NICKEL, RED, CLARET, JET, IVORY, BLADE
 
 PLAN = json.loads((Path(__file__).resolve().parents[3]/"camera-court/massing/lyric-plan.json").read_text())
@@ -65,7 +66,7 @@ def canopy(part,near):
         while lamp<walked+span:
             t=(lamp-walked)/span
             row=[k+(j-k)*t for k,j in zip(a,b)]
-            x,y,z=at(row,row[5]+.028,row[4]-.05)
+            x,y,z=at(row,row[5]-.22,row[4]-.072)
             opal(part,x,y,z,.146,near)
             lamp+=pitch
         walked+=span
@@ -76,20 +77,7 @@ def canopy(part,near):
         part.face(outline,CLARET,outward=(sign*row[3],0,-sign*row[2]))
 
 def opal(part,x,y,z,r,near=True):
-    if not near:
-        # At 54 metres a dome spans a few pixels. An octahedral opal keeps its outline in every view.
-        ring=[(x+r,y-.12,z),(x,y-.12,z+r),(x-r,y-.12,z),(x,y-.12,z-r)]
-        for i,a in enumerate(ring):
-            b=ring[(i+1)%4]
-            mid=((a[0]+b[0])/2-x,0,(a[2]+b[2])/2-z)
-            for dy in (-1,1):
-                part.face([a,b,(x,y-.12+dy*r,z)],IVORY,outward=(mid[0],dy*r,mid[2]),signal=3)
-        return
-    if near:
-        part.turn(x,z,[(r*.62,y-.07,BRASS),(r*.65,y+.015,BRASS)],8)
-    yc=y-.105
-    rings=[(.45,.69),(.94,.34),(1.,-.24),(.68,-.78),(0,-1.)] if near else [(.67,.55),(1.,-.12),(0,-1.)]
-    part.turn(x,z,[(rr*r,yc+hh*r,IVORY) for rr,hh in reversed(rings)],10 if near else 6,3)
+    fitting(part,"apron" if near else "dot",(x,y+.048,z),r)
 
 def blade(part,near):
     spec=PLAN['blade'];x,z=spec['centre'];base,top=spec['base'],spec['height']

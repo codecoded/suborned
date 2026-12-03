@@ -132,12 +132,11 @@ func _ready():
     clock_glass.set_shader_parameter("shop_floor", clock.floor)
     clock_glass.set_shader_parameter("crown_arcade", true)
     clock_glass.set_shader_parameter("arcade_centre",Vector2(arc[0],arc[1]))
-    var lantern = StandardMaterial3D.new()
-    lantern.albedo_color = Color(FLOOR_LIGHT.data.opalLanterns.color)
-    lantern.emission = lantern.albedo_color
-    lantern.emission_enabled = true
-    lantern.emission_energy_multiplier = FLOOR_LIGHT.data.opalLanterns.energy
-    var ground_lens = lantern.duplicate()
+    var lantern = preload("res://records/public_lights.tres")
+    lantern.set_shader_parameter("sign_colour",Color(FLOOR_LIGHT.data.opalLanterns.color))
+    lantern.set_shader_parameter("sign_energy",FLOOR_LIGHT.data.opalLanterns.energy)
+    var ground_lens = StandardMaterial3D.new()
+    ground_lens.emission_enabled = true
     ground_lens.albedo_color = Color("#f1cf9d")
     ground_lens.emission = Color("#ffcd83")
     ground_lens.emission_energy_multiplier = .95
@@ -262,27 +261,19 @@ func place_ticket_office():
 func cafe_soffit_lights():
     var recipe = FLOOR_LIGHT.data.cafeLamps
     var door = layout.HARBOUR.data.cafe
-    var opal = StandardMaterial3D.new()
-    opal.albedo_color = Color(recipe.color)
-    opal.emission_enabled = true
-    opal.emission = Color(recipe.color)
-    opal.emission_energy_multiplier = recipe.energy
-    var lens = SphereMesh.new()
-    lens.radial_segments = 16
-    lens.rings = 4
-    lens.radius = recipe.radius
-    lens.height = .105
-    lens.material = opal
+    var model = preload("res://records/canopy_light.glb").instantiate()
     var lamps = MultiMesh.new()
     lamps.transform_format = MultiMesh.TRANSFORM_3D
-    lamps.mesh = lens
+    lamps.mesh = model.find_child("PressedGlass",true,false).mesh
+    model.free()
     lamps.instance_count = recipe.offsetsFromDoor.size()
     for i in lamps.instance_count:
         var o = recipe.offsetsFromDoor[i]
-        lamps.set_instance_transform(i,Transform3D(Basis.IDENTITY,Vector3(door.doorX+o[0],recipe.height,door.doorZ+o[1])))
+        lamps.set_instance_transform(i,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*float(recipe.radius)),Vector3(door.doorX+o[0],recipe.height+.049,door.doorZ+o[1])))
     var fixture = MultiMeshInstance3D.new()
     fixture.name = "Awning downlights"
     fixture.multimesh = lamps
+    fixture.material_override = preload("res://records/public_lights.tres")
     fixture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     harbour.get_node("cafe").add_child(fixture)
 

@@ -1,6 +1,8 @@
 """The public arcade, box-office wicket and garden doors, behind real open bays."""
 from math import cos, sin, pi
-from frontage import BROW, opal
+from frontage import BROW
+from light_fittings import CIRCUIT, fitting
+from roadkit.mesh import unit
 from metalwork import board, cap, trim, rim
 from stock import CLARET, RED, BRASS, NICKEL, IVORY, GLASS, WALNUT, JET, FEATURE, NAME, TICKETS, REVUE, JUPITER, GRILLE
 
@@ -12,8 +14,15 @@ def ring_light(p,x,y,z,r,near):
         for j in range(n):
             t=2*pi*j/n; v=2*pi*(j+1)/n
             def pt(rad,yy,ang):return (x+rad*cos(ang),yy,z+rad*sin(ang))
-            p.face([pt(a,h,t),pt(a,h,v),pt(b,k,v),pt(b,k,t)],slot,
-                   outward=((h-k)*cos((t+v)/2),b-a,(h-k)*sin((t+v)/2)),signal=3 if slot==IVORY else 2)
+            points=[pt(a,h,t),pt(a,h,v),pt(b,k,v),pt(b,k,t)]
+            normals=[unit(((h-k)*cos(angle),b-a,(h-k)*sin(angle))) for angle in (t,v,v,t)]
+            if slot==IVORY:
+                # A continuous rolled band of fluted opal between the ring's metal lips.
+                st=[((1.018+.964*u)/2,(.018+.964*w)/2) for u,w in
+                    [(j/n,.20),((j+1)/n,.20),((j+1)/n,.85),(j/n,.85)]]
+                p.face(points,slot,st,normals[0],signal=CIRCUIT,normals=normals)
+            else:
+                p.face(points,slot,outward=normals[0],signal=2,normals=normals)
 
 def west_ceiling(p):
     # The west end is the low end of the rising marquee. Both ceiling edges follow its section.
@@ -73,7 +82,7 @@ def millwork(p,near):
         if near:p.box((-4.87,1.12,zz),(.11,.055,.88),NICKEL)
     for zz in (-5.46,-2.52,1.00):
         p.box((-4.79,2.98,zz),(.23,.13,.41),BRASS,signal=2)
-        p.turn(-4.85,zz,[(.12,3.04,BRASS),(.12,3.15,IVORY),(.10,3.68,IVORY),(0,3.72,IVORY)],10 if near else 6,3)
+        fitting(p,"wall" if near else "wallFar",(-4.84,3.39,zz),.148,(-1,0))
     board(p,(-4.77,4.98,-.50),3.18,.42,'west',FEATURE,near)
     # Programme windows on the wall orthogonal to the street have jambs, recess and deep gilded case.
     p.box((-6.84,2.51,-5.75),(4.55,5.02,.25),WALNUT,signal=2)

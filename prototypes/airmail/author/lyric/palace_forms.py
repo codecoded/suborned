@@ -1,8 +1,9 @@
 """Metre-scale glazing, formed sheet and fitted architectural artwork."""
 from math import cos, hypot, sin, sqrt
 from roadkit.mesh import unit
-from palace_stock import GOLD, BRONZE, OPAL, STONE, uv
+from palace_stock import GOLD, BRONZE, STONE, uv
 from metalwork import rim
+from light_fittings import fitting
 
 def dot(a,b): return sum(x*y for x,y in zip(a,b))
 def cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
@@ -83,8 +84,5 @@ class Elevation:
     def sconce(self,p,u,y,v,near):
         self.box(p,u,y-.19,v-.07,.69,1.48,.11,STONE)
         self.face(p,u,y-.37,.60,1.03,v-.009,STONE,5)
-        self.box(p,u,y,v,.27,.74,.14,BRONZE)
-        self.box(p,u,y,v+.11,.19,.53,.19,OPAL,2)
-        for dy in (-.30,.30):
-            self.box(p,u,y+dy,v+.105,.29,.105,.28,GOLD)
-        if near:self.box(p,u,y,v+.213,.025,.50,.034,GOLD)
+        self.box(p,u,y,v,.37,.82,.11,BRONZE)
+        fitting(p,"wall" if near else "wallFar",self.at(u,y,v+.054),.15,(self.nx,self.nz))
