@@ -13,8 +13,31 @@ func check_motor_surfaces(t,traffic):
                 mapped=extent.size.x>.8 and extent.size.y>.8
             t.expect(mapped,vehicle+tier+" keeps two-dimensional coachwork coordinates")
 
+func check_old_market_save(t):
+    var g=t.g
+    var levels=g.nav.levels
+    var i=levels.lifts.find_custom(func(l):return l.name=="Rocket Market")
+    var current=g.snapshot()
+    var old=current.duplicate(true)
+    old.layout=7
+    old.actors["0"]=[-65,18.35]
+    old.actors["1"]=[-65,21]
+    old.actors["2"]=[-34.5,4.5] # Previously open pavement at the new Orbit Walk footing.
+    old.transit.cars[i]={"target":2,"y":11.5,"dwell":0.}
+    for id in ["0","1"]:
+        old.transit.rides[id]={"stage":"riding" if id=="0" else "waiting","lift":i,
+            "source":0,"target":2,"goal":[-65,21]}
+    t.expect(g.apply_snapshot(old),"Restore a save from before the market lift moved")
+    t.expect(g.location("0").is_equal_approx(levels.lifts[i].at+levels.seating("0")) and
+        absf(g.people.nodes["0"].position.y-11.545)<.01,"Rider stays in the moving cabin at its saved height")
+    t.expect(g.location("1").is_equal_approx(levels.sill(i,0)) and
+        g.people.aims["1"].is_equal_approx(levels.sill(i,2)),"Waiting rider and destination follow the new doors")
+    t.expect(g.nav.clear(g.location("2")),"Restore the cell onto clear pavement beside the new pier")
+    t.expect(g.apply_snapshot(current),"Restore current traffic test setup")
+
 func run(t):
     var g=t.g
+    check_old_market_save(t)
     check_motor_surfaces(t,g.world.traffic)
     var levels=g.nav.levels
     g.select(-1,false)

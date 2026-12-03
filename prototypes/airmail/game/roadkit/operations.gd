@@ -89,7 +89,7 @@ func restore_state(p,data):
         p.goal_layers.erase(id)
         p.layers[id]=clampi(int(data.get("layers",{}).get(id,0)),0,lifts.HEIGHT.size()-1)
 
-func restore_ride(p,data,id,at,repair_goals=false):
+func restore_ride(p,data,id,at,repair_layout=false):
     var all_rides=data.get("rides",{})
     if not all_rides.has(id): return false
     var t=all_rides[id].duplicate(true)
@@ -97,9 +97,9 @@ func restore_ride(p,data,id,at,repair_goals=false):
     if int(t.lift)<0 or int(t.lift)>=levels.lifts.size()+levels.stairs.size(): return false
     t.goal=Vector2(t.goal[0],t.goal[1])
     if t.has("next"): t.next=[Vector2(t.next[0],t.next[1]),int(t.next[2])]
-    if repair_goals:
-        t.goal=levels.walk.nearest(t.goal,int(t.target))
-        if t.has("next"): t.next[0]=levels.walk.nearest(t.next[0],int(t.next[1]))
+    if repair_layout:
+        t.goal=p.nav.restore_walk_point(t.goal,int(t.target))
+        if t.has("next"): t.next[0]=p.nav.restore_walk_point(t.next[0],int(t.next[1]))
     p.trips[id]=t
     p.aims[id]=t.next[0] if t.has("next") else t.goal
     p.goal_layers[id]=int(t.next[1] if t.has("next") else t.target)
@@ -112,5 +112,8 @@ func restore_ride(p,data,id,at,repair_goals=false):
         p.nodes[id].position=Vector3(at.x,lerpf(y,levels.HEIGHT[int(t.target)],progress)+.025,at.y)
         return true
     if t.stage=="riding": y=levels.cabins[int(t.lift)].y
+    if repair_layout:
+        var lift=int(t.lift)
+        at=levels.lifts[lift].at+levels.seating(id) if t.stage=="riding" else levels.sill(lift,int(t.source))
     p.nodes[id].position=Vector3(at.x,y+.045,at.y)
     return true

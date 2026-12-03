@@ -1,6 +1,7 @@
 // The local circuit uses the Harbour plan's loop radius and 24 m platform datum.
 // Distance runs clockwise from the west end of the northern tangent, in metres.
 import precinct from "../../airmail/game/roadkit/precinct.json";
+import { civicVerge } from "./pier-survey.js";
 export const platformHeight = precinct.datum.concourse;
 export const radius = 40;
 const west = -74,
@@ -110,7 +111,8 @@ for (let i = 0; i < supportCount; i++) {
     let footZ = p.z;
     if (p.z < -47.9) footZ = -48.9;
     else if (p.z > 5 && p.z < 18) footZ = p.z < 12 ? 4.7 : 19.3;
-    railPiers.push({ x: p.x, z: footZ, headX: p.x, headZ: p.z, dx: p.dx, dz: p.dz });
+    const [x,z] = civicVerge(p.x,footZ);
+    railPiers.push({ x, z, headX: p.x, headZ: p.z, dx: p.dx, dz: p.dz });
 }
 // Scale the two legs to their real lengths; trains dwell, accelerate, cruise, and brake.
 const dwell = 6.4,

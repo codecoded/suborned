@@ -8,8 +8,13 @@ const sites = {
     "Records gallery": [-11, -30, 0, 1],
     "East landing": [8, -28, 1, 0],
     "Pneumatic Post": [30, -4, 0, -1],
-    "Rocket Market": [-65, 21, 0, 1],
+    "Rocket Market": [-62, 23, 0, 1],
 };
+
+// An inset boarding bay lets the market lift sit wholly behind the street kerb.
+// The gallery and platform carry straight on behind the landing.
+const [marketX, marketZ] = sites["Rocket Market"];
+export const marketLiftBay = [marketX-4, marketZ-cabinOffset-2, 8, 6.7];
 
 function landing(x, z, nx, nz, near, far, width, opening) {
     const a = [x + nx * near, z + nz * near],

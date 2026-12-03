@@ -66,6 +66,13 @@ func refresh(region):
 func clear(at:Vector2) -> bool:
     return levels.walk.clear(at,0)
 
+func restore_walk_point(at:Vector2, floor_level:int) -> Vector2:
+    if at.is_equal_approx(Vector2(-65,21)):
+        for lift in levels.lifts:
+            if lift.name=="Rocket Market" and floor_level in lift.levels: return lift.sill
+    if floor_level==0 and rooms.at_room(at)!="": return at
+    return levels.walk.nearest(at,floor_level)
+
 func open_motor_gate(open):
     if gate_open == open: return
     gate_open = open

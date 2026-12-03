@@ -15,7 +15,7 @@ import {
 } from "./orbit-plan.js";
 import { cafeMass, insideCafe, patioBlocked } from "./cafe-plan.js";
 import { southPlot, rocketCrossings, marketHall, tramworks, terraceBlocked, streetHeight } from "./terraces.js";
-import { liftSite, shaft, cabinPoint } from "./landings.js";
+import { liftSite, shaft, cabinPoint, marketLiftBay } from "./landings.js";
 import { planFlight, cutDeck } from "./stair-plan.js";
 import { buildWalkGrid } from "../src/walk-grid.js";
 import {
@@ -81,8 +81,8 @@ export const plots = [
 ];
 export const walkways = [
     [...plots, ...quarters.map((d) => d.bounds)],
-    gallery,
-    concourse,
+    gallery.flatMap(r => cutDeck(r, marketLiftBay)),
+    concourse.flatMap(r => cutDeck(r, marketLiftBay)),
     [...platforms.filter((s) => s.at.level === 3).map((s) => s.platform), ...upperLinks],
 ];
 export const crossings = [
