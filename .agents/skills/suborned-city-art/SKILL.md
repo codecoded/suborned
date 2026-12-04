@@ -17,6 +17,7 @@ For a new scene or architectural greybox, make the concept first using the repos
 - Fit density around playable space. Frame tall, individually recognisable landmarks beyond terraces, side-mounted glass lifts and connecting skywalks. Look along the walking route and down from the squad camera. Leave a clear landing and sightline to the cell. Check traffic and pedestrian paths against the actual width of supports and street furniture.
 - Take the colour hierarchy from the picture. Bright sky, directional shadows and reflected daylight give cream stone and saturated enamel room to stand apart. Seafoam is a local accent. The café’s vermilion canvas, gold lift bands and cobalt pier shoes belong to those places. Make the side and upper floors of a flagship as recognisable as its entrance.
 - Make clean streets look occupied. Dry public paving takes the satin finish of Exchange Gallery. Keep slab joints and grain visible through the broad sheen. Place scuffs at handled or brushed surfaces, staining beneath a sill and repairs along an actual cut. Set door numbers, posters, lights and inlays where people would use them. Check the plan for repeated covers, isolated dark patches or fittings blocking a route.
+- At places where the government would make its presence felt, let official cloth signal who runs the street. Hang it clear of working windows and vents. Keep the brackets on the building and the insignia on replaceable cloth so a later change in civic power can show on the same facade.
 
 ## Finish and review in the game
 
