@@ -28,7 +28,9 @@ func grid(r, level):
         var spans = floor_data.rows[z]
         for i in range(0,spans.size(),2):
             g.fill_solid_region(Rect2i(origin.x+int(spans[i]),origin.y+z,int(spans[i+1]-spans[i]),1),false)
-    if level==0: preload("res://records/street_services.gd").reserve(g,Rect2(b[0],b[1],b[2],b[3]))
+    var bounds=Rect2(b[0],b[1],b[2],b[3])
+    if level==0: preload("res://records/street_services.gd").reserve(g,bounds)
+    preload("res://records/harbour_gardens.gd").reserve(g,bounds,level)
     built[key] = g
     return g
 

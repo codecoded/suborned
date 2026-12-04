@@ -228,6 +228,7 @@ func _ready():
     preload("res://records/civic_fountain.gd").place(self)
     place_ticket_office()
     preload("res://records/public_craft.gd").install(self)
+    preload("res://records/harbour_gardens.gd").install(self)
     for mass in layout.HARBOUR.data.masses:
         if mass.id=="tickets": continue # Its open workroom has individual solid fixtures.
         var section=harbour.get_node_or_null(NodePath(mass.id))

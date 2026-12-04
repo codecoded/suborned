@@ -27,6 +27,7 @@ func run(t):
     var g=t.g
     preload("res://records/office_cafe_test.gd").new().run(t)
     preload("res://records/harbour_floor_test.gd").new().run(t)
+    preload("res://records/harbour_garden_test.gd").new().run(t)
     var plan=g.L.HARBOUR.data
     var city=g.world.harbour
     var pavilion=city.get_node("tickets")
