@@ -50,6 +50,12 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
     } else {
         bool grain=kind==0 || kind==8 || kind==9;
         int grain_kind=kind;
+        // The developed side of a turned shaft starts at V=-18 on the landing.
+        bool drum=kind==1 && surface_uv.y < -17.99 && !horizontal;
+        if (drum) {
+            metres=vec2(surface_uv.x,-18.-surface_uv.y);
+            u=normalize(vec3(n.z,0.,-n.x));
+        }
         bool valance=kind==8 && surface_uv.y <= -1.12 && surface_uv.y > -1.9;
         if ((kind==8 || kind==9) && (surface_uv.y < -1.9 || valance)) {
             // Pattern coordinates follow each cut of cloth or timber in local metres.
@@ -75,7 +81,7 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
         }
         vec4 skin;
         if (grain) skin=material_grain(grain_kind,metres);
-        else skin=facing_stock(kind,metres,!horizontal,dye);
+        else skin=facing_stock(kind,metres,!horizontal,drum,dye);
         float strength=grain ? (kind==9?.45:kind==8?.38:.23) : .94;
         vec3 slope=(u-n*dot(u,n))*(skin.r*2.-1.)+(v-n*dot(v,n))*(skin.g*2.-1.);
         normal=normalize(n+strength*slope);

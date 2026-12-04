@@ -10,6 +10,7 @@ import { cornerCafe } from "./corner-cafe.js";
 import { streetDining } from "./street-dining.js";
 import { raisedEntrances } from "./raised-frontages.js";
 import { recordsTreads } from "./records-stair.js";
+import { recordsPortal } from "./records-flagship.js";
 import { terraces, streetHeight, rocketCrossings, southPlot } from "./terraces.js";
 import { createCell } from "./cell.js";
 import { crossingKeeper } from "./crossing.js";
@@ -24,6 +25,36 @@ function model(build) {
 }
 const down = (scene, x, y, z, far) =>
     new T.Raycaster(new T.Vector3(x, y, z), new T.Vector3(0, -1, 0), 0.001, far).intersectObjects(scene.children);
+
+test("the six Records shafts keep measured limestone wraps and close against the wall", () => {
+    const scene = new T.Scene();
+    const kit = batch(scene, true, true);
+    kit.section("records");
+    recordsPortal(kit, 0, 0, 17);
+    kit.finish();
+    const wraps = new Map();
+    for (const mesh of scene.children) {
+        const { position, normal, uv, finish: grade } = mesh.geometry.attributes;
+        if (!uv) continue;
+        for (let i = 0; i < uv.count; i++) {
+            if (uv.getY(i) > -17.99) continue;
+            expect(grade.getX(i)).toBe(finish.limestone);
+            expect(-18 - uv.getY(i)).toBeCloseTo(position.getY(i), 5);
+            const cut = Math.floor(uv.getX(i) / 2);
+            const length = uv.getX(i) - 2 * cut;
+            if (length < .0001) expect(normal.getZ(i)).toBeLessThan(-.99);
+            const end = position.getY(i) < .01 ? "foot" : "head";
+            const wrap = wraps.get(cut) ?? { foot: 0, head: 0 };
+            wrap[end] = Math.max(wrap[end], length);
+            wraps.set(cut, wrap);
+        }
+    }
+    expect(wraps.size).toBe(6);
+    for (const wrap of wraps.values()) {
+        expect(wrap.foot).toBeCloseTo(2 * Math.PI * .23, 5);
+        expect(wrap.head).toBeCloseTo(2 * Math.PI * .21, 5);
+    }
+});
 
 test("every edge of a cut awning panel retains its fabric length around the curved frontage", () => {
     const scene = new T.Scene();

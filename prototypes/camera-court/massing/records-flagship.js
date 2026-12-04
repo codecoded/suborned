@@ -4,6 +4,7 @@ import { fitting } from "./public-lights.js";
 import * as T from "three";
 import { cyl, paint as p } from "./kit.js";
 import { oval, shell } from "./sections.js";
+import { finish } from "./architectural-finishes.js";
 
 const lapis = 0x213e66;
 function archivolt(outside, inside, depth) {
@@ -18,6 +19,23 @@ function archivolt(outside, inside, depth) {
 function frontDisc(k, x, y, z, r, thickness, colour) {
     k.put(cyl(r, r, thickness, 36).rotateX(Math.PI / 2), x, y, z, colour);
 }
+
+// Each shaft is a stack of turned limestone drums. The unwrap closes against
+// the wall. Two metres of U per shaft identify its quarry cut. The exporter
+// maps the 16 m V offset to -18, outside the pier and footing UV ranges.
+function limestoneShaft(height, cut) {
+    const top = .21, foot = .23;
+    const mesh = cyl(top, foot, height, 12).rotateY(Math.PI);
+    const {position, normal, uv} = mesh.attributes;
+    for (let i=0; i<uv.count; i++) {
+        if (Math.abs(normal.getY(i)) > .7) continue;
+        const v = uv.getY(i);
+        const radius = foot + (top-foot)*v;
+        uv.setXY(i, cut*2 + uv.getX(i)*2*Math.PI*radius, 16 + position.getY(i)+height/2);
+    }
+    return mesh;
+}
+
 export function recordsPortal(k, x, front, w) {
     const spring = 7.9,
         face = front + 0.16;
@@ -55,7 +73,10 @@ export function recordsPortal(k, x, front, w) {
     for (const sign of [-1, 1]) {
         for (let i = 0; i < 3; i++) {
             const px = x + sign * (w * 0.342 + i * 0.37);
-            k.put(cyl(0.21, 0.23, 12.7 - i * 0.45, 12), px, (12.7 - i * 0.45) / 2, front + 0.06, p.cap);
+            const height = 12.7 - i*.45;
+            const cut = sign < 0 ? i : i+3;
+            k.put(limestoneShaft(height,cut), px, height/2, front+.06, 0xfff4e0,
+                {surface:finish.limestone, surfaceUV:true});
         }
     }
     frontDisc(k, x, 13.55, face + 0.08, 1.37, 0.36, p.brass);
