@@ -120,6 +120,10 @@
   "2026-12-04": {
    "calls": 40,
    "usd": 0.0
+  },
+  "2026-12-05": {
+   "calls": 2,
+   "usd": 0.0
   }
  },
  "by_model": {
@@ -148,7 +152,7 @@
    "usd": 16.80114
   },
   "codex:image_gen": {
-   "calls": 339,
+   "calls": 341,
    "usd": 0.0
   },
   "fishaudio:s2.1@pro": {
@@ -204,7 +208,7 @@
    "usd": 3.4
   }
  },
- "calls": 971,
+ "calls": 973,
  "failed": 28,
  "jobs": {
   "007-concepts": {
@@ -3326,15 +3330,23 @@
     "2026-12-04": {
      "calls": 25,
      "usd": 0.0
+    },
+    "2026-12-05": {
+     "calls": 2,
+     "usd": 0.0
     }
    },
    "by_model": {
     "codex:image_gen": {
-     "calls": 25,
+     "calls": 27,
      "usd": 0.0
     }
    },
    "by_pass": {
+    "exchange-livery-and-finishes": {
+     "calls": 2,
+     "usd": 0.0
+    },
     "exchange-standards": {
      "calls": 3,
      "usd": 0.0
@@ -3368,13 +3380,13 @@
      "usd": 0.0
     }
    },
-   "calls": 25,
-   "cost_per_used": null,
+   "calls": 27,
+   "cost_per_used": 0.0,
    "failed": 0,
-   "ok": 25,
+   "ok": 27,
    "total_usd": 0.0,
    "unknown_cost_calls": 0,
-   "used": 0,
+   "used": 2,
    "used_usd": 0.0
   },
   "900-codexcheck": {
@@ -3413,5 +3425,5 @@
  },
  "schema": "suborned.paid-spend/1",
  "total_usd": 79.19989,
- "used": 72
+ "used": 74
 }

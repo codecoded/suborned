@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://records/quay_facing.gdshader" id="Shader"]
+[ext_resource type="Texture2D" path="res://records/quay_ironspot.webp" id="Clay"]
+[ext_resource type="Texture2D" path="res://records/quay_enamel_nickel.webp" id="Stock"]
+[ext_resource type="Texture2D" path="res://records/quay_transfers.webp" id="Print"]
+[ext_resource type="Texture2D" path="res://records/quay_fitting_finish.webp" id="Finish"]
+[ext_resource type="Texture2D" path="res://records/quay_fitting_light.webp" id="Contact"]
+[ext_resource type="Texture2D" path="res://records/quay_reflection.jpg" id="Court"]
+[ext_resource type="Texture2D" path="res://records/architectural_colour.jpg" id="Colour"]
+[ext_resource type="Texture2D" path="res://records/architectural_finishes.png" id="Minerals"]
+[ext_resource type="Texture2D" path="res://records/surface_grain.png" id="Grain"]
+
+[resource]
+shader = ExtResource("Shader")
+shader_parameter/exchange_ironspot = ExtResource("Clay")
+shader_parameter/exchange_stock = ExtResource("Stock")
+shader_parameter/fitting_print = ExtResource("Print")
+shader_parameter/fitting_properties = ExtResource("Finish")
+shader_parameter/fitting_light = ExtResource("Contact")
+shader_parameter/court_light = ExtResource("Court")
+shader_parameter/architectural_colour = ExtResource("Colour")
+shader_parameter/architectural_sheet = ExtResource("Minerals")
+shader_parameter/grain_sheet = ExtResource("Grain")

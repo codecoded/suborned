@@ -343,10 +343,13 @@ func workroom_addresses(t,city,lots):
     for node in city.find_children("tower_*","MeshInstance3D",true,false):
         var room=expected.get(String(node.get_parent().name))
         var material=node.get_active_material(0)
-        if material.get_shader_parameter("exchange_clad"):
+        if material.shader==preload("res://records/quay_facing.gdshader") and material.get_shader_parameter("shell"):
             clay_frontages[String(node.get_parent().name)]=true
             t.expect(material.get_shader_parameter("exchange_ironspot")==preload("res://records/quay_ironspot.webp"),
                 "The exchange uses the fired clay specimen")
+            t.expect(material.get_shader_parameter("fitting_print")==preload("res://records/quay_transfers.webp")
+                    and material.get_shader_parameter("fitting_light")==preload("res://records/quay_fitting_light.webp"),
+                "Printed exchange fittings use the matching task-light and contact bake")
         var origin=material.get_shader_parameter("workroom_origin")
         if room==null:
             if origin!=null and origin.w>=0.: ordinary=false

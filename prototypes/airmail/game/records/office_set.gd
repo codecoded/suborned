@@ -193,6 +193,7 @@ func _ready():
     var tower_materials={}
     for n in harbour.find_children("*","MeshInstance3D",true,false):
         var section=String(n.get_parent().name)
+        if section=="quay_house": continue
         if section=="sidewalk" or String(n.name).begins_with("pavers_"):
             n.material_override=stone
         elif String(n.name).begins_with("floorwork_"):
@@ -204,10 +205,6 @@ func _ready():
             n.material_override=preload("res://records/cafe_walnut.tres")
             n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         elif String(n.name).begins_with("liftglass_"): n.material_override=lift_glass
-        elif section=="quay_house" and String(n.name).begins_with("glass_"):
-            var display_glass=ShaderMaterial.new()
-            display_glass.shader=preload("res://records/quay_glass.gdshader")
-            n.material_override=display_glass
         elif String(n.name).begins_with("water_"): n.material_override=inlet if section=="harbour_inlet" else water
         elif String(n.name).begins_with("arcade_"): n.material_override=clock_glass
         elif String(n.name).begins_with("opal_"):
@@ -218,21 +215,16 @@ func _ready():
         elif String(n.name).begins_with("tower_"):
             if towers.get_shader_parameter("storeys")==null:
                 towers.set_shader_parameter("storeys",n.mesh.surface_get_material(0).albedo_texture)
-            if (section=="quay_house" or workrooms.has(section)) and not tower_materials.has(section):
+            if workrooms.has(section) and not tower_materials.has(section):
                 var dedicated=towers.duplicate()
-                if section=="quay_house":
-                    dedicated.set_shader_parameter("exchange_clad",true)
-                    dedicated.set_shader_parameter("exchange_ironspot",preload("res://records/quay_ironspot.webp"))
-                    # The tower's printed plates occupy the same sampler as the viaduct fittings.
-                    dedicated.set_shader_parameter("fitting_albedo",preload("res://records/quay_transfers.webp"))
-                if workrooms.has(section):
-                    var room=workrooms[section]
-                    dedicated.set_shader_parameter("workroom_origin",Vector4(room.centre[0],room.centre[1],room.centre[2],room.tile))
-                    dedicated.set_shader_parameter("workroom_key",Vector2(room.suite,room.floor))
+                var room=workrooms[section]
+                dedicated.set_shader_parameter("workroom_origin",Vector4(room.centre[0],room.centre[1],room.centre[2],room.tile))
+                dedicated.set_shader_parameter("workroom_key",Vector2(room.suite,room.floor))
                 tower_materials[section]=dedicated
             n.material_override=tower_materials.get(section,towers)
         elif String(n.name).begins_with("solid_") or String(n.name).begins_with("viaduct_") or String(n.name).begins_with("alloy_"):
             n.material_override=portal if section=="records" else walls
+    preload("res://records/quay_materials.gd").install(harbour.get_node("quay_house"),layout)
     preload("res://records/civic_fountain.gd").place(self)
     place_ticket_office()
     for mass in layout.HARBOUR.data.masses:

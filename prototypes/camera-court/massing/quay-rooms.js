@@ -44,10 +44,9 @@ export function quayRooms(k,x,z,tiers) {
     }
     // A transfer is one face in the same opaque batch as the clay. Its pigment
     // comes from the lettering and instruments printed for the full-scale model.
-    function print(a,b,across,lo,hi,slot) {
+    function print(a,b,across,lo,hi) {
         const g=new T.PlaneGeometry(b-a,hi-lo).rotateY(-Math.PI/2), uv=g.attributes.uv;
-        const [u0,v0,u1,v1]=slot;
-        for(let i=0;i<uv.count;i++) uv.setXY(i,4*T.MathUtils.lerp(u0,u1,uv.getX(i)),2*T.MathUtils.lerp(v0,v1,1-uv.getY(i)));
+        for(let i=0;i<uv.count;i++) uv.setXY(i,4*uv.getX(i),2*(1-uv.getY(i)));
         k.put(g.translate(across,(lo+hi)/2,(a+b)/2),x,0,z,lapis,{tower:true,floors:true,surface:finish.enamel});
     }
     const publicWest=tiers[0][2];
@@ -62,13 +61,14 @@ export function quayRooms(k,x,z,tiers) {
     for (const a of [-3.90,.42]) box(a,a+.10,publicWest-.02,publicWest+.61,.05,5.43,lapis);
     box(-3.90,.52,publicWest-.02,publicWest+.61,5.26,5.43,lapis);
     box(-3.75,.38,publicWest-.06,publicWest+.55,3.22,3.87,lapis);
-    print(-3.71,.34,publicWest-.071,3.26,3.83,[.004,.008,.996,.242]);
+    print(-3.71,.34,publicWest-.071,3.26,3.83);
     box(-2.25,-.64,publicWest+.46,publicWest+.53,.06,3.10,bronze,finish.bronze);
     box(-2.14,-.75,publicWest+.438,publicWest+.46,.22,2.98,blue);
     box(-2.13,-.76,publicWest+.425,publicWest+.44,.23,.67,walnut,finish.walnut);
     bar([-.91,publicWest+.39,1.03],[-.91,publicWest+.39,1.51],.027,gold);
     box(-3.63,-2.50,publicWest+.39,publicWest+.53,1.02,1.09,walnut,finish.walnut);
-    box(-3.28,-2.80,publicWest+.43,publicWest+.50,1.09,1.71,blue);
+    box(-3.36,-2.77,publicWest+.43,publicWest+.53,1.09,1.88,blue);
+    print(-3.36,-2.77,publicWest+.425,1.09,1.88);
 
     // Window head, sill and back return continue around the public corner.
     const bow=tiers[0][6], centre=tiers[0][1]-bow, across=publicWest+bow;
@@ -112,22 +112,9 @@ export function quayRooms(k,x,z,tiers) {
     // The folded head closes the top reveal behind the inset reeded screen.
     put(ceiling.clone(),0,7.91,0,bronze,finish.bronze);
     put(ceiling,0,3.36,0,0xd8bc8f,finish.porcelain);
-    box(.98,3.55,-.22,.55,.18,1.08,walnut,finish.walnut);
-    box(1.13,3.40,.10,.39,1.08,2.24,blue);
-    for(let bank=0;bank<3;bank++) {
-        const start=1.21+bank*.73;
-        box(start,start+.64,.052,.108,1.19,2.09,0x333c3c);
-        for(let row=0;row<3;row++) {
-            box(start+.045,start+.595,.037,.057,1.37+row*.245,1.39+row*.245,gold,finish.bronze);
-            for(let col=0;col<4;col++) {
-                const socket=cyl(.031,.036,.026,6).rotateZ(Math.PI/2);
-                put(socket,.027,1.33+row*.245,start+.087+col*.15,col===bank?ivory:bronze,finish.bronze);
-            }
-        }
-        const lead=start+.087+bank*.15;
-        bar([lead,.002,1.58],[lead-.09,-.031,1.19],.014,0x8e342c,finish.enamel,true);
-        bar([lead-.09,-.031,1.19],[lead+.15,.005,1.32],.014,0x8e342c,finish.enamel,true);
-    }
+    box(1.11,3.86,-.27,.73,.18,1.08,walnut,finish.walnut);
+    box(1.23,3.75,.03,.49,1.03,2.38,blue);
+    print(1.18,3.80,.022,1.05,2.45);
     for(const s of [1.35,2.95]) {
         bar([s,-.49,3.31],[s,-.49,2.94],.023,bronze);
         put(cyl(.13,.24,.115,12),-.49,2.92,s,gold,finish.bronze);
@@ -160,16 +147,18 @@ export function quayRooms(k,x,z,tiers) {
         box(a,b,w+.08,w+1.57,hi-.11,hi,0xd4bda0,finish.porcelain);
         box(a,b,w+1.54,w+1.64,lo,hi,0x9d8971,finish.render);
         for(const u of [a,b-.09]) box(u,u+.09,w+.10,w+1.56,lo,hi,0xb09e84,finish.render);
-        // Back wall instruments sit above the real slab on the control level.
-        box(a+.29,b-.32,w+.57,w+1.46,lo+.12,lo+1.00,walnut,finish.walnut);
-        box(a+.28,b-.30,w+.54,w+1.50,lo+1.00,lo+1.10,gold,finish.bronze);
-        box(a+.31,b-.32,w+1.35,w+1.54,lo+1.07,hi-.34,lapis);
-        const split=a+(b-a)*.61;
-        print(a+.40,split-.07,w+1.33,lo+1.16,hi-.43,[.005,.268,.639,.992]);
-        print(split+.04,b-.39,w+1.33,lo+1.32,hi-.52,[.666,.28,.985,.975]);
-        const mid=(split+.04+b-.39)/2;
-        bar([mid,w+1.305,lo+1.37],[mid+.20,w+1.305,hi-.82],.023,0x9f322a,finish.enamel);
-        box(a+.73,a+1.17,w+.27,w+.61,lo+.39,lo+.52,walnut,finish.walnut);
-        box(a+.73,a+1.17,w+.22,w+.28,lo+.49,lo+1.04,bronze,finish.bronze);
+        // The glass sill is 80 cm above the room floor. Locate the cabinet on
+        // the original control floor so its lower switches clear the writing ledge.
+        const instrumentFloor=t[4]+.032;
+        box(-3.05,1.16,.61,.77,instrumentFloor+.14,19.70,0x163b43);
+        box(-3.55,1.46,1.24,1.31,19.69,hi-.05,walnut,finish.walnut);
+        print(-3.065,1.185,.556,17.47,19.70);
+        box(-1.36,1.085,.40,.61,17.67,17.79,walnut,finish.walnut);
+        // Pressed opal dish above the instruments, in the same opaque batch as its stem.
+        bar([-1.08,.25,hi-.10],[-1.08,.25,20.36],.024,bronze);
+        put(cyl(.14,.29,.09,16),.25,20.30,-1.08,bronze,finish.bronze);
+        put(cyl(.28,.16,.085,16),.25,20.215,-1.08,ivory,finish.porcelain);
+        box(-1.18,-.78,-.095,.27,instrumentFloor+.60,instrumentFloor+.67,0x852d30);
+        box(-1.16,-.80,.21,.27,instrumentFloor+.81,instrumentFloor+1.09,0x852d30);
     }
 }

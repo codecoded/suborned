@@ -11,6 +11,14 @@ When Sky identifies a reference, carry that choice through the edit. “Match th
 
 For a new scene or architectural greybox, make the concept first using the repository’s ImageGen workflow. For an existing place, find its accepted concept, original kit and latest **in-game** view before inventing a replacement. The art bible identifies the original store paintings. The Handover guide links the matched views and names the stock used on each surface. Work from the repository root with `contracts/style/art-bible.agent.md` and `prototypes/airmail/HANDOVER.md`.
 
+## Write the livery brief from the reference
+
+When Sky asks for more character, livery or finish, supply the art direction yourself. Open GDD §15, the style contract, the accepted picture and the current player view. Identify who operates the place, which graphic a passer-by should recognise and what makes it belong to a world centuries into its atomic age. Trace where the colour field starts and ends, how a band turns a corner, and where a seal or functional marking sits. Use the existing insignia when the institution already has one.
+
+Write the ImageGen brief in concrete terms. Name the actual part, the dominant field, one distinctive motif and its placement. Specify the substrate and fabrication: vitreous enamel, screen-printed ink, inset nickel or gilded relief each catch different light. For game artwork request a square-on master with neutral light, the intended aspect ratio and clear space for the trim. A narrow coachline may need more width to survive the game mip; choose the width from the captured view.
+
+Put the artwork onto the asset and inspect it first at normal play size, then close and in motion. Compare the colour hierarchy, readability and moving highlight with the reference. If a specific cue disappears, write the next prompt around that observed miss or fix the import when the source already has it. Keep the useful before/after shot with the approved art. Sky can point to a picture or describe a feeling; identifying the production terms is the artist’s job.
+
 ## Build the city Sky chose
 
 - Give the Golden Age future a visible use. A glazed ticket counter shows its clerk and real route map. A modelled café window reveals booths behind it. Reserve mapped interiors for windows players see at a distance. Reuse recognisable original furniture or fittings when their silhouettes hold up after optimisation.
@@ -25,7 +33,9 @@ Choose real material stock or generate a neutral ImageGen specimen. Carry its ph
 
 Capture the previous and revised builds with the same camera, projection, viewport, daylight and grade. Inspect the player’s usual squad view and the angle that exposes the complaint. A grazing view shows a hard corner. A top-down view exposes misplaced paving details. Move across an LOD boundary and watch the identity cues, such as stocked shelves, a sign or a roof fin. Carry them into the cheaper mesh at their visible size.
 
-When the full model reads better than the game, export the closest mesh from the packed player. Render it beside the authoring model using the same camera, neutral material, glass and lights. Follow sightlines into windows and check the depth of frames, landings and fittings. Transfer the source shapes that explain the building, then check them again in the actual street light. Report studio staging and playable asset costs separately.
+For a difference in finish between Blender and Godot, render the authoring model in full colour from the player camera. Inspect the actual packed player beside it. Follow a patch of enamel, glass or metal across the same face and return. Check the source sample, its physical repeat, colour space, relief, roughness and the light reflected in it. For engraved dials and small fittings, transfer pigment, surface normals and lamp response from the source. Keep room depth and glass separate so the view can move. Verify the result in the street and identify any studio lights that still explain a difference.
+
+For a difference in shape, render the packed player mesh and authoring model with the same camera, neutral material, glass and lights. Follow sightlines through the frames and landings, then check the transferred shapes under street light.
 
 Show the detail at phone-readable size. The crop tool uses a rectangle in the previous screenshot’s pixels. For a differently framed concept, supply its own rectangle with `--concept-crop`. Inspect the images and correct visible misses before delivery. Run with Python and Pillow from the skill directory. [Matched crop tool](scripts/compare_crop.py)
 
