@@ -70,6 +70,8 @@ export function writeLayout(path) {
             focus: [-48.70, 2.44, 26.34], yaw: 150, pitch: 3.0, distance: 10.20, bias: 0.8, minimumDistance: 2,
         } }, ...[
             ["Records Steps", [-.45,1.42,-1.55], -23.73,16.16,9.70],
+            ["Meridian Booking Windows", [-49.58,1.16,-3.14], 21.4,11.4,7.65],
+            ["Cafe Terrace", [-67.2,1.35,-8.65], 51.8,15.2,10.2],
             ["Atlas Daily", [-58.50,.86,-24.03], 32.89,18.76,8.36],
             ["Lido Poolside", [28.77,.69,126.86], -44.58,20.21,12.48],
             ["Quay Exchange", [-35.925,15.27,-1.725], -67.74,4.08,14.49],

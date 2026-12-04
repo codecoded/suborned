@@ -166,7 +166,7 @@ def reeded_panel(p, x, y, z, width, height, side, low):
 
 def counters(p,low):
     # Three separate service aprons, framed in reeded porcelain over a stone kick.
-    for x in (-2.46,0.,2.46):
+    for x, excursion in zip((-2.46,0.,2.46),("train","harbour","lido")):
         reeded_panel(p,x,.54,.208,2.34,.77,1,low)
         if not low:
             p.box((x,.555,.218),(1.92,.56,.028),"brass")
@@ -176,7 +176,7 @@ def counters(p,low):
             plate(p,x,.555,.232,1.92,.56,"brass")
             plate(p,x,.205,.283,2.27,.038,"brass")
             plate(p,x,.842,.274,2.24,.028,"nickel")
-        plate(p,x,.555,.234,1.876,.513,"walnut")
+        plate(p,x,.555,.234,1.876,.513,excursion)
     for x in (-3.74,-1.23,1.23,3.74):
         p.box((x,1.885,-.12),(.16,1.70,.24),"quay_stone")
         if not low:

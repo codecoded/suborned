@@ -9,10 +9,14 @@
 [ext_resource type="Texture2D" path="res://records/meridian_dial.jpg" id="7"]
 
 [ext_resource type="Texture2D" path="res://records/architectural_colour.jpg" id="FacingColour"]
+[ext_resource type="Texture2D" path="res://records/public_craft.webp" id="Craft"]
+[ext_resource type="Texture2D" path="res://records/public_craft_response.png" id="CraftResponse"]
 
 [resource]
 shader = ExtResource("1")
 shader_parameter/print_sheet = ExtResource("2")
+shader_parameter/public_craft = ExtResource("Craft")
+shader_parameter/craft_response = ExtResource("CraftResponse")
 shader_parameter/finish_sheet = ExtResource("3")
 shader_parameter/street_sky = ExtResource("4")
 shader_parameter/passenger_map = ExtResource("5")

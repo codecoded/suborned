@@ -42,6 +42,15 @@ func run(t):
     for item in [[near_mesh,5100],[far_mesh,1500]]:
         var mesh=item[0].mesh
         t.expect(mesh.get_surface_count()==1 and mesh.surface_get_array_index_len(0)<=item[1]*3,"Ticket pavilion triangle and draw budget "+str(item[0].name))
+        var murals=0
+        for uv in mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]:
+            if uv.x<-.5: murals+=1
+        t.expect(murals==12,"All three excursion enamels survive "+str(item[0].name))
+    var craft=preload("res://records/public_craft.tres")
+    for path in ["TerraceTiles","records/ArchiveFriezes","QuayWayfinding"]:
+        var art=city.get_node_or_null(NodePath(path))
+        t.expect(art!=null and art.mesh.get_surface_count()==1 and art.material_override==craft,
+            "Public craft shares its opaque street atlas at "+path)
     for room in [[g.nav.rooms.dispatch_room,"Dispatch",1550,650],[g.world.reading_room,"Records",2700,1350]]:
         for lod in [["Near",room[2]],["Far",room[3]]]:
             var piece=room[0].get_node(room[1]+lod[0])

@@ -5,6 +5,8 @@ uniform sampler2D finish_sheet : filter_linear_mipmap_anisotropic, repeat_disabl
 uniform sampler2D street_sky : filter_linear_mipmap, repeat_enable;
 uniform sampler2D passenger_map : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D dial_print : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D public_craft : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D craft_response : filter_linear_mipmap_anisotropic, repeat_disable;
 #include "res://records/architectural_finish.gdshaderinc"
 // The same civil minute drives both faces and the journal.
 uniform vec4 clock_hands = vec4(.3090,-.9511,.5878,-.8090);
@@ -51,17 +53,25 @@ vec3 street_gloss(vec3 ray,float level){
 }
 void fragment() {
     vec3 ink;
-    if(finish==6 || finish==15) ink=texture(dial_print,(UV*1024.-vec2(773.5,233.5))/245.).rgb;
+    bool excursion=UV.x<-.5;
+    vec2 craft_uv=vec2(-1.-UV.x,UV.y);
+    if(excursion) ink=texture(public_craft,craft_uv).rgb;
+    else if(finish==6 || finish==15) ink=texture(dial_print,(UV*1024.-vec2(773.5,233.5))/245.).rgb;
     else if(finish==13 || finish==14) ink=finish==13?vec3(.245,.163,.080):vec3(.105,.175,.201);
     else if(finish==7) ink=texture(passenger_map,(UV*1024.-vec2(5.5,499.5))/vec2(373.,335.)).rgb;
     else ink=texture(print_sheet,UV).rgb;
-    vec4 surface=texture(finish_sheet,UV);
+    vec4 surface=excursion ? texture(craft_response,craft_uv) : texture(finish_sheet,UV);
     vec3 n=normalize(mat3(INV_VIEW_MATRIX)*NORMAL);
     vec3 eye=normalize(mat3(INV_VIEW_MATRIX)*VIEW);
     vec3 ray=reflect(-eye,n);
     float rim=1.-clamp(dot(eye,n),0.,1.);
     ALBEDO=ink; NORMAL_MAP=vec3(surface.rg,1.); ROUGHNESS=surface.b;
     AO=surface.a; METALLIC=metal; EMISSION=ink*bounce*vec3(.43,.28,.13);
+    if(excursion) {
+        AO=1.; METALLIC=surface.a;
+        NORMAL_MAP.x=1.-NORMAL_MAP.x; // The U sentinel reverses the imported tangent.
+        EMISSION+=street_gloss(ray,2.6)*(.025+.085*rim*rim);
+    }
     if(finish==1) EMISSION=ink*1.7;
     if(finish==3) EMISSION=ink*.09;
     if(finish==4 || finish==8) {

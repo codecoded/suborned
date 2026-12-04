@@ -7,6 +7,8 @@ from surfaces import METAL, uv
 from rail_print import SIZE as PRINT_SIZE
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"roadkit"))
 from mesh import Part, unit, write_glb
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from public_craft.layout import uv as craft_uv
 
 class FinishMesh(Part):
     def add(self,part,at=(0.,0.,0.),scale=(1.,1.,1.)):
@@ -35,6 +37,12 @@ class FinishMesh(Part):
         self.vertices=baked
 
     def face(self,points,finish,texcoords=None,outward=None,signal=0,normals=None):
+        if finish in ("train", "harbour", "lido"):
+            # Negative U distinguishes the booking-window enamel from the cabinet
+            # sheet. Both levels address the exact same painting on the original face.
+            mapped = [craft_uv(finish,s,t) for s,t in texcoords]
+            super().face(points,0,[(-1.-u,v) for u,v in mapped],outward,normals=normals)
+            return
         # Plate and print UVs are specified from the viewer's left. Solid pieces use box projection.
         if texcoords is None:
             p,q,r=points[:3]

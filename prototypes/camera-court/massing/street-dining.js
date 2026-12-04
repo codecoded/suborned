@@ -126,6 +126,8 @@ export function streetDining(k, furnished = false) {
     for (const [x, z, w, d] of patioBeds) {
         k.block(x, 0.27, z, w, 0.53, d, p.stone, 0.29);
         k.block(x, 0.55, z, w + 0.06, 0.12, d + 0.06, p.cap, 0.29);
+        // The furnished player installs the glazed frieze and its myrtle planting together.
+        if (furnished) continue;
         for (let t = -d / 2 + 0.42; t < d / 2; t += 0.52)
             k.put(new T.IcosahedronGeometry(1, 0).scale(0.39, 0.38, 0.48), x, 0.77, z + t, 0x769279);
     }
