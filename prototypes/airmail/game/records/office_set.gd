@@ -214,11 +214,15 @@ func _ready():
         elif String(n.name).begins_with("tower_"):
             if towers.get_shader_parameter("storeys")==null:
                 towers.set_shader_parameter("storeys",n.mesh.surface_get_material(0).albedo_texture)
-            if workrooms.has(section) and not tower_materials.has(section):
+            if (section=="quay_house" or workrooms.has(section)) and not tower_materials.has(section):
                 var dedicated=towers.duplicate()
-                var room=workrooms[section]
-                dedicated.set_shader_parameter("workroom_origin",Vector4(room.centre[0],room.centre[1],room.centre[2],room.tile))
-                dedicated.set_shader_parameter("workroom_key",Vector2(room.suite,room.floor))
+                if section=="quay_house":
+                    dedicated.set_shader_parameter("exchange_clad",true)
+                    dedicated.set_shader_parameter("exchange_ironspot",preload("res://records/quay_ironspot.webp"))
+                if workrooms.has(section):
+                    var room=workrooms[section]
+                    dedicated.set_shader_parameter("workroom_origin",Vector4(room.centre[0],room.centre[1],room.centre[2],room.tile))
+                    dedicated.set_shader_parameter("workroom_key",Vector2(room.suite,room.floor))
                 tower_materials[section]=dedicated
             n.material_override=tower_materials.get(section,towers)
         elif String(n.name).begins_with("solid_") or String(n.name).begins_with("viaduct_") or String(n.name).begins_with("alloy_"):

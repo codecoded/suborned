@@ -339,9 +339,14 @@ func workroom_addresses(t,city,lots):
         if lot.has("workroom"): expected[String(lot.name).replace(" ","_")]=lot.workroom
     var placed={}
     var ordinary=true
+    var clay_frontages={}
     for node in city.find_children("tower_*","MeshInstance3D",true,false):
         var room=expected.get(String(node.get_parent().name))
         var material=node.get_active_material(0)
+        if material.get_shader_parameter("exchange_clad"):
+            clay_frontages[String(node.get_parent().name)]=true
+            t.expect(material.get_shader_parameter("exchange_ironspot")==preload("res://records/quay_ironspot.webp"),
+                "The exchange uses the fired clay specimen")
         var origin=material.get_shader_parameter("workroom_origin")
         if room==null:
             if origin!=null and origin.w>=0.: ordinary=false
@@ -352,6 +357,7 @@ func workroom_addresses(t,city,lots):
                 placed[room.name]=true
     t.expect(ordinary and placed.size()==expected.size() and placed.size()==3,
         "The three machine rooms each occupy their named suite and ordinary towers use the window kit")
+    t.expect(clay_frontages.size()==1 and clay_frontages.has("quay_house"),"Only the Quay Exchange shell receives terracotta")
 
 func window_at_address(node,key,centre):
     if not (node.global_transform*node.get_aabb()).grow(.15).has_point(centre): return false
