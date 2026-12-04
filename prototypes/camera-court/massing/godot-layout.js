@@ -57,6 +57,13 @@ function service(line) {
     };
 }
 export function writeLayout(path) {
+    const records = terraces[0];
+    const [left, back, width, depth] = records.rect;
+    // Carry the 1.2 m pavement joints through the approach. Two clear courses
+    // beyond the toe meet the ordinary sidewalk before its kerb.
+    const toe = back + depth + records.flights[0].length;
+    const approachEnd = (Math.ceil(toe/1.2)+2)*1.2;
+    const recordsCourt = [left-.65, back-.65, width+1.30, approachEnd-back+1.30];
     const data = {
         surveyBounds,
         outlooks: [...outlooks, { name: "Tramworks Lane", camera: {
@@ -79,7 +86,7 @@ export function writeLayout(path) {
         cafeTables: tables,
         paving: {
             bounds: [-92, -50, 200, 96],
-            publicCourts: {records: [-6,-3,12,8.4], exchange: [-64.8,-28.8,13.2,11.4]},
+            publicCourts: {records: recordsCourt, exchange: [-64.8,-28.8,13.2,11.4]},
             plots, diningApron, cafeBorder, edgeLights, cropAisle, tables: tables.map(({ x, z }) => [x, z]),
             planters: [["cafe", patioBeds], ["station", forecourtBeds], ["garden", gardenBeds]].flatMap(
                 ([area, beds]) => beds.map(([x, z, w, d]) => ({ area, rect: [x-w/2, z-d/2, w, d] }))

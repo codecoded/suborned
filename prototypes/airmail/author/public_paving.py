@@ -64,16 +64,13 @@ class Court:
         self.height += (height-self.height)*m
         self.coverage = np.maximum(self.coverage,m)
 
-    def flags(self, mask, origin, size, rgb, rough, tone=7., stock=0):
+    def flags(self, mask, origin, size, rgb, rough, tone=7.):
         u, v = self.x-origin[0], self.z-origin[1]
         w, d = size
         col, row = np.floor(u/w).astype("i"), np.floor(v/d).astype("i")
         key=(col*73+row*301)%1297
         u,v=u%w,v%d
-        grain=self.grain(stock,u,v,key,.74)
-        if stock == 2:
-            # The porphyry chips already have a strong value range at this atlas density.
-            grain *= .58
+        grain=self.grain(0,u,v,key,.74)
         lot=((key%11)/10.-.5)*tone
         joint=np.minimum.reduce([u,w-u,v,d-v])
         groove=cover(joint-.009,self.pixel)
@@ -94,45 +91,19 @@ class Court:
 
 
 def records(c, terrace):
-    flight=terrace["flights"][0]
-    x,z=c.x-flight["at"],c.z-flight["foot"]
-    px=c.pixel
-    span=flight["span"]
-    # Place the replacement only where the actual stair and paving meet. The plinth
-    # is outside this rectangle and the porch keeps the grade baked for its canopy.
-    field=cover(box(x,z,-5.8,-4.1,11.6,7.36),px)
-    c.flags(field,(0.,0.),(1.20,1.20),(190,177,155),.49,12.)
-    tread=cover(box(x,z,-span/2,-flight["length"],span,flight["length"]),px)
-    lane=np.exp(-(x/1.38)**4)
-    grain=c.grain(0,x,z,np.floor((z+.01)/.36).astype("i")%35,.91)
-    c.lay(tread,np.array([155,147,137])+grain+lane[:,:,None]*[6,7,7],
-          .55-.13*lane+.002*abs(grain[:,:,1]),.19+.09*lane,grain[:,:,1]*.00005)
-    # A cream cast frame encloses three progressively longer porphyry courses.
-    sill=cover(box(x,z,-3.68,.17,7.36,1.34),px)
-    chips=c.grain(1,x,z,span=.63)
-    c.lay(sill,[184,166,140]+chips*.87,.46,.24,chips[:,:,1]*.00008)
-    outline=np.full_like(x,10.)
-    for i,half in enumerate((2.35,2.66,2.97)):
-        outline=np.minimum(outline,box(x,z,-half,.42+i*.25,half*2,.25))
-    insert=cover(outline-.036,px)
-    nickel=c.grain(3,x,z,span=.82)
-    c.lay(insert,[157,154,147]+nickel*.45,.33,.82,.0012)
-    bed=cover(outline,px)
-    red=c.grain(2,x,z,(np.floor(x/.98).astype("i")+53)%37,span=1.27)
-    saw=cover(np.minimum(x%.98,.98-x%.98)-.008,px)
-    saw=np.maximum(saw,cover(abs((z-.42+.125)%.25-.125)-.006,px))
-    c.lay(bed,[93,48,66]+red*.91-saw[:,:,None]*16.,.43+.13*saw,.25,-.0016*saw)
-    # Six rose flags fill the pocket against the west cheek of the flight.
-    # The rear course butts into the plinth and the front joint meets the bottom riser.
-    terrace_left, terrace_back, _, terrace_depth = terrace["rect"]
-    cheek = flight["at"] - span / 2
-    wall_face = terrace_back + terrace_depth
-    bay_width = min(2.40, cheek - terrace_left)
-    bay_depth = flight["foot"] - wall_face
-    left = cheek - bay_width
-    bay = cover(box(c.x, c.z, left, wall_face, bay_width, bay_depth), px)
-    c.flags(bay, (left, wall_face), (bay_width / 3, bay_depth / 2),
-            (144, 120, 120), .55, tone=8., stock=2)
+    # Carry the street grid to the toe in a honed cut of the same limestone.
+    # End on full slabs so no change of finish cuts a paving joint in half.
+    left, back, width, depth = terrace["rect"]
+    flight = terrace["flights"][0]
+    pitch=1.20
+    edge=np.ceil(flight["foot"]/pitch)*pitch+2*pitch
+    west,east=np.ceil(left/pitch)*pitch,np.floor((left+width)/pitch)*pitch
+    street=cover(box(c.x,c.z,west,back,east-west,edge-back),c.pixel)
+    c.flags(street,(0.,0.),(pitch,pitch),(190,180,163),.48,tone=12.)
+    # Four larger cuts span the flight up on the landing.
+    landing = cover(box(c.x,c.z,left,back,width,depth),c.pixel)
+    c.flags(landing,(flight["at"],back+depth),(flight["span"]/4,.92),
+            (190,180,160),.46,tone=7.)
 
 
 def exchange(c):

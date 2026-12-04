@@ -4,17 +4,23 @@ import { terraces, marketColumns, marketHall } from "./terraces.js";
 import { fascia, grip, joint } from "./transit-trim.js";
 import { railPost } from "./public-railing.js";
 import { vault } from "./sections.js";
+import { finish } from "./architectural-finishes.js";
+import { recordsTreads } from "./records-stair.js";
 
 export function raisedEntrances(k) {
     for (const t of terraces) {
         const [x, z, w, d] = t.rect;
+        const records = t === terraces[0];
         k.block(x + w / 2, t.h / 2, z + d / 2, w, t.h, d, p.stone, 0, { pavers: true });
-        k.block(x + w / 2, t.h - 0.07, z + d / 2, w + 0.035, 0.14, d + 0.035, p.cap, 0, { pavers: true });
-        for (const s of t.treads) {
-            const [a, b, c, e] = s.rect;
-            k.block(a + c / 2, s.h / 2, b + e / 2, c, s.h, e, p.plaster, 0, { pavers: true });
-            // The nosing is flush with its tread. The alternating lit edges are visible at squad zoom.
-            k.block(a + c / 2, s.h - 0.025, b + e / 2, c + 0.014, 0.046, e + 0.014, p.cap, 0, { pavers: true });
+        if (records) {
+            recordsTreads(k,t);
+        } else {
+            k.block(x + w / 2, t.h - 0.07, z + d / 2, w + 0.035, 0.14, d + 0.035, p.cap, 0, { pavers: true });
+            for (const s of t.treads) {
+                const [a, b, c, e] = s.rect;
+                k.block(a + c / 2, s.h / 2, b + e / 2, c, s.h, e, p.plaster, 0, { pavers: true });
+                k.block(a + c / 2, s.h - 0.025, b + e / 2, c + 0.014, 0.046, e + 0.014, p.cap, 0, { pavers: true });
+            }
         }
         for (const { ax, az, bx, bz, flight } of t.walls) {
             const len = Math.hypot(bx - ax, bz - az),
@@ -27,15 +33,16 @@ export function raisedEntrances(k) {
                 for (const fraction of [0.08, 0.92]) {
                     const xx = ax + (bx - ax) * fraction,
                         zz = az + (bz - az) * fraction,
-                        hh = t.h * fraction,
-                        post = .78 + .11 * fraction;
+                        hh = records ? t.treads[Math.floor(fraction*t.treads.length)].h : t.h * fraction,
+                        post = .78 + (shoulder-.78)*fraction - hh;
                     railPost(k,xx,hh,zz,post,bx-ax,bz-az);
                 }
             } else {
                 const wide = Math.abs(bx - ax),
                     deep = Math.abs(bz - az);
                 k.block(cx, t.h + 0.22, cz, wide || 0.32, 0.44, deep || 0.32, p.plaster);
-                k.block(cx, t.h + 0.48, cz, wide || 0.39, 0.12, deep || 0.39, p.gallery, 0, fascia(len));
+                k.block(cx, t.h + 0.48, cz, wide || 0.39, 0.12, deep || 0.39,
+                    records ? 0x344b60 : p.gallery, 0, records ? {surface:finish.enamel} : fascia(len));
                 if (len > 1.6) {
                     k.rod([ax, t.h + 0.89, az], [bx, t.h + 0.89, bz], 0.063, p.metal, grip(len));
                     for (let i = 0; i < Math.ceil(len / 3); i++) {

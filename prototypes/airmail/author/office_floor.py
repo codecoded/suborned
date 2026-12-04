@@ -63,6 +63,10 @@ def steps(s, terraces):
         bounds = t["rect"]
         mat = ("rim", "rim", "porphyry", "rim")[i]
         s.place(rect_mask(s, bounds), mat)
+        if i == 0:
+            # Records has a fitted timber stair. Retain the ordinary street
+            # courses all the way to its foot and around both cheek walls.
+            continue
         lip = rect(s.x, s.z, bounds)
         s.bronze(lip + 0.34, 0.043)
         for f in t["flights"]:
@@ -83,14 +87,6 @@ def steps(s, terraces):
             for offset in (0.13, 0.24):
                 strip = band(along - f["sign"] * offset, 0.026, s.pixel) * inside_width
                 s.insert(strip, (155, 130, 87), 0.001, 0.46, 0.45)
-            if i == 0:
-                # A paired terrazzo return opens out from the Records stair, stopping before the kerb.
-                travel = along * f["sign"]
-                t = np.clip(travel / 2.65, 0.0, 1.0)
-                sweep = abs(across) - (1.48 + 0.88 * t * t * (3.0 - 2.0 * t))
-                ends = inside(np.maximum(-travel, travel - 2.65), s.pixel)
-                s.insert(band(sweep, 0.105, s.pixel) * ends, (124, 149, 133), 0.0, 0.38)
-                s.insert(band(sweep - 0.17, 0.026, s.pixel) * ends, (169, 144, 96), 0.001, 0.33, 0.58)
 
 
 def garden_walk(s, aisle):

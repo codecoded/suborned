@@ -9,6 +9,7 @@ import { cafeMass, insideCafe, tables } from "./cafe-plan.js";
 import { cornerCafe } from "./corner-cafe.js";
 import { streetDining } from "./street-dining.js";
 import { raisedEntrances } from "./raised-frontages.js";
+import { recordsTreads } from "./records-stair.js";
 import { terraces, streetHeight, rocketCrossings, southPlot } from "./terraces.js";
 import { createCell } from "./cell.js";
 import { crossingKeeper } from "./crossing.js";
@@ -125,6 +126,44 @@ test("every stair has a real tread at the sampled walking height and a supported
             expect(hit[0].point.y).toBeCloseTo(h, 2);
             expect(Math.abs(streetHeight(px, pz) - h)).toBeLessThan(0.09);
         }
+    }
+});
+
+test("Civic Records timber and its bronze edge meet above each stone riser at the planned height", () => {
+    const terrace = terraces[0], spans = new Map();
+    let edges = 0;
+    recordsTreads({
+        block() {},
+        put(mesh, x, y, z, colour, material) {
+            const {position, normal, uv} = mesh.attributes;
+            mesh.computeBoundingBox();
+            const box = mesh.boundingBox;
+            if (material.surface === finish.bronze) {
+                expect(box.max.y - box.min.y).toBeCloseTo(.008, 5);
+                expect(box.max.z).toBeCloseTo(box.min.z, 5);
+                edges++;
+                return;
+            }
+            expect(material.surface).toBe(finish.walnut);
+            expect(material.surfaceUV).toBe(true);
+            const tread = terrace.treads.find(t => Math.abs(t.h - (y + box.max.y)) < .00001);
+            expect(tread).toBeDefined();
+            expect(z + box.min.z).toBeCloseTo(tread.rect[1], 5);
+            expect(z + box.max.z).toBeCloseTo(tread.rect[1] + tread.rect[3] + .020, 5);
+            for (let i = 0; i < position.count; i++) {
+                expect(uv.getX(i) < -.5).toBe(Math.abs(normal.getX(i)) > .92);
+            }
+            if (!spans.has(tread)) spans.set(tread, []);
+            spans.get(tread).push([x + box.min.x, x + box.max.x]);
+        },
+    }, terrace);
+    expect(edges).toBe(terrace.treads.length * 3);
+    for (const tread of terrace.treads) {
+        const pieces = spans.get(tread);
+        expect(pieces.length).toBe(3);
+        expect(pieces[0][0]).toBeCloseTo(tread.rect[0] + .0015, 5);
+        expect(pieces[2][1]).toBeCloseTo(tread.rect[0] + tread.rect[2] - .0015, 5);
+        for (let i=1; i<pieces.length; i++) expect(pieces[i][0] - pieces[i-1][1]).toBeCloseTo(.003, 5);
     }
 });
 

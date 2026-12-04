@@ -120,6 +120,7 @@ void fragment() {
         // Untinted newspaper and nickel have their own fill. Let the printed
         // chips show in the dark binder around them. A stair tread is a single cut.
         vec2 offset = poured ? vec2(0.) : flag_offset(p,vec2(1.2));
+        if (at_records && metres.y>.70 && metres.y<1.1) offset=flag_offset(p-records_stair.xy,vec2(records_stair.z/4.,.92));
         if (flight) offset=fract(floor(metres.y*8.+.5)*vec2(.391,.763));
         vec4 face = quarry_cut(p,metres_dx,metres_dy,offset,poured);
         float figure = poured ? mix(.38,.75,apron) : (region==3 ? .83 : .98);
@@ -173,7 +174,7 @@ void fragment() {
         if (normal_world.z>.75 && metres.y<.77 && all(greaterThanEqual(p,records_stair.xy-vec2(.02)))
                 && all(lessThanEqual(p,records_stair.xy+records_stair.zw+vec2(.02)))) {
             float course=fract(metres.y/.125);
-            float joint_shadow=.13*(1.-smoothstep(.03,.27,course))+.09*smoothstep(.82,.98,course);
+            float joint_shadow=.08*(1.-smoothstep(.03,.27,course))+.18*smoothstep(.42,.65,course);
             stone=vec3(.61,.56,.50)*cut_face.rgb*(1.-joint_shadow-.18*line);
         }
         if (soffit) {
