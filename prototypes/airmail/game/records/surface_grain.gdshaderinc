@@ -6,8 +6,8 @@ vec4 material_grain(int kind, vec2 metres) {
     float density=640., mean_rough=.46;
     if (kind==8) {
         origin=vec2(0.); size=vec2(224.); density=1050.; mean_rough=.82;
-    } else if (kind==6) {
-        origin=vec2(256.,0.); size=vec2(224.); density=345.; mean_rough=.71;
+    } else if (kind==12) {
+        origin=vec2(256.,0.); size=vec2(224.); density=820.; mean_rough=.43;
     } else if (kind==9) {
         origin=vec2(0.,256.); size=vec2(352.,224.); density=320.; mean_rough=.465;
     } else if (kind==10) {

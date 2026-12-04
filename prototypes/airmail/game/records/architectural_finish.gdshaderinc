@@ -48,13 +48,25 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
         dye=leaves*mix(vec3(.65,.72,.61),vec3(1.14,1.17,.98),openness)*(.71+pigment.g*.85);
         rough=.69;
     } else {
-        bool grain=kind==0 || kind==8 || kind==9;
-        int grain_kind=kind;
+        bool band=kind>=3 && kind<=5 && surface_uv.y < -33.99;
+        bool casting=band && kind==4;
+        bool grain=kind==0 || kind==8 || kind==9 || casting;
+        int grain_kind=casting ? 12 : kind;
         // The developed side of a turned shaft starts at V=-18 on the landing.
         bool drum=kind==1 && surface_uv.y < -17.99 && !horizontal;
         if (drum) {
             metres=vec2(surface_uv.x,-18.-surface_uv.y);
             u=normalize(vec3(n.z,0.,-n.x));
+        }
+        if(band) {
+            if(surface_uv.y < -41.99) {
+                metres=vec2(surface_uv.x,-42.-surface_uv.y);
+            } else {
+                // Perimeter length and developed sheet height survive the sector merge.
+                metres=vec2(surface_uv.x,-34.-surface_uv.y);
+                u=vec3(n.z,0.,-n.x)/max(length(n.xz),.0001);
+                v=cross(n,u);
+            }
         }
         bool valance=kind==8 && surface_uv.y <= -1.12 && surface_uv.y > -1.9;
         if ((kind==8 || kind==9) && (surface_uv.y < -1.9 || valance)) {
@@ -86,7 +98,7 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
         vec3 slope=(u-n*dot(u,n))*(skin.r*2.-1.)+(v-n*dot(v,n))*(skin.g*2.-1.);
         normal=normalize(n+strength*slope);
         float tone=skin.b-.50;
-        if(grain) dye*=vec3(1.)+tone*(kind==9 ? vec3(1.30,1.45,1.58) : vec3(.83));
+        if(grain) dye*=vec3(1.)+tone*(kind==9 ? vec3(1.30,1.45,1.58) : vec3(casting ? 1.14 : .83));
         rough=skin.a;
         // Splashback at street height. The same stock that marked the panel breaks
         // its tide line. Upper storeys and horizontal gloss do not take the ground stain.
@@ -108,6 +120,7 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
             if(kind>=4) {
                 vec3 tint=kind==5 ? vec3(1.,.76,.45) : vec3(.88,.96,1.);
                 reflected=radiance*tint*(.43+.27*rim);
+                if(casting) reflected*=mix(.87,.55,rough);
             } else {
                 reflected=radiance*(kind==3?.14:.108)*(.55+1.75*rim*rim);
             }

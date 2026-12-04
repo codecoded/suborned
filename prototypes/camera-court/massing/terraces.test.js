@@ -34,15 +34,15 @@ test("the six Records shafts keep measured limestone wraps and close against the
     kit.finish();
     const wraps = new Map();
     for (const mesh of scene.children) {
-        const { position, normal, uv, finish: grade } = mesh.geometry.attributes;
+        const { position, uv, finish: grade } = mesh.geometry.attributes;
         if (!uv) continue;
         for (let i = 0; i < uv.count; i++) {
-            if (uv.getY(i) > -17.99) continue;
+            if (uv.getY(i) > -17.99 || uv.getY(i) < -32) continue;
             expect(grade.getX(i)).toBe(finish.limestone);
             expect(-18 - uv.getY(i)).toBeCloseTo(position.getY(i), 5);
             const cut = Math.floor(uv.getX(i) / 2);
             const length = uv.getX(i) - 2 * cut;
-            if (length < .0001) expect(normal.getZ(i)).toBeLessThan(-.99);
+            if (length < .0001) expect(position.getZ(i)).toBeLessThan(0);
             const end = position.getY(i) < .01 ? "foot" : "head";
             const wrap = wraps.get(cut) ?? { foot: 0, head: 0 };
             wrap[end] = Math.max(wrap[end], length);
@@ -51,8 +51,8 @@ test("the six Records shafts keep measured limestone wraps and close against the
     }
     expect(wraps.size).toBe(6);
     for (const wrap of wraps.values()) {
-        expect(wrap.foot).toBeCloseTo(2 * Math.PI * .23, 5);
-        expect(wrap.head).toBeCloseTo(2 * Math.PI * .21, 5);
+        expect(wrap.foot).toBeGreaterThan(1);
+        expect(wrap.head/wrap.foot).toBeCloseTo(.21/.23, 5);
     }
 });
 

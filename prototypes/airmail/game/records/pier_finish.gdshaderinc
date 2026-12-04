@@ -5,11 +5,29 @@ uniform sampler2D pier_colour : source_color, filter_linear_mipmap_anisotropic, 
 uniform sampler2D pier_tooling : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D pier_surroundings : filter_linear_mipmap, repeat_enable;
 
+vec3 harbour_panorama(vec3 ray, float lod) {
+    vec2 uv=vec2(atan(ray.z,ray.x)/TAU+.5,acos(clamp(ray.y,-.9999,.9999))/PI);
+    vec3 code=textureLod(pier_surroundings,uv,lod).rgb;
+    return 4.*code*code;
+}
+
 void infrastructure_surface(vec3 point, vec3 n, vec3 eye, vec3 pigment, int kind,
         float openness, vec2 surface_uv, out vec3 dye, out vec3 normal,
         out float rough, out float metal, out vec3 reflected) {
     if (surface_uv.y > -8. || surface_uv.y < -9. || kind < 3 || kind > 5) {
         clad_surface(point,n,eye,pigment,kind,openness,surface_uv,dye,normal,rough,metal,reflected);
+        if(kind==4 && surface_uv.y < -33.99) {
+            // Satin metal carries a broad image of the actual Harbour around the turn.
+            float metres_per_pixel=max(length(dFdx(point)),length(dFdy(point)));
+            float near_weight=1.-smoothstep(.018,.05,metres_per_pixel);
+            if(near_weight>0.) {
+                vec3 ray=reflect(-eye,normal);
+                vec3 light=harbour_panorama(ray,mix(2.6,4.6,rough));
+                float grazing=1.-clamp(dot(eye,normal),0.,1.);
+                vec3 satin=light*vec3(.95,.97,1.)*(.30+.21*grazing)*mix(.57,1.,openness);
+                reflected=mix(reflected,satin,.73*near_weight);
+            }
+        }
         float shade=gallery_joint(point,n);
         dye*=1.-shade;
         reflected*=1.-shade*.80;
@@ -57,9 +75,7 @@ void infrastructure_surface(vec3 point, vec3 n, vec3 eye, vec3 pigment, int kind
     metal=stone ? .035 : brace ? .70 : .77;
     vec3 ray=reflect(-eye,normal);
     float grazing=1.-clamp(dot(eye,normal),0.,1.);
-    vec2 sky_uv=vec2(atan(ray.z,ray.x)/TAU+.5,acos(clamp(ray.y,-.9999,.9999))/PI);
-    vec3 code=textureLod(pier_surroundings,sky_uv,stone ? 3.5 : 2.6).rgb;
-    vec3 incident=mix(harbour_reflected_light(ray),4.*code*code,.67);
+    vec3 incident=mix(harbour_reflected_light(ray),harbour_panorama(ray,stone ? 3.5 : 2.6),.67);
     vec3 tint=stone ? vec3(.92,.95,1.) : brace ? vec3(.88,.95,1.) : vec3(1.,.79,.50);
     float spec=stone ? .024+.17*grazing*grazing : .26+.22*grazing*grazing;
     reflected=incident*tint*spec*mix(.56,1.,openness);

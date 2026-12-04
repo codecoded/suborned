@@ -5,6 +5,7 @@ import * as T from "three";
 import { cyl, paint as p } from "./kit.js";
 import { oval, shell } from "./sections.js";
 import { finish } from "./architectural-finishes.js";
+import { canopyBand, carvedShaft } from "./records-portal-profiles.js";
 
 const lapis = 0x213e66;
 function archivolt(outside, inside, depth) {
@@ -18,22 +19,6 @@ function archivolt(outside, inside, depth) {
 }
 function frontDisc(k, x, y, z, r, thickness, colour) {
     k.put(cyl(r, r, thickness, 36).rotateX(Math.PI / 2), x, y, z, colour);
-}
-
-// Each shaft is a stack of turned limestone drums. The unwrap closes against
-// the wall. Two metres of U per shaft identify its quarry cut. The exporter
-// maps the 16 m V offset to -18, outside the pier and footing UV ranges.
-function limestoneShaft(height, cut) {
-    const top = .21, foot = .23;
-    const mesh = cyl(top, foot, height, 12).rotateY(Math.PI);
-    const {position, normal, uv} = mesh.attributes;
-    for (let i=0; i<uv.count; i++) {
-        if (Math.abs(normal.getY(i)) > .7) continue;
-        const v = uv.getY(i);
-        const radius = foot + (top-foot)*v;
-        uv.setXY(i, cut*2 + uv.getX(i)*2*Math.PI*radius, 16 + position.getY(i)+height/2);
-    }
-    return mesh;
 }
 
 export function recordsPortal(k, x, front, w) {
@@ -65,9 +50,9 @@ export function recordsPortal(k, x, front, w) {
         const height = top - 4.42;
         k.block(x + dx, (4.3 + top - 0.12) / 2, front - 0.54, 0.74, height, 0.1, 0x536c77, 0, { window: true });
     }
-    k.block(x, 4.14, front + 1.12, 11.8, 0.42, 4.5, p.metal, 1.85);
-    k.block(x, 3.87, front + 1.12, 11.53, 0.16, 4.28, p.brass, 1.79);
-    k.block(x, 4.37, front + 1.06, 11.49, 0.1, 4.22, lapis, 1.73);
+    k.put(canopyBand(11.8,.42,4.5,1.85,"silver"),x,4.14,front+1.12,0xd6dbde,{surface:finish.nickel,surfaceUV:true});
+    k.put(canopyBand(11.53,.16,4.28,1.79,"brass"),x,3.87,front+1.12,p.brass,{surface:finish.bronze,surfaceUV:true});
+    k.put(canopyBand(11.49,.1,4.22,1.73,"lapis"),x,4.37,front+1.06,lapis,{surface:finish.enamel,surfaceUV:true});
     for (const dx of [-4.2, -2.1, 0, 2.1, 4.2])
         fitting(k, "ceiling", x + dx, 3.79, front + 2.25, .226);
     for (const sign of [-1, 1]) {
@@ -75,7 +60,7 @@ export function recordsPortal(k, x, front, w) {
             const px = x + sign * (w * 0.342 + i * 0.37);
             const height = 12.7 - i*.45;
             const cut = sign < 0 ? i : i+3;
-            k.put(limestoneShaft(height,cut), px, height/2, front+.06, 0xfff4e0,
+            k.put(carvedShaft(height,cut,sign,i===2), px, height/2, front+.06, 0xfff4e0,
                 {surface:finish.limestone, surfaceUV:true});
         }
     }

@@ -13,7 +13,7 @@ vec4 facing_stock(int kind, vec2 metres, bool upright, bool drum, inout vec3 dye
         origin=vec2(0.); extent=vec2(512.); span=vec2(1.66); panel=vec2(1.60,.72);
         reference=vec3(222.,206.,185.)/255.; mean=vec3(215.,200.,175.)/255.; mean_rough=.46; bevel=.26;
         if(drum) {
-            span=vec2(1.02); panel=vec2(2.,.80); seam_width=.004; bevel=.19;
+            span=vec2(1.02); panel=vec2(2.,.80); seam_width=.0035; bevel=.23;
         }
     } else if(kind==2) {
         origin=vec2(512.,0.); extent=vec2(512.); span=vec2(.79); panel=vec2(1.30,.80);
@@ -29,6 +29,8 @@ vec4 facing_stock(int kind, vec2 metres, bool upright, bool drum, inout vec3 dye
     vec2 dx=dFdx(metres),dy=dFdy(metres);
     float seam=0., lot=1.;
     if(panel.x>0.) {
+        // An 86 cm foot course meets 80 cm drums; the same bed crosses every reed.
+        if(drum) pos.y=max(.04,metres.y-.06);
         if(kind==1 && !drum) pos.x+=mod(floor(metres.y/panel.y),2.)*panel.x*.5;
         vec2 id=floor(pos/panel);
         vec2 within=fract(pos/panel);
@@ -70,11 +72,11 @@ vec4 facing_stock(int kind, vec2 metres, bool upright, bool drum, inout vec3 dye
     // uses the matched quarry sample, so pores catch light across the curve.
     if(drum) {
         vec3 honed_limestone=harbour_pigment(vec3(230.,210.,179.)/255.);
-        colour=mix(honed_limestone,colour,.45);
+        colour=mix(honed_limestone,colour,.68);
         lot=mix(1.,lot,.55);
     }
     dye*=colour/max(harbour_pigment(reference),vec3(.01))*lot;
-    float recess=kind==1 ? .33 : (kind==2 ? .25 : .27);
+    float recess=kind==1 ? (drum ? .28 : .33) : (kind==2 ? .25 : .27);
     dye*=(1.-recess*seam)*(1.-rain*(kind==1 ? .23 : .16));
     vec2 slope=(skin.rg-.5)*sign_uv+fold*.5;
     float tone=clamp(.5+dot(colour/max(harbour_pigment(mean),vec3(.01))-1.,vec3(.24,.64,.12)),0.,1.);

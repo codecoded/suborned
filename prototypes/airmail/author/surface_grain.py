@@ -1,7 +1,7 @@
 """Bake the ImageGen material source into Harbour's shared 512px GPU data texture.
 
-Run with --sources <four-swatch sheet> <walnut end grain> <awning needlework> to replace the
-offline master. Only surface_grain.png is imported into the game.
+Use --sources <four-swatch sheet> <walnut end grain> <awning needlework> for the original
+materials and --casting <satin metal> for the canopy. The game imports surface_grain.png.
 """
 import argparse
 from pathlib import Path
@@ -17,7 +17,7 @@ BORDER, OVERLAP = 16, 22
 # Outer rectangles, including the wrapping gutters. Spend more texels on side grain.
 LAYOUT = {
     "canvas": (0, 0, 256, 256),
-    "plaster": (256, 0, 256, 256),
+    "casting": (256, 0, 256, 256),
     "walnut": (0, 256, 384, 256),
     "coating": (384, 256, 128, 96),
     "end_grain": (384, 352, 128, 96),
@@ -26,7 +26,7 @@ LAYOUT = {
 # Tone contrast, shallow relief, base roughness, roughness variation.
 FINISH = {
     "canvas": (.21, 1.35, .82, .064),
-    "plaster": (.14, 1.12, .71, .086),
+    "casting": (.32, .47, .43, .12),
     "walnut": (.28, .88, .465, .088),
     "coating": (.065, .80, .46, .052),
     "end_grain": (.22, 1.05, .52, .085),
@@ -34,13 +34,15 @@ FINISH = {
 }
 
 
-def prepare(sheet_path, end_path, cloth_path):
+def prepare(sheet_path, end_path, cloth_path, casting=None):
     with Image.open(sheet_path) as im, Image.open(end_path) as end, Image.open(cloth_path) as cloth:
         sheet = im.convert("L")
         w, h = sheet.size
         # Exclude the quadrant edges. Preserve photographed pixel proportions on every crop.
         cuts = {}
-        for i, name in enumerate(("canvas", "coating", "plaster", "walnut")):
+        for i, name in enumerate(("canvas", "coating", None, "walnut")):
+            if name is None:
+                continue
             x, y = i % 2 * (w // 2), i // 2 * (h // 2)
             cuts[name] = sheet.crop((x+7, y+7, x+w//2-7, y+h//2-7))
         cuts["end_grain"] = end.convert("L")
@@ -51,10 +53,23 @@ def prepare(sheet_path, end_path, cloth_path):
         cuts["canvas"] = cloth.crop((7, 7, cw-7, round(ch*.495)))
         cuts["hem"] = cloth.crop((7, round(ch*.735), cw-7, round(ch*.928)))
         master = Image.new("L", (1024, 1024))
+        cuts["casting"] = casting if casting is not None else existing_cast()
         for name, (x, y, w, h) in LAYOUT.items():
             crop = ImageOps.fit(cuts[name], (2*w, 2*h), Image.Resampling.LANCZOS)
             master.paste(crop, (2*x, 2*y))
         master.save(SOURCE, lossless=True, method=6)
+
+
+def existing_cast():
+    with Image.open(SOURCE) as master:
+        return master.crop((512, 0, 1024, 512)).convert("L")
+
+
+def replace_cast(casting):
+    with Image.open(SOURCE) as current:
+        master = current.convert("L")
+    master.paste(ImageOps.fit(casting, (512, 512), Image.Resampling.LANCZOS), (512, 0))
+    master.save(SOURCE, lossless=True, method=6)
 
 
 def join_edge(patch, width):
@@ -104,6 +119,9 @@ def swatch(source, name):
     detail = np.clip(detail/max(high-low, .015), -1.6, 1.6)
     if name=="canvas":
         detail += .9*(gaussian_filter(detail, 2.7, mode="wrap")-gaussian_filter(detail, 15, mode="wrap"))
+    if name=="casting":
+        # Keep the bead impressions. The broad clouds in the specimen are studio illumination.
+        detail -= .58*gaussian_filter(detail, 3.8, mode="wrap")
     relief = detail-gaussian_filter(detail, 2.8, mode="wrap")
     tone, strength, base_rough, rough_var = FINISH[name]
     height = relief*strength
@@ -130,7 +148,14 @@ def build():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sources", nargs=3, type=Path, metavar=("SHEET", "CROSSCUT", "NEEDLEWORK"))
+    parser.add_argument("--casting", type=Path, help="Diffuse cast-aluminium specimen for the canopy")
     args = parser.parse_args()
+    cast = None
+    if args.casting:
+        with Image.open(args.casting) as source:
+            cast = source.convert("L")
     if args.sources:
-        prepare(*args.sources)
+        prepare(*args.sources, casting=cast)
+    elif cast is not None:
+        replace_cast(cast)
     build()
