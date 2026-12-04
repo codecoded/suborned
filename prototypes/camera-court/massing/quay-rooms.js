@@ -5,16 +5,22 @@ import { cyl } from "./kit.js";
 import { section } from "./sections.js";
 import { timberBoard } from "./surface-uv.js";
 import { finish } from "./architectural-finishes.js";
+import { relayFittings, stairLight, westWindow } from "./quay-bays.js";
 
 const lapis=0x173858, blue=0x324756, walnut=0x684033, bronze=0x765134, gold=0xd8ab62, ivory=0xead4a3;
 export function classifyBay(t, level, x, z) {
-    const [north,south,west] = t, bow=t[6];
+    const [,south,west] = t, bow=t[6];
     const court = Math.abs(x-west)<.0001;
     if (!level) {
         if (court && z> -3.9 && z<.52) return {opening:[.05,5.42]};
         if ((court && z>.84) || (z>south-bow && x<.54)) return {opening:[.42,7.91], glazed:true};
-    } else if (court && z>north+.67 && z<south-bow) {
-        return {opening:level===1?[10.68,15.88]:[17.45,20.52], glazed:true};
+    } else {
+        const [a,b,lo,hi]=westWindow(t,level);
+        if (court && z>a && z<b) return {opening:[lo,hi], glazed:true, inset:level===1?.29:.20};
+        if (level===1 && Math.abs(x-t[3])<.0001) {
+            if (z>stairLight[0] && z<stairLight[1]) return {opening:[t[4]+.07,t[5]-.20], glazed:true, inset:.12};
+            return {plain:true};
+        }
     }
     return {plain:x<west+.22 || (z>south-bow && x<1.36)};
 }
@@ -127,32 +133,43 @@ export function quayRooms(k,x,z,tiers) {
         put(cyl(.13,.24,.115,12),-.49,2.92,s,gold,finish.bronze);
     }
 
+    relayFittings(put,box,bar);
     for(const [i,t] of tiers.entries()) {
         if(!i)continue;
-        const [n,s,w]=t, a=n+.67, b=s-t[6], lo=i===1?10.68:17.45, hi=i===1?15.88:20.52;
-        for (const u of [a,b-.095]) box(u,u+.095,w-.045,w+.23,lo,hi,lapis);
-        for (const h of [lo,hi-.095]) box(a,b,w-.045,w+.23,h,h+.095,lapis);
+        const [n,s,w,e]=t, [a,b,lo,hi]=westWindow(t,i);
+        if(i===1) {
+            // The relay room runs right through to the east stair light. The half landing
+            // and last flight need that depth, including the return behind the west jamb.
+            for (const u of [n+.08,s-.18]) box(u,u+.10,w+.09,e-.06,t[4],t[5]-.12,0xba9977,finish.render);
+            const [left,right]=stairLight, sill=t[4]+.07, head=t[5]-.20;
+            for (const [u,v] of [[n+.09,left],[right,s-.08]]) box(u,v,e-.14,e-.05,t[4],t[5]-.12,0xc4a583,finish.render);
+            for (const u of [left,right-.065]) box(u,u+.065,e-.14,e+.018,sill,head,bronze,finish.bronze);
+            for (const h of [sill,13.206,head-.07]) box(left,right,e-.14,e+.018,h,h+.07,bronze,finish.bronze);
+            for (const u of [left+.57,right-.55]) bar([u,e-.10,sill],[u,e-.10,head],.025,gold);
+            // The pair of landing lamps sits behind the nickel blind, above the clear view.
+            for(const fraction of [.34,.74]) {
+                const u=a+(b-a)*fraction;
+                box(u-.39,u+.39,w+.84,w+1.05,lo+.13,lo+.92,walnut,finish.walnut);
+                bar([u,w+.89,hi-.30],[u,w+.89,hi-.73],.022,bronze);
+                put(cyl(.085,.19,.12,12),w+.89,hi-.77,u,gold,finish.bronze);
+                put(cyl(.17,.135,.05,12),w+.89,hi-.85,u,ivory,finish.porcelain);
+            }
+            continue;
+        }
         box(a,b,w+.08,w+1.57,lo,lo+.11,walnut,finish.walnut);
         box(a,b,w+.08,w+1.57,hi-.11,hi,0xd4bda0,finish.porcelain);
         box(a,b,w+1.54,w+1.64,lo,hi,0x9d8971,finish.render);
         for(const u of [a,b-.09]) box(u,u+.09,w+.10,w+1.56,lo,hi,0xb09e84,finish.render);
-        for(let j=0;j<4;j++) box(a+.09,b-.09,w+.018,w+.22,hi-.23-j*.14,hi-.19-j*.14,bronze,finish.bronze);
-        for(const at of [.29,.66]) {
-            const u=a+(b-a)*at;
-            bar([u,w+.055,lo+.09],[u,w+.055,hi-.09],.023,bronze);
-        }
         // Back wall instruments sit above the real slab on the control level.
         box(a+.29,b-.32,w+.57,w+1.46,lo+.12,lo+1.00,walnut,finish.walnut);
         box(a+.28,b-.30,w+.54,w+1.50,lo+1.00,lo+1.10,gold,finish.bronze);
-        if(i===2) {
-            box(a+.31,b-.32,w+1.35,w+1.54,lo+1.07,hi-.34,lapis);
-            const split=a+(b-a)*.61;
-            print(a+.40,split-.07,w+1.33,lo+1.16,hi-.43,[.005,.268,.639,.992]);
-            print(split+.04,b-.39,w+1.33,lo+1.32,hi-.52,[.666,.28,.985,.975]);
-            const mid=(split+.04+b-.39)/2;
-            bar([mid,w+1.305,lo+1.37],[mid+.20,w+1.305,hi-.82],.023,0x9f322a,finish.enamel);
-            box(a+.73,a+1.17,w+.27,w+.61,lo+.39,lo+.52,walnut,finish.walnut);
-            box(a+.73,a+1.17,w+.22,w+.28,lo+.49,lo+1.04,bronze,finish.bronze);
-        }
+        box(a+.31,b-.32,w+1.35,w+1.54,lo+1.07,hi-.34,lapis);
+        const split=a+(b-a)*.61;
+        print(a+.40,split-.07,w+1.33,lo+1.16,hi-.43,[.005,.268,.639,.992]);
+        print(split+.04,b-.39,w+1.33,lo+1.32,hi-.52,[.666,.28,.985,.975]);
+        const mid=(split+.04+b-.39)/2;
+        bar([mid,w+1.305,lo+1.37],[mid+.20,w+1.305,hi-.82],.023,0x9f322a,finish.enamel);
+        box(a+.73,a+1.17,w+.27,w+.61,lo+.39,lo+.52,walnut,finish.walnut);
+        box(a+.73,a+1.17,w+.22,w+.28,lo+.49,lo+1.04,bronze,finish.bronze);
     }
 }

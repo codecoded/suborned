@@ -72,6 +72,7 @@ export function writeLayout(path) {
             ["Records Steps", [-.45,1.42,-1.55], -23.73,16.16,9.70],
             ["Atlas Daily", [-58.50,.86,-24.03], 32.89,18.76,8.36],
             ["Lido Poolside", [28.77,.69,126.86], -44.58,20.21,12.48],
+            ["Quay Exchange", [-35.925,15.27,-1.725], -67.74,4.08,14.49],
         ].map(([name,focus,yaw,pitch,distance]) => ({name,camera:{focus,yaw,pitch,distance,bias:0,minimumDistance:3}}))],
         streetTops,
         decks: surfaces.slice(1),

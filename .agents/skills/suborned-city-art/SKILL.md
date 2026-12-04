@@ -25,6 +25,8 @@ Choose real material stock or generate a neutral ImageGen specimen. Carry its ph
 
 Capture the previous and revised builds with the same camera, projection, viewport, daylight and grade. Inspect the player’s usual squad view and the angle that exposes the complaint. A grazing view shows a hard corner. A top-down view exposes misplaced paving details. Move across an LOD boundary and watch the identity cues, such as stocked shelves, a sign or a roof fin. Carry them into the cheaper mesh at their visible size.
 
+When the full model reads better than the game, export the closest mesh from the packed player. Render it beside the authoring model using the same camera, neutral material, glass and lights. Follow sightlines into windows and check the depth of frames, landings and fittings. Transfer the source shapes that explain the building, then check them again in the actual street light. Report studio staging and playable asset costs separately.
+
 Show the detail at phone-readable size. The crop tool uses a rectangle in the previous screenshot’s pixels. For a differently framed concept, supply its own rectangle with `--concept-crop`. Inspect the images and correct visible misses before delivery. Run with Python and Pillow from the skill directory. [Matched crop tool](scripts/compare_crop.py)
 
 ```sh

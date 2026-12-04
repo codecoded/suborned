@@ -204,6 +204,10 @@ func _ready():
             n.material_override=preload("res://records/cafe_walnut.tres")
             n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         elif String(n.name).begins_with("liftglass_"): n.material_override=lift_glass
+        elif section=="quay_house" and String(n.name).begins_with("glass_"):
+            var display_glass=ShaderMaterial.new()
+            display_glass.shader=preload("res://records/quay_glass.gdshader")
+            n.material_override=display_glass
         elif String(n.name).begins_with("water_"): n.material_override=inlet if section=="harbour_inlet" else water
         elif String(n.name).begins_with("arcade_"): n.material_override=clock_glass
         elif String(n.name).begins_with("opal_"):

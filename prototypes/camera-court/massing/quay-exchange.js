@@ -5,6 +5,7 @@ import { paint, cyl } from "./kit.js";
 import { finish } from "./architectural-finishes.js";
 import { section } from "./sections.js";
 import { quayRooms, classifyBay } from "./quay-rooms.js";
+import { stairLight, westWindow } from "./quay-bays.js";
 import { heights } from "./plan.js";
 import { stairSection } from "./stair-plan.js";
 
@@ -191,7 +192,8 @@ export function quayMetalwork(tiers, out) {
 function facade(out, t, previous, level) {
     // These stations are the jambs of the actual rooms. Their glazing is recessed
     // behind the modelled reveals and stays in one transparent building batch.
-    const frontJambs = level ? [t[0] + .67, t[1] - t[6]] : [-3.90, .52, .84, t[1] - t[6]];
+    const frontJambs = level ? westWindow(t,level).slice(0,2) : [-3.90, .52, .84, t[1] - t[6]];
+    if (level===1) frontJambs.push(...stairLight);
     const path = perimeter(t, frontJambs, !level);
     const bins = new Map();
     function panel(stock, a, b, lowA, lowB, hiA, hiB, u, next, inset = 0) {
@@ -214,11 +216,37 @@ function facade(out, t, previous, level) {
             const [sill,head] = bay.opening;
             panel("clay",a,b,baseA,baseB,sill,sill,u,next);
             panel("clay",a,b,head,head,topA,topB,u,next);
-            if (bay.glazed) panel("glass",a,b,sill,sill,head,head,u,next,.055);
+            if (bay.glazed) panel("glass",a,b,sill,sill,head,head,u,next,bay.inset ?? .055);
         } else panel(bay.plain?"clay":"windows",a,b,baseA,baseB,topA,topB,u,next);
         u=next;
     }
     for (const [stock,{vs,ns,uv,ids}] of bins) out(stock,geometry(vs,ids,uv,ns));
+    if (level) {
+        const [left,right,low,high]=westWindow(t,level);
+        const vs=[], ns=[], uv=[], ids=[];
+        // Fill the four spandrels outside the .40 m curved frame in fired clay.
+        // Use the same developed U as the adjacent ashlar and point the faces west.
+        let startU=0;
+        for(let i=1;i<path.length && path[i-1].z<left-.00001;i++) {
+            startU+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);
+        }
+        function vertex(along,y) {
+            vs.push(t[2],y,along);ns.push(-1,0,0);uv.push((startU+along-left)/3.05,y/3.75);
+        }
+        for(const [z,h,sz,sh] of [[left,low,1,1],[right,low,-1,1],[right,high,-1,-1],[left,high,1,-1]]) {
+            const offset=vs.length/3;
+            vertex(z,h);
+            for(let j=0;j<=6;j++) {
+                const angle=j*Math.PI/12;
+                vertex(z+sz*.40*(1-Math.cos(angle)),h+sh*.40*(1-Math.sin(angle)));
+                if(j) {
+                    const a=offset+j,b=a+1;
+                    ids.push(...(sz*sh>0?[offset,b,a]:[offset,a,b]));
+                }
+            }
+        }
+        out("clay",geometry(vs,ids,uv,ns));
+    }
 }
 
 export function quayHouse(k, x, z, width, length, height) {
