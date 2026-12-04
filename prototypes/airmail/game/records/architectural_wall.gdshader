@@ -99,11 +99,16 @@ void fragment() {
     bool dwelling=tower_bays && UV.x<-.5;
     bool service=tower_bays && UV.y<-.5;
     vec2 wall_uv=vec2(dwelling?-1.-UV.x:UV.x,service?-1.-UV.y:UV.y);
-    bool clay=exchange_clad && abs(n.y)<.45;
+    bool transfer=exchange_clad && finish==3;
+    bool clay=exchange_clad && !transfer && abs(n.y)<.45;
     if(clay) exchange_surface(wall_uv,n,eye,openness,dye,shaped,rough,metal,reflected);
     else infrastructure_surface(point,n,eye,pigment,facing_kind,openness,wall_uv,dye,shaped,rough,metal,reflected);
     if(scuff_centre.w>0.) wall_contact(point,n,finish==1 || finish==2 || finish==6,dye,rough);
-    if(tower_bays) {
+    if(transfer) {
+        dye=texture(fitting_albedo,UV).rgb*mix(.84,1.,openness);
+        rough=.42; metal=.12;
+    }
+    if(tower_bays && (!exchange_clad || finish==1)) {
         vec4 bay=texture(storeys,wall_uv);
         if(clay) dye=mix(dye,pigment,bay.a);
         dye=mix(dye*bay.rgb,bay.rgb*vec3(.96,1.01,1.035),bay.a*.72);

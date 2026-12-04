@@ -219,6 +219,8 @@ func _ready():
                 if section=="quay_house":
                     dedicated.set_shader_parameter("exchange_clad",true)
                     dedicated.set_shader_parameter("exchange_ironspot",preload("res://records/quay_ironspot.webp"))
+                    # The tower's printed plates occupy the same sampler as the viaduct fittings.
+                    dedicated.set_shader_parameter("fitting_albedo",preload("res://records/quay_transfers.webp"))
                 if workrooms.has(section):
                     var room=workrooms[section]
                     dedicated.set_shader_parameter("workroom_origin",Vector4(room.centre[0],room.centre[1],room.centre[2],room.tile))

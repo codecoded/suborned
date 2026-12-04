@@ -1,7 +1,7 @@
 #include "res://records/gallery_contact.gdshaderinc"
 // Local UVs below -8 identify stock developed around a pier or a skywalk brace.
 // Untagged geometry in these opaque sector draws keeps its architectural finish.
-uniform sampler2D pier_colour : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D fitting_albedo : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D pier_tooling : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D pier_surroundings : filter_linear_mipmap, repeat_enable;
 
@@ -16,7 +16,8 @@ void infrastructure_surface(vec3 point, vec3 n, vec3 eye, vec3 pigment, int kind
         out float rough, out float metal, out vec3 reflected) {
     if (surface_uv.y > -8. || surface_uv.y < -9. || kind < 3 || kind > 5) {
         clad_surface(point,n,eye,pigment,kind,openness,surface_uv,dye,normal,rough,metal,reflected);
-        if(kind==4 && surface_uv.y < -33.99) {
+        bool gilt=kind==5 && surface_uv.y < -49.99;
+        if((kind==4 && surface_uv.y < -33.99) || gilt) {
             // Satin metal carries a broad image of the actual Harbour around the turn.
             float metres_per_pixel=max(length(dFdx(point)),length(dFdy(point)));
             float near_weight=1.-smoothstep(.018,.05,metres_per_pixel);
@@ -24,7 +25,8 @@ void infrastructure_surface(vec3 point, vec3 n, vec3 eye, vec3 pigment, int kind
                 vec3 ray=reflect(-eye,normal);
                 vec3 light=harbour_panorama(ray,mix(2.6,4.6,rough));
                 float grazing=1.-clamp(dot(eye,normal),0.,1.);
-                vec3 satin=light*vec3(.95,.97,1.)*(.30+.21*grazing)*mix(.57,1.,openness);
+                vec3 tint=gilt ? vec3(1.,.80,.56) : vec3(.95,.97,1.);
+                vec3 satin=light*tint*(.30+.21*grazing)*mix(.57,1.,openness);
                 reflected=mix(reflected,satin,.73*near_weight);
             }
         }
@@ -61,7 +63,7 @@ void infrastructure_surface(vec3 point, vec3 n, vec3 eye, vec3 pigment, int kind
     rough=mean_rough;
     if (detail>0.) {
         float lod_guard=min(1.,5./max(footprint,.001));
-        vec3 stock=textureGrad(pier_colour,uv,dx*lod_guard,dy*lod_guard).rgb;
+        vec3 stock=textureGrad(fitting_albedo,uv,dx*lod_guard,dy*lod_guard).rgb;
         vec3 tooling=textureGrad(pier_tooling,uv,dx*lod_guard,dy*lod_guard).rgb;
         dye=mix(dye,stock,detail);
         rough=mix(rough,tooling.b,detail);

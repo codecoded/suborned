@@ -1,10 +1,10 @@
 import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
-import { section, vault, shell, chamfer, rounded } from "./sections.js";
+import { section, vault, shell, chamfer } from "./sections.js";
 import { recordsPortal } from "./records-flagship.js";
 import { cornerCafe } from "./corner-cafe.js";
-import { civic, heights, masses, ticketHall } from "./plan.js";
-import { stairSection } from "./stair-plan.js";
+import { masses, ticketHall } from "./plan.js";
+import { quayHouse } from "./quay-exchange.js";
 import { terraces } from "./terraces.js";
 
 // All positions below are relative to the existing parcel. The visible walls
@@ -225,28 +225,6 @@ function dispatch(k, x, z, w, d, h) {
     ];
     k.put(section(hood, d + 0.13), x, 0, z, p.cap);
 }
-function quayHouse(k, x, z, w, d, h) {
-    const end = [
-        [0, w, d],
-        [h * 0.46, w, d],
-        [h * 0.46, w * 0.82, d * 0.8, 0, -d * 0.08],
-        [h * 0.78, w * 0.82, d * 0.8, 0, -d * 0.08],
-        [h * 0.78, w * 0.59, d * 0.61, 0, -d * 0.16],
-        [h, w * 0.59, d * 0.61, 0, -d * 0.16],
-    ];
-    k.put(shell(rounded, end), x, 0, z, p.stone, { tower: true, floors: true });
-    k.block(x - w * 0.32, h * 0.51, z - d * 0.34, w * 0.27, h * 1.02, d * 0.21, p.plaster, 0.25);
-    for (const [f, width, depth, offset] of [
-        [0.46, 1, 1, 0],
-        [0.78, 0.84, 0.84, -0.08],
-    ])
-        k.block(x, h * f, z + d * offset, w * width + 0.26, 0.39, d * depth + 0.28, p.cap, w * 0.35);
-    const soffit = heights[2] - stairSection.deckDepth, bearingZ = z - d * .16;
-    const capDepth = .36, rise = soffit - capDepth - h;
-    k.block(x, h + rise / 2, bearingZ, w * .46, rise, d * .29, p.stone, .16);
-    k.block(x, soffit - capDepth / 2, bearingZ, civic.decks[1][2] - .6, capDepth, d * .32, p.cap, .13);
-}
-
 export function frontages(k, plots = masses, furnishedCafe = false) {
     const cafe = plots.find((m) => m.id === "cafe");
     if (cafe) {

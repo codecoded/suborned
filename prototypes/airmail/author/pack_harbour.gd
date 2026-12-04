@@ -109,6 +109,7 @@ func _initialize():
         var geo: ArrayMesh
         var reduce_mesh = kind in ["hardware","viaduct"] and section!="liftcar"
         if kind=="opal" and section!="cafe_edge": reduce_mesh=true
+        if section=="quay_house" and kind=="solid": reduce_mesh=true
         if reduce_mesh:
             # A distant punched post can cover a single pixel. Build index LODs per
             # existing sector so close fittings keep their eyes without city-wide cost.
@@ -176,9 +177,10 @@ func matches_file(source: Node3D, path: String) -> bool:
     for mesh in meshes:
         var address=source.get_path_to(mesh)
         var other=installed.get_node_or_null(address)
-        if other and String(mesh.name).begins_with("railway_"):
-            if mesh.mesh.get("_surfaces")[0].lods != other.mesh.get("_surfaces")[0].lods:
-                push_error("Guideway LODs differ at "+str(address))
+        var check_lods = String(mesh.name).begins_with("railway_") or (mesh.get_parent().name=="quay_house" and String(mesh.name).begins_with("solid_"))
+        if other and check_lods:
+            if mesh.mesh.get("_surfaces")[0].get("lods",[]) != other.mesh.get("_surfaces")[0].get("lods",[]):
+                push_error("Mesh LODs differ at "+str(address))
                 good=false
                 break
         if other==null or mesh.mesh.surface_get_arrays(0)!=other.mesh.surface_get_arrays(0) or mesh.transform!=other.transform:

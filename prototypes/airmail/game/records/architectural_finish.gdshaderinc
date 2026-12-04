@@ -60,7 +60,8 @@ void clad_surface(vec3 position, vec3 n, vec3 eye, vec3 pigment, int kind, float
         }
         if(band) {
             if(surface_uv.y < -41.99) {
-                metres=vec2(surface_uv.x,-42.-surface_uv.y);
+                float origin=surface_uv.y < -49.99 ? -50. : -42.;
+                metres=vec2(surface_uv.x,origin-surface_uv.y);
             } else {
                 // Perimeter length and developed sheet height survive the sector merge.
                 metres=vec2(surface_uv.x,-34.-surface_uv.y);
