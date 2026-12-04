@@ -42,6 +42,16 @@ Crown Avenue looks west through the gold observation towers to the 252 m Crown T
 
 On the M4 Air, Chrome at 1280 × 720 held 60.0 fps on the second and third camera orbits at Crown Circus, Crown Avenue and Harbour Roofs. At Crown Circus the first orbit averaged 57.6 fps against 59.2 in the previous build. The first pass on the new Crown Avenue view averaged 45.5 fps with one 617 ms frame. The compressed browser game data grew by 2.76 MB.
 
+### First turn at Atlas Daily
+
+The web loader downloads and decompresses the full Godot game pack before play. The earlier build still linked 72 WebGL programs on the first turn at Atlas Daily. The loader now draws the opening street, including the squad outlines, with the simulation paused. After the opening draw it has eight seconds to try the other three bearings and eight district views. It finishes the draw in progress and restores the player's camera before revealing the street.
+
+In fresh Chrome profiles on the M4 Air at 1280 × 720, the worst frame of the first turn fell from 816.6 to 33.4 ms. Graphics preparation occupied 7.23 seconds of the 12.58-second cold start. Over 9,280 frames of turns and travel the new build linked zero additional programs, uploaded zero compressed textures and requested zero game packs or textures. Eight frames still exceeded 50 ms. The longest took 516.7 ms on the return through the district. The cause of that later pause is unresolved. On the M5 Max Studio the six-part route peaked at 16.8 ms. [Play the measured view](https://records-office.suborned-controls.pages.dev/?look=atlas-daily)
+
+With Playwright Core installed, run `node prototypes/airmail/author/harbour_first_use.cjs <game-url> <result.json>` on the test Mac. It records displayed frame intervals, shader links, compressed texture uploads and asset requests during the first turn, repeat and return journey. Add `--soak` for three extra laps totalling 7,200 frames.
+
+The probe also times the game's drawing callback and the gap before the next one. On a second 9,280-frame Air run, the worst interval was 116.7 ms. The preceding callback occupied 123 ms of wall time and the gap between callbacks was 2.8 ms. All 29 intervals over 50 ms were clear of observed IndexedDB save writes. Separating game work from graphics-driver waits inside that callback needs a trace.
+
 ## Run from the repository root
 
 ```sh
@@ -61,6 +71,8 @@ mkdir "$work/web"
 bun run guard godot --headless --path "$work/game" --export-release Web "$work/web/index.html"
 python3 prototypes/airmail/author/office_web.py "$work/web" "$work/publish"
 ```
+
+When shipping the signed Mac ZIP alongside the browser game, pass its path with `--mac-archive` on the last command. The packager keeps the current and previous sets of download parts so a player can finish a download that started before an update.
 
 The transit test takes all four agents upstairs, saves during a lift ride, transfers between decks, changes an order on the descent and walks beneath the gallery. The mission test walks through all three doors from the street and back, saves inside each room, moves the whole squad into dispatch and verifies the cameras and patrol controls. It also restores positions saved against the two earlier office layouts. It plays all three routes, crosses the shift change, restores an in-flight handoff, escorts the councillor and completes post-handover favours. The browser test serves the release over loopback, opens the journal and measures frames in which WebGL actually issued a draw. [Measured scene and browser results](handover-results.json)
 

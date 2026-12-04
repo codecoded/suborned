@@ -116,7 +116,7 @@ func _ready():
     stone.set_shader_parameter("modules",preload("res://records/harbour_courses.jpg"))
     stone.set_shader_parameter("module_finish",preload("res://records/harbour_course_finish.png"))
     stone.set_shader_parameter("aggregate",preload("res://assets/finish_pavement.png"))
-    stone.set_shader_parameter("terrazzo",preload("res://records/terrazzo_chips.jpg"))
+    stone.set_shader_parameter("quarry",preload("res://records/cut_stone.png"))
     stone.set_shader_parameter("inlays",preload("res://records/district_inlays.png"))
     set_floor_light(stone)
     var bounds=layout.HARBOUR.data.paving.bounds

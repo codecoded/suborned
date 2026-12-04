@@ -1,28 +1,25 @@
-"""Bake periodic sun caustics and an opaque citrus-leaf colour tile for Sunset Lido."""
+"""Bake refracted sunlight and an opaque citrus-leaf colour tile for Sunset Lido."""
 
 import argparse
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from scipy.spatial import cKDTree
 from harbour_stock import seamless
 
 records = Path(__file__).resolve().parents[1] / "game/records"
+sunlight = Path(__file__).with_name("lido_water_light.webp")
 
 
-def caustics():
-    size = 512
-    y, x = np.mgrid[:size, :size] / size
-    rng = np.random.default_rng(381)
-    sites = (np.indices((9, 9)).reshape(2, -1).T + rng.uniform(0.14, 0.86, (81, 2))) / 9
-    # All warp frequencies are integer cycles across the tile, including at the seam.
-    u = x + 0.016 * np.sin(2 * np.pi * (3 * y + x)) + 0.006 * np.sin(2 * np.pi * (6 * x - 4 * y))
-    v = y + 0.014 * np.sin(2 * np.pi * (2 * x - 2 * y)) + 0.007 * np.cos(2 * np.pi * (5 * y + x))
-    dist = cKDTree(sites, boxsize=1).query(np.stack((u % 1, v % 1), axis=-1), k=2)[0]
-    edge = (dist[:, :, 1] - dist[:, :, 0]) * 9
-    thread = 0.70 * np.exp(-((edge / 0.037) ** 2)) + 0.30 * np.exp(-((edge / 0.095) ** 2))
-    light = 0.65 + 0.35 * np.sin(2 * np.pi * (u + 2 * v)) ** 2
-    Image.fromarray(np.uint8(np.clip(thread * light, 0, 1) * 255)).save(records / "lido_caustics.png")
+def caustics(source=None):
+    if source:
+        with Image.open(source) as image:
+            seamless(image.convert("L"), 768, 768).save(sunlight, lossless=True, method=6)
+    with Image.open(sunlight) as master:
+        capture = np.asarray(master.convert("L").resize((512,512), Image.Resampling.LANCZOS), dtype="f")
+    # Keep dim refracted bands between the brighter cusps in the linear light mask.
+    dark, crest = np.percentile(capture, (3., 99.7))
+    light = np.clip((capture-dark)/(crest-dark), 0., 1.)**.90
+    Image.fromarray(np.uint8(np.rint(light * 255))).save(records / "lido_caustics.png", optimize=True)
 
 
 def foliage(source):
@@ -38,7 +35,9 @@ def foliage(source):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "shrub", type=Path, help="Art store source-art/DecoKit/Textures/gen/shrub_leaves_v1.png"
+        "shrub", nargs="?", type=Path, help="Art store source-art/DecoKit/Textures/gen/shrub_leaves_v1.png"
     )
-    caustics()
-    foliage(parser.parse_args().shrub)
+    parser.add_argument("--caustic-source", type=Path)
+    args = parser.parse_args()
+    caustics(args.caustic_source)
+    if args.shrub: foliage(args.shrub)

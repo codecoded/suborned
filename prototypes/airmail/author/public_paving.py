@@ -64,13 +64,16 @@ class Court:
         self.height += (height-self.height)*m
         self.coverage = np.maximum(self.coverage,m)
 
-    def flags(self, mask, origin, size, rgb, rough, tone=7.):
+    def flags(self, mask, origin, size, rgb, rough, tone=7., stock=0):
         u, v = self.x-origin[0], self.z-origin[1]
         w, d = size
         col, row = np.floor(u/w).astype("i"), np.floor(v/d).astype("i")
         key=(col*73+row*301)%1297
         u,v=u%w,v%d
-        grain=self.grain(0,u,v,key,.74)
+        grain=self.grain(stock,u,v,key,.74)
+        if stock == 2:
+            # The porphyry chips already have a strong value range at this atlas density.
+            grain *= .58
         lot=((key%11)/10.-.5)*tone
         joint=np.minimum.reduce([u,w-u,v,d-v])
         groove=cover(joint-.009,self.pixel)
@@ -119,10 +122,17 @@ def records(c, terrace):
     saw=cover(np.minimum(x%.98,.98-x%.98)-.008,px)
     saw=np.maximum(saw,cover(abs((z-.42+.125)%.25-.125)-.006,px))
     c.lay(bed,[93,48,66]+red*.91-saw[:,:,None]*16.,.43+.13*saw,.25,-.0016*saw)
-    for i,(left,back) in enumerate(((-5.28,-.54),(-4.38,-.54),(-4.38,.34))):
-        repair=cover(box(x,z,left,back,.90,.88),px)
-        stone=c.grain(2,x,z,i,1.65)
-        c.lay(repair,[157+i*7,125+i*6,111+i*6]+stone*.74,.56,.15,stone[:,:,1]*.00006)
+    # Six rose flags fill the pocket against the west cheek of the flight.
+    # The rear course butts into the plinth and the front joint meets the bottom riser.
+    terrace_left, terrace_back, _, terrace_depth = terrace["rect"]
+    cheek = flight["at"] - span / 2
+    wall_face = terrace_back + terrace_depth
+    bay_width = min(2.40, cheek - terrace_left)
+    bay_depth = flight["foot"] - wall_face
+    left = cheek - bay_width
+    bay = cover(box(c.x, c.z, left, wall_face, bay_width, bay_depth), px)
+    c.flags(bay, (left, wall_face), (bay_width / 3, bay_depth / 2),
+            (144, 120, 120), .55, tone=8., stock=2)
 
 
 def exchange(c):

@@ -1,6 +1,7 @@
 shader_type spatial;
 #include "res://records/harbour_floor_light.gdshaderinc"
 #include "res://records/gallery_contact.gdshaderinc"
+#include "res://records/quarried_surfaces.gdshaderinc"
 
 // Civic courses follow the plan in metres. Each district and the upper walkways
 // share a course atlas with two registered public entrances. Finish alpha addresses sealer and brass.
@@ -14,7 +15,6 @@ uniform sampler2D finish : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D modules : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D module_finish : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D aggregate : filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D terrazzo : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D inlays : filter_linear_mipmap, repeat_disable;
 
 varying vec3 metres;
@@ -114,8 +114,19 @@ void fragment() {
             surface.b = mix(surface.b,.78,residue*.90);
             seal *= 1.-.76*residue;
         }
-        float cast = seal*(upstairs ? .68 : smoothstep(.012,.095,stone.g-stone.r));
-        if (cast>.01) stone *= mix(vec3(1.),texture(terrazzo,p/1.28).rgb*2.,min(1.,cast*1.45));
+        float apron = at_exchange && !upstairs ? 1.-smoothstep(.32,.48,max(stone.r,max(stone.g,stone.b))) : 0.;
+        float cast = max(apron,seal*smoothstep(.012,.095,stone.g-stone.r));
+        bool poured = cast>.50;
+        // Untinted newspaper and nickel have their own fill. Let the printed
+        // chips show in the dark binder around them. A stair tread is a single cut.
+        vec2 offset = poured ? vec2(0.) : flag_offset(p,vec2(1.2));
+        if (flight) offset=fract(floor(metres.y*8.+.5)*vec2(.391,.763));
+        vec4 face = quarry_cut(p,metres_dx,metres_dy,offset,poured);
+        float figure = poured ? mix(.38,.75,apron) : (region==3 ? .83 : .98);
+        if (at_exchange && !poured) figure *= smoothstep(.0,.65,1.-seal);
+        figure *= (1.-brass)*(1.-.8*wet);
+        stone *= mix(vec3(1.),clamp(face.rgb,vec3(.32),vec3(3.6)),figure);
+        surface.b += figure*(face.a-(poured ? .48 : .40));
         stone *= 1. + (chips.b - .49)*mix(.25,.04,seal);
         vec2 slope = (surface.rg-.5)*mix(2.,1.35,seal) + (chips.rg-.5)*mix(.27,.035,seal);
         vec3 perturbed = normalize(normal_world + vec3(slope.x,0.,slope.y));
@@ -154,19 +165,23 @@ void fragment() {
             float bed = 1.-smoothstep(.004-footprint*.5,.004+footprint*.5,.5-abs(fract(row)-.5));
             line = max(line,mix(bed,.008,smoothstep(.20,.8,footprint)));
         }
-        stone *= (.81+.31*cut.b)*(1.-.23*line);
+        vec4 cut_face=quarry_cut(face,dFdx(face),dFdy(face),flag_offset(face,vec2(1.2,.72)),false);
+        stone *= mix(vec3(1.),cut_face.rgb,soffit ? .35 : .94)*(.81+.31*cut.b)*(1.-.23*line);
+        float foot=soffit ? 0. : (1.-smoothstep(.015,.34+.22*(cut.b-.49),metres.y));
+        stone *= vec3(1.)-foot*vec3(.24,.28,.34);
+        AO=1.-.22*foot;
         if (normal_world.z>.75 && metres.y<.77 && all(greaterThanEqual(p,records_stair.xy-vec2(.02)))
                 && all(lessThanEqual(p,records_stair.xy+records_stair.zw+vec2(.02)))) {
             float course=fract(metres.y/.125);
             float joint_shadow=.13*(1.-smoothstep(.03,.27,course))+.09*smoothstep(.82,.98,course);
-            stone=vec3(.55,.51,.48)*(.89+.22*cut.b)*(1.-joint_shadow-.18*line);
+            stone=vec3(.61,.56,.50)*cut_face.rgb*(1.-joint_shadow-.18*line);
         }
         if (soffit) {
             float shelter=gallery_joint(metres,normal_world);
             stone*=1.-shelter;
             AO=1.-shelter;
         }
-        surface.b = .49+.21*cut.a;
+        surface.b = clamp(cut_face.a+.10*cut.a+.09*foot,.32,.73);
         NORMAL = normalize(mat3(VIEW_MATRIX)*(normal_world+tangent*(cut.r-.5)*.15+vec3(0.,(cut.g-.5)*.15,0.)));
     }
     ALBEDO = stone*transmission;

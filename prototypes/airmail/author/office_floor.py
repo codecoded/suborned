@@ -221,7 +221,8 @@ def district_module(s, index):
         s.place(np.ones_like(x),"travertine",lambda x,z:courses(x,z,2.40,.72,period=PERIOD))
     elif index == 5:  # Sandblasted tiles retain their grip on the dry deck surrounding the pool mosaics.
         s.place(np.ones_like(x),"pool_rose",lambda x,z:courses(x,z,1.20,.90,.5,period=PERIOD))
-        s.colour *= [1.01,.974,.915]
+        # The Lido deck is a buff rose limestone. Hold its ochre component in daylight.
+        s.colour *= [.962,.946,.797]
         s.seal *= .55
         s.rough += .10
     elif index == 6:  # Large honed basalt flags in the terminal. Its aisle is in the district plan.

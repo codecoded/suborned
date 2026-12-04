@@ -119,6 +119,8 @@ func _ready():
     if running_test:
         trial = preload("res://records/office_test.gd").new()
         trial.call_deferred("run",self)
+    elif OS.has_feature("web") and "--prepare-graphics" in OS.get_cmdline_user_args():
+        preload("res://records/harbour_graphics.gd").prepare(self)
 
 func silence():
     for player in [room_tone,chime]:

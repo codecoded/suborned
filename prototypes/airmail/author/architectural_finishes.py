@@ -8,6 +8,7 @@ from scipy.ndimage import gaussian_filter
 
 from surface_grain import OVERLAP, join_edge
 from wear_transfers import PrintBed
+import quarried_surfaces
 
 AUTHOR = Path(__file__).resolve().parent
 GAME = AUTHOR.parent / "game/records"
@@ -27,6 +28,8 @@ RAIN_LOTS = {"stone": (1.60,.72,4,4,39541), "faience": (1.30,.80,3,3,39542),
 
 
 def prepare(sheet, quarry, steel):
+    quarried_surfaces.prepare(quarry)
+    quarried_surfaces.build()
     with Image.open(sheet) as source:
         w,h=source.size
         pieces={}
@@ -78,7 +81,7 @@ def make_tile(name, crop):
     # Calibrate exposure only once. Real differences between the colour channels survive the bake.
     chroma=rgb-middle-(luma-np.median(luma))[:,:,None]
     figure=(luma-np.median(luma))/max(high-low,.055)
-    strength={"stone":.169,"faience":.060,"plaster":.119,"enamel":.142,"metal":.093}[name]
+    strength={"stone":.28,"faience":.060,"plaster":.119,"enamel":.142,"metal":.093}[name]
     # A fired ivory glaze hides most of the buff body underneath it.
     colour=reference*(1.+strength*figure[:,:,None])+chroma*(.55 if name=="faience" else 1.08)
     colour=np.uint8(np.rint(colour.clip(.015,.979)*255))
@@ -119,7 +122,8 @@ def build():
     with Image.open(MASTER) as stock:
         for name,(x,y,w,h) in SLOTS.items():
             rect=((x+PAD)*2,(y+PAD)*2,(x+w-PAD)*2,(y+h-PAD)*2)
-            colour,channels=make_tile(name,stock.crop(rect))
+            face = quarried_surfaces.specimen(0) if name == "stone" else stock.crop(rect)
+            colour,channels=make_tile(name,face)
             for page,arr,scale in ((colours,colour,2),(data,channels,1)):
                 p=PAD*scale
                 padded=np.pad(arr,((p,p),(p,p),(0,0)),mode="wrap")
