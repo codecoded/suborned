@@ -12,7 +12,7 @@ const OPTIONAL_VIEW_BUDGET_MS = 8000
 static func prepare(game):
     var window: Window = game.get_window()
     if window.has_meta(&"harbour_graphics_ready"): return
-    JavaScriptBridge.eval("performance.mark('harbour-graphics-start')", true)
+    JavaScriptBridge.eval("performance.mark('harbour-graphics-start'); window.dispatchEvent(new Event('harbour-graphics-start'))", true)
     var deadline := 0
     var camera: Camera3D = game.camera
     var opening := camera.transform

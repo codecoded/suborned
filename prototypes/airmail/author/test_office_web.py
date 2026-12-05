@@ -13,8 +13,9 @@ import unittest
 PACKAGER = Path(__file__).with_name("office_web.py")
 LOADER = ('return fetch(file).then(function (response) {});'
           'let link=document.getElementById("-gd-engine-icon");const old_icon=1;')
-SHELL = ('<style></style><script>const engine = new Engine(GODOT_CONFIG);'
-         'let initializing = true;statusOverlay.remove();</script>')
+SHELL = ('<html><head><style></style></head><body><script src="index.js"></script><script>\n'
+         'const GODOT_CONFIG = {"args": []};\nconst GODOT_THREADS_ENABLED = false;\n'
+         'const engine = new Engine(GODOT_CONFIG);</script></body></html>')
 
 
 class DownloadRetention(unittest.TestCase):

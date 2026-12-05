@@ -10,6 +10,8 @@ from pathlib import Path
 import re
 import shutil
 
+from office_loader.shell import publish_art, render
+
 
 def lock_staging(site):
     # Serialize revisions that reuse the same staging path. The OS releases the
@@ -148,48 +150,12 @@ if text.count(icon) != 1:
     raise SystemExit("The Godot web icon setter changed")
 text = text.replace(icon, 'let link=document.getElementById("-gd-engine-icon");if(link && link.getAttribute("href")==="index.icon.png")return;const old_icon=')
 js = loader + text.replace(call,"return fetchOfficeAsset(file).then(function (response)")
-html = (args.export/"index.html").read_text().replace("<title>The Suborned - The Handover</title>","<title>The Handover · The Suborned</title>")
-engine_start = "const engine = new Engine(GODOT_CONFIG);"
-if html.count(engine_start) != 1:
-    raise SystemExit("The Godot web engine bootstrap changed")
-html = html.replace(engine_start, """const outlook = new URLSearchParams(location.search).get("look");
-GODOT_CONFIG.args.push("--", "--prepare-graphics");
-if (outlook && /^[a-z]+(?:-[a-z]+)*$/.test(outlook)) GODOT_CONFIG.args.push("--outlook=" + outlook);
-""" + engine_start)
-hide = "statusOverlay.remove();"
-if html.count(hide) != 1 or html.count("let initializing = true;") != 1:
-    raise SystemExit("The Godot loading overlay changed")
-html = html.replace("let initializing = true;", """let initializing = true;
-    let engineStarted = false, graphicsReady = false;
-    window.addEventListener('harbour-graphics-ready', () => {
-        graphicsReady = true;
-        if (engineStarted) setStatusMode('hidden');
-    }, {once: true});""")
-html = html.replace(hide, """engineStarted = true;
-            if (GODOT_CONFIG.args.includes('--prepare-graphics') && !graphicsReady) {
-                statusProgress.removeAttribute('value');
-                statusProgress.setAttribute('aria-label', 'Preparing city lighting');
-                statusOverlay.dataset.phase = 'Preparing city lighting';
-                return;
-            }
-            """ + hide)
-html = html.replace("</style>", """#status[data-phase]::after {
-    content: attr(data-phase);
-    position: absolute;
-    bottom: calc(10% + 1.4rem);
-    padding: .35em .8em;
-    border-radius: .2em;
-    color: #fff7df;
-    background: #182728eb;
-    font: 1rem system-ui, sans-serif;
-}
-</style>""", 1)
-if args.poster:
-    shutil.copyfile(args.poster,args.publish/"civic-records.jpg")
-    html = html.replace('src="index.png" alt=""','src="civic-records.jpg" alt="Loading the Civic Records Office"')
+revision = assets.get("index.pck", {}).get("sha256", "")[:8]
+html = render((args.export/"index.html").read_text(), revision)
+publish_art(args.publish, args.poster)
 (args.publish/"index.js").write_text(js)
 (args.publish/"index.html").write_text(html)
-(args.publish/"_headers").write_text('''/*
+headers = '''/*
   X-Content-Type-Options: nosniff
 /
   Cache-Control: no-cache
@@ -201,7 +167,15 @@ if args.poster:
   Cache-Control: no-cache
 /*.gz.bin
   Cache-Control: public, max-age=31536000, immutable
-''')
+'''
+if (args.publish/"film").is_dir():
+    headers += '''
+/film/*.m3u8
+  Content-Type: application/vnd.apple.mpegurl
+/film/*.ts
+  Content-Type: video/mp2t
+'''
+(args.publish/"_headers").write_text(headers)
 
 # Advance the manifest only once the new loader and its shell were prepared.
 write_manifest(manifest, assets)

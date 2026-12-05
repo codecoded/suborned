@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import shutil
 import struct
+import subprocess
 
 cli = argparse.ArgumentParser(description=__doc__)
 cli.add_argument("work", type=Path)
@@ -15,12 +16,21 @@ project = args.work.resolve()
 if project == source or project.is_relative_to(source):
     raise SystemExit("Stage the player outside the source project")
 project.mkdir(parents=True, exist_ok=True)
+try:
+    revision = subprocess.check_output(["git","-C",str(source),"rev-parse","--short=8","HEAD"],
+                                       text=True,stderr=subprocess.DEVNULL).strip()
+except (OSError,subprocess.CalledProcessError):
+    revision = "1.0"
 (project/"project.godot").write_text('''config_version=5
 [application]
 config/name="The Suborned - The Handover"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Suborned Civic Records"
-run/main_scene="res://records/office.tscn"
+config/version="REVISION"
+boot_splash/bg_color=Color(0.043,0.086,0.082,1)
+boot_splash/show_image=false
+run/main_scene="res://arrival/loader.tscn"
+run/main_scene.web="res://records/office.tscn"
 config/features=PackedStringArray("4.7","GL Compatibility")
 [display]
 window/size/viewport_width=1280
@@ -32,7 +42,7 @@ renderer/rendering_method="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
 lights_and_shadows/directional_shadow/size=2048
-''')
+'''.replace("REVISION",revision))
 # GDScript preloads inside scripts need explicit selection in a scenes-only export.
 # Collect the transitive art/script dependencies so the separate Parcel Court assets stay out of the player.
 needed = set()
@@ -54,6 +64,9 @@ def collect(name):
             if "uri" in img:
                 collect(str(Path(name).parent / img["uri"]))
 collect("records/office.tscn")
+web_resources = sorted(needed)
+collect("arrival/loader.tscn")
+collect("arrival/OFL-Jost.txt")
 for name in needed:
     dest = project / name
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -80,7 +93,7 @@ platform="macOS"
 runnable=true
 export_filter="resources"
 export_files=RESOURCES
-include_filter="records/*.json,roadkit/*.json"
+include_filter="records/*.json,roadkit/*.json,arrival/OFL-Jost.txt"
 exclude_filter=""
 [preset.0.options]
 binary_format/architecture="universal"
@@ -105,9 +118,10 @@ vram_texture_compression/for_mobile=false
 html/canvas_resize_policy=2
 progressive_web_app/enabled=false
 '''
-preset = preset.replace("RESOURCES","PackedStringArray(" + ", ".join(json.dumps("res://"+n) for n in sorted(needed)) + ")")
+for selection in (sorted(needed),web_resources):
+    preset = preset.replace("RESOURCES","PackedStringArray(" + ", ".join(json.dumps("res://"+n) for n in selection) + ")",1)
 pinch_script = Path(__file__).with_name("office_web_pinch.js").read_text()
-preset += 'html/head_include=' + json.dumps('<script>\n' + pinch_script + '</script>') + '\n'
+preset += 'html/head_include=' + json.dumps('<meta name="suborned-build" content="'+revision+'">\n<script>\n' + pinch_script + '</script>') + '\n'
 if args.web_template:
     preset += 'custom_template/release=' + json.dumps(str(args.web_template.resolve())) + '\n'
 (project/"export_presets.cfg").write_text(preset)

@@ -4,9 +4,10 @@ const fs = require('node:fs/promises')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 const http = require('node:http')
+const { checkArrival } = require('./office_loader/check.cjs')
 const [site, output, executablePath, playwright = 'playwright-core'] = process.argv.slice(2)
 const { chromium } = require(playwright)
-const types = {'.html':'text/html', '.js':'text/javascript', '.png':'image/png', '.jpg':'image/jpeg', '.bin':'application/octet-stream'}
+const types = {'.html':'text/html', '.js':'text/javascript', '.png':'image/png', '.jpg':'image/jpeg', '.webp':'image/webp', '.ttf':'font/ttf', '.bin':'application/octet-stream'}
 
 async function checkCamera(page) {
     const canvas = page.locator('#canvas')
@@ -58,7 +59,8 @@ async function run() {
     const browser = await chromium.launch({ executablePath, headless: true, args: ['--use-angle=metal','--enable-gpu','--enable-webgl','--disable-background-timer-throttling'] })
     const server = http.createServer(async (request,response) => {
             const url = new URL(request.url,'http://127.0.0.1')
-            const name = path.basename(url.pathname) || 'index.html'
+            const filename = path.basename(url.pathname) || 'index.html'
+            const name = url.pathname.startsWith('/arrival/') ? path.join('arrival',filename) : filename
             let body
             try { body = await fs.readFile(path.join(site,name)) }
             catch { response.writeHead(404); return response.end() }
@@ -72,6 +74,7 @@ async function run() {
     try {
         await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
         const base = 'http://127.0.0.1:'+server.address().port+'/'
+        await checkArrival(browser,base,output)
         const context = await browser.newContext({ viewport: { width:1280, height:720 }, deviceScaleFactor:1 })
         const page = await context.newPage()
         const errors = []

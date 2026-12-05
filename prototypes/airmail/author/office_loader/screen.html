@@ -1,0 +1,18 @@
+<div id="status" aria-label="The Suborned loading screen">
+    <picture class="art">
+        <source media="(max-aspect-ratio: 1/1)" srcset="arrival/cell-portrait.webp">
+        <img src="arrival/harbour-wide.webp" alt="" fetchpriority="high">
+    </picture>
+    <div class="scrim" aria-hidden="true"></div>
+    <h1 class="wordmark"><img src="arrival/wordmark.png" alt="The Suborned"></h1>
+    <div class="load-foot">
+        <div id="readout">
+            <div class="load-copy" role="status"><span id="verb">Loading</span><span class="point" aria-hidden="true">·</span><span id="place">Harbour District</span></div>
+            <span id="percent" aria-hidden="true"></span>
+        </div>
+        <div id="status-progress" role="progressbar" aria-label="Loading The Handover" aria-valuemin="0" aria-valuemax="100"><div id="progress-fill"><i></i></div></div>
+        <div id="status-notice" role="alert" hidden><span id="problem"></span><button id="retry" type="button">Try again</button></div>
+        <small class="build">The Handover · Build BUILD_ID</small>
+    </div>
+    <noscript><style>#readout,#status-progress{display:none}</style><p class="no-script">Enable JavaScript to play The Handover.</p></noscript>
+</div>
