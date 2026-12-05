@@ -109,7 +109,7 @@ func action():
 
 func can_reach(id,target):
     var start=g.people.nodes[id].position+Vector3.UP*1.22
-    var end=targets.subject(g,target)
+    var end=targets.subject(g,target,start)
     return start.distance_to(end)<=R[fighters[id].weapon+"-max-m"] and targets.clear_line(start,end)
 
 func target_order(id,target):
@@ -189,7 +189,7 @@ func wiped(): return not (alive("0") or alive("1") or alive("2") or alive("3"))
 
 func shoot(id,target):
     var f=fighters[id]
-    var at=targets.subject(g,target)
+    var at=targets.subject(g,target,g.people.nodes[id].global_position)
     var hit=targets.camera_id(target) or roll(id,target,g.people.nodes[id].position.distance_to(at))
     if clock-last_shot>R["line-lapse-s"]:
         trail+=int(R["gunfire-trail"])
@@ -201,9 +201,9 @@ func shoot(id,target):
     f.flash_end=clock+.32
     f.ready=clock+R[f.weapon+"-every-ticks"]*.1
     g.people.animate(id,"fire")
-    effects.show_shot(g,id,at,hit,"rival" if f.role=="rival" else f.weapon)
+    var contact=effects.show_shot(g,id,target,at,hit,"rival" if f.role=="rival" else f.weapon)
     var impact="hit_metal" if targets.camera_id(target) else "hit_body"
-    g.sound.cue(impact if hit else "miss",at)
+    g.sound.cue(impact if hit else "miss",contact)
     if hit:
         if targets.camera_id(target):
             g.mission.held[target.trim_prefix("eye_")]=true
@@ -236,7 +236,7 @@ func update_fighter(id,dt):
         cut_order(id)
         target=""
     if target!="":
-        var delta=targets.subject(g,target)-g.people.nodes[id].position
+        var delta=targets.subject(g,target,g.people.nodes[id].global_position)-g.people.nodes[id].position
         g.people.nodes[id].rotation.y=lerp_angle(g.people.nodes[id].rotation.y,atan2(delta.x,delta.z),1.-exp(-18.*dt))
         if clock>=f.ready:
             if not can_reach(id,target):
@@ -257,6 +257,7 @@ func advance(dt):
     clock+=dt
     effects.advance(dt)
     for id in fighters: update_fighter(id,dt)
+    effects.paint()
     for id in recover.keys():
         if clock<recover[id]: continue
         health[id]=contact_health(id)
@@ -275,6 +276,7 @@ func state():
     return {"health":health.duplicate(),"armed":armed,"recover":waits,"trail":trail,"alert":alert}
 
 func restore(data):
+    effects.clear()
     if typeof(data)!=TYPE_DICTIONARY: data={}
     alert=clampi(int(data.get("alert",0)),0,9)
     trail=maxi(0,int(data.get("trail",0)))

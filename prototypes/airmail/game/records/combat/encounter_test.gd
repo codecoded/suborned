@@ -30,6 +30,10 @@ func run(t):
     t.expect(not f.issue("") and not f.issue("councillor") and not f.issue("0"),"Open pavement, passengers and squad are protected")
     t.expect(not f.targets.clear_line(Vector3(-78,2,-24),Vector3(-78,8,-24)) or
         not f.targets.clear_line(Vector3(-18,3,-32),Vector3(-18,15,-32)),"Building geometry stops a shot")
+    var empty=f.targets.miss_contact(g,Vector3(-50,130,-6),Vector3(-50,133,-6),3.)
+    t.expect(empty.normal==Vector3.ZERO,"An unobstructed miss has no contact effect")
+    var street=f.targets.miss_contact(g,Vector3(-52,1.8,-7),Vector3(-52,-1,-7),4.)
+    t.expect(street.normal==Vector3.UP and absf(street.point.y)<.30,"Stone chips originate at surveyed pavement")
     var aim=f.targets.subject(g,victim)
     g.camera.look_at_from_position(aim+Vector3(0,3.,5.),aim)
     var pos=g.camera.unproject_position(aim)
@@ -63,10 +67,18 @@ func run(t):
     t.expect(f.effects.rigs["1"].gear.all(func(n): return not n.visible),"Holster removes all three Fixer prop pieces")
     var station="square_panel"
     var lamp=g.world.streets.lamps[station].global_position
+    t.expect(f.targets.subject(g,"eye_"+station).y>lamp.y+4.,"The square mast is struck at its raised optical head")
     g.select(3,false)
     g.people.nodes["3"].position=lamp+Vector3(2,-1.4,2)
     t.expect(f.issue("eye_"+station),"Camera is a physical alternative target")
-    step(g,2.2)
+    step(g,2.05)
+    var cards=f.effects.bursts.batch
+    t.expect(cards.count>0 and cards.multimesh.visible_instance_count>0,"Camera strike enters the shared effects batch")
+    var has_glass=false
+    for i in cards.count:
+        if cards.particles[i].tile==cards.Tile.GLASS:has_glass=true
+    t.expect(has_glass,"The camera releases lens fragments")
+    step(g,.15)
     t.expect(g.mission.held.get(station,false),"Camera fire interrupts the circuit")
     var casualty=g.snapshot()
     casualty.combat.health["1"]=0
@@ -77,5 +89,6 @@ func run(t):
     old.erase("combat")
     t.expect(g.apply_snapshot(old) and f.alive("1") and f.trail==0 and not f.fighters["1"].armed,"Earlier Handover saves open with a peaceful street")
     g.apply_snapshot(saved)
+    t.expect(cards.count==0 and not cards.visible and not f.effects.bursts.light.visible,"Loading a shift clears transient effects and their light")
     g.camera.transform=before
     print("OFFICE CELL FIRING ",t.errors)

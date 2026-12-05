@@ -1,9 +1,12 @@
 extends RefCounted
 
 var rigs = {}
-var pool = []
-var inks=[]
-var cursor = 0
+const Bursts = preload("res://records/combat/shot_bursts.gd")
+# From the forward face of each equipped mesh in its aimed pose, measured in
+# right-hand bone space. The rival carries the Scout mesh on that same socket.
+const TIPS = {"0":Vector3(-.026859,.236616,.083786),"1":Vector3(.041157,.262382,.000496),
+    "2":Vector3(.054249,.287745,-.023491),"3":Vector3(.041748,.961431,-.014872)}
+var bursts := Bursts.new()
 
 func register_actor(id,actor):
     var hand = -1
@@ -45,62 +48,47 @@ func fit_rival(id):
     equip(id,false)
 
 func setup(g):
-    var bar=BoxMesh.new()
-    bar.size=Vector3(.027,.027,1.)
-    var bead=SphereMesh.new()
-    bead.radius=.095
-    bead.height=.16
-    bead.radial_segments=8
-    bead.rings=3
-    for colour in ["#ffda85","#eeb9d9"]:
-        var ink=StandardMaterial3D.new()
-        ink.albedo_color=Color(colour)
-        ink.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
-        inks.append(ink)
-    for i in 8:
-        var pieces=[]
-        for shape in [bar,bead,bead]:
-            var n=MeshInstance3D.new()
-            n.mesh=shape
-            n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-            n.material_override=inks[0]
-            g.add_child(n)
-            n.hide()
-            pieces.append(n)
-        pieces[2].scale=Vector3.ONE*.58
-        pool.append({"beam":pieces[0],"flash":pieces[1],"contact":pieces[2],"time":0.})
+    bursts.setup(g)
 
-func show_shot(g,id,target,hit,kind):
-    var rig=rigs[id]
-    var start:Vector3=g.people.nodes[id].position+Vector3.UP*1.2
-    var direction=start.direction_to(target)
-    if rig.hand>=0:
-        var wrist=rig.skeleton.to_global(rig.skeleton.get_bone_global_pose(rig.hand).origin)
-        if wrist.distance_squared_to(start)<2.25: start=wrist
-    start+=direction*(.38 if kind=="carbine" else .18)
-    if not hit: target+=Vector3(direction.z*.50,-.29,-direction.x*.50)
-    var slot=pool[cursor]
-    cursor=(cursor+1)%pool.size()
-    var ink=inks[int(kind=="rival")]
-    for n in [slot.beam,slot.flash,slot.contact]: n.material_override=ink
-    slot.contact.global_position=target
-    slot.contact.visible=hit
-    var length=start.distance_to(target)
-    if length>.03:
-        slot.beam.global_position=(start+target)*.5
-        slot.beam.look_at(target,Vector3.RIGHT if absf(direction.y)>.98 else Vector3.UP)
-        slot.beam.scale=Vector3(1.,1.,length)
-        slot.beam.show()
-    slot.flash.global_position=start
-    slot.flash.show()
-    slot.time=.115
+func muzzle(g,id,target: Vector3) -> Vector3:
+    var actor: Node3D = g.people.nodes[id]
+    var rig = rigs[id]
+    if rig.hand >= 0:
+        var pose: Transform3D = rig.skeleton.global_transform*rig.skeleton.get_bone_global_pose(rig.hand)
+        return pose*TIPS.get(id,TIPS["0"])
+    var chest := actor.global_position+Vector3.UP*1.25
+    return chest+chest.direction_to(target)*.4
+
+func show_shot(g,id,target_id,target: Vector3,hit: bool,kind: String):
+    var start := muzzle(g,id,target)
+    var axis := start.direction_to(target)
+    # Art variation must never consume a combat roll or perturb a saved game.
+    bursts.random.seed = hash(str(id,"/",g.fire.discharges[id]))
+    var normal := -axis
+    var response := "metal" if g.fire.targets.camera_id(target_id) else "cloth"
+    if not hit:
+        var side := axis.cross(Vector3.UP).normalized()
+        var side_offset := bursts.random.randf_range(.60,.92) * (-1. if bursts.random.randf()<.5 else 1.)
+        var aim := target+side*side_offset-Vector3.UP*bursts.random.randf_range(.45,.74)
+        var contact: Dictionary = g.fire.targets.miss_contact(g,start,aim,float(g.fire.R[g.fire.fighters[id].weapon+"-max-m"]))
+        target = contact.point
+        normal = contact.normal
+        response = "air" if normal==Vector3.ZERO else "stone"
+    else:
+        # The simulation aims at the centre. Show the strike on the near surface.
+        target += normal*(.014 if response=="metal" else .17)
+    axis = start.direction_to(target)
+    bursts.flash(start,axis,kind,g.camera)
+    var arrival := bursts.tracer(start,target,kind)
+    bursts.contact(target,normal,response,arrival)
     g.sound.cue("fire_"+kind,start)
+    return target
 
 func advance(dt):
-    for slot in pool:
-        if slot.time<=0.: continue
-        slot.time-=dt
-        if slot.time<.052: slot.flash.hide()
-        if slot.time<=0.:
-            slot.beam.hide()
-            slot.contact.hide()
+    bursts.advance(dt)
+
+func paint():
+    bursts.batch.paint()
+
+func clear():
+    bursts.clear()

@@ -23,9 +23,14 @@ func name_for(g,id):
 
 func camera_id(id): return id.begins_with("eye_")
 
-func subject(g,id):
+func subject(g,id,origin:Vector3=Vector3.INF):
     if camera_id(id):
-        return g.world.streets.lamps[id.trim_prefix("eye_")].global_position
+        var lenses=g.world.streets.lenses[id.trim_prefix("eye_")]
+        var nearest:Vector3=lenses[0]
+        if origin.is_finite():
+            for point:Vector3 in lenses:
+                if origin.distance_squared_to(point)<origin.distance_squared_to(nearest): nearest=point
+        return nearest
     return g.people.nodes[id].global_position+Vector3.UP*1.12
 
 func clear_line(a:Vector3,b:Vector3):
@@ -48,11 +53,61 @@ func at_pointer(g,pos):
     for station in g.world.streets.lamps:
         var lamp=g.world.streets.lamps[station]
         if not lamp.visible: continue
-        var at=lamp.global_position
-        if g.camera.is_position_behind(at) or origin.distance_to(at)>=best: continue
-        var screen=g.camera.unproject_position(at)
-        var radius=clampf(screen.distance_to(g.camera.unproject_position(at+Vector3.UP*.32)),8.,24.)
-        if pos.distance_to(screen)<=radius and clear_line(origin,at):
-            nearest="eye_"+station
-            best=origin.distance_to(at)
+        for at:Vector3 in [lamp.global_position]+g.world.streets.lenses[station]:
+            if g.camera.is_position_behind(at) or origin.distance_to(at)>=best: continue
+            var screen=g.camera.unproject_position(at)
+            var radius=clampf(screen.distance_to(g.camera.unproject_position(at+Vector3.UP*.32)),8.,24.)
+            if pos.distance_to(screen)<=radius and clear_line(origin,at):
+                nearest="eye_"+station
+                best=origin.distance_to(at)
     return nearest
+
+# Visual misses use the street survey, elevated walking decks and the same massing
+# boxes as line of sight. An unobstructed ray has no impact to draw.
+func miss_contact(g, start: Vector3, aim: Vector3, reach: float) -> Dictionary:
+    var ray := start.direction_to(aim)
+    var end := start+ray*reach
+    var normal := Vector3.ZERO
+    for box: AABB in occluders:
+        if box.has_point(start): continue
+        var point = box.intersects_segment(start,end)
+        if point!=null and start.distance_squared_to(point)>.003:
+            end = point
+            normal = face_normal(box,end)
+    if ray.y >= -.0001: return {"point":end,"normal":normal}
+    var survey = g.world.streets.machines.contacts
+    var from_cell := Vector2i((Vector2(start.x,start.z)/4.).floor())
+    var to_cell := Vector2i((Vector2(end.x,end.z)/4.).floor())
+    var tested := {}
+    for x in range(mini(from_cell.x,to_cell.x),maxi(from_cell.x,to_cell.x)+1):
+        for z in range(mini(from_cell.y,to_cell.y),maxi(from_cell.y,to_cell.y)+1):
+            for idx in survey.cells.get(Vector2i(x,z),[]):
+                if tested.has(idx): continue
+                tested[idx] = true
+                var face = survey.faces[idx]
+                var height: float = face[1]
+                if height>=start.y or height<=end.y: continue
+                var at := start+ray*((height-start.y)/ray.y)
+                if Geometry2D.is_point_in_polygon(Vector2(at.x,at.z),face[0]):
+                    end = at
+                    normal = Vector3.UP
+    # The civic streets also have a continuous ground plane. The high floors
+    # exist only inside the walkable galleries at their respective elevations.
+    for level in g.nav.levels.HEIGHT.size():
+        var height := float(g.nav.levels.HEIGHT[level])
+        if height>=start.y or height<=end.y: continue
+        var at := start+ray*((height-start.y)/ray.y)
+        var p := Vector2(at.x,at.z)
+        if (level==0 and not g.nav.levels.walk.region_at(p).is_empty()) or (level>0 and g.nav.levels.contains(p,level)):
+            end = at
+            normal = Vector3.UP
+    return {"point":end,"normal":normal}
+
+func face_normal(box: AABB, point: Vector3) -> Vector3:
+    var centre := box.get_center()
+    var local := point-centre
+    var distances := box.size*.5-local.abs()
+    var axis := distances.min_axis_index()
+    var normal := Vector3.ZERO
+    normal[axis] = 1. if local[axis]>0. else -1.
+    return normal

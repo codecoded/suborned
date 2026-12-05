@@ -1,6 +1,7 @@
 extends RefCounted
 
 var lamps = {}
+var lenses = {}
 var machines=preload("res://records/street_machines.gd").new()
 var cabinet=preload("res://records/records_control.gd").new()
 
@@ -9,11 +10,15 @@ func equipment(w,nav,plan):
     preload("res://records/tramworks.gd").install(w)
     var group = w.group("Civic watch and control posts")
     cabinet.install(w,nav)
-    w.heritage.place(group,"SquareMast",nav.place(plan.squareMast))
+    var mast=w.heritage.place(group,"SquareMast",nav.place(plan.squareMast))
+    # Optical faces on the original three-headed Unity mast and the single pole camera.
+    lenses["square_panel"] = [mast.to_global(Vector3(-1.04,7.65,0.)),
+        mast.to_global(Vector3(.52,7.65,.90)),mast.to_global(Vector3(-.52,7.65,.90))]
     for key in plan.cameras:
         var post = plan.cameras[key]
         var direction = nav.point(post.target)-nav.point(post.at)
-        w.heritage.place(group,"PoleCamera",nav.place(post.at),atan2(direction.x,direction.y))
+        var pole=w.heritage.place(group,"PoleCamera",nav.place(post.at),atan2(direction.x,direction.y))
+        lenses["cabinet" if key=="entrance" else "bay_panel"]=[pole.to_global(Vector3(0.,2.77,.76))]
     var blink = w.paint("circuit_lamp","#69c5ad",.08,.30)
     blink.emission_enabled = true
     blink.emission = Color("#98edd6")

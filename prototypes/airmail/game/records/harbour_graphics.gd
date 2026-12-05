@@ -20,6 +20,8 @@ static func prepare(game):
     game.process_mode = Node.PROCESS_MODE_DISABLED
     var focus := Vector3(game.focus.x, game.camera_height + 1.12, game.focus.y)
     var offset := opening.origin - focus
+    var shot_cards = game.fire.effects.bursts.batch
+    shot_cards.warm_material(camera)
     for step in 4:
         if step > 0 and Time.get_ticks_msec() >= deadline: break
         var rotation := Basis(Vector3.UP, step * PI * .5)
@@ -27,6 +29,7 @@ static func prepare(game):
         game.profiles.update(game)
         await RenderingServer.frame_post_draw
         if step == 0:
+            shot_cards.clear()
             deadline = Time.get_ticks_msec() + OPTIONAL_VIEW_BUDGET_MS
             JavaScriptBridge.eval("performance.mark('harbour-opening-drawn')", true)
     for outlook in game.L.HARBOUR.data.outlooks:
