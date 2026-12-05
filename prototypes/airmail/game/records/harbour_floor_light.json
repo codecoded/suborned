@@ -1,6 +1,7 @@
 {
   "sun": {"elevation": 58, "heading": -17, "color": "#ffcab0", "energy": 0.52},
   "sky": {"color": "#bfd7f4", "energy": 0.66},
+  "linearDaylight": {"sunColor":"#ffe5d5","sunEnergy":1.36,"skyEnergy":0.47,"contrast":1.09,"saturation":1.16},
   "opalLanterns": {"color":"#ffdda5","energy":4.0},
   "clockGallery": {"floor":5.5,"glass":[0.63,0.52,0.36]},
   "shopWindows": {

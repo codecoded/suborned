@@ -46,7 +46,8 @@ var closing = false
 
 func _ready():
     running_test = "--office-test" in OS.get_cmdline_user_args()
-    reviewing = reviewing or "--office-review" in OS.get_cmdline_user_args()
+    var benchmark = "--quay-benchmark" in OS.get_cmdline_user_args()
+    reviewing = reviewing or benchmark or "--office-review" in OS.get_cmdline_user_args()
     world.layout = nav
     add_child(world)
     add_child(people)
@@ -112,6 +113,8 @@ func _ready():
     if running_test:
         trial = preload("res://records/office_test.gd").new()
         trial.call_deferred("run",self)
+    elif benchmark:
+        preload("res://records/combat/quay_benchmark.gd").run.call_deferred(self)
     elif OS.has_feature("web") and "--prepare-graphics" in OS.get_cmdline_user_args():
         preload("res://records/harbour_graphics.gd").prepare(self)
 

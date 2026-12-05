@@ -30,8 +30,9 @@ def render(raw, revision):
     # Preserve the engine's feature checks and PWA compatibility when an export
     # includes one. The standard Harbour release uses a single-thread template.
     start = '''
-const outlook = new URLSearchParams(location.search).get('look');
-GODOT_CONFIG.args.push('--', '--prepare-graphics');
+const viewParams = new URLSearchParams(location.search);
+const outlook = viewParams.get('look');
+GODOT_CONFIG.args.push('--', viewParams.get('benchmark') === 'quay' ? '--quay-benchmark' : '--prepare-graphics');
 if (outlook && /^[a-z]+(?:-[a-z]+)*$/.test(outlook)) GODOT_CONFIG.args.push('--outlook=' + outlook);
 async function enter() {
     if (typeof Engine === 'undefined') throw new Error('The game engine could not open. Check your connection and try again.');

@@ -31,6 +31,10 @@ void sky() {
         ink += body(EYEDIR,normalize(vec3(-.812,.296,-.503)),vec2(.054),vec4(.75,.5,.25,.5));
         air = mix(air,air*.60+ink.rgb*.87,ink.a*(1.-weather.a)*.89);
     }
+    // The panorama and orbital artwork store display-referred colour above white.
+#if CURRENT_RENDERER != RENDERER_COMPATIBILITY
+    air = mix(air / 12.92, pow((air + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), air));
+#endif
     if (AT_CUBEMAP_PASS) {
         air = mix(air,texture(reflections,SKY_COORDS).rgb,.24*(1.-smoothstep(-.2,.28,y)));
     }

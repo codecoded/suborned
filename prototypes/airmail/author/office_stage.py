@@ -39,6 +39,8 @@ window/stretch/mode="canvas_items"
 window/dpi/allow_hidpi=false
 [rendering]
 renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.macos.arm64="mobile"
+rendering_device/driver.macos="metal"
 textures/vram_compression/import_etc2_astc=true
 textures/vram_compression/import_s3tc_bptc=true
 lights_and_shadows/directional_shadow/size=2048

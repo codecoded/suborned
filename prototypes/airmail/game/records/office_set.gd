@@ -371,6 +371,14 @@ func lighting():
     sun.rotation_degrees = Vector3(-daylight.elevation,daylight.heading,0)
     sun.light_color = Color(daylight.color)
     sun.light_energy = daylight.energy
+    # Match the Harbour daylight reference when lights blend in linear space.
+    if RenderingServer.get_current_rendering_method() == &"mobile":
+        var grade = FLOOR_LIGHT.data.linearDaylight
+        sun.light_color = Color(grade.sunColor)
+        sun.light_energy = grade.sunEnergy
+        env.ambient_light_energy = grade.skyEnergy
+        env.adjustment_contrast = grade.contrast
+        env.adjustment_saturation = grade.saturation
     sun.shadow_enabled = true
     # Keep fine shadow texels on the walkways seen across the street at squad zoom.
     sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
