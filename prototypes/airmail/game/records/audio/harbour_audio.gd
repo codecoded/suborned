@@ -9,6 +9,7 @@ var listener = AudioListener3D.new()
 var traffic = Traffic.new()
 var pools = [[], []]
 var buses = {}
+var bus_trim = -3. if OS.has_feature("web") else 0.
 var last = {}
 var counts = {} # Populated only by the offline scene test.
 var time = 0.
@@ -31,10 +32,10 @@ func setup(game):
     for id in STOCK: STOCK[id].loop = BANK.data.cues[id].loop
     add_child(listener)
     listener.make_current()
-    if AudioServer.get_bus_index(MIX) < 0:
+    if not OS.has_feature("web") and AudioServer.get_bus_index(MIX) < 0:
         var master = add_bus(MIX)
-        # Unity's listener compressor. The bus headroom also applies to web
-        # sample playback on browsers that bypass Godot bus effects.
+        # Unity's listener compressor. Web sample buses go directly to Master
+        # and get the same headroom on each group.
         var compressor = AudioEffectCompressor.new()
         compressor.threshold = -6.
         compressor.ratio = 4.
@@ -47,9 +48,9 @@ func setup(game):
         var bus_name = "Harbour " + str(group)
         var index = AudioServer.get_bus_index(bus_name)
         if index < 0: index = add_bus(bus_name)
-        AudioServer.set_bus_send(index, MIX)
+        if not OS.has_feature("web"): AudioServer.set_bus_send(index, MIX)
         buses[group] = index
-        AudioServer.set_bus_volume_db(index, BANK.data.buses[group].db)
+        AudioServer.set_bus_volume_db(index, BANK.data.buses[group].db + bus_trim)
     for type in 2:
         for i in (12 if type else 4):
             var player = make_voice(type != 0)
@@ -178,7 +179,7 @@ func advance(dt):
     if city.running_test: return
     for group in buses:
         var row = BANK.data.buses[group]
-        var gain = row.db + dialogue_mix * row.get("duck_convo_db", 0.)
+        var gain = row.db + bus_trim + dialogue_mix * row.get("duck_convo_db", 0.)
         if absf(AudioServer.get_bus_volume_db(buses[group]) - gain) > .01:
             AudioServer.set_bus_volume_db(buses[group], gain)
     level(street, lerpf(.86, .23, interior_mix))
