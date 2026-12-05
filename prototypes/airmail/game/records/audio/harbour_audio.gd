@@ -3,6 +3,7 @@ extends Node3D
 const BANK = preload("res://records/harbour_sounds.json")
 const STOCK = preload("res://records/audio/stock.gd").CLIPS
 const Traffic = preload("res://records/audio/traffic_audio.gd")
+const MIX = "Harbour mix"
 var city
 var listener = AudioListener3D.new()
 var traffic = Traffic.new()
@@ -30,14 +31,23 @@ func setup(game):
     for id in STOCK: STOCK[id].loop = BANK.data.cues[id].loop
     add_child(listener)
     listener.make_current()
+    if AudioServer.get_bus_index(MIX) < 0:
+        var master = add_bus(MIX)
+        # Unity's listener compressor. The bus headroom also applies to web
+        # sample playback on browsers that bypass Godot bus effects.
+        var compressor = AudioEffectCompressor.new()
+        compressor.threshold = -6.
+        compressor.ratio = 4.
+        compressor.attack_us = 5000.
+        compressor.release_ms = 100.
+        AudioServer.add_bus_effect(master, compressor)
+        AudioServer.set_bus_volume_db(master, -3.)
     for group in BANK.data.buses:
         if group == "master": continue
         var bus_name = "Harbour " + str(group)
         var index = AudioServer.get_bus_index(bus_name)
-        if index < 0:
-            AudioServer.add_bus()
-            index = AudioServer.bus_count - 1
-            AudioServer.set_bus_name(index, bus_name)
+        if index < 0: index = add_bus(bus_name)
+        AudioServer.set_bus_send(index, MIX)
         buses[group] = index
         AudioServer.set_bus_volume_db(index, BANK.data.buses[group].db)
     for type in 2:
@@ -49,6 +59,12 @@ func setup(game):
     patrol = loop_voice("patrol_loop")
     traffic.setup(self)
     reset_observation()
+
+func add_bus(bus_name):
+    AudioServer.add_bus()
+    var index = AudioServer.bus_count - 1
+    AudioServer.set_bus_name(index, bus_name)
+    return index
 
 func make_voice(spatial):
     var player = AudioStreamPlayer3D.new() if spatial else AudioStreamPlayer.new()
