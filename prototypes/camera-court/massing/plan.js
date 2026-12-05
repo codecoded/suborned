@@ -85,9 +85,16 @@ export const walkways = [
     concourse.flatMap(r => cutDeck(r, marketLiftBay)),
     [...platforms.filter((s) => s.at.level === 3).map((s) => s.platform), ...upperLinks],
 ];
+// The larger Harbour Quay Exchange occupies the prototype's southern landing.
+const orbitCrossings = civic.crossings.filter(c => c.road === "orbit-walk")
+    .map(({harbourAt, ...crossing}) => harbourAt ? {...crossing, at:harbourAt} : crossing);
+export const signalCrossings = [
+    ...orbitCrossings,
+    ...rocketCrossings.map(([x,z,w,d],i) => ({road:"rocket-lane", at:[x+w/2,z+d/2], axis:"z", span:12, width:w, phase:i})),
+    ...apronCrossings.map(([x,z,w,d],i) => ({road:"apron", at:[x+w/2,z+d/2], axis:"x", span:12, width:d, phase:i})),
+];
 export const crossings = [
-    ...civic.crossings
-        .filter((c) => c.road === "orbit-walk")
+    ...orbitCrossings
         .map((c) => [c.at[0] - c.span / 2 - 1, c.at[1] - c.width / 2, c.span + 2, c.width]),
     ...rocketCrossings,
     ...apronCrossings,

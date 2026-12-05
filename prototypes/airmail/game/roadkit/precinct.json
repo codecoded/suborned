@@ -2,7 +2,7 @@
   "datum": {"walk":0,"carriageway":-0.15,"deck":9.43,"concourse":24,"cornerRadius":4,"gauge":1.435},
   "crossings": [
     {"road":"orbit-walk","at":[-26.5,-14],"span":13,"width":4,"axis":"x","phase":0},
-    {"road":"orbit-walk","at":[-26.5,1.25],"span":13,"width":2.7,"axis":"x","phase":0},
+    {"road":"orbit-walk","at":[-26.5,1.25],"harbourAt":[-26.5,-23.5],"span":13,"width":2.7,"axis":"x","phase":0},
     {"road":"starline-street","at":[-96,-23],"span":12,"width":4,"axis":"x","phase":1}
   ],
   "stop":{"name":"Fountain Quay","at":[-70.5,12],"railOffset":-2.55,"terminal":"Records shuttle"},

@@ -134,5 +134,11 @@ func detour(a,b,machines):
         if a.distance_squared_to(machine.at)<25.:close.append([machine.at,machine.radius])
     return avoid(a,b,close,.47)
 
+func restore_quay_crossing(at:Vector2) -> Vector2:
+    # The narrow crossing in layouts 1–10 landed against Quay Exchange. Put an
+    # old mid-road save on the nearest walkable kerb and retain all other points.
+    if Rect2(-34.,-.55,15.,3.6).has_point(at) and not clear(at): return restore_point(at)
+    return at
+
 func restore_point(at: Vector2) -> Vector2:
     return levels.walk.nearest(at)

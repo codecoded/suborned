@@ -50,8 +50,8 @@ test("pedestrians go around glass shafts and cross Orbit Walk at the two crossin
         const s = shaft(l);
         for (const level of l.stops) expect(canStand(s.x, s.z, level)).toBe(false);
     }
-    for (const z of [-16, -14, 1]) expect(canStand(-26, z, 0)).toBe(true);
-    for (const z of [-25, -20, -5, 5]) expect(canStand(-26, z, 0)).toBe(false);
+    for (const z of [-24, -23, -16, -14]) expect(canStand(-26, z, 0)).toBe(true);
+    for (const z of [-26, -20, -5, 1, 5]) expect(canStand(-26, z, 0)).toBe(false);
 });
 test("the cell boards a docked car, rides behind closed doors and steps back onto the landing", () => {
     const c = createCell(grid);

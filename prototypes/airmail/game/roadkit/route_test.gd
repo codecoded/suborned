@@ -18,6 +18,50 @@ func check_motor_surfaces(t,traffic):
                 mapped=extent.size.x>.8 and extent.size.y>.8
             t.expect(mapped,vehicle+tier+" keeps two-dimensional coachwork coordinates")
 
+func check_crossings(t,traffic):
+    var signals = traffic.Signals
+    t.expect(traffic.crossings.size()==6,"Six playable street crossings have signals")
+    var aspects = [signals.cycle(2.,0),signals.cycle(8.,0),signals.cycle(12.,0),signals.cycle(15.,0)]
+    t.expect(aspects[0].x==signals.WALK and aspects[1].x==signals.CLEARING and
+        aspects[2].x==signals.STOP and aspects[3].x==signals.ARRIVING,"Four distinct pedestrian indications")
+    t.expect(aspects[1].y==3 and aspects[1].z>signals.cycle(9.,0).z and
+        aspects[3].z<signals.cycle(16.,0).z,"Clearance drains and arrival refills the pavement clock")
+    var library = signals.KIT.instantiate()
+    for c in traffic.crossings:
+        var base = "Crossing%d" % c.slot
+        var near_mesh = library.get_node(base+"/Body").mesh
+        var far_mesh = library.get_node(base+"_L1/Body").mesh
+        var uv2 = far_mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV2]
+        var corners = 0
+        for uv in uv2:
+            if is_equal_approx(uv.x,12.): corners+=1
+        t.expect(corners == roundi(c.half*8)*4,"Both LED rows retain their exact centre count in the distance")
+        t.expect(far_mesh.surface_get_array_index_len(0)<near_mesh.surface_get_array_index_len(0)*.45,
+            "Far hardware reduces the triangle count while retaining the signal faces")
+    library.free()
+    var receivers = {}
+    for car in traffic.fleet:
+        for gate in car.gates: receivers[gate[1].slot]=true
+    t.expect(receivers.size()==traffic.crossings.size(),"Each walking strip has a yielding motor lane")
+    for c in traffic.crossings:
+        t.expect(c.materials.size()==2,"Paired heads and flush road lights share their crossing state")
+        var a = c.at-c.axis*(c.half+.6)
+        var b = c.at-c.axis*(c.half+.1)
+        var saved = c.aspect
+        signals.set_aspect(c,aspects[0])
+        t.expect(traffic.entering(a,b),"Green admits a walker on "+str(c.at))
+        signals.set_aspect(c,aspects[1])
+        t.expect(not traffic.entering(a,b) and traffic.entering(b,c.at),"Amber holds new arrivals and lets walkers finish")
+        t.expect(traffic.occupied(c,[c.at]) and not traffic.occupied(c,[a]),"The approach is clear of the live carriageway")
+        signals.set_aspect(c,saved)
+    var rocket = traffic.crossings.filter(func(c):return traffic.crosses_track(c))[0]
+    var x = traffic.tram.position.x
+    traffic.tram.position.x = rocket.at.x
+    traffic.update_signals(2.-rocket.phase*7.2,[])
+    t.expect(rocket.aspect.x==signals.STOP,"A tram across the walking strip holds both pedestrian signals red")
+    traffic.tram.position.x = x
+    traffic.update_signals(t.g.mission.clock,[])
+
 func check_old_market_save(t):
     var g=t.g
     var levels=g.nav.levels
@@ -38,12 +82,18 @@ func check_old_market_save(t):
     t.expect(g.location("1").is_equal_approx(levels.sill(i,0)) and
         g.people.aims["1"].is_equal_approx(levels.sill(i,2)),"Waiting rider and destination follow the new doors")
     t.expect(g.nav.clear(g.location("2")),"Restore the cell onto clear pavement beside the new pier")
+    var old_crossing = current.duplicate(true)
+    old_crossing.layout = 10
+    old_crossing.actors["3"] = [-26.5,1.25]
+    t.expect(g.apply_snapshot(old_crossing) and g.nav.clear(g.location("3")) and
+        g.location("3").distance_to(Vector2(-26.5,1.25))>.5,"A save on the former Quay crossing resumes on pavement")
     t.expect(g.apply_snapshot(current),"Restore current traffic test setup")
 
 func run(t):
     var g=t.g
     check_old_market_save(t)
     check_motor_surfaces(t,g.world.traffic)
+    check_crossings(t,g.world.traffic)
     var levels=g.nav.levels
     g.select(-1,false)
     t.expect(g.move_to(Vector2(-56.,-23.1),1,0),"Board the Exchange lift as a cell")

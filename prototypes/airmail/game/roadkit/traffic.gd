@@ -1,6 +1,7 @@
 extends RefCounted
 
 const LANES = preload("res://roadkit/lanes.json")
+const Signals = preload("res://roadkit/crossings/signals.gd")
 const PLAN = preload("res://roadkit/precinct.json")
 const FLEET = preload("res://roadkit/fleet.glb")
 const TYPES = ["Taxi","Sedan","Delivery","Wagon","Micro"]
@@ -12,6 +13,8 @@ var paints = []
 var glass=ShaderMaterial.new()
 var crossings = []
 var junctions = []
+var blocked_strips = PackedByteArray()
+var tram_half = 0.0
 var walk_signal = Vector2.ZERO
 var tram
 var rail_stops = []
@@ -61,24 +64,43 @@ func setup(host,network=LANES.data,stops=PLAN.data.crossings):
     for at in network.get("junctions",[]): junctions.append(Vector2(at[0],at[1]))
     for record in stops:
         var p = Vector2(record.at[0],record.at[1])
-        crossings.append({"at":p,"phase":int(record.phase),"half":record.span*.5,"width":record.width*.5})
+        var axis = Vector2.DOWN if record.axis=="z" else Vector2.RIGHT
+        crossings.append({"at":p,"axis":axis,"phase":int(record.phase),"half":record.span*.5,"width":record.width*.5,
+            "slot":crossings.size(),"materials":[],"aspect":Signals.STOP_ASPECT,"hold":false})
+    tram = body(host,assets.TramNear,Vector3(network.tram.stops[1],-.147,network.tram.z),PI*.5)
+    tram_half = assets.TramNear.get_aabb().size.z*.5
+    blocked_strips.resize(crossings.size())
+    tram.name = "Fountain Quay shuttle"
+    rail_stops = network.tram.stops
     for lane in routes.size():
         var curve = routes[lane]
         var count = int(network.routes[lane].get("vehicles",6))
+        var gates = lane_gates(curve)
         for i in count:
             var type = TYPES[(lane*2+i)%TYPES.size()]
             var model = body(host,assets[type+"Far"],Vector3.ZERO,0.,1+(i+lane*2)%(LACQUERS.size()-1))
             var distance = fposmod((i+.37+lane*.26)*curve.get_baked_length()/count,curve.get_baked_length())
-            var gates = []
-            for c in crossings:
-                var d = curve.get_closest_offset(c.at)
-                if curve.sample_baked(d).distance_to(c.at)<c.half:
-                    gates.append([d,c])
             fleet.append({"body":model,"type":type,"lane":lane,"d":distance,"speed":3.1,
                 "cruise":5.2+fmod(1.27*i,2.4),"gates":gates,"far":true,"half":model.mesh.get_aabb().size.z*.5,"braking":false})
-    rail_stops = network.tram.stops
-    tram = body(host,assets.TramNear,Vector3(rail_stops[1],-.147,network.tram.z),PI*.5)
-    tram.name = "Fountain Quay shuttle"
+
+# A loop can cross the same walking strip twice on opposite carriageways.
+func lane_gates(curve):
+    var result = []
+    var samples = curve.get_baked_points()
+    var distance = 0.
+    for i in range(1,samples.size()):
+        var a = samples[i-1]
+        var segment = samples[i]-a
+        var length = segment.length()
+        if length<.00001: continue
+        for c in crossings:
+            var delta = segment.cross(c.axis)
+            if absf(delta)<length*.5: continue
+            var f = (c.at-a).cross(c.axis)/delta
+            if f>=0. and f<1. and absf((a+segment*f-c.at).dot(c.axis))<c.half:
+                result.append([distance+f*length,c])
+        distance += length
+    return result
 
 func parked_sedan(host,at,heading,colour):
     # Both levels use the tyre contact datum of the moving fleet. No traffic or animation ticks.
@@ -106,26 +128,46 @@ func position_car(car,cam):
 
 func occupied(c,points):
     for p in points:
-        if absf(p.x-c.at.x)<c.half-.20 and absf(p.y-c.at.y)<c.width+.16: return true
+        var offset = p-c.at
+        if absf(offset.dot(c.axis))<c.half-.20 and absf(offset.cross(c.axis))<c.width+.16: return true
     return false
 
 func entering(a,b):
     for c in crossings:
-        if absf(b.y-c.at.y)>c.width+.55 or absf(b.x-c.at.x)>c.half+.33: continue
-        if absf(a.x-c.at.x)>=c.half+.33:
-            return walk_signal[c.phase]>.5
+        var next = b-c.at
+        if absf(next.cross(c.axis))>c.width+.55 or absf(next.dot(c.axis))>c.half+.33: continue
+        if absf((a-c.at).dot(c.axis))>=c.half+.33:
+            return c.aspect.x == Signals.WALK
     return true
 
+func update_signals(clock,feet):
+    blocked_strips.fill(0)
+    for car in fleet:
+        var length = routes[car.lane].get_baked_length()
+        for gate in car.gates:
+            var c = gate[1]
+            if absf(wrapf(car.d-gate[0],-length*.5,length*.5))<car.half+c.width+.04:
+                blocked_strips[c.slot]=1
+    var cycles = [Signals.cycle(clock,0),Signals.cycle(clock,1)]
+    walk_signal = Vector2(float(cycles[0].x==Signals.WALK),float(cycles[1].x==Signals.WALK))
+    for c in crossings:
+        var requested = cycles[c.phase]
+        c.hold = requested.x in [Signals.WALK,Signals.CLEARING] or occupied(c,feet)
+        var tram_in_strip = crosses_track(c) and absf(tram.position.x-c.at.x)<tram_half+c.width+.06
+        # A vehicle already on the strip must finish clearing it before an invitation can appear.
+        Signals.set_aspect(c,Signals.STOP_ASPECT if blocked_strips[c.slot] or tram_in_strip else requested)
+
+func crosses_track(c):
+    return c.axis.y>.5 and absf(c.at.y-tram.position.z)<c.half
+
 func advance(dt,clock,people,cam):
-    tram_tick(dt,cam)
-    walk_signal = Vector2(1. if fposmod(clock,17.)<6.8 else 0.,1. if fposmod(clock+7.2,17.)<6.8 else 0.)
     var feet = []
     if people:
         for id in people.nodes:
             if people.on_ground(id): feet.append(people.point(people.nodes[id]))
         for w in people.walkers: feet.append(w.at)
-    var holds = []
-    for c in crossings: holds.append(walk_signal[c.phase]>.5 or occupied(c,feet))
+    update_signals(clock,feet)
+    tram_tick(dt,cam)
     var owners = []
     for junction in junctions:
         var owner = -1
@@ -146,7 +188,7 @@ func advance(dt,clock,people,cam):
             if lead.lane!=car.lane or lead.body==car.body: continue
             space=minf(space,fposmod(lead.d-car.d,length)-lead.half-car.half-1.7)
         for gate in car.gates:
-            if not holds[crossings.find(gate[1])]: continue
+            if not gate[1].hold: continue
             var ahead = fposmod(gate[0]-car.d,length)
             var clearance = ahead-gate[1].width-car.half-.60
             if clearance>=-.18: space=minf(space,maxf(0.,clearance))
@@ -191,9 +233,14 @@ func tram_tick(dt,cam):
             departures+=1
     else:
         var gap=absf(stops[stop_index]-tram.position.x)
-        var cruise=minf(7.6,sqrt(gap*3.6))
+        var free = gap
+        for c in crossings:
+            if not c.hold or not crosses_track(c): continue
+            var to_strip = (c.at.x-tram.position.x)*tram_direction-c.width-tram_half-.55
+            if to_strip>=-.02: free = minf(free,maxf(0.,to_strip))
+        var cruise=minf(7.6,sqrt(free*3.6))
         tram_speed=move_toward(tram_speed,cruise,dt*(1.85 if cruise<tram_speed else 1.25))
-        tram.position.x=move_toward(tram.position.x,stops[stop_index],dt*tram_speed)
+        tram.position.x=move_toward(tram.position.x,stops[stop_index],minf(free,dt*tram_speed))
         if is_equal_approx(tram.position.x,stops[stop_index]):
             tram_wait=4.1
             tram_speed=0.

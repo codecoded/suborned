@@ -1,5 +1,5 @@
 import * as T from "three";
-import { office, civic, plots } from "./plan.js";
+import { office, plots, signalCrossings } from "./plan.js";
 import { rocketCrossings } from "./terraces.js";
 import { raisedEntrances, rocketMarket } from "./raised-frontages.js";
 import { streetDining } from "./street-dining.js";
@@ -23,7 +23,26 @@ import { quarterEdges } from "./quarter-edges.js";
 import { quarterFrontages } from "./quarter-frontages.js";
 import { outerQuays } from "./outer-quays.js";
 
-function streets(k, originalFountain) {
+function studyCrossings(k) {
+    for (const c of signalCrossings.filter((g) => g.road === "orbit-walk")) {
+        for (const s of [-1, 1]) {
+            for (let t = -5; t <= 5; t += 2)
+                k.block(c.at[0] + t, -0.138, c.at[1] + s * (c.width / 2 - 0.13), 0.3, 0.02, 0.14, p.cap, 0.04, floorFinish.metal);
+        }
+    }
+    for (const [left, z, w, d] of rocketCrossings) {
+        for (const x of [left, left + w])
+            for (let along = 1; along < d; along += 1.85)
+                k.put(cyl(0.12, 0.13, 0.045, 10), x, -0.126, z + along, p.brass, floorFinish.metal);
+    }
+    for (const [x, z, w, d] of apronCrossings) {
+        for (const line of [z, z + d])
+            for (let xx = x + 1; xx < x + w - 0.5; xx += 1.82)
+                k.put(cyl(0.12, 0.13, 0.04, 10), xx, -0.125, line, p.brass, floorFinish.metal);
+    }
+}
+
+function streets(k, originalFountain, liveCrossings) {
     k.section?.("city_ground");
     k.put(new T.PlaneGeometry(2850, 2750).rotateX(-Math.PI / 2), -140, -.49, -100, 0xa79a83, floorFinish.ground);
     k.section?.("carriageway");
@@ -56,23 +75,8 @@ function streets(k, originalFountain) {
     k.block(cabX+.635,.008,cabZ,.44,.008,.71,0x958d79,.021,floorFinish.metal);
     for (const dx of [-.175,.175]) for (const dz of [-.285,.285])
         k.put(cyl(.013,.013,.004,8),cabX+.635+dx,.014,cabZ+dz,p.brass,floorFinish.metal);
-    for (const c of civic.crossings.filter((g) => g.road === "orbit-walk")) {
-        for (const s of [-1, 1]) {
-            for (let t = -5; t <= 5; t += 2)
-                k.block(c.at[0] + t, -0.138, c.at[1] + s * (c.width / 2 - 0.13), 0.3, 0.02, 0.14, p.cap, 0.04, floorFinish.metal);
-        }
-    }
     for (const offset of [-0.718, 0.718]) k.block(-22, -0.115, 9.45 + offset, 178, 0.08, 0.07, p.metal, 0, floorFinish.metal);
-    for (const [left, z, w, d] of rocketCrossings) {
-        for (const x of [left, left + w])
-            for (let along = 1; along < d; along += 1.85)
-                k.put(cyl(0.12, 0.13, 0.045, 10), x, -0.126, z + along, p.brass, floorFinish.metal);
-    }
-    for (const [x, z, w, d] of apronCrossings) {
-        for (const line of [z, z + d])
-            for (let xx = x + 1; xx < x + w - 0.5; xx += 1.82)
-                k.put(cyl(0.12, 0.13, 0.04, 10), xx, -0.125, line, p.brass, floorFinish.metal);
-    }
+    if (!liveCrossings) studyCrossings(k);
     const [fx, fz] = office.fountain;
     if (originalFountain) {
         // The Records player places the original sculpture here. Keep its water and
@@ -150,9 +154,9 @@ export function cityBuildings(k, originalLandmarks = false) {
     quarterFrontages(k);
     quarterEdges(k);
 }
-export function buildDistrict(scene, separateRooms = false, { furnishedCafe = false, originalFountain = false, originalLandmarks = false, encodeFinishes = false } = {}) {
+export function buildDistrict(scene, separateRooms = false, { furnishedCafe = false, originalFountain = false, originalLandmarks = false, liveCrossings = false, encodeFinishes = false } = {}) {
     const k = batch(scene, separateRooms, encodeFinishes);
-    streets(k, originalFountain);
+    streets(k, originalFountain, liveCrossings);
     raisedEntrances(k);
     rocketMarket(k);
     streetDining(k, furnishedCafe);

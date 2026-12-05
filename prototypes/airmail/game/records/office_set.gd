@@ -452,7 +452,8 @@ func street():
     gate.beam(Vector3(0,.88,0),Vector3(7.65,.88,0),.036,"rose")
     gate.finish()
     motor_gate.position = Vector3(8.08,0,-5.7)
-    traffic.setup(self)
+    traffic.setup(self,traffic.LANES.data,layout.HARBOUR.data.crossings)
+    traffic.Signals.install(self,traffic.crossings)
     # West kerb, opposite the matinee. Both wheels stay on the road and the Apron crossing stays open.
     traffic.parked_sedan(self,Vector3(17.35,-.145,-35.65),0.,2)
 

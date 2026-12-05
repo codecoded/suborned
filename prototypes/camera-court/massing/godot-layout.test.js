@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Raycaster, Scene, Vector3 } from "three";
 import { buildDistrict } from "./district.js";
+import { canStand } from "./plan.js";
 import { writeLayout } from "./godot-layout.js";
 import { cafeMass, diningApron, edgeLights } from "./cafe-plan.js";
 
@@ -33,6 +34,18 @@ test("the playable Godot navigation, rail and camera data match the authored cit
         writeLayout(output);
         const shipped = new URL("../../airmail/game/records/harbour_plan.json", import.meta.url);
         expect(readFileSync(output).equals(readFileSync(shipped))).toBe(true);
+        const { crossings } = JSON.parse(readFileSync(output));
+        for (const {at,axis,heads} of crossings) {
+            expect(heads).toHaveLength(2);
+            for (const [side,along] of heads) {
+                const x = at[0]+(axis==="x" ? along : side);
+                const z = at[1]+(axis==="x" ? -side : along);
+                for (let i=0;i<16;i++) {
+                    const angle = Math.PI*i/8;
+                    expect(canStand(x+.62*Math.cos(angle),z+.62*Math.sin(angle),0)).toBe(true);
+                }
+            }
+        }
     } finally {
         rmSync(tmp, { recursive: true, force: true });
     }
