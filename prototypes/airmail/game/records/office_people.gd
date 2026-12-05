@@ -8,10 +8,6 @@ const CELL = [preload("res://assets/scout.glb"),preload("res://assets/fixer.glb"
     preload("res://assets/tech.glb"),preload("res://assets/enforcer.glb")]
 const VIEWS = [preload("res://assets/cafe_w3.glb"),preload("res://assets/sh2.glb"),
     preload("res://assets/workers_d5.glb"),preload("res://assets/c1.glb"),preload("res://assets/c6.glb"),preload("res://assets/workers_d5.glb")]
-const CIRCUIT = [Vector2(-72.6,-14.6),Vector2(-64.9,-12.6),Vector2(-57,-9.4),Vector2(-47,-13.6),
-    Vector2(-34.3,-14.),Vector2(-18.8,-13.8),Vector2(-13,-20),Vector2(-11.6,-28.2),
-    Vector2(4,-27.7),Vector2(14,-23.5),Vector2(14.3,-9.6),Vector2(6,1.4),Vector2(-13,2.1),
-    Vector2(-19,1.4),Vector2(-34,1.45),Vector2(-49,1.5),Vector2(-61.9,1.35),Vector2(-71,-1.8)]
 const QUAY = [Vector2(-69,1.2),Vector2(-53.,1.25),Vector2(-46.,-4.2),Vector2(-48.,-10.5),
     Vector2(-62.,-10.3),Vector2(-68.,-6.3)]
 const GROUND_COUNT = 64
@@ -57,9 +53,21 @@ func place(p,floor_level=0):
     return Vector3(p.x,level+.025,p.y)
 func point(n): return Vector2(n.position.x,n.position.z)
 
+func records_circuit():
+    var kerbs={}
+    for c in L.HARBOUR.data.crossings:
+        if c.road=="orbit-walk":
+            var centre=L.point(c.at)
+            var offset=Vector2.RIGHT*(c.span*.5+3.)
+            kerbs[c.passage]=[centre-offset,centre+offset]
+    return [Vector2(-72.6,-14.6),Vector2(-64.9,-12.6),Vector2(-57,-9.4),Vector2(-47,-13.6),
+        kerbs.dispatch[0],kerbs.dispatch[1],Vector2(-11.6,-28.2),Vector2(4,-27.7),Vector2(14,-23.5),
+        Vector2(14.3,-9.6),Vector2(6,1.4),Vector2(-10.5,-2.),Vector2(-11.4,-9.1),
+        kerbs.records[1],kerbs.records[0],Vector2(-49,1.5),Vector2(-61.9,1.35),Vector2(-71,-1.8)]
+
 func setup(layout):
     nav = layout
-    for route in [CIRCUIT,QUAY]:
+    for route in [records_circuit(),QUAY]:
         var lanes=[]
         for lane in 3:
             var points=PackedVector2Array()

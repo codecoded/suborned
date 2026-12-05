@@ -79,7 +79,7 @@ func doors_and_panels():
     expect("cabinet" in g.mission.recorded_at,"Public door observation")
     for panel in ["bay_panel","square_panel"]:
         expect(talk(panel,"hold") and talk(panel,"restore"),"Work "+panel)
-    expect(not g.nav.clear(Vector2(-26.5,-7)) and g.nav.clear(Vector2(-26.5,-14)),"Cross Orbit Walk at the studs")
+    expect(not g.nav.clear(Vector2(-26.5,-14)) and g.nav.clear(Vector2(-26.5,-10)),"Cross Orbit Walk at the studs")
     expect(g.L.ANCHORS.public.distance_to(g.L.Rooms.CAFE_DOOR)>70.,"Separate civic plots")
     print("OFFICE ROOM AND CIRCUIT CHECKS ",errors)
 

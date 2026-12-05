@@ -228,15 +228,16 @@ test("the squad climbs to all three terraces and can reach Rocket Market by eith
 
 test("pedestrians wait for the rear of the tram and approaching traffic yields until the crossing clears", () => {
     const gate = crossingKeeper();
-    gate.vehicles([], -70);
-    expect(gate.mayEnter(-70, 6, -70, 6.2, 0)).toBe(false);
+    const [left,,width]=rocketCrossings[0], x=left+width/2;
+    gate.vehicles([], x);
+    expect(gate.mayEnter(x, 6, x, 6.2, 0)).toBe(false);
     gate.pedestrians([], []);
-    expect(gate.clearToMove(-70, -69.8, 9.45, 10.56)).toBe(true);
-    expect(gate.clearToMove(-64.82, -65.04, 15, 2.12)).toBe(false);
+    expect(gate.clearToMove(x, x+.2, 9.45, 10.56)).toBe(true);
+    expect(gate.clearToMove(x+5.18, x+4.96, 15, 2.12)).toBe(false);
     gate.vehicles([], 0);
-    expect(gate.mayEnter(-70, 6, -70, 6.2, 0)).toBe(true);
-    gate.pedestrians([{ x: -70, z: 14, level: 0 }], []);
-    expect(gate.clearToMove(-64.82, -65.04, 15, 2.12)).toBe(false);
+    expect(gate.mayEnter(x, 6, x, 6.2, 0)).toBe(true);
+    gate.pedestrians([{ x, z: 14, level: 0 }], []);
+    expect(gate.clearToMove(x+5.18, x+4.96, 15, 2.12)).toBe(false);
     gate.pedestrians([], []);
-    expect(gate.clearToMove(-64.82, -65.04, 15, 2.12)).toBe(true);
+    expect(gate.clearToMove(x+5.18, x+4.96, 15, 2.12)).toBe(true);
 });

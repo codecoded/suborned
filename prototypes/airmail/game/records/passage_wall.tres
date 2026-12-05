@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://records/passage_wall.gdshader" id="1"]
+[ext_resource type="Texture2D" path="res://records/tramworks_colour.jpg" id="2"]
+[ext_resource type="Texture2D" path="res://records/tramworks_finish.png" id="3"]
+[ext_resource type="Texture2D" path="res://records/orbit_wayboard.jpg" id="4"]
+[ext_resource type="Texture2D" path="res://records/architectural_colour.jpg" id="5"]
+[ext_resource type="Texture2D" path="res://records/architectural_finishes.png" id="6"]
+[ext_resource type="Texture2D" path="res://records/surface_grain.png" id="7"]
+
+[resource]
+shader = ExtResource("1")
+shader_parameter/works_colour = ExtResource("2")
+shader_parameter/works_finish = ExtResource("3")
+shader_parameter/wayboard = ExtResource("4")
+shader_parameter/architectural_colour = ExtResource("5")
+shader_parameter/architectural_sheet = ExtResource("6")
+shader_parameter/grain_sheet = ExtResource("7")

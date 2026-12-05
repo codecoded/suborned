@@ -134,10 +134,13 @@ func detour(a,b,machines):
         if a.distance_squared_to(machine.at)<25.:close.append([machine.at,machine.radius])
     return avoid(a,b,close,.47)
 
-func restore_quay_crossing(at:Vector2) -> Vector2:
-    # The narrow crossing in layouts 1–10 landed against Quay Exchange. Put an
-    # old mid-road save on the nearest walkable kerb and retain all other points.
-    if Rect2(-34.,-.55,15.,3.6).has_point(at) and not clear(at): return restore_point(at)
+func restore_crossing(at:Vector2, previous:int) -> Vector2:
+    if clear(at): return at
+    # These are the retired strips in the saved layout, including its kerb overlaps.
+    var quay = Rect2(-34.,-.55,15.,3.6) if previous<11 else Rect2(-34.,-24.85,15.,2.7)
+    for strip in [quay,Rect2(-34.,-16.,15.,4.),Rect2(-72.15,5.7,4.3,12.6),
+            Rect2(15.65,-26.1,12.7,4.2),Rect2(15.65,-6.1,12.7,4.2)]:
+        if strip.grow(.26).has_point(at): return restore_point(at)
     return at
 
 func restore_point(at: Vector2) -> Vector2:

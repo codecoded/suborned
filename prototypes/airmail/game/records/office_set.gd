@@ -258,7 +258,7 @@ func _ready():
     rail.setup(self)
     reading_hall()
     layout.rooms.setup(self)
-    preload("res://records/wall_scuffs.gd").place(harbour,layout.rooms.cafe_shell)
+    preload("res://records/wall_scuffs.gd").place(harbour,layout.rooms.cafe_shell,layout.HARBOUR.data)
     directory_finish=preload("res://records/entrance_fittings.gd").install(harbour,layout.HARBOUR.data)
     interiors.records(self,reading_room)
     interiors.dispatch(self,layout.rooms.dispatch_room)

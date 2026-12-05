@@ -44,6 +44,22 @@ func check_crossings(t,traffic):
         for gate in car.gates: receivers[gate[1].slot]=true
     t.expect(receivers.size()==traffic.crossings.size(),"Each walking strip has a yielding motor lane")
     for c in traffic.crossings:
+        var across=Vector2(-c.axis.y,c.axis.x)
+        var blocked=[]
+        for side in [-1,1]:
+            for step in 9:
+                for lane in range(-floori(c.width*2.),floori(c.width*2.)+1):
+                    var p=c.at+c.axis*side*(c.half+step*.5)+across*lane*.5
+                    if not t.g.nav.clear(p): blocked.append(p)
+        t.expect(blocked.is_empty(),"Clear receiving pavement on "+str(c.at)+" at "+str(blocked))
+        for lane in [-1.,0.,1.]:
+            var centre=c.at+across*lane*(c.width-.45)
+            var end=c.axis*(c.half+4.)
+            var path=t.g.nav.route(centre-end,centre+end)
+            var direct=t.g.nav.clear(centre-end) and t.g.nav.clear(centre+end) and not path.is_empty()
+            for point in path:
+                if absf((point-centre).dot(across))>.52: direct=false
+            t.expect(direct,"Walk through both kerbs and four metres beyond the studs at "+str(centre))
         t.expect(c.materials.size()==2,"Paired heads and flush road lights share their crossing state")
         var a = c.at-c.axis*(c.half+.6)
         var b = c.at-c.axis*(c.half+.1)
@@ -87,11 +103,28 @@ func check_old_market_save(t):
     old_crossing.actors["3"] = [-26.5,1.25]
     t.expect(g.apply_snapshot(old_crossing) and g.nav.clear(g.location("3")) and
         g.location("3").distance_to(Vector2(-26.5,1.25))>.5,"A save on the former Quay crossing resumes on pavement")
+    old_crossing.layout=11
+    old_crossing.actors["3"]=[-26.5,-14]
+    old_crossing.aims["3"]=[-26.5,-15]
+    t.expect(g.apply_snapshot(old_crossing) and g.nav.clear(g.location("3")) and
+        g.people.aims.has("3") and g.nav.clear(g.people.aims["3"]),"Restore a walker and order from the old Annex strip")
     t.expect(g.apply_snapshot(current),"Restore current traffic test setup")
+
+func check_records_approach(t):
+    var g=t.g
+    var current=g.snapshot()
+    var crossing=g.world.traffic.crossings[0]
+    var start=crossing.at-crossing.axis*(crossing.half+3.5)
+    g.select(0,false)
+    g.people.nodes["0"].position=g.people.place(start)
+    t.expect(g.move_to(g.L.ANCHORS.public),"Order the Scout from Orbit Walk to the public entrance")
+    t.until(func(): return g.location("0").distance_to(g.L.ANCHORS.public)<.12,"Reach the Civic Records steps from Orbit Walk")
+    t.expect(g.apply_snapshot(current),"Restore the squad after the street walk")
 
 func run(t):
     var g=t.g
     check_old_market_save(t)
+    check_records_approach(t)
     check_motor_surfaces(t,g.world.traffic)
     check_crossings(t,g.world.traffic)
     var levels=g.nav.levels

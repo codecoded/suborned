@@ -49,16 +49,16 @@ test("a squad fits through both axial portals of the Palm House and along its up
 });
 test("traffic yields on the new cross street and clears before pedestrians enter", () => {
     const c = crossingKeeper(),
-        z = -24;
+        z = apronCrossings[0][1]+apronCrossings[0][3]/2;
     c.vehicles([{ x: 25, z }], -57);
     expect(c.mayEnter(16, z, 16.1, z, 0)).toBe(false);
     c.pedestrians([], []);
-    expect(c.clearToMove(25, 25, -29.05, 2.12, -28.85)).toBe(false);
+    expect(c.clearToMove(25, 25, z-5.05, 2.12, z-4.85)).toBe(false);
     expect(c.clearToMove(25, 25, z, 2.12, z - 0.2)).toBe(true);
     c.vehicles([], 0);
     expect(c.mayEnter(28, z, 27.9, z, 0)).toBe(true);
     c.pedestrians([{ x: 22, z, level: 0 }], []);
-    expect(c.clearToMove(19, 19, -18.95, 2.12, -19.15)).toBe(false);
+    expect(c.clearToMove(19, 19, z+5.05, 2.12, z+4.85)).toBe(false);
     expect(c.mayEnter(16, z, 16.1, z, 1)).toBe(true);
 });
 test("the usher contacts the Post and the gardener delivers the flowers while the cell is elsewhere", () => {

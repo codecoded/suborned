@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { Vector3 } from "three";
-import { heights, lifts, stairs, start, masses, ticketHall, sites, signalCrossings, office, canStand, floorNames, surfaces, plots } from "./plan.js";
+import { heights, lifts, stairs, start, masses, ticketHall, sites, signalCrossings, tactileLandings, office, canStand, floorNames, surfaces, plots } from "./plan.js";
 import { terraces, streetTops, streetHeight } from "./terraces.js";
 import { regions } from "./rail-precincts.js";
 import { quarters, pools, tidal, lidoPlanting } from "./three-districts.js";
@@ -61,9 +61,10 @@ function crossingLandings(c) {
     const [ax, az] = c.axis === "x" ? [1,0] : [0,1];
     const heads = [-1,1].map(side => {
         const kerb = [c.at[0]+side*ax*c.span/2,c.at[1]+side*az*c.span/2];
-        const tactile = office.crossings.some(([x,z]) => Math.hypot(x-kerb[0],z-kerb[1])<.1);
+        const tactile = tactileLandings.some(([x,z]) => Math.hypot(x-kerb[0],z-kerb[1])<.1);
         const along = side*(c.span/2+(tactile ? 1.84 : .92));
-        for (const offset of [0,-.85,.85,-1.65,1.65,-2.15,2.15]) {
+        const shoulder = side*(c.width/2+.48), edge = side*(c.width/2-.12);
+        for (const offset of [shoulder,-shoulder,edge,-edge,0]) {
             const x = c.at[0]+along*ax+offset*az, z = c.at[1]+along*az-offset*ax;
             const clear = Array.from({length:12},(_,i) => {
                 const a = i*Math.PI/6, px = x+.72*Math.cos(a), pz = z+.72*Math.sin(a);
@@ -87,13 +88,14 @@ export function writeLayout(path) {
     const data = {
         surveyBounds,
         crossings: signalCrossings.map(crossingLandings),
+        tactileLandings,
         outlooks: [...outlooks, { name: "Tramworks Lane", camera: {
             focus: [-48.70, 2.44, 26.34], yaw: 150, pitch: 3.0, distance: 10.20, bias: 0.8, minimumDistance: 2,
         } }, ...[
             ["Records Steps", [-.45,1.42,-1.55], -23.73,16.16,9.70],
             ["Meridian Booking Windows", [-49.58,1.16,-3.14], 21.4,11.4,7.65],
             ["Cafe Terrace", [-67.2,1.35,-8.65], 51.8,15.2,10.2],
-            ["Orbit Crossing", [-26.6,.72,-13.7], -122.08,26.2,17.54],
+            ["Orbit Crossing", [-25.2,.82,-10.1], -102,23,17.8],
             ["Hanging Gardens", [-65.8,4.8,-15.5], 29.0,12.8,24.3],
             ["Planted Promenade", [-69.9,9.65,-23.1], 47.0,15.3,18.5],
             ["Atlas Daily", [-58.50,.86,-24.03], 32.89,18.76,8.36],

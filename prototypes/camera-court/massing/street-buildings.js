@@ -6,6 +6,7 @@ import { cornerCafe } from "./corner-cafe.js";
 import { masses, ticketHall } from "./plan.js";
 import { quayHouse } from "./quay-exchange.js";
 import { terraces } from "./terraces.js";
+import { finish } from "./architectural-finishes.js";
 
 // All positions below are relative to the existing parcel. The visible walls
 // can recede within it; the front door always addresses its original pavement.
@@ -225,6 +226,27 @@ function dispatch(k, x, z, w, d, h) {
     ];
     k.put(section(hood, d + 0.13), x, 0, z, p.cap);
 }
+// The drain shoes turn back into the wall. Each saddle and the enamel board
+// shares the corresponding building's opaque batch and visibility.
+function serviceFront(k, id, left, top, w, d) {
+    const annex = id === "records_annex";
+    const face = left + (annex ? .105*w : 0);
+    const z = top + d*(annex ? .25 : .77), x = face-.108;
+    const crown = annex ? 4.65 : 2.97;
+    k.rod([face+.01,crown,z],[x,crown-.16,z],.057,p.metal);
+    k.rod([x,crown-.16,z],[x,.37,z],.057,p.metal);
+    k.rod([x,.37,z],[face+.045,.19,z],.075,p.metal);
+    for (const y of [.53,1.68,crown-.40]) {
+        k.block(face-.045,y,z,.10,.062,.21,p.brass,.012);
+        k.rod([x,y-.035,z],[x,y+.035,z],.071,p.metal);
+    }
+    if (annex) {
+        const mid = top+d*.65;
+        k.block(face-.055,2.16,mid,.11,.97,2.81,p.brass,.04);
+        k.put(new T.PlaneGeometry(2.75,.91).rotateY(-Math.PI/2),
+            face-.112,2.16,mid,p.upper,{surface:finish.enamel,surfaceUV:true});
+    }
+}
 export function frontages(k, plots = masses, furnishedCafe = false) {
     const cafe = plots.find((m) => m.id === "cafe");
     if (cafe) {
@@ -282,6 +304,7 @@ export function frontages(k, plots = masses, furnishedCafe = false) {
             k.block(x, h - 0.18, z, w, 0.36, d + 0.38, p.cap, 0.12);
             for (const t of [-0.29, 0, 0.29]) k.block(x + w * t, 1.72, z + d * 0.46, 0.14, 1.15, 0.15, p.plaster);
         }
+        if (id === "records_annex" || id === "dispatch") serviceFront(k,id,left,top,w,d);
     }
     k.section?.("");
 }

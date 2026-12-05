@@ -85,9 +85,15 @@ export const walkways = [
     concourse.flatMap(r => cutDeck(r, marketLiftBay)),
     [...platforms.filter((s) => s.at.level === 3).map((s) => s.platform), ...upperLinks],
 ];
-// The larger Harbour Quay Exchange occupies the prototype's southern landing.
+// Both Harbour crossings address the side passages of the Records Annex.
 const orbitCrossings = civic.crossings.filter(c => c.road === "orbit-walk")
     .map(({harbourAt, ...crossing}) => harbourAt ? {...crossing, at:harbourAt} : crossing);
+// The Unity survey carries studs at three kerbs. Move each pad with its own crossing.
+export const tactileLandings = office.crossings.map(([x,z]) => {
+    const crossing = civic.crossings.find(c => c.axis === "x" && c.at[1] === z && Math.abs(x-c.at[0]) === c.span/2);
+    if (!crossing?.harbourAt) return [x,z];
+    return [x+crossing.harbourAt[0]-crossing.at[0],z+crossing.harbourAt[1]-crossing.at[1]];
+});
 export const signalCrossings = [
     ...orbitCrossings,
     ...rocketCrossings.map(([x,z,w,d],i) => ({road:"rocket-lane", at:[x+w/2,z+d/2], axis:"z", span:12, width:w, phase:i})),
@@ -106,7 +112,7 @@ const bookingFixtures = Object.values(ticketHall.fixtures).map(([dx,dz,w,d]) =>
     [ticketHall.rect[0]+dx,ticketHall.rect[1]+dz,w,d]);
 
 export const masses = [
-    ...civic.buildings.map((b) => ({ id: b.name, rect: b.rect, h: b.height })),
+    ...civic.buildings.map((b) => ({ id: b.name, rect: b.harbourRect ?? b.rect, h: b.height })),
     ...gardenMasses,
     ...quarters.flatMap((d) => d.masses),
     cafeMass,

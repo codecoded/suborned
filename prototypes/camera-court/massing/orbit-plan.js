@@ -2,7 +2,8 @@ import lyric from "./lyric-plan.json";
 
 // The public end of the Orbit Gardens parcel fronts Apron Road. Coordinates match the civic plan.
 export const gardensPlot = [28, -47, 78.5, 53];
-export const apronCrossings = [-24, -4].map((z) => [15.65, z - 2.1, 12.7, 4.2]);
+// The postern approach runs between the postal bridge feet and the closed motor gate.
+export const apronCrossings = [[-20.5,4.2],[-7.7,2.6]].map(([z,width]) => [15.65,z-width/2,12.7,width]);
 export const gardensEntry = { x: 36, z: -20, level: 0 };
 export const gardenSites = [
     { name: "Lyric Cinema", at: { x: 45, z: -26, level: 0 } },

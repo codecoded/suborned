@@ -1,5 +1,5 @@
 import * as T from "three";
-import { office, plots, signalCrossings } from "./plan.js";
+import { office, plots, signalCrossings, tactileLandings } from "./plan.js";
 import { rocketCrossings } from "./terraces.js";
 import { raisedEntrances, rocketMarket } from "./raised-frontages.js";
 import { streetDining } from "./street-dining.js";
@@ -65,7 +65,7 @@ function streets(k, originalFountain, liveCrossings) {
         k.block(x + w / 2, -0.12, z + d / 2, w, 0.24, d, p.paving, 1.3);
     }
     k.section?.("");
-    for (const [x,z] of office.crossings) {
+    for (const [x,z] of tactileLandings) {
         const inward = x === office.plots.square[0]+office.plots.square[2] ? -1 : 1;
         for (const offset of [.72,1.01]) for (let row=-6; row<=6; row++)
             k.put(cyl(.032,.039,.014,8),x+inward*offset,.006,z+row*.29,p.brass,floorFinish.metal);

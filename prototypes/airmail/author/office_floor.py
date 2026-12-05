@@ -129,9 +129,9 @@ def service(s, dispatch):
     s.patina(spill, 19.0, 0.10)
 
 
-def crossings(s, office):
-    for x, z in office["crossings"]:
-        sign = -1 if x == -33 else 1
+def crossings(s, landings, square):
+    for x, z in landings:
+        sign = -1 if x == square[0]+square[2] else 1
         into = (s.x - x) * sign
         width = 3.8
         landing = inside(np.maximum.reduce((abs(s.z - z) - width / 2, 0.47 - into, into - 1.30)), s.pixel)
@@ -195,7 +195,7 @@ def build_city(quarry, plan, office, dest):
         garden_walk(s, plan["paving"]["cropAisle"])
         service(s, dispatch)
         kerbs(s, plan["paving"]["plots"])
-        crossings(s, office)
+        crossings(s, plan.get("tactileLandings",office["crossings"]), office["plots"]["square"])
         # Two replacement stones where the dispatch trolley turns onto the yard.
         for bx, bz in [(-12.4, -24.8), (-11.54, -24.8)]:
             patch = (bx, bz, 0.84, 0.62)

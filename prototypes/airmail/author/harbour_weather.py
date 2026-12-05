@@ -148,10 +148,13 @@ class CivicWear:
         for shift in (-1.22,.13,1.45):
             bed.stamp(self.silt,"silt",(end+.67,z+.34+shift),(2.25,1.15),1.36,.90)
         bed.stamp(self.salt,"salt",(end+.98,z+.60),(2.74,1.12),1.47,.47)
-        # Everyday kerbside waiting at the getaway and traffic islands.
-        for point in [office["getaway"],*office["crossings"]]:
-            a=np.asarray(point)
-            foot_queue(bed,self.rubber,self.polish,[a+(.3,-.48),a+(.76,-1.70)],.72,rng)
+        a=np.asarray(office["getaway"])
+        foot_queue(bed,self.rubber,self.polish,[a+(.3,-.48),a+(.76,-1.70)],.72,rng)
+        # Heel polish leads off each tactile pad into the receiving pavement.
+        for x,z in plan.get("tactileLandings",office["crossings"]):
+            into=-1 if x==office["plots"]["square"][0]+office["plots"]["square"][2] else 1
+            foot_queue(bed,self.rubber,self.polish,[(x+.56*into,z-.45),(x+1.55*into,z-.28),
+                      (x+2.4*into,z+.12)],.72,rng)
 
     def apply(self,s,rows):
         ink=self.rubber[rows]
