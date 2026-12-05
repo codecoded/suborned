@@ -142,6 +142,7 @@ func _ready():
     var lantern = preload("res://records/public_lights.tres")
     lantern.set_shader_parameter("sign_colour",Color(FLOOR_LIGHT.data.opalLanterns.color))
     lantern.set_shader_parameter("sign_energy",FLOOR_LIGHT.data.opalLanterns.energy)
+    var entrance_opal=lantern.duplicate()
     var ground_lens = StandardMaterial3D.new()
     ground_lens.emission_enabled = true
     ground_lens.albedo_color = Color("#f1cf9d")
@@ -209,6 +210,7 @@ func _ready():
         elif String(n.name).begins_with("arcade_"): n.material_override=clock_glass
         elif String(n.name).begins_with("opal_"):
             n.material_override = ground_lens if section=="cafe_edge" else lantern
+            if section=="records": n.material_override=entrance_opal
             if section=="cafe_edge": n.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
         elif n.get_parent().name=="carriageway": n.material_override=road
         elif String(n.name).begins_with("window_"): n.material_override=shop_windows.get(section,glass)
@@ -230,7 +232,7 @@ func _ready():
     preload("res://records/public_craft.gd").install(self)
     preload("res://records/harbour_gardens.gd").install(self)
     for mass in layout.HARBOUR.data.masses:
-        if mass.id=="tickets": continue # Its open workroom has individual solid fixtures.
+        if mass.id in ["tickets","records_control"]: continue # These register their actual fixtures.
         var section=harbour.get_node_or_null(NodePath(mass.id))
         if mass.id in ["lyric_booth","lyric_blade","lyric_lantern","lyric_crown"]: section=harbour.get_node("lyric")
         if section==null: section=harbour
@@ -260,6 +262,11 @@ func _ready():
     layout.rooms.setup(self)
     preload("res://records/wall_scuffs.gd").place(harbour,layout.rooms.cafe_shell,layout.HARBOUR.data)
     directory_finish=preload("res://records/entrance_fittings.gd").install(harbour,layout.HARBOUR.data)
+    streets.cabinet.receivers.assign([entrance_opal,directory_finish])
+    # Collect the finished receivers after both the scuff and sconce passes duplicate their materials.
+    for batch in harbour.get_node("records").get_children():
+        if batch is MeshInstance3D and batch.material_override is ShaderMaterial and batch.material_override.shader==walls.shader and batch.material_override not in streets.cabinet.receivers:
+            streets.cabinet.receivers.append(batch.material_override)
     interiors.records(self,reading_room)
     interiors.dispatch(self,layout.rooms.dispatch_room)
     streets.equipment(self,layout,layout.PLAN.data)

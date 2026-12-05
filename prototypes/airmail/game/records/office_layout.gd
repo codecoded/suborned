@@ -44,7 +44,7 @@ static func floor_height(at: Vector2) -> float:
 func _init():
     nav=levels.walk.grid(HARBOUR.data.regions[0],0)
     var plan=PLAN.data
-    controls={"cabinet":point(plan.cabinetStand),"bay_panel":point(plan.bayStand),"square_panel":point(plan.squareMast)+Vector2.RIGHT}
+    controls={"cabinet":point(HARBOUR.data.controlCabinet.stand),"bay_panel":point(plan.bayStand),"square_panel":point(plan.squareMast)+Vector2.RIGHT}
     # Only mission interiors and their operable thresholds extend the surveyed street.
     refresh(Rect2i(-172,-51,43,55))
     refresh(Rect2i(-39,-70,17,22))

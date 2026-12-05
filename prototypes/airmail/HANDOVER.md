@@ -76,6 +76,15 @@ When shipping the signed Mac ZIP alongside the browser game, pass its path with 
 
 The transit test takes all four agents upstairs, saves during a lift ride, transfers between decks, changes an order on the descent and walks beneath the gallery. The mission test walks through all three doors from the street and back, saves inside each room, moves the whole squad into dispatch and verifies the cameras and patrol controls. It also restores positions saved against the two earlier office layouts. It plays all three routes, crosses the shift change, restores an in-flight handoff, escorts the councillor and completes post-handover favours. The browser test serves the release over loopback, opens the journal and measures frames in which WebGL actually issued a draw. [Measured scene and browser results](handover-results.json)
 
+The Records control cabinet stands on the east pavement at the southern Orbit Walk crossing. Click the cabinet to bring an operative to its meter. The Tech can hold the Records camera picture, switch the entrance lights and issue the dispatch patrol order. The two pilot lamps and the public entrance reflect the saved circuit settings. The camera and lighting controls work independently.
+
+The cabinet uses both original Unity Service Cabinet C meshes and the cabinet atlas from `tools/decokit/art/cabinet`. Rebuild its two opaque mesh tiers and material sheets with the following commands.
+
+```sh
+bun run guard blender -b --python-exit-code 1 -P prototypes/airmail/author/civic_control/build.py
+uv run --with pillow python prototypes/airmail/author/civic_control/stock.py
+```
+
 The original FBX files are in `unity/Assets/Suborned/Kit/Models`. To regenerate the civic mesh and shared material sheets, use the archived `the-suborned-store/testbed-art` directory as the art source.
 
 ```sh

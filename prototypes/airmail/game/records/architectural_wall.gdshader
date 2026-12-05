@@ -144,7 +144,7 @@ void fragment() {
         float d2=dot(to_lamp,to_lamp);
         if(d2<1.44) {
             float incidence=max(0.,dot(n,to_lamp))*inversesqrt(max(d2,.012));
-            float fill=.108*porch_lamp.w*incidence*(1.-smoothstep(.56,1.44,d2))/(d2+.23);
+            float fill=lamp_power*.108*porch_lamp.w*incidence*(1.-smoothstep(.56,1.44,d2))/(d2+.23);
             reflected+=dye*vec3(1.,.65,.33)*fill*(1.-mapped);
         }
     }

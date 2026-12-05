@@ -11,6 +11,7 @@ void fragment(){
             harbour,OUTPUT_IS_SRGB,ALBEDO,EMISSION,ROUGHNESS,METALLIC);
     } else {
         ALBEDO=sign_colour.rgb;
-        EMISSION=sign_colour.rgb*sign_energy;
+        ALBEDO*=mix(.44,1.,lamp_power);
+        EMISSION=sign_colour.rgb*sign_energy*lamp_power;
     }
 }

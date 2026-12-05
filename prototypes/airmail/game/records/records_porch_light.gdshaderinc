@@ -1,6 +1,7 @@
 // The ceiling and the street projection each occupy 96 rows with a 16-row gutter.
 uniform sampler2D porch_irradiance : filter_linear, repeat_disable;
 uniform vec3 porch_origin=vec3(0.,-1000.,0.);
+uniform float lamp_power=1.;
 
 float records_irradiance(vec3 point,vec3 normal,inout vec3 dye,inout vec3 reflected) {
     vec3 p=point-porch_origin;
@@ -21,7 +22,7 @@ float records_irradiance(vec3 point,vec3 normal,inout vec3 dye,inout vec3 reflec
     }
     vec3 pigment=dye;
     dye*=mix(vec3(1.),mix(vec3(.53,.61,.69),vec3(1.025),light.r),weight);
-    float lamp=light.b/max(.19,1.-light.b);
+    float lamp=lamp_power*light.b/max(.19,1.-light.b);
     reflected+=weight*(pigment*vec3(.49,.38,.25)*light.g*light.g+
             mix(pigment,vec3(.77,.72,.63),ceiling ? .55 : .18)*vec3(.60,.49,.35)*lamp);
     return weight;

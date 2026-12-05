@@ -247,7 +247,10 @@ func public_lights(t,city):
         awning.multimesh.mesh.get_surface_count()==1,"Five café fittings use one opaque instanced mesh")
     var districts={}
     for mesh in city.find_children("opal_*","MeshInstance3D",true,false):
-        if mesh.material_override!=finish:continue
+        var optic=mesh.material_override
+        if mesh.get_parent().name=="records":
+            t.expect(optic!=finish and optic is ShaderMaterial and optic.shader==finish.shader and optic.get_shader_parameter("fixture_optics")==optics,"Records has an independent relay on the shared optics atlas")
+        elif optic!=finish: continue
         var uv=mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
         if uv==null:continue
         for st in uv:

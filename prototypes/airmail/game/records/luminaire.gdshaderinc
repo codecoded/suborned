@@ -1,6 +1,7 @@
 // Clockwise, guttered quadrants: lens underside, fluted glass, bronze, nickel.
 // The first channel holds optical density / stock variation, GB the surface slope.
 uniform sampler2D fixture_optics : filter_linear_mipmap, repeat_disable;
+uniform float lamp_power = 1.;
 
 void fit_luminaire(vec2 uv, vec3 n, vec3 eye, sampler2D panorama, bool srgb,
         out vec3 colour, out vec3 radiance, out float rough, out float metal) {
@@ -28,6 +29,8 @@ void fit_luminaire(vec2 uv, vec3 n, vec3 eye, sampler2D panorama, bool srgb,
         colour=mix(vec3(.41,.345,.257),vec3(.87,.835,.735),.22+.68*transmission);
         radiance=mix(vec3(.19,.140,.088),vec3(1.22,1.09,.86),transmission)*(.76+.24*core);
         if(radial) radiance+=vec3(.24,.217,.173)*(1.-smoothstep(.085,.31,radius));
+        colour*=mix(.39,1.,lamp_power);
+        radiance*=lamp_power;
         // Reflections move along the pressed ribs while the light inside stays still.
         float ridge=pow(max(dot(ray,vec3(-.51,.64,.572)),0.),19.);
         radiance+=reflected*(.055+.115*(1.-facing))+vec3(.46,.43,.36)*ridge;

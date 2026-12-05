@@ -122,7 +122,8 @@ export const masses = [
     { id: "records", rect: [-8.5, -24.5, 17, 21], h: 15.8 },
     { id: "records_wing", rect: [-11.7, -17.1, 3.2, 6.2], h: 38 },
     { id: "records_wing", rect: [8.5, -17.1, 3.2, 6.2], h: 38 },
-    ...civic.halls.map((b) => ({ id: b.name, rect: [b.rect[0], b.rect[1], b.rect[2], 1.35], h: b.height })),
+    { id: "tickets", rect: [...ticketHall.rect.slice(0,3),1.35], h: ticketHall.height },
+    { id: "records_control", rect: civic.controlCabinet.rect, h: civic.controlCabinet.height },
 ];
 // Clear pedestrian space inside the street wall, including the outer threshold.
 export const publicPassages = {

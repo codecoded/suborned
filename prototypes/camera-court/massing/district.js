@@ -70,11 +70,6 @@ function streets(k, originalFountain, liveCrossings) {
         for (const offset of [.72,1.01]) for (let row=-6; row<=6; row++)
             k.put(cyl(.032,.039,.014,8),x+inward*offset,.006,z+row*.29,p.brass,floorFinish.metal);
     }
-    const [cabX,cabZ] = office.cabinet;
-    k.block(cabX+.635,.003,cabZ,.47,.008,.74,0x4d514c,.026,floorFinish.metal);
-    k.block(cabX+.635,.008,cabZ,.44,.008,.71,0x958d79,.021,floorFinish.metal);
-    for (const dx of [-.175,.175]) for (const dz of [-.285,.285])
-        k.put(cyl(.013,.013,.004,8),cabX+.635+dx,.014,cabZ+dz,p.brass,floorFinish.metal);
     for (const offset of [-0.718, 0.718]) k.block(-22, -0.115, 9.45 + offset, 178, 0.08, 0.07, p.metal, 0, floorFinish.metal);
     if (!liveCrossings) studyCrossings(k);
     const [fx, fz] = office.fountain;
@@ -160,7 +155,7 @@ export function buildDistrict(scene, separateRooms = false, { furnishedCafe = fa
     raisedEntrances(k);
     rocketMarket(k);
     streetDining(k, furnishedCafe);
-    frontages(k, undefined, furnishedCafe);
+    frontages(k, undefined, furnishedCafe, originalLandmarks);
     lyricCinema(k);
     pneumaticPost(k);
     palmHouse(k);

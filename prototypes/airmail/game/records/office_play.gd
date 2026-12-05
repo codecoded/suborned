@@ -193,7 +193,7 @@ func approach(id):
         var threshold = L.Rooms.OUTSIDE[id] if inside else L.Rooms.INSIDE[id]
         if move_to(threshold): follow = true
         return
-    if id in L.Services.SITES:
+    if id=="cabinet" or id in L.Services.SITES:
         cancel_talk()
         if people.walk(str(active),location(id)):
             pending=id
@@ -220,12 +220,15 @@ func attempt_talk():
     if not people.on_ground(str(active)) and people.layers[str(active)]!=people.layers.get(pending,0): return
     if absf(people.nodes[str(active)].position.y-people.place(location(pending),people.layers.get(pending,0)).y)>1.85: return
     var room_id = nav.rooms.at_room(location(pending))
-    if at.distance_to(location(pending)) <= (.42 if pending in L.Services.SITES else 1.8) and (room_id == "" or nav.rooms.at_room(at) == room_id):
+    if at.distance_to(location(pending)) <= (.42 if pending=="cabinet" or pending in L.Services.SITES else 1.8) and (room_id == "" or nav.rooms.at_room(at) == room_id):
         var id = pending
         pending = ""
         people.paths[str(active)] = PackedVector2Array()
         people.aims.erase(str(active))
         people.animate(str(active),"idle")
+        if id=="cabinet":
+            var head=world.streets.cabinet.bounds.get_center()
+            people.nodes[str(active)].rotation.y=atan2(head.x-at.x,head.z-at.y)
         if id in L.CAST: mission.discover(id)
         speaker = id
         ui.talk(id)
@@ -255,6 +258,7 @@ func choose(id,verb):
         save_game()
 
 func sync_access():
+    world.streets.cabinet.sync(mission)
     var motor_open = mission.route in ["dispatch","driver"] and mission.leg >= 2
     nav.open_motor_gate(motor_open)
     var admit = mission.phase == "safe" or (mission.route == "front" and mission.heard_from.has("guard"))

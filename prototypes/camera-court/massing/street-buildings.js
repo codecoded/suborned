@@ -247,7 +247,7 @@ function serviceFront(k, id, left, top, w, d) {
             face-.112,2.16,mid,p.upper,{surface:finish.enamel,surfaceUV:true});
     }
 }
-export function frontages(k, plots = masses, furnishedCafe = false) {
+export function frontages(k, plots = masses, furnishedCafe = false, originalLandmarks = false) {
     const cafe = plots.find((m) => m.id === "cafe");
     if (cafe) {
         k.section?.("cafe");
@@ -298,11 +298,13 @@ export function frontages(k, plots = masses, furnishedCafe = false) {
             k.block(x,3.21,cz,w+.03,.32,depth+.02,p.cap,.85);
             k.block(x+.17,3.53,cz-.05,w-.49,.36,depth-.55,0x802f2c,.79);
             k.put(vault(1.60,.57,.07,6.44).rotateY(Math.PI/2),x+.42,3.82,cz-.22,0xbb7534);
-        } else if (id === "filing") {
-            k.block(x, h * 0.46, z, w - 0.25, h * 0.92, d - 0.27, p.stone, 0.18);
-            k.block(x, 1.72, z + d * 0.4, w - 1.0, 1.09, 0.16, p.recess);
-            k.block(x, h - 0.18, z, w, 0.36, d + 0.38, p.cap, 0.12);
-            for (const t of [-0.29, 0, 0.29]) k.block(x + w * t, 1.72, z + d * 0.46, 0.14, 1.15, 0.15, p.plaster);
+        } else if (id === "records_control" && !originalLandmarks) {
+            // The street study uses the same footprint as the working Godot cabinet.
+            k.block(x,.085,z,w,.17,d,p.stone,.065);
+            k.block(x,.87,z,w-.11,1.40,d-.10,0x344b5b,.12);
+            k.block(left+.42,.82,z,.73,1.29,d-.13,0x86a5b0,.09);
+            k.block(x,h-.11,z,w-.05,.22,d-.04,p.cap,.14);
+            k.block(left+.055,.88,z+.35,.035,1.12,.36,p.plaster,.02);
         }
         if (id === "records_annex" || id === "dispatch") serviceFront(k,id,left,top,w,d);
     }

@@ -33,25 +33,41 @@ def light_color(record):
     return linear(np.frombuffer(bytes.fromhex(record["color"][1:]), dtype=np.uint8).astype("f")/255.) * record["energy"]
 
 
-def fixed_fountain():
-    # The original is an independent native prop. Include its permanent geometry
-    # when baking bounce under the rim and exclude the turning gold orbits.
-    data = (RECORDS/"atom_fountain.glb").read_bytes()
+def component(file, name):
+    data = (RECORDS/file).read_bytes()
     size = struct.unpack_from("<I",data,12)[0]
     gl = json.loads(data[20:20+size])
-    primitive = next(m for m in gl["meshes"] if m["name"]=="BodyPlay")["primitives"][0]
+    primitive = next(m for m in gl["meshes"] if m["name"]==name)["primitives"][0]
     def attribute(index, dtype, components):
         a = gl["accessors"][index]
         v = gl["bufferViews"][a["bufferView"]]
         offset = 28+size+v.get("byteOffset",0)+a.get("byteOffset",0)
         return np.frombuffer(data,dtype,count=a["count"]*components,offset=offset).reshape(-1,components)
     xyz = attribute(primitive["attributes"]["POSITION"],"<f4",3)
-    tags = attribute(primitive["attributes"]["TEXCOORD_1"],"<f4",2)[:,0].astype(int)
+    tags = attribute(primitive["attributes"]["TEXCOORD_1"],"<f4",2)[:,0]
     indices = attribute(primitive["indices"],"<u2",1).reshape(-1,3)
+    return xyz,tags,indices
+
+
+def fixed_fountain():
+    # Exclude the turning gold orbits from static bounce under the rim.
+    xyz,tags,indices=component("atom_fountain.glb","BodyPlay")
+    tags=tags.astype(int)
     static = indices[tags[indices[:,0]]<8]
     x,z = json.loads((RECORDS/"office_precinct.json").read_text())["fountain"]
     colours = linear([[.81,.79,.73],[.17,.44,.41],[.17,.15,.08],[.16,.16,.16],[.58,.83,.77]])
     return xyz[static]+np.array([x,0,z],dtype="f"), colours[tags[static[:,0]]]
+
+
+def fixed_cabinet():
+    site=json.loads((RECORDS.parent/"roadkit/precinct.json").read_text())["controlCabinet"]
+    x,z,_,depth=site["rect"]
+    xyz,tags,ix=component("records_control.glb","ControlPlay")
+    # The operator stands at the western end. Match the native instance's quarter turn.
+    points=np.column_stack((x+site["headInset"]-xyz[:,2],xyz[:,1],z+depth*.5+xyz[:,0]))
+    dyes=linear([[.48,.55,.56],[.15,.32,.38],[.85,.82,.75],[.64,.46,.23],
+                 [.14,.16,.17],[.68,.62,.54],[.13,.24,.29],[.13,.24,.29],[.78,.67,.44]])
+    return points[ix],dyes[(tags[ix[:,0]]*16).astype(int)]
 
 
 def read_geometry(path, recipe, additions=()):
@@ -85,11 +101,7 @@ def read_geometry(path, recipe, additions=()):
                 emitting=uv[ix[:,0],1]<.5 if len(uv) else slice(None)
                 le[emitting] = light_color(recipe["opalLanterns"])
             emission.append(le)
-    fountain, finishes = fixed_fountain()
-    triangles.append(fountain)
-    diffuse.append(finishes)
-    emission.append(np.zeros_like(finishes))
-    for surfaces, reflectance in additions:
+    for surfaces, reflectance in (fixed_fountain(),fixed_cabinet(),*additions):
         triangles.append(surfaces)
         diffuse.append(reflectance)
         emission.append(np.zeros_like(reflectance))
@@ -170,7 +182,7 @@ def irradiance(positions, scene, albedo, radiance, sky, sunlight, sunward, sampl
     return np.concatenate(result) if result else np.empty((0,3),dtype="f")
 
 
-def bake(geometry, output, samples, stats):
+def bake(geometry, output, samples, stats, ground_patch=None):
     plan = json.loads((RECORDS/"harbour_plan.json").read_text())
     recipe = json.loads((RECORDS/"harbour_floor_light.json").read_text())
     assert [r["id"] for r in plan["regions"]]==list(REGIONS)
@@ -179,14 +191,23 @@ def bake(geometry, output, samples, stats):
     sunward = np.array([np.cos(pitch)*np.sin(yaw),np.sin(pitch),np.cos(pitch)*np.cos(yaw)],dtype="f")
     sky,sunlight = light_color(recipe["sky"]),light_color(sun)
     (scene,world_mesh),(floors,floor_mesh),albedo,emission = read_geometry(geometry,recipe)
-    sheet = np.zeros((2048,2048,3),dtype=np.uint8)
+    sheet = np.array(Image.open(output).convert("RGB")) if ground_patch else np.zeros((2048,2048,3),dtype=np.uint8)
     counts={}
     for level,h in enumerate(plan["heights"]):
         for region,chart in zip(plan["regions"],CHARTS):
+            if ground_patch and level!=0: continue
             ax,az,w,d = chart
             x,z,wx,wz = region["bounds"]
             sx = x+(np.arange(w-2*PAD,dtype="f")+.5)*wx/(w-2*PAD)
             sz = z+(np.arange(d-2*PAD,dtype="f")+.5)*wz/(d-2*PAD)
+            if ground_patch:
+                x0,z0,x1,z1=ground_patch
+                ix=np.flatnonzero((sx>=x0)&(sx<=x1))
+                iz=np.flatnonzero((sz>=z0)&(sz<=z1))
+                if not len(ix) or not len(iz): continue
+                # Solve a border for the Gaussian filter. Never blend with a previous bake.
+                left=max(0,ix[0]-PAD); top=max(0,iz[0]-PAD)
+                sx=sx[left:ix[-1]+1+PAD]; sz=sz[top:iz[-1]+1+PAD]
             xx,zz=np.meshgrid(sx,sz)
             origins=np.column_stack((xx.ravel(),np.full(xx.size,h+1.7,dtype="f"),zz.ravel()))
             distance=floors.run(origins,np.tile(np.array([0.,-1.,0.],dtype="f"),(len(origins),1)),query="DISTANCE")
@@ -202,7 +223,11 @@ def bake(geometry, output, samples, stats):
                 nearest=distance_transform_edt(~valid,return_distances=False,return_indices=True)
                 colour=gaussian_filter(colour[tuple(nearest)],(.85,.85,0),mode="nearest")
             code=np.rint(np.sqrt(np.clip(colour/2.,0.,1.))*255.).astype("uint8")
-            sheet[az+level*512:az+level*512+d,ax:ax+w]=np.pad(code,((PAD,PAD),(PAD,PAD),(0,0)),mode="edge")
+            if ground_patch:
+                target=sheet[az+PAD+iz[0]:az+PAD+iz[-1]+1,ax+PAD+ix[0]:ax+PAD+ix[-1]+1]
+                target[:]=code[iz[0]-top:iz[-1]-top+1,ix[0]-left:ix[-1]-left+1]
+            else:
+                sheet[az+level*512:az+level*512+d,ax:ax+w]=np.pad(code,((PAD,PAD),(PAD,PAD),(0,0)),mode="edge")
             counts[f'{region["id"]}/{level}']=int(valid.sum())
             print(region["id"],level,int(valid.sum()),flush=True)
     Image.fromarray(sheet).save(output,optimize=True)
@@ -214,4 +239,5 @@ if __name__=="__main__":
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument("geometry",type=Path);cli.add_argument("output",type=Path)
     cli.add_argument("--samples",type=int,default=64);cli.add_argument("--stats",type=Path)
-    a=cli.parse_args();bake(a.geometry,a.output,a.samples,a.stats)
+    cli.add_argument("--ground-patch",nargs=4,type=float,metavar=("X0","Z0","X1","Z1"),help="Rebake part of an existing ground-floor chart, in world metres")
+    a=cli.parse_args();bake(a.geometry,a.output,a.samples,a.stats,a.ground_patch)

@@ -32,7 +32,6 @@ sources = {
     "OceanLiner": ("Landmarks/DK_OceanLiner_L2.fbx", 1),
     "Patrol104": ("Robots/DK_PatrolBot104_L1.fbx", 1),
     "AvenueArch": ("Landmarks/DK_ParabolicArch@crown-avenue_L2.fbx", 1),
-    "CivicCabinet": ("Booths/DK_CivicCabinet_L1.fbx", 1),
     "PoleCamera": ("Signals/DK_CCTVPole_L1.fbx", 1),
     "SquareMast": ("Signals/DK_MastCamera_Lamp_L1.fbx", 1),
     "BoardingShelter": ("Structures/DK_TramCanopy_Play_L2.fbx", 1),

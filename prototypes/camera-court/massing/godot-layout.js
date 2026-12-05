@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { Vector3 } from "three";
-import { heights, lifts, stairs, start, masses, ticketHall, sites, signalCrossings, tactileLandings, office, canStand, floorNames, surfaces, plots } from "./plan.js";
+import { heights, lifts, stairs, start, masses, ticketHall, sites, signalCrossings, tactileLandings, office, civic, canStand, floorNames, surfaces, plots } from "./plan.js";
 import { terraces, streetTops, streetHeight } from "./terraces.js";
 import { regions } from "./rail-precincts.js";
 import { quarters, pools, tidal, lidoPlanting } from "./three-districts.js";
@@ -96,6 +96,7 @@ export function writeLayout(path) {
             ["Meridian Booking Windows", [-49.58,1.16,-3.14], 21.4,11.4,7.65],
             ["Cafe Terrace", [-67.2,1.35,-8.65], 51.8,15.2,10.2],
             ["Orbit Crossing", [-25.2,.82,-10.1], -102,23,17.8],
+            ["Records Control", [civic.controlCabinet.rect[0]+1.25,.84,civic.controlCabinet.stand[1]], -121,14,6.8],
             ["Hanging Gardens", [-65.8,4.8,-15.5], 29.0,12.8,24.3],
             ["Planted Promenade", [-69.9,9.65,-23.1], 47.0,15.3,18.5],
             ["Atlas Daily", [-58.50,.86,-24.03], 32.89,18.76,8.36],
@@ -109,7 +110,7 @@ export function writeLayout(path) {
         lifts,
         stairs,
         start,
-        masses,
+        masses, controlCabinet: civic.controlCabinet,
         ticketHall,
         cafe: cafeMass,
         cafeTables: tables,

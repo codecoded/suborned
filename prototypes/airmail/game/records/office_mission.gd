@@ -22,6 +22,7 @@ var escort = 1
 var carbon_filed = false
 var docket_corrected = false
 var held = {}
+var entrance_lamps_on = true
 var service_patrol = false
 var recorded_at = []
 const PANELS = {"cabinet":"Records control cabinet","bay_panel":"Loading bay control","square_panel":"Fountain Square watch post"}
@@ -76,6 +77,7 @@ func choices(id):
     if id in PANELS:
         options.append(["restore","Resume the live picture."] if held.get(id,false) else ["hold","Hold the picture on this circuit."])
         if id == "cabinet":
+            options.append(["lamps_off","Switch off the Records entrance lamps."] if entrance_lamps_on else ["lamps_on","Switch on the Records entrance lamps."])
             options.append(["work_order","Return the patrol to its rounds." if service_patrol else "Send the patrol to the dispatch siding."])
         return options
     match id:
@@ -104,6 +106,8 @@ func choices(id):
 
 func words(id):
     if id in L.Services.SITES: return L.Services.words(id,self)
+    if id == "cabinet":
+        return "Orbit Walk · Records circuit 04. " + ("The camera is holding a still. " if held.get(id,false) else "The camera is live. ") + ("The entrance lamps are on." if entrance_lamps_on else "The entrance lamps are off.")
     if id in PANELS:
         return "The console is holding a still frame. The operator can restore the live picture here." if held.get(id,false) else "A green pilot shows the operator has a live picture. These switches are marked for a cell technician."
     match id:
@@ -144,6 +148,10 @@ func act(id, choice, agent):
             if agent != 2: return false
             held[id] = choice == "hold"
             remember(name_of(id) + (" is holding the picture." if held[id] else " is showing a live picture."))
+        "lamps_off","lamps_on":
+            if agent != 2: return false
+            entrance_lamps_on = choice == "lamps_on"
+            remember("The lamps over the Records steps came on." if entrance_lamps_on else "The lamps over the Records steps went out.")
         "work_order":
             if agent != 2: return false
             service_patrol = not service_patrol
@@ -245,12 +253,13 @@ func state():
         goals[id] = [targets[id].x,targets[id].y]
     return {"phase":phase,"clock":clock,"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
         "shift_passed":shift_passed,"known":known.duplicate(),"met":met.duplicate(),"heard_from":heard_from.duplicate(),
-        "held":held.duplicate(),"service_patrol":service_patrol,"recorded_at":recorded_at.duplicate(),"history":history.duplicate(),"note":note,"targets":goals,"escort":escort,"carbon_filed":carbon_filed,"docket_corrected":docket_corrected,"unread":unread.duplicate()}
+        "held":held.duplicate(),"entrance_lamps_on":entrance_lamps_on,"service_patrol":service_patrol,"recorded_at":recorded_at.duplicate(),"history":history.duplicate(),"note":note,"targets":goals,"escort":escort,"carbon_filed":carbon_filed,"docket_corrected":docket_corrected,"unread":unread.duplicate()}
 
 func restore(s):
     for key in ["phase","clock","route","leg","balance","tray","returned","shift_passed","known","met","heard_from","history","note","escort"]:
         set(key,s[key])
     held = s.get("held",{}).duplicate()
+    entrance_lamps_on = s.get("entrance_lamps_on",true)
     service_patrol = s.get("service_patrol",false)
     recorded_at = s.get("recorded_at",[]).duplicate()
     carbon_filed = s.get("carbon_filed",false)
