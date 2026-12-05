@@ -2,11 +2,13 @@ extends RefCounted
 
 const KIT=preload("res://records/records_control.glb")
 const FINISH=preload("res://records/records_control.tres")
+var service=preload("res://records/records_service.gd").new()
 var finish: ShaderMaterial
 var receivers: Array[ShaderMaterial]=[]
 var bounds: AABB
 var lamp_state
 var camera_state
+var patrol_state
 
 func install(world, nav):
     var site=nav.HARBOUR.data.controlCabinet
@@ -21,16 +23,27 @@ func install(world, nav):
     var close=body.get_node("ControlNear") as MeshInstance3D
     var play=body.get_node("ControlPlay") as MeshInstance3D
     var local_bounds=close.get_aabb().merge(play.get_aabb())
+    bounds=body.transform*local_bounds
+    var sweep=local_bounds.expand(Vector3(-1.22,1.29,1.24))
     for tier in [close,play]:
         tier.material_override=finish
-        tier.custom_aabb=local_bounds
+        tier.custom_aabb=sweep
     close.visibility_range_end=20.
     play.visibility_range_begin=close.visibility_range_end
-    bounds=body.transform*local_bounds
+    service.configure(body,finish,close.visibility_range_end)
     world.occluders.append([body,[bounds]])
 
 func distance_to_hit(origin: Vector3, ray: Vector3, occluders: Array) -> float:
     var hit=bounds.intersects_ray(origin,ray)
+    if service.angle!=0.:
+        var hinge=service.HINGE
+        var turn=Transform3D(Basis(Vector3.UP,service.angle),hinge)
+        var leaf_pose=service.body.global_transform*turn.translated_local(-hinge)
+        var inv=leaf_pose.affine_inverse()
+        var on_leaf=AABB(Vector3(-.590,.367,.290),Vector3(.876,.92,.09)).intersects_ray(inv*origin,inv.basis*ray)
+        if on_leaf!=null:
+            var world_hit=leaf_pose*on_leaf
+            if hit==null or origin.distance_squared_to(world_hit)<origin.distance_squared_to(hit): hit=world_hit
     if hit==null: return INF
     var before=hit-ray*.025
     for item in occluders:
@@ -41,6 +54,11 @@ func distance_to_hit(origin: Vector3, ray: Vector3, occluders: Array) -> float:
 
 func sync(story):
     var live=not story.held.get("cabinet",false)
+    if camera_state!=live or lamp_state!=story.entrance_lamps_on or patrol_state!=story.service_patrol:
+        service.set_switches(not live,story.entrance_lamps_on,story.service_patrol)
+    if patrol_state!=story.service_patrol:
+        patrol_state=story.service_patrol
+        finish.set_shader_parameter("patrol_order",patrol_state)
     if camera_state!=live:
         finish.set_shader_parameter("camera_live",live)
         camera_state=live

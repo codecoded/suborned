@@ -150,6 +150,11 @@ func clean(parent):
 func talk(id):
     if journal.visible: journal.hide()
     clean(answers)
+    var cabinet=id=="cabinet"
+    dialogue.anchor_left=0. if cabinet else .5
+    dialogue.anchor_right=dialogue.anchor_left
+    dialogue.offset_left=16. if cabinet else -238.
+    dialogue.offset_right=330. if cabinet else 238.
     dialogue.show()
     ticker.hide()
     var row = HBoxContainer.new()
@@ -167,7 +172,10 @@ func talk(id):
     action(row,"Leave",close_talk)
     var l = label(answers,game.mission.words(id))
     l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    l.custom_minimum_size.x = 432
+    l.custom_minimum_size.x = 278 if cabinet else 432
+    if cabinet and game.world.streets.cabinet.service.pending_verb!="":
+        l.text=["The Tech is turning the camera selector.","The Tech is throwing the entrance light switch.","The Tech is setting the dispatch dial."][game.world.streets.cabinet.service.circuit]
+        return
     if id in game.nav.controls and game.active != 2:
         action(answers,"Call the Tech over.",game.choose.bind(id,"tech"))
         return
@@ -176,6 +184,7 @@ func talk(id):
         btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 func close_talk():
+    if game.speaker=="cabinet": game.world.streets.cabinet.service.dismiss()
     dialogue.hide()
     game.speaker = ""
     ticker.show()

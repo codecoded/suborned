@@ -31,6 +31,9 @@ for path in paths:
             text = re.sub(
                 r"(?m)^compress/normal_map=\d+", "compress/normal_map=1", text
             )
+        if path.name.endswith("_orm.jpg.import"):
+            text = re.sub(r"(?m)^compress/normal_map=\d+", "compress/normal_map=2", text)
+            text = text.replace("process/fix_alpha_border=true", "process/fix_alpha_border=false")
         if path.name.startswith(
             ("finish_", "collection_", "postal_plates.", "sorting_rooms.",
              "court_paving_finish.", "court_paving_light.", "paving_cast_orm.", "paving_course_orm.", "sorting_deck_finish.")

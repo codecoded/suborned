@@ -172,17 +172,18 @@ The booking, dispatch, travel and locker windows use the original paintings at t
 
 ## Rebuild the architecture
 
-The four operatives use their Harbour rigs and original portrait cameos. The Scout, Tech and Enforcer each use one skinned mesh, one material, a 1K colour texture, generated distance LODs and 5,000 triangles at full detail. The Scout's coat, face, gloves and shoes occupy one atlas. To rebuild the three figures and four portraits, run these commands from this directory.
+The four operatives use their Harbour rigs and original portrait cameos. The Scout, Tech and Enforcer each use one skinned mesh, one material, a 1K colour texture, generated distance LODs and 5,000 triangles at full detail. The Scout’s coat, face, gloves and shoes share an atlas. The Tech’s visor and work suit share another. Unity normal maps and packed surface masks supply the relief, roughness and metal response on all four operatives. To rebuild the four operatives and their portraits, run these commands from this directory.
 
 ```sh
 repo="$(git rev-parse --show-toplevel)"
 rigs="$(mktemp -d)"
 python3 author/cell_wardrobe.py "$repo" "$rigs"
-blender -b -P author/life.py -- "$repo" "$rigs" scout tech enforcer
-python3 author/split_images.py "$rigs/scout.glb" "$rigs/tech.glb" "$rigs/enforcer.glb"
-cp "$rigs"/*.glb "$rigs"/*_cameo.png "$rigs"/scout_scout_uniform.jpg "$rigs"/tech_tech_body_albedo.png "$rigs"/enforcer_enforcer_body_albedo.jpg game/assets/
+blender -b -P author/life.py -- "$repo" "$rigs" scout tech enforcer fixer
+python3 author/split_images.py "$rigs/scout.glb" "$rigs/tech.glb" "$rigs/enforcer.glb" "$rigs/fixer.glb"
+cp "$rigs"/*.glb "$rigs"/*_cameo.png "$rigs"/scout_scout_uniform.jpg "$rigs"/tech_tech_workwear.jpg "$rigs"/enforcer_enforcer_body_albedo.jpg "$rigs"/fixer_fixer_body_albedo.jpg game/assets/
+uv run --with pillow python author/figure_surfaces.py game/assets tech scout fixer enforcer cafe_w3 workers_d5 c1 c6
 godot --headless --path game --import
-python3 author/import_settings.py game/assets scout_scout_uniform.jpg.import tech_tech_body_albedo.png.import enforcer_enforcer_body_albedo.jpg.import
+python3 author/import_settings.py game/assets scout_scout_uniform.jpg.import tech_tech_workwear.jpg.import enforcer_enforcer_body_albedo.jpg.import $(basename -a game/assets/*_normal.jpg.import game/assets/*_orm.jpg.import)
 godot --headless --path game --import
 ```
 

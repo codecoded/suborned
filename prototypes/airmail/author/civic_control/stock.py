@@ -48,6 +48,26 @@ def transfer(size, small=False):
     return pic
 
 
+def service_plate(legend, stock):
+    plate=tinted(stock.resize((250,72),Image.Resampling.LANCZOS),"#292528","#433a32")
+    d=ImageDraw.Draw(plate)
+    ink="#e1c79d"
+    def label(x,y,text,pt):
+        d.text((x,y),text,font=ImageFont.truetype(str(FONT),pt),anchor="lm",fill=ink)
+    d.rounded_rectangle((3,3,246,68),4,outline="#807361",width=2)
+    if legend=="ORBIT 04":
+        label(14,16,"ORBIT 04   /   RELAY CONNECTIONS",14)
+        for row in range(3):
+            y=34+row*10
+            d.line((15,y,65,y,72,y-4,100,y-4,106,y,217,y),fill=ink,width=1)
+            for x in [45,122,184]:d.ellipse((x-2,y-2,x+2,y+2),fill=ink)
+    else:
+        d.rounded_rectangle((14,8,118,39),3,outline="#a28d6f",width=1)
+        label(23,24,legend,23)
+        label(126,14,"0    1    2    3" if legend=="CAMERA" else ("A     B     C" if legend=="LAMPS" else "LOCAL    SEND"),11)
+        label(122,59,"MERIDIAN   •   CIVIC ELECTRIC",9)
+    return plate
+
 def main():
     colour, normal, orm = (load("atlas_" + str(i)) for i in (0, 2, 1))
     gold, relief, gold_orm = (load(n) for n in ("gold_base", "gold_normal", "gold_orm"))
@@ -66,6 +86,10 @@ def main():
         (tinted(stone,"#8d806c","#c9bca6"), None, 191),
         (transfer((768,184)), None, 101), (transfer((256,184),True), None, 99),
         (Image.new("RGB",(12,8),"#f8e1af"), None, 68)]
+    wear=sample(colour,blue)
+    for text in ["CAMERA","LAMPS","DISPATCH","ORBIT 04"]:
+        sources.append((service_plate(text,wear),sample(normal,blue),149))
+    sources.append((tinted(wear,"#642d27","#954937"),sample(normal,blue),115))
     for i, (paint, grain, rough) in enumerate(sources):
         x,y,X,Y = CUTS[i]
         dim=(X-x,Y-y)

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cw5ib0sxohtri"
-path="res://.godot/imported/tech_tech_body_albedo.png-bfd76da77c30cfaaeddd6ca74f3f0194.ctex"
+uid="uid://m53hlsksn80e"
+path="res://.godot/imported/scout_normal.jpg-c1dd8e8b963ab221336e4d9cdad20819.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/tech_tech_body_albedo.png"
-dest_files=["res://.godot/imported/tech_tech_body_albedo.png-bfd76da77c30cfaaeddd6ca74f3f0194.ctex"]
+source_file="res://assets/scout_normal.jpg"
+dest_files=["res://.godot/imported/scout_normal.jpg-c1dd8e8b963ab221336e4d9cdad20819.ctex"]
 
 [params]
 
@@ -21,7 +21,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

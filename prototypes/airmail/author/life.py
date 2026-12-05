@@ -42,15 +42,22 @@ def citizen(id, extra=False):
     body = next((o for o in loaded if o.type == "MESH" and "LOD1" in o.name), None)
     cell = id in ("scout", "tech", "enforcer")
     if body is None:
-        if id == "scout":
+        if id in ("scout", "tech"):
             sys.path.insert(0, str(Path(__file__).resolve().parent))
-            from cell_wardrobe import scout_body
-            body = scout_body(loaded)
+            from cell_wardrobe import scout_body, tech_body
+            body = tech_body(loaded) if id=="tech" else scout_body(loaded)
         else:
             body = next(o for o in loaded if o.name == id + "_LOD0")
-        if cell and body.data.shape_keys:
+        if (cell or id=="fixer") and body.data.shape_keys:
             body.shape_key_clear()
         bpy.context.view_layer.objects.active = body
+        if cell or id == "fixer":
+            # FBX splits sewn panels at their edges. Tech even has three private vertices per
+            # triangle. Simplifying before welding punches holes in faces, sleeves and gloves.
+            weld = body.modifiers.new("Connect sewn panels before reduction", "WELD")
+            weld.merge_threshold = .00001
+            bpy.ops.object.modifier_move_to_index(modifier=weld.name, index=0)
+            bpy.ops.object.modifier_apply(modifier=weld.name)
         simplify = body.modifiers.new("Street silhouette", "DECIMATE")
         triangles = sum(len(face.vertices) - 2 for face in body.data.polygons)
         budget = 1500 if extra else (5000 if cell else 11000)
@@ -65,8 +72,8 @@ def citizen(id, extra=False):
     node = mat.node_tree.nodes.new("ShaderNodeTexImage")
     textures = fig / "Figures" / id / "Textures"
     texture = next(textures.glob("*512_albedo.jpg"), None)
-    if id == "scout":
-        node.image = bpy.data.images.load(str(out / "scout_uniform.jpg"))
+    if id in ("scout","tech"):
+        node.image = bpy.data.images.load(str(out / ("tech_workwear.jpg" if id=="tech" else "scout_uniform.jpg")))
     elif texture:
         node.image = bpy.data.images.load(str(texture))
     else:
@@ -77,6 +84,8 @@ def citizen(id, extra=False):
     mat.node_tree.links.new(node.outputs[0], shader.inputs["Base Color"])
     body.data.materials.clear()
     body.data.materials.append(mat)
+    for face in body.data.polygons: face.material_index=0
+    body.data.validate(clean_customdata=False)
     scene = bpy.context.scene
     scene.render.fps = 30
     rig.animation_data_clear()

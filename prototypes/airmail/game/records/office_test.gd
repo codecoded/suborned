@@ -21,6 +21,7 @@ func talk(who,verb):
         errors.append("Missing choice "+who+" "+verb)
         return false
     g.choose(who,verb)
+    if who=="cabinet": return until(func(): return g.world.streets.cabinet.service.pending_verb=="","Tech makes contact with "+verb)
     return true
 
 func reset():
@@ -75,10 +76,16 @@ func doors_and_panels():
     expect(not g.mission.act("cabinet","lamps_off",1) and not g.mission.act("bay_panel","lamps_off",2),"Only the Tech at Records can switch its entrance lamps")
     g.approach("cabinet")
     if not until(func(): return g.speaker=="cabinet","Control cabinet access"): return
+    var service=cabinet.service
+    expect(service.progress==0. and not service.racks[0].visible,"The cabinet stays latched for another agent")
     g.choose("cabinet","tech")
     expect(g.active==2,"Tech call")
     until(func(): return g.speaker=="cabinet","Tech at cabinet")
     g.choose("cabinet","hold")
+    expect(not g.mission.held.get("cabinet",false),"Request waits for the Tech's hand")
+    until(func(): return g.mission.held.get("cabinet",false),"Camera selector makes contact")
+    expect(service.angle < -2.2 and service.racks[0].visible and service.operator.active,"Door, rack and rig open together")
+    expect(g.nav.clear(g.location("2")) and service.flashing>0.,"Operating stance stays on pavement and camera replies")
     expect(g.mission.held.get("cabinet",false),"Hold entrance picture")
     g.world.streets.observe(g.nav,g.mission,g.L.ANCHORS.public)
     expect("cabinet" not in g.mission.recorded_at,"Held picture")
@@ -97,6 +104,10 @@ func doors_and_panels():
     g.world.streets.observe(g.nav,g.mission,g.L.ANCHORS.public)
     expect("cabinet" in g.mission.recorded_at,"Public door observation")
     expect(talk("cabinet","lamps_on") and g.mission.entrance_lamps_on and cabinet.receivers.all(func(s): return s.get_shader_parameter("lamp_power")==1.),"Relight Records without interrupting the feed")
+    g.choose("cabinet","lamps_off")
+    g.ui.close_talk()
+    until(func(): return service.progress==0.,"Door returns to latch")
+    expect(g.mission.entrance_lamps_on and not service.racks[0].visible and not service.operator.active,"Leaving interrupts an unthrown switch and releases the rig")
     for panel in ["bay_panel","square_panel"]:
         expect(talk(panel,"hold") and talk(panel,"restore"),"Work "+panel)
     expect(not g.nav.clear(Vector2(-26.5,-14)) and g.nav.clear(Vector2(-26.5,-10)),"Cross Orbit Walk at the studs")
@@ -196,10 +207,31 @@ func entrance_fittings():
     expect(not records.is_visible_in_tree(),"Records fittings follow the entrance when viewed from inside")
     g.nav.rooms.draw_for("")
 
+func wardrobe():
+    for item in g.world.find_children("*","MeshInstance3D",true,false):
+        if item.mesh and item.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+            for i in item.mesh.get_surface_count():
+                expect(item.get_active_material(i)!=null,"Painted surface on "+str(item.get_path()))
+    for group in g.find_children("*","MultiMeshInstance3D",true,false):
+        if group.multimesh and group.multimesh.mesh and not group.material_override:
+            for i in group.multimesh.mesh.get_surface_count():
+                expect(group.multimesh.mesh.surface_get_material(i)!=null,"Painted instances on "+str(group.get_path()))
+    for key in g.people.nodes:
+        var mesh=g.people.nodes[key].find_children("*","MeshInstance3D",true,false)[0]
+        var m=mesh.get_active_material(0) as StandardMaterial3D
+        expect(m!=null and m.albedo_texture!=null,"Bound wardrobe colour for "+key)
+        if key!="guard":
+            expect(m.normal_enabled and m.normal_texture!=null,"Imported wardrobe normal for "+key)
+        if key.is_valid_int() or key=="waitress":
+            expect(m.roughness_texture!=null and m.metallic_texture!=null and m.ao_enabled,"Packed wardrobe finish for "+key)
+        if key=="2":
+            expect(mesh.mesh.get_surface_count()==1 and mesh.mesh.surface_get_array_index_len(0)/3<=5000,"Tech suit and visor share their gameplay budget")
+
 func run(city):
     g = city
     reset()
     entrance_fittings()
+    wardrobe()
     fountain()
     camera_controls()
     var legacy = g.snapshot()

@@ -161,7 +161,6 @@ func select(i, _shift):
 func cancel_talk():
     pending = ""
     if ui.root.is_inside_tree(): ui.close_talk()
-
 func location(id):
     if id == "car": return L.ANCHORS.car
     if id in L.Services.SITES: return L.Services.counter(id)
@@ -226,9 +225,7 @@ func attempt_talk():
         people.paths[str(active)] = PackedVector2Array()
         people.aims.erase(str(active))
         people.animate(str(active),"idle")
-        if id=="cabinet":
-            var head=world.streets.cabinet.bounds.get_center()
-            people.nodes[str(active)].rotation.y=atan2(head.x-at.x,head.z-at.y)
+        if id=="cabinet" and active!=2: people.nodes[str(active)].rotation.y=world.streets.cabinet.service.body.rotation.y+PI
         if id in L.CAST: mission.discover(id)
         speaker = id
         ui.talk(id)
@@ -250,7 +247,10 @@ func choose(id,verb):
         feedback("Popovic is still on foot. Bring his escort over to the car.")
         ui.close_talk()
         return
-    if mission.act(id,verb,active):
+    if id=="cabinet":
+        world.streets.cabinet.service.command(verb)
+        ui.talk(id)
+    elif mission.act(id,verb,active):
         ui.close_talk()
         last_goals.clear()
         sync_goals()
@@ -300,6 +300,7 @@ func advance(dt):
     world.rail.advance(mission.clock)
     world.rail.update_passengers(self)
     attempt_talk()
+    world.streets.cabinet.service.advance(self,dt)
     if before_phase != mission.phase or before_note != mission.note or before_shift != mission.shift_passed:
         if not running_test and (before_shift != mission.shift_passed or mission.phase == "meet"): chime.play()
         if speaker != "": ui.talk(speaker)
@@ -429,6 +430,8 @@ func snapshot():
 
 func apply_snapshot(data):
     if typeof(data) != TYPE_DICTIONARY or data.get("version") != 1 or not data.has_all(["story","actors","aims","camera","active","all"]): return false
+    cancel_talk()
+    world.streets.cabinet.service.reset()
     mission.restore(data.story)
     sync_access()
     var previous = int(data.get("layout",1))
@@ -491,7 +494,6 @@ func save_game():
 
 func restore_game():
     if FileAccess.file_exists(SAVE): apply_snapshot(JSON.parse_string(FileAccess.get_file_as_string(SAVE)))
-
 func new_shift():
     silence()
     if FileAccess.file_exists(SAVE): DirAccess.remove_absolute(SAVE)

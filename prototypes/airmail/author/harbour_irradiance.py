@@ -66,7 +66,8 @@ def fixed_cabinet():
     # The operator stands at the western end. Match the native instance's quarter turn.
     points=np.column_stack((x+site["headInset"]-xyz[:,2],xyz[:,1],z+depth*.5+xyz[:,0]))
     dyes=linear([[.48,.55,.56],[.15,.32,.38],[.85,.82,.75],[.64,.46,.23],
-                 [.14,.16,.17],[.68,.62,.54],[.13,.24,.29],[.13,.24,.29],[.78,.67,.44]])
+                 [.14,.16,.17],[.68,.62,.54],[.13,.24,.29],[.13,.24,.29],[.78,.67,.44],
+                 [.22,.19,.16],[.22,.19,.16],[.22,.19,.16],[.27,.23,.19],[.43,.20,.15]])
     return points[ix],dyes[(tags[ix[:,0]]*16).astype(int)]
 
 

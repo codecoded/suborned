@@ -12,6 +12,7 @@ sys.path.insert(0, str(HERE.parent / "roadkit"))
 from mesh import Part, write_glb
 
 sys.path.insert(0, str(HERE))
+from service import door_parts, aperture, fit_door, rack, LEAF
 from cuts import CUTS, HEAD, BLUE, PEARL, GOLD, JOINT, STONE, BOARD, SERIAL, LENS
 
 
@@ -46,20 +47,31 @@ def original(part, lod):
     uv=m.uv_layers.active.data
     nmat=o.matrix_world.to_3x3().inverted().transposed()
     def axes(vec): return (vec.x,vec.z,-vec.y)
+    points=[]
+    for vert in m.vertices:
+        a,b,c=axes(o.matrix_world @ vert.co)
+        points.append(Vector((a*1.26,b*1.26+.175,c*1.26)))
+    moving=door_parts(m,points)
+    assert moving, "Numbered service door missing from the source cabinet"
     for t in m.loop_triangles:
         label=o.material_slots[t.material_index].name
         slot=GOLD if "Brass" in label else JOINT if "InstrumentInk" in label else LENS if "AmberLens" in label else HEAD
         p=[]; st=[]; normals=[]
         for li in t.loops:
-            v=o.matrix_world @ m.vertices[m.loops[li].vertex_index].co
-            a,b,c=axes(v)
-            p.append((a*1.26,b*1.26+.175,c*1.26))
+            p.append(points[m.loops[li].vertex_index])
             normals.append(axes((nmat @ m.corner_normals[li].vector).normalized()))
             u,v=uv[li].uv
             st.append((u,1.-v))
         # The original upper amber and lower pearl jewels are wired to two independent circuits.
         lower=slot==HEAD and all(.432<x<.483 and .650<y<.753 and z>.321 for x,y,z in p)
-        part.face(p,LENS if lower else slot,st,signal=2 if lower else int(slot==LENS),normals=normals)
+        if t.vertices[0] in moving:
+            part.face(p,slot,st,signal=LEAF,normals=normals)
+            continue
+        tri=list(zip(p,map(Vector,st),map(Vector,normals)))
+        for polygon in aperture(tri):
+            pos,uvs,directions=zip(*polygon)
+            part.face(pos,LENS if lower else slot,uvs,signal=2 if lower else int(slot==LENS),
+                      normals=[n.normalized() for n in directions])
 
 
 def formed(part, rows, mid, front, back, segments):
@@ -120,7 +132,7 @@ def relay(p, near):
     p.relay_press=False
     # A screwed number plate on the original left door, above the convex hand latch.
     p.face([(-.542,.800,.339),(-.266,.800,.339),(-.266,1.006,.339),(-.542,1.006,.339)],
-           SERIAL,[(0,1),(1,1),(1,0),(0,0)],outward=(0,0,1))
+           SERIAL,[(0,1),(1,1),(1,0),(0,0)],outward=(0,0,1),signal=LEAF)
 
 
 if __name__=="__main__":
@@ -129,6 +141,9 @@ if __name__=="__main__":
         p=Casting("Control"+tier)
         original(p,level)
         relay(p,level==1)
-        parts.append(p)
-        print(p.name,len(p.indices)//3,"triangles")
+        fit_door(p,level==1)
+        inside=Casting("Relay"+tier)
+        rack(inside,level==1)
+        parts.extend([p,inside])
+        print(tier,"casting",len(p.indices)//3,"relay works",len(inside.indices)//3,"triangles")
     write_glb(ROOT/"prototypes/airmail/game/records/records_control.glb",parts)
