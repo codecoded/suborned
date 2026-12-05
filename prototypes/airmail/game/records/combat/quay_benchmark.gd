@@ -36,7 +36,7 @@ static func run(game):
     stage(game)
     for i in WARM_FRAMES:
         game._process(1./60.)
-        await tree.process_frame
+        await RenderingServer.frame_post_draw
     var started = Time.get_ticks_usec()
     if not game.fire.issue("quay_lookout"):
         push_error("Could not stage the Quay firefight.")
@@ -49,7 +49,7 @@ static func run(game):
     intervals.resize(FRAMES)
     for i in FRAMES:
         game._process(1./60.)
-        await tree.process_frame
+        await RenderingServer.frame_post_draw
         var now = Time.get_ticks_usec()
         intervals[i] = (now-last) * .001
         last = now
@@ -69,8 +69,11 @@ static func run(game):
         "p99_ms": intervals[ceili(.99*FRAMES)-1], "max_ms": intervals[-1], "first_shot_ms": first_shot_ms,
     }
     print("HARBOUR QUAY BENCHMARK ",JSON.stringify(result))
+    game.silence()
     if OS.has_feature("web"):
         JavaScriptBridge.eval("window.harbourQuayBenchmark="+JSON.stringify(result),true)
         game.feedback("Quay benchmark complete. %.1f fps. Slowest 5%% start at %.1f ms. Reload to return to play." % [result.fps,result.p95_ms])
     else:
+        tree.unload_current_scene()
+        await tree.create_timer(.16,true,false,true).timeout
         tree.quit(0 if result.shots > 0 else 2)
