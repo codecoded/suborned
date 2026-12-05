@@ -12,6 +12,7 @@ var world = World.new()
 var people = People.new()
 var runner = preload("res://records/office_runner.gd").new()
 var ui = Interface.new()
+var fire=preload("res://records/combat/cell_fire.gd").new()
 var camera = Camera3D.new()
 var focus = Vector2(L.HARBOUR.data.focus[0],L.HARBOUR.data.focus[2])
 var yaw = deg_to_rad(L.HARBOUR.data.opening.yaw)
@@ -40,8 +41,7 @@ var notice = ""
 var notice_left = 0.
 var docket
 var contact_tags = {}
-var room_tone = AudioStreamPlayer.new()
-var chime = AudioStreamPlayer.new()
+var sound = preload("res://records/audio/harbour_audio.gd").new()
 var closing = false
 
 func _ready():
@@ -57,6 +57,7 @@ func _ready():
     add_child(runner)
     people.machine = runner
     people.traffic = world.traffic
+    fire.setup(self)
     profiles.setup(people)
     get_window().focus_exited.connect(orbit.reset)
     add_child(camera)
@@ -102,20 +103,11 @@ func _ready():
     camera_at(1.)
     add_child(ui)
     ui.setup(self)
-    if not running_test:
-        room_tone.stream = preload("res://assets/yard_ambience.wav")
-        room_tone.volume_db = -19.
-        add_child(room_tone)
-        room_tone.play()
-        chime.stream = preload("res://assets/yard_cafe_bell.wav")
-        chime.volume_db = -14.
-        add_child(chime)
-        if not reviewing:
-            get_tree().auto_accept_quit = false
-            get_window().close_requested.connect(leave_office)
-    else:
-        room_tone.free()
-        chime.free()
+    add_child(sound)
+    sound.setup(self)
+    if not running_test and not reviewing:
+        get_tree().auto_accept_quit = false
+        get_window().close_requested.connect(leave_office)
     if running_test:
         trial = preload("res://records/office_test.gd").new()
         trial.call_deferred("run",self)
@@ -123,10 +115,7 @@ func _ready():
         preload("res://records/harbour_graphics.gd").prepare(self)
 
 func silence():
-    for player in [room_tone,chime]:
-        if is_instance_valid(player):
-            player.stop()
-            player.stream = null
+    sound.silence()
 
 func leave_office():
     if closing: return
@@ -152,6 +141,8 @@ func make_ring(radius,colour):
     return n
 
 func select(i, _shift):
+    if i>=0 and not fire.alive(str(i)): return
+    orbit.reset()
     all_selected = i < 0
     if i >= 0: active = i
     follow = true
@@ -175,11 +166,14 @@ func move_to(p,level=0,lift=-1):
     for i in 4:
         if i == active or all_selected:
             var id=str(i)
+            if not fire.alive(id): continue
             if world.rail.tickets.has(id):
                 if world.rail.tickets[id].on>=0: continue
                 world.rail.tickets.erase(id)
             var target = p+Vector2((i%2-.5)*1.18,(floori(i/2.)-.5)*1.05) if all_selected else p
-            if people.walk(str(i),target,level,lift) or (all_selected and people.walk(str(i),p,level,lift)): success = true
+            if people.walk(id,target,level,lift) or (all_selected and people.walk(id,p,level,lift)):
+                fire.cut_order(id)
+                success=true
     if success:
         destination.position = people.place(p,level)+Vector3.UP*.04
         destination.show()
@@ -187,6 +181,14 @@ func move_to(p,level=0,lift=-1):
     return success
 
 func approach(id):
+    if fire.wiped(): return
+    if not fire.alive(id):
+        feedback(fire.targets.name_for(self,id)+" is down.")
+        return
+    if id in fire.targets.POSTS:
+        feedback("A rival lookout. Hold on them to give a fire order.")
+        return
+    if fire.fighters[str(active)].armed: fire.stow(str(active))
     if id in L.Rooms.DOORS:
         var inside = people.on_ground(str(active)) and nav.rooms.at_room(location(str(active))) == id
         var threshold = L.Rooms.OUTSIDE[id] if inside else L.Rooms.INSIDE[id]
@@ -215,6 +217,7 @@ func approach(id):
 
 func attempt_talk():
     if pending == "": return
+    if not fire.alive(pending): cancel_talk(); return
     var at = people.point(people.nodes[str(active)])
     if not people.on_ground(str(active)) and people.layers[str(active)]!=people.layers.get(pending,0): return
     if absf(people.nodes[str(active)].position.y-people.place(location(pending),people.layers.get(pending,0)).y)>1.85: return
@@ -226,7 +229,9 @@ func attempt_talk():
         people.aims.erase(str(active))
         people.animate(str(active),"idle")
         if id=="cabinet" and active!=2: people.nodes[str(active)].rotation.y=world.streets.cabinet.service.body.rotation.y+PI
-        if id in L.CAST: mission.discover(id)
+        if id in L.CAST and id not in mission.met:
+            mission.discover(id)
+            sound.cue("card_new")
         speaker = id
         ui.talk(id)
         save_game()
@@ -269,6 +274,7 @@ func sync_access():
 func sync_goals():
     sync_access()
     for id in mission.targets:
+        if not fire.alive(id): continue
         var target = mission.targets[id]
         if last_goals.get(id) != target or not people.aims.has(id):
             if people.walk(id,target): last_goals[id] = target
@@ -291,18 +297,26 @@ func advance(dt):
     runner.advance(dt,people,camera,mission.service_patrol)
     world.traffic.advance(dt,mission.clock,people,camera.position)
     if mission.phase == "escort" and people.on_ground("councillor"):
+        var previous_records = mission.recorded_at.size()
         world.streets.observe(nav,mission,location("councillor"))
+        if mission.recorded_at.size() > previous_records:
+            sound.cue("camera_click",world.streets.lamps[mission.recorded_at.back()].global_position)
+            sound.cue("notice_3")
     sync_goals()
     for id in people.move_actors(dt):
         if mission.targets.has(id):
+            if id=="guard" and mission.route=="front" and mission.phase=="relay":
+                if mission.leg==0: sound.cue("cafe_bell")
             mission.arrived(id)
             last_goals.erase(id)
     world.rail.advance(mission.clock)
     world.rail.update_passengers(self)
+    fire.advance(dt)
     attempt_talk()
     world.streets.cabinet.service.advance(self,dt)
+    sound.advance(dt)
     if before_phase != mission.phase or before_note != mission.note or before_shift != mission.shift_passed:
-        if not running_test and (before_shift != mission.shift_passed or mission.phase == "meet"): chime.play()
+        if before_shift != mission.shift_passed: sound.cue("handover_chime")
         if speaker != "": ui.talk(speaker)
         ui.redraw()
         save_game()
@@ -367,20 +381,16 @@ func pick(pos,include_cell):
     return world.streets.pick(self,pos,include_cell)
 
 func hover_contact():
-    if orbit.dragged or ui.dialogue.visible or ui.journal.visible or get_viewport().gui_get_hovered_control() != null:
-        hover.hide()
-        return
-    var id = pick(get_viewport().get_mouse_position(),true)
-    if id=="" and vertical.hover_lift(self): return
-    hover.visible = id != ""
-    if hover.visible:
-        hover.position = (people.nodes[id].position if id in people.nodes else people.place(location(id)))+Vector3.UP*2.12
-        if id in L.Rooms.DOORS:
-            hover.text = ("Leave " if nav.rooms.at_room(location(str(active))) == id else "Enter ") + L.Rooms.TITLES[id]
-            return
-        hover.text = L.CREW[int(id)] if id.is_valid_int() else ("Getaway car" if id=="car" else mission.name_of(id))
+    world.streets.hover_contact(self)
 
 func click_street(pos):
+    if fire.wiped(): return
+    var armed=fire.selected().any(func(id): return fire.fighters[id].armed)
+    if armed:
+        var target=fire.targets.at_pointer(self,pos)
+        if target in fire.targets.POSTS or fire.targets.camera_id(target):
+            fire.issue(target)
+            return
     var id=pick(pos,true)
     if id.is_valid_int(): select(int(id),false)
     elif id!="": approach(id)
@@ -394,27 +404,7 @@ func _input(e):
         orbit.release(self,e)
 
 func _unhandled_input(e):
-    if ui.rail_map.visible:
-        if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:
-            ui.rail_map.hide()
-        get_viewport().set_input_as_handled()
-        return
-    if e is InputEventMouseButton and e.pressed:
-        if e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]: orbit.press(e)
-        elif e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
-            # Mouse wheel drivers without a precision delta report zero for a notch.
-            var amount = absf(e.factor) if e.factor != 0. else 1.
-            orbit.scroll(self,-amount if e.button_index==MOUSE_BUTTON_WHEEL_UP else amount)
-    elif e is InputEventMouseMotion: orbit.motion(self,e)
-    elif e is InputEventPanGesture: orbit.scroll(self,e.delta.y)
-    elif e is InputEventMagnifyGesture: orbit.pinch(self,e.factor)
-    elif e is InputEventKey and e.pressed and not e.echo:
-        match e.keycode:
-            KEY_1,KEY_2,KEY_3,KEY_4: select(e.keycode-KEY_1,false)
-            KEY_0: select(-1,false)
-            KEY_J: ui.toggle_journal()
-            KEY_ESCAPE: cancel_talk(); ui.journal.hide()
-            KEY_F: follow = true
+    orbit.unhandled(self,e)
 
 func snapshot():
     var positions = {}
@@ -425,7 +415,7 @@ func snapshot():
     for id in people.aims:
         var at = people.aims[id]
         aims[id] = [at.x,at.y]
-    return {"version":1,"layout":12,"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    return {"version":1,"layout":12,"combat":fire.state(),"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow,pitch]}
 
 func apply_snapshot(data):
@@ -470,6 +460,8 @@ func apply_snapshot(data):
     follow = data.camera[4]
     pitch = clampf(data.camera[5],deg_to_rad(12.),deg_to_rad(58.)) if data.camera.size()>5 else deg_to_rad(22.05)
     orbit.reset()
+    fire.restore(data.get("combat",{}))
+    sound.reset_observation()
     return true
 
 func migrate_point(at: Vector2, version: int) -> Vector2:

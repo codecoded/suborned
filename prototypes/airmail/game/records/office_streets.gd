@@ -72,3 +72,27 @@ func pick(g,pos,include_cell):
     var machine=machines.hit(origin,ray,minf(cabinet_hit,limit))
     if machine!="": return machine
     return "cabinet" if cabinet_hit<limit else ""
+
+func hover_contact(g):
+    var pos=g.get_viewport().get_mouse_position()
+    if g.orbit.dragged or g.orbit.modal_open(g) or g.get_viewport().gui_get_hovered_control()!=null:
+        g.hover.hide()
+        return
+    var id=g.pick(pos,true)
+    var holding=g.orbit.target!="" and g.orbit.button!=0 and not g.orbit.target.is_valid_int()
+    if holding: id=g.orbit.target
+    elif id=="" and g.fire.selected().any(func(who): return g.fire.fighters[who].armed):
+        id=g.fire.targets.at_pointer(g,pos)
+    if id=="" and g.vertical.hover_lift(g): return
+    g.hover.visible=id!=""
+    if not g.hover.visible: return
+    if g.fire.targets.camera_id(id): g.hover.position=g.fire.targets.subject(g,id)+Vector3.UP*.36
+    else: g.hover.position=(g.people.nodes[id].position if id in g.people.nodes else g.people.place(g.location(id)))+Vector3.UP*2.12
+    if id in g.L.Rooms.DOORS:
+        g.hover.text=("Leave " if g.nav.rooms.at_room(g.location(str(g.active)))==id else "Enter ")+g.L.Rooms.TITLES[id]
+        return
+    g.hover.text=g.L.CREW[int(id)] if id.is_valid_int() else g.fire.targets.name_for(g,id)
+    if holding and g.fire.available(id):
+        var time=(Time.get_ticks_msec()-g.orbit.pressed_at)*.001
+        var threshold=g.fire.CIVILIAN_HOLD if g.fire.civilian(id) else g.fire.HOLD
+        if time>.15: g.hover.text+=(" · release to fire" if time>=threshold else " · hold to fire")+"\n"+g.fire.report_cost()

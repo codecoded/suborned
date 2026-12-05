@@ -36,6 +36,8 @@ def glb(path, objects, animation=False):
 
 
 def citizen(id, extra=False):
+    if id == "fixer":
+        raise ValueError("Build the preferred Fixer with operatives/fixer_atlas.py and fixer.mjs")
     fresh()
     loaded = fbx(fig / "Figures" / id / (id + ".fbx"))
     rig = next(o for o in loaded if o.type == "ARMATURE")
@@ -48,10 +50,10 @@ def citizen(id, extra=False):
             body = tech_body(loaded) if id=="tech" else scout_body(loaded)
         else:
             body = next(o for o in loaded if o.name == id + "_LOD0")
-        if (cell or id=="fixer") and body.data.shape_keys:
+        if cell and body.data.shape_keys:
             body.shape_key_clear()
         bpy.context.view_layer.objects.active = body
-        if cell or id == "fixer":
+        if cell:
             # FBX splits sewn panels at their edges. Tech even has three private vertices per
             # triangle. Simplifying before welding punches holes in faces, sleeves and gloves.
             weld = body.modifiers.new("Connect sewn panels before reduction", "WELD")
@@ -102,8 +104,9 @@ def citizen(id, extra=False):
         ):
             aliases[side + target] = side + source
     clips = ["idle", "walk", "talk"] if extra else (["idle", "walk", "push"] if id == "workers_d5" else ["idle", "walk"])
+    if id in ("rival","rival_d"): clips += ["aim", "fire", "down"]
     for clip in clips:
-        source_clip = "walk" if clip == "push" else clip
+        source_clip = {"push":"walk", "aim":"aim_pistol", "fire":"shoot", "down":"knockout"}.get(clip,clip)
         if extra and clip == "walk":
             if id == "el1":
                 source_clip = "walk_old"
@@ -115,6 +118,12 @@ def citizen(id, extra=False):
         lo, hi = map(int, act.frame_range)
         step = 3
         mapped = {b.name.split(":")[-1]: b for b in src.pose.bones}
+        if id in ("rival","rival_d") and clip in ("aim","fire","down"):
+            sys.path.insert(0,str(Path(__file__).resolve().parent / "operatives"))
+            from rival_motion import bake
+            bake(rig,src,clip,aliases,mapped)
+            for o in source: bpy.data.objects.remove(o,do_unlink=True)
+            continue
         poses = []
         convert = rig.matrix_world.to_quaternion().inverted() @ src.matrix_world.to_quaternion()
         frames = sorted(set(range(lo, hi + 1, step)) | {hi})
@@ -155,10 +164,15 @@ def citizen(id, extra=False):
         track.strips.new(clip, 1, action)
         track.mute = True
         ad.action = None
+    export_objects = [rig,body]
+    if cell:
+        sys.path.insert(0,str(Path(__file__).resolve().parent / "operatives"))
+        from equipment import bind
+        export_objects.append(bind(id,rig,bpy.context.scene.objects,textures))
     for t in ad.nla_tracks:
         t.mute = False
     scene.frame_set(1)
-    glb(out / (id + ".glb"), [rig, body], True)
+    glb(out / (id + ".glb"), export_objects, True)
 
 
 def tram():

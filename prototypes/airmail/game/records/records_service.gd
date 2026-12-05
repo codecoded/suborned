@@ -121,6 +121,7 @@ func advance(g,dt: float):
             var verb=pending_verb
             pending_verb=""
             if g.mission.act("cabinet",verb,2):
+                g.sound.cue("camera_click",desired_right,.64)
                 g.sync_access()
                 flashing=1.85
             else: g.ui.talk("cabinet")

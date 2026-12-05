@@ -34,6 +34,7 @@ func setup(street):
             var anim = city.animation(actor, "idle")
             if anim:
                 anim.seek(i * .23, true)
+        for prop in actor.find_children("CellWeapon*","MeshInstance3D",true,false): prop.hide()
         members.append(actor)
         routes.append(PackedVector2Array())
     make_strip()

@@ -10,6 +10,9 @@ var button = 0
 var rotating = false
 var dragged = false
 var origin = Vector2.ZERO
+var pressed_at=0
+var target=""
+var secondary=false
 var speed = 0.
 var indoor = 0.
 var survey_bias = 18.
@@ -18,6 +21,7 @@ var survey_min_distance = MIN_DISTANCE
 
 func reset():
     button = 0
+    target=""
     dragged = false
     rotating = false
     speed = 0.
@@ -74,18 +78,56 @@ func apply_drag(g,delta):
         speed=0.
     else: pan(g,delta)
 
-func press(e):
+func press(e,g=null):
     button=e.button_index
     origin=e.position
+    pressed_at=Time.get_ticks_msec()
+    secondary=button==MOUSE_BUTTON_RIGHT or (button==MOUSE_BUTTON_LEFT and e.ctrl_pressed)
+    target=g.fire.targets.at_pointer(g,origin) if g and button!=MOUSE_BUTTON_MIDDLE and not e.alt_pressed and not modal_open(g) else ""
     rotating=button==MOUSE_BUTTON_RIGHT or (button==MOUSE_BUTTON_LEFT and (e.alt_pressed or e.ctrl_pressed))
     dragged=false
 
 func release(g,e):
     if button!=e.button_index: return
-    var click=button==MOUSE_BUTTON_LEFT and not rotating and not dragged and origin.distance_to(e.position)<DRAG_SLOP
+    var steady=not dragged and origin.distance_to(e.position)<DRAG_SLOP
+    var primary=button==MOUSE_BUTTON_LEFT and not rotating
+    var at=target
+    var elapsed=(Time.get_ticks_msec()-pressed_at)*.001
+    target=""
     button=0
     dragged=false
-    if click and g.get_viewport().gui_get_hovered_control()==null: g.click_street(e.position)
+    if not steady or modal_open(g) or g.get_viewport().gui_get_hovered_control()!=null: return
+    if at!="" and (primary or secondary) and at==g.fire.targets.at_pointer(g,e.position):
+        var required=g.fire.CIVILIAN_HOLD if g.fire.civilian(at) else g.fire.HOLD
+        var retarget=secondary and at in g.fire.targets.POSTS and g.fire.selected().any(func(id): return g.fire.fighters[id].order!="")
+        if (elapsed>=required and not at.is_valid_int()) or retarget:
+            g.fire.issue(at)
+            return
+    if primary: g.click_street(e.position)
+
+func unhandled(g,e):
+    if g.ui.rail_map.visible:
+        if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:
+            g.ui.rail_map.hide()
+        g.get_viewport().set_input_as_handled()
+        return
+    if e is InputEventMouseButton and e.pressed:
+        if e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]: press(e,g)
+        elif e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+            # Mouse wheel drivers without a precision delta report zero for a notch.
+            var amount = absf(e.factor) if e.factor != 0. else 1.
+            scroll(g,-amount if e.button_index==MOUSE_BUTTON_WHEEL_UP else amount)
+    elif e is InputEventMouseMotion: motion(g,e)
+    elif e is InputEventPanGesture: scroll(g,e.delta.y)
+    elif e is InputEventMagnifyGesture: pinch(g,e.factor)
+    elif e is InputEventKey and e.pressed and not e.echo:
+        match e.keycode:
+            KEY_1,KEY_2,KEY_3,KEY_4: g.select(e.keycode-KEY_1,false)
+            KEY_0: g.select(-1,false)
+            KEY_J: g.ui.toggle_journal()
+            KEY_ESCAPE: g.cancel_talk(); g.ui.journal.hide()
+            KEY_F: g.follow = true
+            KEY_X: g.fire.action()
 
 func update(g,dt):
     var usable=not modal_open(g) and not g.running_test and g.get_window().has_focus()

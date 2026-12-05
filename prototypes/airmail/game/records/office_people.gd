@@ -94,10 +94,10 @@ func create(id,scene,at):
         animations[id] = a
         var index = {}
         for clip in a.get_animation_list():
-            for verb in ["walk","idle"]:
-                if String(clip).to_lower().ends_with(verb):
+            for verb in ["walk","idle","draw","aim","fire","holster","walk_armed","down"]:
+                if String(clip).get_file().to_lower()==verb:
                     index[verb] = clip
-                    a.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+                    a.get_animation(clip).loop_mode = Animation.LOOP_LINEAR if verb in ["idle","walk","walk_armed","aim"] else Animation.LOOP_NONE
         clips[id] = index
         animate(id,"idle")
         if a.is_playing(): a.seek(nodes.size()*.13,true)
@@ -234,7 +234,24 @@ func make_crowd():
     deck_headings.fill(0.)
     update_crowd(0.,0.)
 
+# Bystanders take the existing pavement route with the greatest separation
+# from the report. Traffic signals and the robot avoidance still apply.
+func scatter(at,radius,seconds):
+    for w in walkers:
+        if w.at.distance_squared_to(at)>radius*radius: continue
+        var farthest=w.stop
+        for i in w.circuit.size():
+            if w.circuit[i].distance_squared_to(at)>w.circuit[farthest].distance_squared_to(at): farthest=i
+        # Turn at the next corner, keeping pathfinding spread over ordinary crowd updates.
+        w.stop=farthest
+        w.wait=0.
+        w["flee_until"]=update_clock+seconds+2.
+        w["flee_route"]=true
+
 func step_walker(w,i,clock):
+    if w.get("flee_route",false) and i%5==floori(update_clock/STEP)%5:
+        w.path=nav.route(w.at,w.circuit[w.stop])
+        w.erase("flee_route")
     w.prev=w.at
     w.covered=0.
     if w.wait>0.:
@@ -251,7 +268,7 @@ func step_walker(w,i,clock):
         w.path=nav.route(w.at,w.circuit[w.stop])
         w.wait=fmod(i*.297+float(w.stop),3.4)
         return
-    var remaining=w.pace*STEP
+    var remaining=w.pace*STEP*(1.85 if w.get("flee_until",0.)>update_clock else 1.)
     while remaining>.0001 and not path.is_empty():
         var aim=path[0]
         var proposed=w.at.move_toward(aim,remaining)

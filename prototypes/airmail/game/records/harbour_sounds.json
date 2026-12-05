@@ -1,0 +1,577 @@
+{
+  "buses": {
+    "master": {
+      "db": 0,
+      "options": "Master"
+    },
+    "clock": {
+      "parent": "master",
+      "db": 0,
+      "options": "Effects",
+      "duck_convo_db": 0
+    },
+    "danger": {
+      "parent": "master",
+      "db": 0,
+      "options": "Effects",
+      "duck_convo_db": -18
+    },
+    "fight": {
+      "parent": "master",
+      "db": -3,
+      "options": "Effects",
+      "duck_convo_db": -18
+    },
+    "blast": {
+      "parent": "master",
+      "db": -2,
+      "options": "Effects",
+      "duck_convo_db": -18
+    },
+    "convo": {
+      "parent": "master",
+      "db": 0,
+      "options": "Effects",
+      "duck_convo_db": 0
+    },
+    "ambience": {
+      "parent": "master",
+      "db": 0,
+      "options": "Ambience (new)",
+      "duck_convo_db": -14
+    },
+    "vehicles": {
+      "parent": "master",
+      "db": -3,
+      "options": "Effects",
+      "duck_convo_db": -18
+    }
+  },
+  "spatial": {
+    "2d": {
+      "blend": 0
+    },
+    "2d-pan": {
+      "blend": 0,
+      "pan": "clamp(dot(cameraRight, entry - focus) / 40 m, -0.8, 0.8), recomputed each frame while it rings"
+    },
+    "3d": {
+      "blend": 1,
+      "rolloff": "logarithmic",
+      "minDistanceM": 12,
+      "maxDistanceM": 90
+    },
+    "3d-near": {
+      "blend": 1,
+      "rolloff": "logarithmic",
+      "minDistanceM": 8,
+      "maxDistanceM": 45
+    },
+    "3d-far": {
+      "blend": 0.7,
+      "rolloff": "logarithmic",
+      "minDistanceM": 20,
+      "maxDistanceM": 150
+    },
+    "3d-blast": {
+      "blend": 0.5,
+      "rolloff": "logarithmic",
+      "minDistanceM": 40,
+      "maxDistanceM": 220
+    },
+    "3d-fight": {
+      "blend": 0.7,
+      "rolloff": "logarithmic",
+      "minDistanceM": 18,
+      "maxDistanceM": 140
+    },
+    "engine": {
+      "blend": 1,
+      "rolloff": "logarithmic",
+      "minDistanceM": 10,
+      "maxDistanceM": 120,
+      "dopplerLevel": 0.5,
+      "listener": "the camera's ground focus point (the look-at point on the street), not the camera, which sits high above it"
+    }
+  },
+  "engine": {
+    "id": "rival-car-engine",
+    "follows": "car:rivals (the pose from Game.RivalCarPose(), world position and heading)",
+    "clip": "Audio/rival_car_engine",
+    "bus": "vehicles",
+    "volume": 0.55,
+    "loop": true,
+    "spatial": {
+      "blend": 1,
+      "rolloff": "logarithmic",
+      "minDistanceM": 10,
+      "maxDistanceM": 120,
+      "dopplerLevel": 0.5,
+      "listener": "the camera's ground focus point (the look-at point on the street), not the camera, which sits high above it"
+    },
+    "priority": 90,
+    "playsWhile": "the car is moving: its pose changed more than 0.05 m/s between frames (car.pace: 5 m/s on a carriageway, 2 m/s on a drive or in a bay). It starts on the rivals.coming tick, stops when the pose stops or is null (parked, dropping, off the map)",
+    "gain": {
+      "movingSpeedMps": [
+        0.5,
+        5
+      ],
+      "volumeScale": [
+        0.5,
+        1
+      ],
+      "pitch": [
+        0.82,
+        1.0
+      ],
+      "note": "volume scale and pitch rise linearly with the measured speed between those bounds; at the yard pace (2 m/s) it runs about 0.65 volume and 0.88 pitch"
+    },
+    "fade": {
+      "inS": 0.25,
+      "outS": 0.6
+    },
+    "restart": "randomise the start offset on each play so it does not always start on the same beat; the same clip serves any later move (rivals.follows, rivals.back, the fight stand)"
+  },
+  "cues": {
+    "cafe_bell": {
+      "id": "cafe_bell",
+      "file": "Audio/087/cafe_bell",
+      "mix_group": "clock",
+      "voices_max": 1,
+      "cooldown_s": 2,
+      "loop": false,
+      "spatial": "2d"
+    },
+    "cafe_door": {
+      "id": "cafe_door",
+      "file": "Audio/087/cafe_door",
+      "mix_group": "clock",
+      "voices_max": 1,
+      "cooldown_s": 2,
+      "loop": false,
+      "spatial": "2d"
+    },
+    "handover_chime": {
+      "id": "handover_chime",
+      "file": "Audio/087/handover_chime",
+      "mix_group": "clock",
+      "voices_max": 1,
+      "cooldown_s": 30,
+      "loop": false,
+      "spatial": "2d"
+    },
+    "notice_1": {
+      "id": "notice_1",
+      "file": "Audio/087/notice_1",
+      "mix_group": "danger",
+      "voices_max": 1,
+      "cooldown_s": 0.5,
+      "loop": false,
+      "spatial": "2d"
+    },
+    "notice_2": {
+      "id": "notice_2",
+      "file": "Audio/087/notice_2",
+      "mix_group": "danger",
+      "voices_max": 1,
+      "cooldown_s": 0.5,
+      "loop": false,
+      "spatial": "2d"
+    },
+    "notice_3": {
+      "id": "notice_3",
+      "file": "Audio/087/notice_3",
+      "mix_group": "danger",
+      "voices_max": 1,
+      "cooldown_s": 0.5,
+      "loop": false,
+      "spatial": "2d"
+    },
+    "camera_click": {
+      "id": "camera_click",
+      "file": "Audio/087/camera_click",
+      "mix_group": "danger",
+      "voices_max": 2,
+      "cooldown_s": 1,
+      "loop": false,
+      "spatial": "3d-near"
+    },
+    "patrol_loop": {
+      "id": "patrol_loop",
+      "file": "Audio/087/patrol_loop",
+      "mix_group": "danger",
+      "voices_max": 1,
+      "cooldown_s": 0,
+      "loop": true,
+      "spatial": "3d"
+    },
+    "patrol_chase": {
+      "id": "patrol_chase",
+      "file": "Audio/087/patrol_chase",
+      "mix_group": "danger",
+      "voices_max": 1,
+      "cooldown_s": 0,
+      "loop": true,
+      "spatial": "3d"
+    },
+    "patrol_break": {
+      "id": "patrol_break",
+      "file": "Audio/087/patrol_break",
+      "mix_group": "danger",
+      "voices_max": 1,
+      "cooldown_s": 3,
+      "loop": false,
+      "spatial": "3d-far"
+    },
+    "police_siren": {
+      "id": "police_siren",
+      "file": "Audio/087/police_siren",
+      "mix_group": "danger",
+      "voices_max": 1,
+      "cooldown_s": 20,
+      "loop": false,
+      "spatial": "2d-pan"
+    },
+    "fire_pistol": {
+      "id": "fire_pistol",
+      "file": "Audio/087/fire_pistol",
+      "mix_group": "fight",
+      "voices_max": 3,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-fight"
+    },
+    "fire_carbine": {
+      "id": "fire_carbine",
+      "file": "Audio/087/fire_carbine",
+      "mix_group": "fight",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-fight"
+    },
+    "fire_police": {
+      "id": "fire_police",
+      "file": "Audio/087/fire_police",
+      "mix_group": "fight",
+      "voices_max": 3,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-fight"
+    },
+    "fire_rival": {
+      "id": "fire_rival",
+      "file": "Audio/087/fire_rival",
+      "mix_group": "fight",
+      "voices_max": 3,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-fight"
+    },
+    "fire_robot": {
+      "id": "fire_robot",
+      "file": "Audio/087/fire_robot",
+      "mix_group": "fight",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-fight"
+    },
+    "hit_body": {
+      "id": "hit_body",
+      "file": "Audio/087/hit_body",
+      "mix_group": "fight",
+      "voices_max": 3,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-fight"
+    },
+    "hit_metal": {
+      "id": "hit_metal",
+      "file": "Audio/087/hit_metal",
+      "mix_group": "fight",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-fight"
+    },
+    "miss": {
+      "id": "miss",
+      "file": "Audio/087/miss",
+      "mix_group": "fight",
+      "voices_max": 3,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-fight"
+    },
+    "down_body": {
+      "id": "down_body",
+      "file": "Audio/087/down_body",
+      "mix_group": "fight",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-fight"
+    },
+    "down_robot": {
+      "id": "down_robot",
+      "file": "Audio/087/down_robot",
+      "mix_group": "fight",
+      "voices_max": 1,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-fight"
+    },
+    "cut_in": {
+      "id": "cut_in",
+      "file": "Audio/087/cut_in",
+      "mix_group": "convo",
+      "voices_max": 1,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "2d"
+    },
+    "cut_out": {
+      "id": "cut_out",
+      "file": "Audio/087/cut_out",
+      "mix_group": "convo",
+      "voices_max": 1,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "2d"
+    },
+    "room_tone": {
+      "id": "room_tone",
+      "file": "Audio/087/room_tone",
+      "mix_group": "convo",
+      "voices_max": 1,
+      "cooldown_s": 0,
+      "loop": true,
+      "spatial": "2d"
+    },
+    "card_new": {
+      "id": "card_new",
+      "file": "Audio/087/card_new",
+      "mix_group": "convo",
+      "voices_max": 1,
+      "cooldown_s": 0.5,
+      "loop": false,
+      "spatial": "2d"
+    },
+    "street_bed": {
+      "id": "street_bed",
+      "file": "Audio/087/street_bed",
+      "mix_group": "ambience",
+      "voices_max": 1,
+      "cooldown_s": 0,
+      "loop": true,
+      "spatial": "2d"
+    },
+    "foot_concrete_1": {
+      "id": "foot_concrete_1",
+      "file": "Audio/087/foot_concrete_1",
+      "mix_group": "ambience",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-near"
+    },
+    "foot_concrete_2": {
+      "id": "foot_concrete_2",
+      "file": "Audio/087/foot_concrete_2",
+      "mix_group": "ambience",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-near"
+    },
+    "car_disabled": {
+      "id": "car_disabled",
+      "file": "Audio/087/car_disabled",
+      "mix_group": "fight",
+      "voices_max": 2,
+      "cooldown_s": 0.5,
+      "loop": false,
+      "spatial": "3d-far"
+    },
+    "car_ignite": {
+      "id": "car_ignite",
+      "file": "Audio/087/car_ignite",
+      "mix_group": "fight",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-far"
+    },
+    "car_burn": {
+      "id": "car_burn",
+      "file": "Audio/087/car_burn",
+      "mix_group": "danger",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": true,
+      "spatial": "3d"
+    },
+    "car_warn": {
+      "id": "car_warn",
+      "file": "Audio/087/car_warn",
+      "mix_group": "danger",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-far"
+    },
+    "car_explode": {
+      "id": "car_explode",
+      "file": "Audio/087/car_explode",
+      "mix_group": "blast",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-blast"
+    },
+    "car_burnout": {
+      "id": "car_burnout",
+      "file": "Audio/087/car_burnout",
+      "mix_group": "fight",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d"
+    },
+    "street_bed_even": {
+      "id": "street_bed_even",
+      "file": "Audio/087/street_bed_even",
+      "mix_group": "ambience",
+      "voices_max": 1,
+      "cooldown_s": 0,
+      "loop": true,
+      "spatial": "2d"
+    },
+    "car_warn_relay": {
+      "id": "car_warn_relay",
+      "file": "Audio/087/car_warn_relay",
+      "mix_group": "danger",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-far"
+    },
+    "car_warn_escape": {
+      "id": "car_warn_escape",
+      "file": "Audio/087/car_warn_escape",
+      "mix_group": "danger",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-far"
+    },
+    "car_warn_bell": {
+      "id": "car_warn_bell",
+      "file": "Audio/087/car_warn_bell",
+      "mix_group": "danger",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-far"
+    },
+    "rain_bed": {
+      "id": "rain_bed",
+      "file": "Audio/107/rain_bed",
+      "mix_group": "ambience",
+      "voices_max": 1,
+      "cooldown_s": 0,
+      "loop": true,
+      "spatial": "2d"
+    },
+    "rain_awning": {
+      "id": "rain_awning",
+      "file": "Audio/107/rain_awning",
+      "mix_group": "ambience",
+      "voices_max": 4,
+      "cooldown_s": 0,
+      "loop": true,
+      "spatial": "3d-near"
+    },
+    "drips": {
+      "id": "drips",
+      "file": "Audio/107/drips",
+      "mix_group": "ambience",
+      "voices_max": 4,
+      "cooldown_s": 0,
+      "loop": true,
+      "spatial": "3d-near"
+    },
+    "wet_step_1": {
+      "id": "wet_step_1",
+      "file": "Audio/107/wet_step_1",
+      "mix_group": "ambience",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-near"
+    },
+    "wet_step_2": {
+      "id": "wet_step_2",
+      "file": "Audio/107/wet_step_2",
+      "mix_group": "ambience",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-near"
+    },
+    "wet_step_3": {
+      "id": "wet_step_3",
+      "file": "Audio/107/wet_step_3",
+      "mix_group": "ambience",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-near"
+    },
+    "wet_step_4": {
+      "id": "wet_step_4",
+      "file": "Audio/107/wet_step_4",
+      "mix_group": "ambience",
+      "voices_max": 2,
+      "cooldown_s": 0,
+      "loop": false,
+      "spatial": "3d-near"
+    },
+    "night_bed": {
+      "id": "night_bed",
+      "file": "Audio/107/night_bed",
+      "mix_group": "ambience",
+      "voices_max": 1,
+      "cooldown_s": 0,
+      "loop": true,
+      "spatial": "2d"
+    },
+    "night_tram": {
+      "id": "night_tram",
+      "file": "Audio/107/night_tram",
+      "mix_group": "ambience",
+      "voices_max": 1,
+      "cooldown_s": 40,
+      "loop": false,
+      "spatial": "2d"
+    },
+    "rival_car_engine": {
+      "file": "Audio/rival_car_engine",
+      "mix_group": "vehicles",
+      "spatial": "engine",
+      "loop": true,
+      "voices_max": 4,
+      "cooldown_s": 0
+    },
+    "rivals_coming": {
+      "file": "Audio/rivals_coming",
+      "mix_group": "clock",
+      "spatial": "2d-pan",
+      "loop": false,
+      "voices_max": 1,
+      "cooldown_s": 5,
+      "volume": 0
+    }
+  }
+}

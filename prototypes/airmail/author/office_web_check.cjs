@@ -88,6 +88,27 @@ async function run() {
         await proof
         await page.addInitScript(() => {
             const counter = window.officeDrawCounter = { draws:0 }
+            const meters = []
+            const connect = AudioNode.prototype.connect
+            AudioNode.prototype.connect = function(destination, ...args) {
+                const result = connect.call(this, destination, ...args)
+                if (destination instanceof AudioDestinationNode) {
+                    const meter = this.context.createAnalyser()
+                    meter.fftSize = 1024
+                    connect.call(this, meter)
+                    meters.push(meter)
+                }
+                return result
+            }
+            const samples = new Float32Array(1024)
+            window.harbourAudioPeak = () => {
+                let peak = 0
+                for (const meter of meters) {
+                    meter.getFloatTimeDomainData(samples)
+                    for (const sample of samples) peak = Math.max(peak,Math.abs(sample))
+                }
+                return peak
+            }
             window.officeSaveCount = 0
             const put = IDBObjectStore.prototype.put
             IDBObjectStore.prototype.put = function (entry, key) {
@@ -110,6 +131,11 @@ async function run() {
         await page.waitForFunction(()=>window.officeDrawCounter.draws > 30)
         await checkCamera(page)
         await page.locator('canvas').click({position:{x:620,y:530}})
+        const peak = await page.waitForFunction(() => {
+            const value = window.harbourAudioPeak()
+            return value > .001 && value
+        },null,{timeout:15000})
+        const audioPeak = await peak.jsonValue()
         await page.keyboard.press('j')
         await page.screenshot({path:path.join(output,'journal.png')})
         // Select Dispatch in the notebook and let the real approach run during the sample.
@@ -140,8 +166,8 @@ async function run() {
                 drawingBuffer:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
         })
         await page.screenshot({path:path.join(output,'street.png')})
-        await fs.writeFile(path.join(output,'browser.json'),JSON.stringify({ ...result,errors },null,2))
-        console.log(JSON.stringify({ ...result,errors }))
+        await fs.writeFile(path.join(output,'browser.json'),JSON.stringify({ ...result,audioPeak,errors },null,2))
+        console.log(JSON.stringify({ ...result,audioPeak,errors }))
         if (errors.length) throw new Error('Browser reported errors')
     } finally { await browser.close(); server.close() }
 }

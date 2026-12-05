@@ -6,6 +6,8 @@ Bring Councillor Uros Popovic and his original file to the cell's car. The corne
 
 Click a doorway to walk inside. Click it again from indoors to leave, or click a reachable patch of pavement. Click a resident to walk over and speak to them. Scroll or pinch to zoom. WASD and the arrow keys pan relative to the camera. Hold Q or E or right-drag to orbit. Press F to follow the selected agent or cell again. Keys 1–4 select an agent and 0 selects the cell. J opens the portrait journal. It records who has met you, what was passed on, and what happened to the paper trail. The game saves locally. The journal's **Play again** starts a fresh shift after confirmation.
 
+The sound follows the action. The café bell marks an arrival, the street drops behind a conversation, and the Records chime rings once when the shift changes. Passing cars, the patrol motor and shots are positioned around the camera’s focus. The relay clicks when the Tech throws its switch. The [audio importer](author/harbour_audio.py) rebuilds the 49 Unity recordings from their original WAVs and selects the 21 used in Harbour.
+
 | First contact | What happens in the street | What the cell leaves behind |
 | --- | --- | --- |
 | Inez at the café | Cover a $1 till shortage or return the lunch tray. Inez calls Arthur, the guard she trusts. He opens the reading room. Walk in and meet Popovic at the counter. | Arthur credits Inez. |
@@ -75,6 +77,8 @@ python3 prototypes/airmail/author/office_web.py "$work/web" "$work/publish"
 When shipping the signed Mac ZIP alongside the browser game, pass its path with `--mac-archive` on the last command. The packager keeps the current and previous sets of download parts so a player can finish a download that started before an update.
 
 The transit test takes all four agents upstairs, saves during a lift ride, transfers between decks, changes an order on the descent and walks beneath the gallery. The mission test walks through all three doors from the street and back, saves inside each room, moves the whole squad into dispatch and verifies the cameras and patrol controls. It also restores positions saved against the two earlier office layouts. It plays all three routes, crosses the shift change, restores an in-flight handoff, escorts the councillor and completes post-handover favours. The browser test serves the release over loopback, opens the journal and measures frames in which WebGL actually issued a draw. [Measured scene and browser results](handover-results.json)
+
+The cell starts with weapons stowed. Select one operative with 1–4 or the whole cell with 0. Hold on a Velvet Set lookout or a watch camera and release to order fire. A longer hold on a civilian shows the cost before commitment. X draws, ceases an active order, or holsters. Once drawn, a tap on a lookout or camera also orders fire. Drag to pan or orbit as usual. The first lookout waits beside Meridian Tickets at Fountain Quay. Gunfire can provoke return fire, scatter pedestrians and leave a report in the journal. Popovic stays protected and all three social routes are available. [Character sources and build steps](author/operatives/README.md)
 
 The Records control cabinet stands on the east pavement at the southern Orbit Walk crossing. Click the cabinet to bring an operative to its meter. The Tech can hold the Records camera picture, switch the entrance lights and issue the dispatch patrol order. The two pilot lamps and the public entrance reflect the saved circuit settings. The camera and lighting controls work independently.
 

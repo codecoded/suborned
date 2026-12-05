@@ -14,6 +14,7 @@ var journal = PanelContainer.new()
 var entries = VBoxContainer.new()
 var strip = HBoxContainer.new()
 var buttons = []
+var weapon_button:Button
 var reset_pending = false
 var seen_revision = ""
 var places = MenuButton.new()
@@ -102,6 +103,8 @@ func setup(city):
         b.tooltip_text = str(i+1)+" · "+L.CREW[i]
         buttons.append(b)
     action(strip,"Cell  [0]",game.select.bind(-1,false))
+    weapon_button=action(strip,"Draw  [X]",game.fire.action)
+    weapon_button.tooltip_text="Draw or holster. Hold on a person or camera to order fire. X ceases an active order."
     root.add_child(ticker)
     ticker.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
     ticker.offset_left = 16
@@ -133,10 +136,13 @@ func setup(city):
     open_requested_outlook()
 
 func redraw():
-    goal.text = game.mission.goal()
+    goal.text = "The cell is incapacitated." if game.fire.wiped() else game.mission.goal()
+    weapon_button.text=game.fire.button_text()
+    weapon_button.disabled=game.fire.selected().is_empty()
     var minutes = game.mission.civil_minute()
     time.text = "%02d:%02d" % [floori(minutes/60.)%24,minutes%60]
     for i in buttons.size():
+        buttons[i].disabled=not game.fire.alive(str(i))
         buttons[i].modulate = Color("#ffe6b0") if game.all_selected or i == game.active else Color("#b3c5b8")
     ticker.text = game.mission.note if not game.mission.note.is_empty() else "Click paving or a gallery to move. Click a lift sign to ride, a door to enter, or a person to talk."
     ticker.visible = not dialogue.visible
@@ -149,6 +155,7 @@ func clean(parent):
 
 func talk(id):
     if journal.visible: journal.hide()
+    game.sound.dialogue(id in L.CAST)
     clean(answers)
     var cabinet=id=="cabinet"
     dialogue.anchor_left=0. if cabinet else .5
@@ -185,6 +192,7 @@ func talk(id):
 
 func close_talk():
     if game.speaker=="cabinet": game.world.streets.cabinet.service.dismiss()
+    game.sound.dialogue(false)
     dialogue.hide()
     game.speaker = ""
     ticker.show()
@@ -222,7 +230,7 @@ func show_entries():
         var line = label(entries,record,13)
         line.custom_minimum_size.x = 277
         line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    var help = label(entries,"Click to move or talk · scroll or pinch to zoom\nWASD, arrows or street drag to pan\nHold Q/E or right-drag to orbit\nF to follow · 1–4 to select · 0 for the cell",12)
+    var help = label(entries,"Click to move or talk · scroll or pinch to zoom\nWASD, arrows or street drag to pan\nHold Q/E or right-drag to orbit\nF to follow · 1–4 to select · 0 for the cell\nHold on a target to fire · X to cease fire or holster",12)
     help.add_theme_color_override("font_color",Color("#c5d3c7"))
     action(entries,"Start a fresh shift?" if reset_pending else "Play again",reset)
 

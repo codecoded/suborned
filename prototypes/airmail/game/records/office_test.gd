@@ -26,6 +26,7 @@ func talk(who,verb):
 
 func reset():
     g.mission = g.Mission.new()
+    g.sound.reset_observation()
     g.last_goals.clear()
     g.vertical.restore_state(g.people,{})
     g.nav.open_motor_gate(false)
@@ -33,8 +34,9 @@ func reset():
     g.cancel_talk()
     g.active = 1
     g.all_selected = false
+    g.fire.restore({})
     for key in g.people.nodes:
-        var at = g.L.START[int(key)] if key.is_valid_int() else g.L.ANCHORS[key]
+        var at = g.L.START[int(key)] if key.is_valid_int() else g.L.ANCHORS.get(key,g.fire.targets.POSTS.get(key))
         g.people.nodes[key].position = g.people.place(at)
         g.people.paths[key] = PackedVector2Array()
         g.people.aims.erase(key)
@@ -217,10 +219,10 @@ func wardrobe():
             for i in group.multimesh.mesh.get_surface_count():
                 expect(group.multimesh.mesh.surface_get_material(i)!=null,"Painted instances on "+str(group.get_path()))
     for key in g.people.nodes:
-        var mesh=g.people.nodes[key].find_children("*","MeshInstance3D",true,false)[0]
+        var mesh=g.people.nodes[key].find_children("*","MeshInstance3D",true,false).filter(func(n): return not str(n.name).begins_with("CellWeapon"))[0]
         var m=mesh.get_active_material(0) as StandardMaterial3D
         expect(m!=null and m.albedo_texture!=null,"Bound wardrobe colour for "+key)
-        if key!="guard":
+        if key!="guard" and key!="quay_lookout":
             expect(m.normal_enabled and m.normal_texture!=null,"Imported wardrobe normal for "+key)
         if key.is_valid_int() or key=="waitress":
             expect(m.roughness_texture!=null and m.metallic_texture!=null and m.ao_enabled,"Packed wardrobe finish for "+key)
@@ -232,6 +234,8 @@ func run(city):
     reset()
     entrance_fittings()
     wardrobe()
+    preload("res://records/combat/encounter_test.gd").new().run(self)
+    reset()
     fountain()
     camera_controls()
     var legacy = g.snapshot()
@@ -291,5 +295,20 @@ func run(city):
         print("OFFICE ",lane," ",g.mission.phase," at ",int(g.mission.clock),"s · known to ",g.mission.known)
     var clear = g.move_to(Vector2(-6,5))
     expect(clear and g.move_to(Vector2(0,-8)) and not g.move_to(Vector2(6,-12)),"Street, reading room and blocked wing")
+    var heard = g.sound.counts
+    for id in ["fire_pistol","fire_carbine","fire_rival","hit_metal","hit_body","camera_click","notice_3",
+            "foot_concrete_1","foot_concrete_2","cut_in","cut_out","card_new","cafe_bell","cafe_door","handover_chime"]:
+        expect(heard.get(id,0)>0,"Live scene produces the Unity sound "+id)
+    var snapshot = g.snapshot()
+    var chimes = heard.get("handover_chime",0)
+    g.apply_snapshot(snapshot)
+    g.advance(.1)
+    expect(heard.get("handover_chime",0)==chimes,"Loading a completed shift does not repeat its bell")
+    g.sound.dialogue(true)
+    var cuts = heard.get("cut_in",0)
+    g.sound.dialogue(true)
+    expect(heard.get("cut_in",0)==cuts,"Refreshing an open conversation does not replay its first sound")
+    g.sound.dialogue(false)
+    print("OFFICE SOUND ",heard)
     print("OFFICE TEST ", "PASS" if errors.is_empty() else str(errors))
     g.get_tree().quit(0 if errors.is_empty() else 1)

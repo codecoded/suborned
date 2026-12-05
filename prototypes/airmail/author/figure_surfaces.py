@@ -13,8 +13,8 @@ from cell_wardrobe import SCOUT_TILES, TECH_TILES
 from split_images import pad
 
 SOURCE=Path(__file__).resolve().parents[3]/"unity/Assets/Suborned/People/Figures"
-CELL=("scout","tech","fixer","enforcer")
-RESIDENTS=("cafe_w3","workers_d5","c1","c6")
+CELL=("scout","tech","enforcer")
+RESIDENTS=("cafe_w3","workers_d5","c1","c6","rival_d")
 GUIDE={"normal":(128,128,255),"orm":(255,184,0)}
 
 def stocks(name):
@@ -59,7 +59,7 @@ def port(path):
     blob=path.read_bytes()
     size=struct.unpack_from("<I",blob,12)[0]
     doc=json.loads(blob[20:20+size])
-    material=doc["materials"][0]
+    material=next(m for m in doc["materials"] if m["name"]=="Harbour resident "+path.stem)
     pbr=material["pbrMetallicRoughness"]
     textures,images=doc["textures"],doc["images"]
     sampler=textures[pbr["baseColorTexture"]["index"]].get("sampler")
@@ -81,6 +81,27 @@ def port(path):
         else:
             pbr.update(metallicRoughnessTexture={"index":index},metallicFactor=1,roughnessFactor=1)
             material["occlusionTexture"]={"index":index}
+    if path.stem in CELL:
+        gear=next(m for m in doc["materials"] if m["name"]=="Cell equipment")
+        kind="carbine" if path.stem=="enforcer" else "pistol"
+        colour_index=gear["pbrMetallicRoughness"]["baseColorTexture"]["index"]
+        colour=next(p for p in (SOURCE/path.stem/"Textures").glob(path.stem+"_"+kind+"_albedo.*") if p.suffix in (".png",".jpg"))
+        uri="cell_"+kind+"_albedo.jpg"
+        with Image.open(colour) as image:
+            image.convert("RGB").resize((512,512),Image.Resampling.LANCZOS).save(path.parent/uri,quality=90)
+        images[textures[colour_index]["source"]]["uri"]=uri
+        for key in GUIDE:
+            pixels=layer(SOURCE/path.stem/"Textures",path.stem+"_"+kind,key)
+            uri="cell_"+kind+"_"+key+".jpg"
+            pixels.resize((256,256),Image.Resampling.LANCZOS).save(path.parent/uri,quality=94,subsampling=0)
+            index=next((i for i,t in enumerate(textures) if images[t["source"]].get("uri")==uri),len(textures))
+            if index==len(textures):
+                textures.append({"source":len(images)})
+                images.append({"uri":uri})
+            if key=="normal": gear["normalTexture"]={"index":index}
+            else:
+                gear["pbrMetallicRoughness"].update(metallicRoughnessTexture={"index":index},metallicFactor=1,roughnessFactor=1)
+                gear["occlusionTexture"]={"index":index}
     meta=pad(json.dumps(doc,separators=(",",":")).encode(),b" ")
     binary=blob[20+size:]
     path.write_bytes(b"glTF"+struct.pack("<III4s",2,20+len(meta)+len(binary),len(meta),b"JSON")+meta+binary)

@@ -1,0 +1,28 @@
+# Handover operatives
+
+The playable scene loads the four GLBs under `game/assets`. Inspect them in the Records scene with its production materials, skeletons and animation player. The street and the close camera use the same character.
+
+| Role | Source used in the player |
+| --- | --- |
+| Fixer | Happy Mouse Studio's preferred **v158** in the Air project `b4f3b28b-978d-4033-aed7-85134334da14`, asset `fixer-player-cell-adc07eb2`. The filename is `model-158-clean-cuff-edge-stitched-charcoal-gloves-32f0fb.glb`. It has the separately fitted Tripo head, tailored coat, stitched gloves and long animated ponytail. |
+| Scout | The Unity game-fit export in brief 112, including the complete source head, high sneakers, gloves and fitted pistol. The Air's prop-free v17 study has zero animation takes. |
+| Tech | The Unity game-fit Tech with the fitted visor and pistol. The Air's Tech player asset has no preferred model selected. |
+| Enforcer | The Unity P2 game-fit Enforcer with the carbine, support-hand pose and planted locomotion. The Air preference points to the v14 carry fit. |
+
+For the Fixer, retain all 12,370 face triangles and the separate ponytail skin. Consolidate clothing, head and gloves onto one surface. At close range the body contains 21,216 triangles and the tail 1,587. Godot builds three additional index levels for the body from the same vertices and UVs. The other three cell bodies use 4,989–5,000 triangles each. The pistol's three fitted pieces on the Fixer follow the original socket hierarchy. Scout and Tech share their equipment maps.
+
+## Rebuild
+
+Use Blender with the repo's existing character authoring setup. `work` is a scratch directory and `source` is the archived v158 GLB. The atlas builder checks the SHA-256 before it reads a material. From the repository root run
+
+```sh
+kit=prototypes/airmail/author/operatives
+python3 "$kit/fixer_atlas.py" "$source" "$work/maps"
+bun install --frozen-lockfile --cwd "$kit"
+bun "$kit/fixer.mjs" "$source" "$work/maps" "$work/fixer.glb"
+python3 prototypes/airmail/author/split_images.py "$work/fixer.glb"
+```
+
+Use `cell_wardrobe.py` to build the Scout and Tech atlas inputs, then run Blender's `life.py` with the role names `scout tech enforcer rival rival_d`. Split the embedded images and run `figure_surfaces.py` for `scout tech enforcer rival_d`. Copy the GLBs and only their referenced images into the player. The first Velvet Set lookout uses the Unity D4 recolour with its original matte cloth finish. The bay lookout uses the distinct C6 hooded figure and its authored normal map.
+
+Run `python3 prototypes/airmail/author/operatives/rules.py` after changing the Unity rulebook. The original reports are `fire_pistol.wav`, `fire_carbine.wav` and `fire_rival.wav` in Unity's `Resources/Audio/087` directory. The ordinary Handover `--office-test` exercises the actual scene, including selection, held input, occlusion, retaliation, camera shutdown and earlier saves.
