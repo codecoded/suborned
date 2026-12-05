@@ -101,6 +101,7 @@ func _ready():
                     yaw=deg_to_rad(25.)
                     pitch=deg_to_rad(22.05)
     camera_at(1.)
+    fire.effects.bursts.warm(self)
     add_child(ui)
     ui.setup(self)
     add_child(sound)

@@ -8,16 +8,35 @@ var light := OmniLight3D.new()
 var light_left := 0.
 var light_peak := 0.
 const LIGHT_TIME = .095
+const LIGHT_RANGE = 2.45
 
 func setup(city):
     city.add_child(batch)
     light.name = "Reflected muzzle light"
     light.shadow_enabled = false
-    light.omni_range = 2.45
+    light.omni_range = LIGHT_RANGE
     light.omni_attenuation = 1.4
     light.light_specular = .7
     light.hide()
     city.add_child(light)
+
+func warm(city):
+    if DisplayServer.get_name()=="headless": return
+    batch.warm_material(city.camera)
+    # Compatibility builds a separate shader program for local lighting. Let
+    # the opening draw compile it on skin, street glass and paving together.
+    # This very dim light also works on native, before the first order.
+    var at:Vector3 = city.people.nodes[str(city.active)].global_position
+    light.position = at+Vector3.UP*1.35
+    light.omni_range = 10.
+    light.light_energy = .001
+    light.show()
+    RenderingServer.frame_post_draw.connect(finish_warm,CONNECT_ONE_SHOT)
+
+func finish_warm():
+    if not is_instance_valid(light): return
+    light.omni_range = LIGHT_RANGE
+    if light_left<=0.: light.hide()
 
 func clear():
     batch.clear()
@@ -53,6 +72,7 @@ func flash(start: Vector3, direction: Vector3, kind: String, camera: Camera3D):
     # A simultaneous volley shares one short, unshadowed light. Favour the
     # closest equally fresh discharge. Each flash still has its own visible core.
     if light_left < LIGHT_TIME*.60 or camera.global_position.distance_squared_to(start) < camera.global_position.distance_squared_to(light.position):
+        light.omni_range = LIGHT_RANGE
         light.position = start + direction*.20
         light.light_color = Color("#ffb78d") if kind=="rival" else Color("#ffd192")
         light_peak = 1.65 if heavy else 1.26
