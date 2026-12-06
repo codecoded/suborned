@@ -29,8 +29,7 @@
 // windowed at the step's size from its first frame (-screen-fullscreen 0 -screen-width/-height; without them a launch opens at the size the last run left in the
 // player's prefs, then jumps), and each step's log and row say how many launches it made (late-fight: a second only when a row with findings is run again).
 //   --rows a,b   late-fight and tp-long play only these rows of late.json / tplong.json (a short test of one route; the verdict files are the same format)
-//   --behind     start the player with `open -g` (it never takes the keyboard and opens under the window in front); off by default until a quiet-machine
-//                comparison shows the frame times the same within 2 % (briefs/042/splice-one-launch.md)
+//   --behind     request a background LaunchServices player. macOS batches already use this by default.
 // then prints one screen: pass/fail per step, seconds, the build, frame times, where the shots are. Logs of every step: out/batch/logs/<step>.log.
 // --dry-run prints what each step would run and touches nothing (no Unity, no build, nothing written under out/): only the steps' plan() texts run, plus read-only pgrep to see whether the Editor is open (tests: batch.test.ts). Exit 0 only if every step that ran passed.
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';

@@ -112,7 +112,7 @@ async function checkOrders(page) {
 async function run() {
     await fs.mkdir(output, { recursive: true })
     await fs.rm(path.join(output,'browser.json'), { force:true })
-    const browser = await chromium.launch({ executablePath, headless: true, args: ['--use-angle=metal','--enable-gpu','--enable-webgl','--disable-background-timer-throttling'] })
+    const browser = await chromium.launch({ executablePath, headless: true, args: ['--use-angle=metal','--enable-gpu','--enable-webgl','--mute-audio','--disable-background-timer-throttling'] })
     const server = http.createServer(async (request,response) => {
             const url = new URL(request.url,'http://127.0.0.1')
             const filename = path.basename(url.pathname) || 'index.html'

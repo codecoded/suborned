@@ -1,7 +1,6 @@
-// How tools/game/cli.ts starts the player for the proof and the draw check. Behind (SUBORNED_BEHIND=1, which `bun run batch --behind` sets for the steps it runs): through
-// `open -g -n -W`, as the batch's own player steps do (batch.ts playerCommand): LaunchServices starts it without taking the keyboard and its window opens under the one in
-// front (Aster, 2026-11-10: never force the game window to the front, Sky may be using the Studio). The proof's input checks need no focus (ProofDevices.cs). A timeout
-// then stops `open`, not the player: the player is found by its -logFile path (unique to the run) and killed by PID, never by a pattern kill (CLAUDE.md).
+// On macOS the Unity proof and draw check use LaunchServices in the background.
+// ProofDevices supplies the inputs without focus. A timeout stops the waiting launcher,
+// so stopBehind finds this run's player by its unique log path and stops its PID.
 import type { SpawnSyncOptions, SpawnSyncReturns } from 'node:child_process';
 
 type Spawn = (cmd: string, a: string[], opts?: SpawnSyncOptions) => SpawnSyncReturns<string>;
@@ -10,7 +9,7 @@ export const behind = (): boolean => process.platform === 'darwin' || process.en
 
 /** The command and arguments that start `bin` (inside `app`) with `args`: the binary itself, or behind through `open -g -n -W`. */
 export function launchArgs(bin: string, app: string, args: string[]): [string, string[]] {
-  return behind() ? ['open', ['-g', '-n', '-W', app, '--args', ...args]] : [bin, args];
+  return behind() ? ['open', ['-g', '-n', '-W', app, '--args', '-screen-fullscreen', '0', ...args]] : [bin, args];
 }
 
 /** After a behind launch that timed out or failed to wait: the player still running from this launch (by its -logFile path), killed by PID. The PIDs killed. */

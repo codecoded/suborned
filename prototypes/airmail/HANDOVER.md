@@ -63,6 +63,8 @@ bun run guard godot --headless --single-threaded-scene --path prototypes/airmail
 bun run guard godot --headless --path prototypes/airmail/game res://records/office.tscn -- --office-test
 ```
 
+For a manual play session, run `godot --rendering-method gl_compatibility --path prototypes/airmail/game res://records/office.tscn`. On a shared Mac, run automated visual checks against the web export in muted, headless Chromium.
+
 To export with Godot 4.7.2, stage the release project outside the source tree and install the matching templates. A custom single-thread Web template can be passed to the staging script with `--web-template`.
 
 ```sh
