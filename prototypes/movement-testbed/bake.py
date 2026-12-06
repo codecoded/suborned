@@ -10,7 +10,10 @@ from mathutils import Matrix
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
-from contacts import RAIL, measure, skin_groups
+from contacts import RAIL, BONNET, TRUNK, WALL, measure, skin_groups
+from wall_contacts import measure_wall
+from finish import idle_pose, settled, anchor_shimmy, linear_keys
+from surface_fit import fit_bonnet, fit_wall
 
 
 def bone_pairs(style):
@@ -45,6 +48,7 @@ def load_scout():
     bpy.ops.import_scene.gltf(filepath=str(path))
     arm = next(ob for ob in scene.objects if ob.type == "ARMATURE")
     body = next(ob for ob in scene.objects if ob.type == "MESH" and ob.name != "CellWeapon")
+    idle = idle_pose(arm)
     for ob in list(scene.objects):
         ob.animation_data_clear()
         if ob.type == "MESH" and ob != body:
@@ -52,7 +56,7 @@ def load_scout():
     for action in list(bpy.data.actions):
         bpy.data.actions.remove(action)
     reset_pose(arm)
-    return arm, body
+    return arm, body, idle
 
 
 def leg_length(arm, names):
@@ -63,7 +67,7 @@ def leg_length(arm, names):
     return (length("Left") + length("Right")) * .5
 
 
-def bake_motion(target, source, style):
+def bake_motion(target, source, style, title):
     scene = bpy.context.scene
     names = {b.name.split(":")[-1]: b.name for b in source.data.bones}
     mapping = {t: names[s] for t, s in bone_pairs(style).items()}
@@ -83,7 +87,7 @@ def bake_motion(target, source, style):
     root_name = mapping["Hips"]
     initial = source.matrix_world @ source.pose.bones[root_name].head
     hip_axes = (target.matrix_world @ target_bones["Hips"].matrix_local).to_3x3().inverted()
-    action = bpy.data.actions.new("HY vault" if style == "hy" else "Captured vault")
+    action = bpy.data.actions.new(title)
     target.animation_data_create().action = action
     previous = {}
     for f in range(first, last + 1):
@@ -109,31 +113,22 @@ def bake_motion(target, source, style):
         hips = target.pose.bones["Hips"]
         hips.location = hip_axes @ delta
         hips.keyframe_insert("location", frame=f-first, group="Hips")
-    for layer in action.layers:
-        for strip in layer.strips:
-            for bag in strip.channelbags:
-                for curve in bag.fcurves:
-                    for key in curve.keyframe_points:
-                        key.interpolation = "LINEAR"
+    linear_keys(action)
     return action, last - first + 1, scale
 
 
-def process(path, style, arm, mesh, regions):
+def process(path, style, title, arm):
     reset_pose(arm)
     before = set(bpy.data.objects)
     bpy.ops.import_scene.fbx(filepath=str(path), use_anim=True)
     added = set(bpy.data.objects) - before
     source = next(ob for ob in added if ob.type == "ARMATURE" and ob.animation_data
                   and ob.animation_data.action)
-    action, frames, scale = bake_motion(arm, source, style)
+    action, frames, scale = bake_motion(arm, source, style, title)
     for ob in added:
         bpy.data.objects.remove(ob, do_unlink=True)
-    result = measure(arm, mesh, frames, regions)
-    result.update(action=action.name, legScale=round(scale, 5), bodyJoints=len(bone_pairs(style)),
-                  sourceSHA256=hashlib.sha256(path.read_bytes()).hexdigest())
-    arm.animation_data.action = None
-    reset_pose(arm)
-    return action, result
+    return action, frames, {"legScale":round(scale, 5), "bodyJoints":len(bone_pairs(style)),
+                            "sourceSHA256":hashlib.sha256(path.read_bytes()).hexdigest()}
 
 
 def main():
@@ -141,21 +136,66 @@ def main():
     parser.add_argument("take", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--control", type=Path)
+    parser.add_argument("--library", type=Path, help="Mixamo directory with the box vault, wall climb and shimmy")
+    parser.add_argument("--wall-motion", type=Path, help="An optional HY wall-run take on the wooden rig")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     args.out.mkdir(parents=True, exist_ok=True)
     meta = json.loads((args.take / "take.json").read_text())
-    arm, mesh = load_scout()
+    wall_meta = None
+    if args.wall_motion and (args.wall_motion.parent / "take.json").is_file():
+        wall_meta = json.loads((args.wall_motion.parent / "take.json").read_text())
+    arm, mesh, idle = load_scout()
     regions = skin_groups(mesh)
-    sources = [("hy", args.take / "motion.fbx")]
-    if args.control:
-        sources.append(("mocap", args.control))
+    sources = [("hy", "hy", "vault", "HY vault", args.take / "motion.fbx")]
+    control = args.control or (args.library / "Vault_Over_Box__c9c8bc4d.fbx" if args.library else None)
+    if control:
+        sources.append(("mocap", "mocap", "vault", "Captured vault", control))
+    if args.library:
+        sources.extend([
+            ("ascent", "mocap", "ascent", "Sprint to wall climb", args.library / "Sprint_To_Wall_Climb__c9cc0053.fbx"),
+            ("traverse", "mocap", "traverse", "Braced hang traverse", args.library / "Braced_Hang_Shimmy__c9c99e03.fbx"),
+        ])
+    if args.wall_motion:
+        sources.append(("hy_ascent","hy","ascent","HY wall ascent",args.wall_motion))
     takes, actions = {}, []
-    for style, path in sources:
-        action, report = process(path.resolve(), style, arm, mesh, regions)
-        if style == "hy" and report["sourceSHA256"] != meta["sha256"]:
+    for key, style, move, title, path in sources:
+        action, frames, info = process(path.resolve(), style, title, arm)
+        if key == "hy" and info["sourceSHA256"] != meta["sha256"]:
             raise ValueError("Take and generator receipt do not match.")
+        if key == "hy_ascent" and wall_meta and wall_meta["sha256"] != info["sourceSHA256"]:
+            raise ValueError("Wall take and generator receipt do not match.")
+        if move == "traverse":
+            anchor_shimmy(arm, frames)
+        if move == "vault":
+            report = measure(arm, mesh, frames, regions)
+            # Frame 53 follows the box capture's double landing, before the sideways crouch;
+            # frame 85 is the generated take's last planted right boot before another stride.
+            exits = {"761f98f3450e4979401b42521fdc79adcfb079720c9fb46956bb4f2b58151161": 53,
+                     "8c0a4d68645bbf398357303ba875ef9b51e0560dacae2f0b6be05f055db46167": 85}
+            exit_frame = exits.get(info["sourceSHA256"])
+            if exit_frame is not None:
+                fixed, count = settled(arm, mesh, regions, action, exit_frame, idle)
+                landed = measure(arm, mesh, count, regions, registered=report)
+                takes[key+"_settled"] = dict(landed, **info, action=fixed.name, source=style, move=move,
+                                             finish="settled", exitFrame=exit_frame)
+                actions.append(fixed)
+                if style == "mocap":
+                    fitted = fit_bonnet(arm,mesh,regions,fixed,count,report)
+                    calibrated = measure(arm,mesh,count,regions,registered=report)
+                    takes["mocap_bonnet"] = dict(calibrated, **info, action=fitted.name, source=style, move=move,
+                                                finish="fitted", surface="bonnet", exitFrame=exit_frame)
+                    actions.append(fitted)
+        else:
+            report = measure_wall(arm, mesh, frames, regions, move == "traverse")
+            if style == "mocap":
+                before = report["bootPenetrationM"]
+                action = fit_wall(arm,mesh,regions,action,frames,report)
+                report = measure_wall(arm,mesh,frames,regions,move == "traverse")
+                report["sourceBootPenetrationM"] = before
+        takes[key] = dict(report, **info, action=action.name, source=style, move=move, finish="raw")
         actions.append(action)
-        takes[style] = report
+        arm.animation_data.action = None
+        reset_pose(arm)
     bpy.context.scene.frame_set(0)
     for action in actions:
         track = arm.animation_data.nla_tracks.new()
@@ -171,8 +211,10 @@ def main():
         export_optimize_animation_size=False, export_current_frame=False)
     if result != {"FINISHED"}:
         raise RuntimeError("Scout export failed")
-    report = {"rail": RAIL, "generator": meta, "takes": takes,
+    report = {"rail": RAIL, "bonnet": BONNET, "trunk": TRUNK, "wall": WALL, "generator": meta, "takes": takes,
               "modelSHA256": hashlib.sha256(path.read_bytes()).hexdigest()}
+    if wall_meta:
+        report["wallGenerator"] = wall_meta
     (args.out / "study.json").write_text(json.dumps(report, indent=2) + "\n")
     for key, take in takes.items():
         print(key, {k: v for k, v in take.items() if k != "palmGapByFrameM"})

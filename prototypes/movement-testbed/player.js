@@ -5,6 +5,8 @@ import { railPost } from "../camera-court/massing/public-railing.js";
 import { grip, trimUV, transitFinish } from "../camera-court/massing/transit-trim.js";
 import { stairSection } from "../camera-court/massing/stair-plan.js";
 
+import { bonnet, parapet } from "./fixtures.js";
+
 const el = id => document.getElementById(id);
 const { study, glb } = JSON.parse(el("assets").textContent);
 const stage = el("stage");
@@ -12,11 +14,13 @@ const canvas = stage.querySelector("canvas");
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(29, 1, .05, 80);
 const sideCamera = new T.OrthographicCamera(-3,3,1.55,-1.55,.05,80);
-const state = { source: "hy", camera: "side", time: 0, playing: !matchMedia("(prefers-reduced-motion: reduce)").matches };
+const state = { source: "mocap", exercise: "bonnet", author: "mocap", finish: "fitted", camera: "side", time: 0, playing: !matchMedia("(prefers-reduced-motion: reduce)").matches };
 let renderer, model, mixer, clip, clockBefore;
 let needsDraw = true;
+let inspectedTime, nextEdge;
 const actions = new Map(), focus = new T.Vector3(), hips = new T.Vector3();
 const marker = new T.Group();
+const fixtures = {};
 const gridInk = 0xc7b993;
 
 function mesh(geometry, material, at) {
@@ -44,6 +48,8 @@ function floor() {
 
 function galleryRail() {
     const r = study.rail, material = transitFinish();
+    const group = new T.Group();
+    scene.add(group);
     if (Math.abs(r.axisHeight - stairSection.railHeight) > .0001)
         throw new Error("Bake the study again for the current gallery rail height.");
     const kit = {put(geometry,x,y,z,color,options) {
@@ -51,12 +57,14 @@ function galleryRail() {
         const o = mesh(geometry,material,[x,y,z]);
         o.rotation.y = options.yaw ?? 0;
         o.castShadow = true;
+        group.add(o);
     }};
     for (const [y,radius] of [[r.axisHeight,r.radius],[r.lowerHeight,r.lowerRadius]]) {
         const g = new T.CylinderGeometry(radius,radius,r.halfSpan*2,8).rotateZ(-Math.PI/2);
         kit.put(g,0,y,0,0,grip(r.halfSpan*2));
     }
     for (const x of [-1.45,1.45]) railPost(kit,x,0,0,r.axisHeight,1,0);
+    return group;
 }
 
 function light() {
@@ -98,57 +106,132 @@ function inspectionMarks() {
 function choose(pair, active) {
     for (const id of pair) el(id).setAttribute("aria-pressed", String(id === active));
 }
+function metrics() {
+    const take = study.takes[state.source];
+    return take[state.exercise] ?? take;
+}
+function labelButton() {
+    const end = state.time >= study.takes[state.source].duration;
+    el("play").textContent = state.playing ? "Pause" : end ? "Replay" : "Play";
+}
 function play(on) {
+    if (on && state.time >= study.takes[state.source].duration) seek(0);
     state.playing = on;
     if (on) marker.visible = false;
     clockBefore = undefined;
-    el("play").textContent = on ? "Pause" : "Play";
+    labelButton();
 }
 function seek(t) {
     const take = study.takes[state.source];
     state.time = T.MathUtils.clamp(t,0,take.duration);
     needsDraw = true;
-    if (Math.abs(take.atRailS-state.time)>.0001) marker.visible=false;
-    // Seeking the end of a repeating clip would wrap back to frame zero.
+    if (Math.abs(inspectedTime-state.time)>.0001) marker.visible=false;
     clip.time = state.time;
     mixer.update(0);
     el("timeline").value = state.time;
     el("clock").value = state.time.toFixed(2) + " / " + take.duration.toFixed(2) + " s";
+    labelButton();
 }
 function inspectRail() {
-    const take=study.takes[state.source];
-    play(false); seek(take.atRailS);
-    if (!take.bootCheck) return;
-    const [boot,rail]=take.bootCheck.points.map(p=>new T.Vector3(...p));
-    marker.children[0].position.copy(boot);
-    marker.children[1].position.copy(rail);
-    const connector=marker.children[2];
-    connector.position.copy(boot).lerp(rail,.5);
-    connector.scale.y=boot.distanceTo(rail);
+    const check=metrics();
+    const edge=check.edges?.[nextEdge];
+    play(false);
+    inspectedTime=edge ? edge.time : check.atRailS;
+    seek(inspectedTime);
+    if (!check.bootCheck) return;
+    const [subject,surface]=(edge?.points ?? check.bootCheck.points).map(p=>new T.Vector3(...p));
+    if(edge) {
+        nextEdge=nextEdge==="near" ? "far" : "near";
+        el("contact").textContent=nextEdge==="near" ? "Near edge" : "Far edge";
+    }
+    marker.children[0].position.copy(subject);
+    marker.children[1].position.copy(surface);
+    const connector=marker.children[2], direction=surface.clone().sub(subject);
+    connector.position.copy(subject).lerp(surface,.5);
+    connector.scale.y=direction.length();
+    if (direction.lengthSq()>1e-12)
+        connector.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction.normalize());
     marker.visible=true;
     render();
 }
+function movement(exercise) {
+    return ["rail","bonnet","trunk"].includes(exercise) ? "vault" : exercise;
+}
+function available(move, exercise=state.exercise) {
+    return Object.values(study.takes).filter(t=>t.move===move && (!t.surface || t.surface===exercise));
+}
+function selectExercise(id) {
+    const moves=available(movement(id),id);
+    if (!moves.length) return;
+    const author=id==="ascent" && state.exercise!==id && moves.some(t=>t.source==="mocap")
+        ? "mocap" : state.author;
+    const options=moves.filter(t=>t.source===author);
+    const choices=options.length ? options : moves;
+    const chosen=choices.find(t=>t.finish===state.finish) ?? choices.find(t=>t.finish==="settled") ?? choices[0];
+    state.exercise=id;
+    selectSource(Object.keys(study.takes).find(k=>study.takes[k]===chosen));
+}
 function selectSource(id) {
-    if (!study.takes[id]) return;
-    state.source = id;
-    marker.visible = false;
-    choose(["hy","mocap"],id);
-    const take = study.takes[id];
+    const take=study.takes[id];
+    if(!take) return;
+    if(take.surface) state.exercise=take.surface;
+    if(take.move!==movement(state.exercise))
+        state.exercise=take.move==="vault" ? "bonnet" : take.move;
+    state.source=id;
+    state.author=take.source;
+    if(take.move==="vault") state.finish=take.finish;
+    marker.visible=false;
+    const options=available(take.move);
+    for(const author of ["hy","mocap"]) el(author).hidden=!options.some(t=>t.source===author);
+    choose(["hy","mocap"],take.source);
+    el("exercise").value=state.exercise;
+    el("finish").hidden=take.move!=="vault" || !options.some(t=>t.source===take.source && t.finish==="settled");
+    for(const opt of el("finish").options) opt.hidden=!options.some(t=>t.source===take.source && t.finish===opt.value);
+    el("finish").value=take.finish;
     mixer.stopAllAction();
-    clip = actions.get(take.action);
+    clip=actions.get(take.action);
     clip.reset().setLoop(T.LoopOnce,1).play();
-    clip.clampWhenFinished = true;
-    clip.paused = true;
+    clip.clampWhenFinished=true;
+    clip.paused=true;
     model.position.fromArray(take.stageOffset);
-    el("timeline").max = take.duration;
-    el("timeline").step = 1 / (4*take.fps);
-    el("palm").textContent = take.rightPalmContactS.toFixed(2) + " s near grip";
-    const margins = Object.values(take.bootClearanceM).filter(v => v !== null);
-    const margin = Math.min(...margins);
-    el("boot").textContent = !margins.length ? "didn’t cross" :
-        Math.abs(margin*100).toFixed(1) + (margin < 0 ? " cm below rail" : " cm clear");
+    el("timeline").max=take.duration;
+    el("timeline").step=1/(4*take.fps);
+    const m=metrics();
+    for(const [key,object] of Object.entries(fixtures))
+        object.visible=(key===state.exercise || (key==="wall" && take.move!=="vault"));
+    if(take.move==="vault") {
+        fixtures[state.exercise].position.z=m.centerZ ?? 0;
+        const name={rail:"Gallery rail · 1.03 m high",bonnet:"Bonnet-sized block · 1.20 m deep",trunk:"Parcel box · 0.60 m deep"};
+        el("result").textContent=name[state.exercise];
+        el("palmLabel").textContent=m.edges ? "Either palm" : "Right palm";
+        el("palm").textContent=(m.eitherPalmContactS ?? m.rightPalmContactS).toFixed(2)+" s within 3 cm";
+        el("bootLabel").textContent="Lowest boot";
+        const margins=Object.values(m.bootClearanceM).filter(v=>v!==null);
+        const clearance=Math.min(...margins);
+        el("boot").textContent=!margins.length ? "didn’t cross" :
+            Math.abs(clearance*100).toFixed(1)+(clearance<0 ? " cm through" : " cm clear");
+        nextEdge="near";
+        el("contact").textContent=m.edges ? "Near edge" : "At rail";
+    } else {
+        const missed=!take.hanging && Object.values(take.finalSoleToRoofM).every(h=>h<-.3);
+        fixtures.wall.traverse(obj=>{
+            if(!obj.isMesh) return;
+            obj.material.transparent=missed;
+            obj.material.opacity=missed ? .18 : 1;
+            obj.material.depthWrite=!missed;
+            obj.castShadow=!missed;
+        });
+        el("result").textContent=take.hanging ? "Lateral reach · Exchange Gallery" :
+            missed ? "Generated attempt · missed roof" : "Street to roof · 2.30 m";
+        el("contact").textContent="At ledge";
+        el("palmLabel").textContent="Either palm";
+        el("palm").textContent=take.lipContactS.toFixed(2)+" s at lip";
+        el("bootLabel").textContent=take.hanging ? "Traverse" : "Peak boot overlap";
+        el("boot").textContent=take.hanging ? Math.abs(take.lateralM*100).toFixed(0)+" cm" :
+            (take.bootPenetrationM*100).toFixed(1)+" cm";
+    }
     seek(0);
-    clockBefore = undefined;
+    clockBefore=undefined;
 }
 function selectCamera(id) {
     state.camera = id;
@@ -159,13 +242,16 @@ function selectCamera(id) {
 function render() {
     const portrait = camera.aspect < 1;
     model.getObjectByName("Hips").getWorldPosition(hips);
-    focus.set(0,.88,hips.z*(portrait ? .9 : .54));
+    const wall=study.takes[state.source].move!=="vault";
+    const hanging=study.takes[state.source].hanging;
+    focus.set(hips.x*.8,wall ? Math.max(1.12,hips.y+.12) : .90,hips.z*(portrait ? .90 : .72));
     const lens = state.camera === "side" ? sideCamera : camera;
     if (lens===sideCamera) {
         const half=portrait ? 1.65 : 1.40;
         Object.assign(lens,{left:-half*camera.aspect,right:half*camera.aspect,top:half,bottom:-half});
-        lens.position.set(-6.6,1.65,3.7);
-    } else lens.position.set(-4.65,2.9,3.15);
+        if(wall) lens.position.set(hanging ? -2.9 : -5.9,1.55,hanging ? -5.8 : -3.9);
+        else lens.position.set(-6.6,1.65,3.7);
+    } else lens.position.set(-4.65,3.5,wall ? -3.8 : 3.15);
     camera.fov = portrait ? 37 : 29;
     lens.position.add(focus);
     lens.lookAt(focus);
@@ -183,7 +269,8 @@ function frame(now) {
     if (state.playing && clockBefore !== undefined) {
         const take = study.takes[state.source];
         const delta = Math.min(.08,(now-clockBefore)/1000)*Number(el("speed").value);
-        seek((state.time+delta) % take.duration);
+        seek(state.time+delta);
+        if (state.time >= take.duration) play(false);
     }
     clockBefore = now;
     if (needsDraw) render();
@@ -197,7 +284,11 @@ async function start() {
     renderer.shadowMap.type = T.PCFShadowMap;
     renderer.toneMapping = T.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.03;
-    light(); floor(); galleryRail(); inspectionMarks();
+    light(); floor(); inspectionMarks();
+    fixtures.rail=galleryRail();
+    fixtures.bonnet=bonnet(scene,study.bonnet);
+    fixtures.trunk=bonnet(scene,study.trunk);
+    fixtures.wall=parapet(scene,study.wall);
     const bytes = Uint8Array.from(atob(glb),c=>c.charCodeAt(0));
     const asset = await new GLTFLoader().parseAsync(bytes.buffer,"");
     model = asset.scene;
@@ -205,10 +296,12 @@ async function start() {
     scene.add(model);
     mixer = new T.AnimationMixer(model);
     for (const a of asset.animations) actions.set(a.name,mixer.clipAction(a));
-    for (const id of ["hy","mocap"]) {
-        el(id).hidden = !study.takes[id];
-        el(id).onclick = () => selectSource(id);
-    }
+    for(const option of el("exercise").options)
+        option.hidden=!available(movement(option.value),option.value).length;
+    el("exercise").onchange=e=>selectExercise(e.target.value);
+    el("finish").onchange=e=>{state.finish=e.target.value;selectExercise(state.exercise);};
+    for(const id of ["hy","mocap"])
+        el(id).onclick=()=>{state.author=id;selectExercise(state.exercise);};
     for (const id of ["side","squad"]) el(id).onclick = () => selectCamera(id);
     el("play").onclick = () => play(!state.playing);
     el("contact").onclick = inspectRail;
@@ -221,13 +314,13 @@ async function start() {
             seek(state.time+(e.code === "ArrowLeft" ? -1 : 1)/study.takes[state.source].fps);
         }
     });
-    selectSource("hy");
+    selectExercise("bonnet");
     play(state.playing);
     new ResizeObserver(resize).observe(stage);
     resize();
     el("status").hidden = true;
     // Headless capture drives this same renderer and AnimationMixer at exact frame times.
-    window.movementLab = { state, study, selectSource, selectCamera, play, inspectRail, seek(t){ seek(t);render(); },
+    window.movementLab = { state, study, selectSource, selectExercise, selectCamera, play, inspectRail, seek(t){ seek(t);render(); },
         jointWorld(name){ return model.getObjectByName(name).getWorldPosition(new T.Vector3()).toArray(); } };
     requestAnimationFrame(frame);
 }

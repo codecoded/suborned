@@ -26,6 +26,8 @@
     .timeline output{width:7.1em;text-align:right}.bar{flex-wrap:wrap;gap:8px}
     .readout{margin-left:auto;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:#c3d0d2}
     .readout strong{color:#f7efd9;font-weight:600}#play{min-width:5.1em}
+    .choices{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#finish[hidden]{display:none}
+    #result{position:absolute;top:12px;left:clamp(14px,3vw,36px);margin:0;background:#18272de8;padding:.32em .7em;border-radius:3px;color:#f4e7c6;font-size:14px;pointer-events:none}
     [data-recording] #play,[data-recording] #contact{display:none}
     @media(max-width:680px){header{flex-wrap:wrap}.readout{flex-basis:100%;margin-top:4px}.bar{gap:6px}.pair button,button,select{padding:.49rem .65rem}.timeline{gap:5px}.timeline output{font-size:14px;width:6.6em}}
     @media(max-height:430px){body{grid-template-rows:auto minmax(6rem,1fr) auto}header,footer{padding:5px 12px}.timeline{margin-bottom:3px}.readout{font-size:12px}}
@@ -33,18 +35,22 @@
 </head>
 <body>
   <header><h1>Scout movement lab</h1>
-    <div class="pair" role="group" aria-label="Vault source">
+    <div class="choices"><select id="exercise" aria-label="Movement and obstacle">
+      <option value="bonnet">Bonnet vault</option><option value="trunk">Parcel box vault</option><option value="rail">Gallery rail vault</option>
+      <option value="ascent">Run up to roof</option><option value="traverse">Ledge traverse</option>
+    </select><div class="pair" role="group" aria-label="Animation source">
       <button id="hy" aria-pressed="true">HY-Motion</button><button id="mocap" aria-pressed="false">Mixamo</button>
-    </div>
+    </div></div>
   </header>
-  <main id="stage"><canvas aria-label="Scout vaulting the Exchange Gallery handrail"></canvas><p id="status" role="status">Loading Scout…</p></main>
+  <main id="stage"><canvas aria-label="Scout movement on the selected obstacle"></canvas><p id="result"></p><p id="status" role="status">Loading Scout…</p></main>
   <footer>
     <div class="timeline"><input id="timeline" aria-label="Scrub animation" type="range" min="0" max="1" step=".001" value="0"><output id="clock">0.00 / 0.00 s</output></div>
     <div class="bar">
-      <button id="play">Pause</button><button id="contact" title="Pause at least boot clearance. The two dots mark the boot and the top of the grip.">At rail</button>
+      <button id="play">Pause</button><button id="contact">Inspect contact</button>
+      <select id="finish" aria-label="Vault finish"><option value="fitted">Bonnet fit + idle</option><option value="settled">Return to idle</option><option value="raw">Original finish</option></select>
       <select id="speed" aria-label="Playback speed"><option value="1">1× speed</option><option value=".5">½ speed</option><option value=".25">¼ speed</option></select>
       <div class="pair" role="group" aria-label="Camera"><button id="side" aria-pressed="true">Side</button><button id="squad" aria-pressed="false">Squad</button></div>
-      <div class="readout"><span title="Longest interval within 3 cm of the upper grip. Sampled at 120 Hz.">Right palm <strong id="palm"></strong></span><span>Lowest boot <strong id="boot"></strong></span></div>
+      <div class="readout"><span><span id="palmLabel">Palm</span> <strong id="palm"></strong></span><span><span id="bootLabel">Boot</span> <strong id="boot"></strong></span></div>
     </div>
   </footer>
   <script type="application/json" id="assets">__ASSETS__</script>
