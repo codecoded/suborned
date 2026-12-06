@@ -140,6 +140,7 @@ func make_ring(radius,colour):
 
 func select(i, _shift):
     if i>=0 and not fire.alive(str(i)): return
+    ui.drone.recall()
     orbit.reset()
     all_selected = i < 0
     if i >= 0: active = i
@@ -348,12 +349,12 @@ func _process(dt):
         docket.global_transform = people.nodes.councillor.global_transform * Transform3D(Basis(),Vector3(.30,.98,.14))
     else: docket.hide()
     if mission.phase == "safe": people.nodes.councillor.hide()
-    destination.visible = people.aims.has(str(active)) and speaker == ""
+    destination.visible = not ui.drone.flying and people.aims.has(str(active)) and speaker == ""
     if destination.visible: destination.position = people.place(people.aims[str(active)],int(people.goal_layers.get(str(active),0)))+Vector3.UP*.04
     camera_at(dt)
     markers.update(dt)
     ui.hud.tick()
-    if not running_test: hover_contact()
+    if not running_test and not ui.drone.flying: hover_contact()
     var minute = mission.civil_minute()
     if minute != last_display_minute:
         last_display_minute = minute
@@ -368,7 +369,8 @@ func feedback(words):
     if ui.hud.is_inside_tree(): ui.hud.message(words)
 
 func camera_at(dt):
-    orbit.update(self,dt)
+    if ui.drone.flying: ui.drone.advance(minf(dt,.1))
+    else: orbit.update(self,dt)
     profiles.update(self)
 
 func contact_marker(id):
@@ -402,7 +404,8 @@ func _input(e):
         orbit.release(self,e)
 
 func _unhandled_input(e):
-    orbit.unhandled(self,e)
+    if ui.drone.handle_key(e): get_viewport().set_input_as_handled()
+    else: orbit.unhandled(self,e)
 
 func snapshot():
     var positions = {}
@@ -421,6 +424,7 @@ func snapshot():
 
 func apply_snapshot(data):
     if typeof(data) != TYPE_DICTIONARY or data.get("version") != 1 or not data.has_all(["story","actors","aims","camera","active","all"]): return false
+    ui.drone.recall()
     cancel_talk()
     world.streets.cabinet.service.reset()
     mission.restore(data.story)

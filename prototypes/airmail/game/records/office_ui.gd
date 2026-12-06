@@ -6,6 +6,7 @@ var game
 var root = Control.new()
 var time = Label.new()
 var hud = preload("res://records/ui/arcade_hud.gd").new()
+var drone = preload("res://records/scout_drone.gd").new()
 var survey = preload("res://records/ui/scout_survey.gd").new()
 var dialogue = preload("res://records/ui/street_dialogue.gd").new()
 var journal = preload("res://records/ui/contact_book.gd").new()
@@ -26,12 +27,14 @@ func setup(city):
     var dress = Theme.new()
     dress.default_font = S.FONT
     root.theme = dress
+    drone.ui = self
     hud.build(self)
     survey.setup(self)
     dialogue.build(self)
     rail_map.setup(self)
     orders.build(self)
     journal.build(self)
+    drone.setup(self)
     dialogue.visibility_changed.connect(update_visibility)
     journal.visibility_changed.connect(update_visibility)
     rail_map.visibility_changed.connect(update_visibility)
@@ -42,7 +45,7 @@ func setup(city):
         hud.message("Popovic is taking a file on your cell to Security. Reach him alive.", 7.)
 
 func update_visibility():
-    hud.visible = not journal.visible and not rail_map.visible
+    hud.visible = not drone.flying and not journal.visible and not rail_map.visible
     hud.squad.visible = not dialogue.visible
     hud.scope.visible = not dialogue.visible and hud.size.y>=550 and hud.size.x>=590
     hud.command_rail.visible = not dialogue.visible
@@ -83,6 +86,7 @@ func clean(parent):
         child.queue_free()
 
 func talk(id):
+    drone.recall()
     orders.dismiss()
     game.sound.dialogue(id in L.CAST)
     var words = game.mission.words(id)
@@ -176,6 +180,10 @@ func city_choice(id):
         look_across(L.HARBOUR.data.outlooks[id-10].camera)
 
 func open_requested_outlook():
+    if "--pilot-drone" in OS.get_cmdline_user_args() and game.fire.alive("0"):
+        if not game.all_selected and game.active!=0: select_field(0)
+        drone.launch()
+        return
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--outlook="):
             var wanted=arg.trim_prefix("--outlook=")

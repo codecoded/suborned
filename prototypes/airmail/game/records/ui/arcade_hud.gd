@@ -24,6 +24,7 @@ var commands=HBoxContainer.new()
 var all
 var journal_key: Button
 var scan_key
+var drone_key
 var pin = ""
 var notice = Label.new()
 var previous_note = ""
@@ -127,6 +128,10 @@ func build(host):
     scan_key=SWITCH.new()
     scan_key.make(commands,"Scan",EYE,ui.field_scan)
     scan_key.tooltip_text="Show nearby contacts and controls   ·   hold Space"
+    drone_key=SWITCH.new()
+    drone_key.make(commands,"Drone",preload("res://records/ui/drone.png"),ui.drone.launch)
+    drone_key.tooltip_text="Pilot the Scout’s drone  [V]"
+    drone_key.accessibility_name="Pilot Scout drone"
     add_child(scope)
     scope.build(self)
     scope.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
@@ -262,6 +267,9 @@ func show_lead():
 
 func redraw():
     var g = ui.game
+    if drone_key.visible!=ui.drone.available():
+        drone_key.visible=ui.drone.available()
+        layout()
     var lead_info = objective_data()
     pin = lead_info[1]
     objective.set_instruction(lead_info[0],objective_limit())

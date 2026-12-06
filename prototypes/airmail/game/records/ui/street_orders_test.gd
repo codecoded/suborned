@@ -73,6 +73,7 @@ func run(t):
     t.reset()
     scout_opening(t)
     preload("res://records/field_observations_test.gd").new().run(t)
+    preload("res://records/scout_drone_test.gd").new().run(t)
     var g = t.g
     var book = g.ui.journal
     var ring = g.ui.orders

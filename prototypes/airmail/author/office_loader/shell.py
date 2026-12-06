@@ -33,6 +33,7 @@ def render(raw, revision):
 const viewParams = new URLSearchParams(location.search);
 const outlook = viewParams.get('look');
 GODOT_CONFIG.args.push('--', viewParams.get('benchmark') === 'quay' ? '--quay-benchmark' : '--prepare-graphics');
+if (viewParams.get('drone') === '1') GODOT_CONFIG.args.push('--pilot-drone');
 if (outlook && /^[a-z]+(?:-[a-z]+)*$/.test(outlook)) GODOT_CONFIG.args.push('--outlook=' + outlook);
 async function enter() {
     if (typeof Engine === 'undefined') throw new Error('The game engine could not open. Check your connection and try again.');

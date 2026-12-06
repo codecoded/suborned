@@ -41,7 +41,7 @@ func pan(g, delta):
     g.follow = false
 
 func modal_open(g):
-    return g.ui.root.is_inside_tree() and (g.ui.dialogue.visible or g.ui.journal.visible or g.ui.rail_map.visible or g.ui.orders.visible)
+    return g.ui.root.is_inside_tree() and (g.ui.drone.flying or g.ui.dialogue.visible or g.ui.journal.visible or g.ui.rail_map.visible or g.ui.orders.visible)
 
 func zoom(g, log_change):
     if log_change == 0. or not is_finite(log_change) or modal_open(g): return
@@ -157,6 +157,7 @@ func unhandled(g,e):
             KEY_M: g.ui.rail_map.show()
             KEY_J: g.ui.toggle_journal()
             KEY_R: g.ui.survey.pulse()
+            KEY_V: g.ui.drone.launch()
             KEY_ESCAPE: g.cancel_talk(); g.ui.journal.hide()
             KEY_F: g.follow = true
             KEY_X: g.fire.action()

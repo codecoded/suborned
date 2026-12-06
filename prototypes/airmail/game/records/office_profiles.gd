@@ -29,7 +29,7 @@ func update(g):
     for i in 4:
         var feet=g.people.nodes[str(i)].position
         var mat=null
-        if not g.camera.is_position_behind(feet) and behind(g.camera.position,feet,g.world.occluders):
+        if not g.ui.drone.flying and not g.camera.is_position_behind(feet) and behind(g.camera.position,feet,g.world.occluders):
             mat=colours[int(i==g.active)]
         if mat!=applied[i]:
             for mesh in bodies[i]: mesh.material_overlay=mat

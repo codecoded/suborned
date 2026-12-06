@@ -35,7 +35,7 @@ func update(dt):
     for i in rings.size():
         var member = g.people.nodes[str(i)]
         var ring = rings[i]
-        ring.visible = g.fire.alive(str(i)) and member.visible and (g.all_selected or g.active==i)
+        ring.visible = not g.ui.drone.flying and g.fire.alive(str(i)) and member.visible and (g.all_selected or g.active==i)
         if ring.visible: ring.position = member.position+Vector3.UP*.048
     var scan = g.ui.scan_visible()
     if not scan:
