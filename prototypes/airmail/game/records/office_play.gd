@@ -220,7 +220,7 @@ func approach(id):
     feedback("The way is blocked. Try the other entrance.")
 
 func attempt_talk():
-    if pending == "": return
+    if pending == "" or ui.journal.visible or ui.orders.visible: return
     if not fire.alive(pending): cancel_talk(); return
     var at = people.point(people.nodes[str(active)])
     if not people.on_ground(str(active)) and people.layers[str(active)]!=people.layers.get(pending,0): return
@@ -299,7 +299,8 @@ func advance(dt):
     var before_shift = mission.shift_passed
     mission.advance(dt)
     runner.advance(dt,people,camera,mission.service_patrol)
-    world.traffic.advance(dt,mission.clock,people,camera.position)
+    mission.crossing.advance(self,dt)
+    world.traffic.advance(dt,mission.clock,people,camera.position,mission.crossing.active_passage())
     if mission.phase == "escort" and people.on_ground("councillor"):
         var previous_records = mission.recorded_at.size()
         world.streets.observe(nav,mission,location("councillor"))
@@ -389,15 +390,14 @@ func hover_contact():
 
 func click_street(pos):
     if fire.wiped(): return
-    var armed=fire.selected().any(func(id): return fire.fighters[id].armed)
-    if armed:
-        var target=fire.targets.at_pointer(self,pos)
-        if target in fire.targets.POSTS or fire.targets.camera_id(target):
-            fire.issue(target)
-            return
     var id=pick(pos,true)
+    var target=fire.targets.at_pointer(self,pos,id)
+    if target in fire.targets.POSTS or fire.targets.camera_id(target):
+        if fire.selected().any(func(who): return fire.fighters[who].armed): fire.issue(target)
+        else: ui.orders.open_target(target,pos)
+        return
     if id.is_valid_int(): select(int(id),false)
-    elif id!="": approach(id)
+    elif id!="": ui.orders.open_target(id,pos)
     elif ui.rail_map.hits_case(self,camera.project_ray_origin(pos),camera.project_ray_normal(pos)):
         ui.rail_map.show()
     elif not vertical.click(self,pos): feedback("Choose a pavement, gallery or lift sign.")

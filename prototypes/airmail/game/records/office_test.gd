@@ -310,5 +310,6 @@ func run(city):
     expect(heard.get("cut_in",0)==cuts,"Refreshing an open conversation does not replay its first sound")
     g.sound.dialogue(false)
     print("OFFICE SOUND ",heard)
+    preload("res://records/ui/street_orders_test.gd").new().run(self)
     print("OFFICE TEST ", "PASS" if errors.is_empty() else str(errors))
     g.get_tree().quit(0 if errors.is_empty() else 1)

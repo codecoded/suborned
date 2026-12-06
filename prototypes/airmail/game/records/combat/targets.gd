@@ -40,11 +40,11 @@ func clear_line(a:Vector3,b:Vector3):
         if box.intersects_segment(a,end)!=null: return false
     return true
 
-func at_pointer(g,pos):
+func at_pointer(g,pos,picked = null):
     var origin=g.camera.project_ray_origin(pos)
     var nearest=""
     var best=INF
-    var id=g.pick(pos,true)
+    var id=g.pick(pos,true) if picked == null else picked
     if id in g.people.nodes:
         var at=subject(g,id)
         if clear_line(origin,at):

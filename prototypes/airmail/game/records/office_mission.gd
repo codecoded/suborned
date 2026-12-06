@@ -14,7 +14,9 @@ var shift_passed = false
 var known = []
 var met = []
 var unread = []
+var statements = {}
 var heard_from = {}
+var crossing = preload("res://records/crossing_request.gd").new()
 var note = ""
 var history = []
 var targets = {}
@@ -60,7 +62,20 @@ func goal():
 func discover(id):
     if id not in met:
         met.append(id)
-        unread.append(id)
+        mark_changed(id)
+
+func record_words(id, words):
+    if id in met and statements.get(id, "") != words:
+        statements[id] = words
+        mark_changed(id)
+
+func mark_changed(id):
+    if id in met and id not in unread: unread.append(id)
+
+func heard_request(recipient, source):
+    heard_from[recipient] = source
+    mark_changed(recipient)
+    mark_changed(source)
 
 func connect_roles(a, b):
     var left = DATA.data.cast[a]
@@ -183,7 +198,7 @@ func act(id, choice, agent):
             balance -= 2
             carbon_filed = true
             start_route("driver","driver")
-            heard_from["driver"] = "cell"
+            heard_request("councillor", "driver")
             send_councillor()
             remember("The driver wrote down your fare. He can identify your operative.")
         "correct":
@@ -204,7 +219,7 @@ func start_route(kind, who):
     phase = "relay"
     route = kind
     known.append(who)
-    heard_from[who] = "cell"
+    heard_request(who, "cell")
     leg = 0
 
 func send_councillor():
@@ -218,21 +233,21 @@ func arrived(who):
     targets.erase(who)
     if phase != "relay": return
     if who == "guard" and route == "front" and leg == 0:
-        heard_from.guard = "waitress"
+        heard_request("guard", "waitress")
         leg = 1
         targets.guard = L.ANCHORS.public + Vector2(1.1,0)
         remember("Arthur heard it from Inez. He’s opening the public door.")
     elif who == "guard" and route == "front" and leg == 1:
-        heard_from.councillor = "guard"
+        heard_request("councillor", "guard")
         send_councillor()
     elif who == "clerk" and route == "dispatch" and leg == 0:
-        heard_from.porter = "clerk"
+        heard_request("porter", "clerk")
         leg = 1
         targets.porter = L.ANCHORS.driver + Vector2(-1.05,0)
         remember("The porter signed for the docket and is taking it to the driver.")
     elif who == "porter" and route == "dispatch" and leg == 1:
-        heard_from.driver = "porter"
-        heard_from.councillor = "driver"
+        heard_request("driver", "porter")
+        heard_request("councillor", "driver")
         send_councillor()
         remember("The driver has the blue copy. Popovic will meet you at the side bay.")
     elif who == "councillor" and leg == 2:
@@ -251,13 +266,15 @@ func state():
     var goals = {}
     for id in targets:
         goals[id] = [targets[id].x,targets[id].y]
-    return {"phase":phase,"clock":clock,"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
+    return {"phase":phase,"clock":clock,"crossing":crossing.state(),"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
         "shift_passed":shift_passed,"known":known.duplicate(),"met":met.duplicate(),"heard_from":heard_from.duplicate(),
-        "held":held.duplicate(),"entrance_lamps_on":entrance_lamps_on,"service_patrol":service_patrol,"recorded_at":recorded_at.duplicate(),"history":history.duplicate(),"note":note,"targets":goals,"escort":escort,"carbon_filed":carbon_filed,"docket_corrected":docket_corrected,"unread":unread.duplicate()}
+        "held":held.duplicate(),"entrance_lamps_on":entrance_lamps_on,"service_patrol":service_patrol,"recorded_at":recorded_at.duplicate(),"history":history.duplicate(),"note":note,"targets":goals,"escort":escort,"carbon_filed":carbon_filed,"docket_corrected":docket_corrected,"unread":unread.duplicate(),"statements":statements.duplicate()}
 
 func restore(s):
     for key in ["phase","clock","route","leg","balance","tray","returned","shift_passed","known","met","heard_from","history","note","escort"]:
         set(key,s[key])
+    crossing.restore(s.get("crossing",{}))
+    if route == "driver" and not heard_from.has("councillor"): heard_from["councillor"] = "driver"
     held = s.get("held",{}).duplicate()
     entrance_lamps_on = s.get("entrance_lamps_on",true)
     service_patrol = s.get("service_patrol",false)
@@ -265,6 +282,7 @@ func restore(s):
     carbon_filed = s.get("carbon_filed",false)
     docket_corrected = s.get("docket_corrected",false)
     unread = s.get("unread",[]).duplicate()
+    statements = s.get("statements",{}).duplicate()
     targets.clear()
     for id in s.targets:
         targets[id] = Vector2(s.targets[id][0],s.targets[id][1])

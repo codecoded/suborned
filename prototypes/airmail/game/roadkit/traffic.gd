@@ -65,7 +65,7 @@ func setup(host,network=LANES.data,stops=PLAN.data.crossings):
     for record in stops:
         var p = Vector2(record.at[0],record.at[1])
         var axis = Vector2.DOWN if record.axis=="z" else Vector2.RIGHT
-        crossings.append({"at":p,"axis":axis,"phase":int(record.phase),"half":record.span*.5,"width":record.width*.5,
+        crossings.append({"at":p,"passage":record.get("passage",""),"axis":axis,"phase":int(record.phase),"half":record.span*.5,"width":record.width*.5,
             "slot":crossings.size(),"materials":[],"aspect":Signals.STOP_ASPECT,"hold":false})
     tram = body(host,assets.TramNear,Vector3(network.tram.stops[1],-.147,network.tram.z),PI*.5)
     tram_half = assets.TramNear.get_aabb().size.z*.5
@@ -140,7 +140,7 @@ func entering(a,b):
             return c.aspect.x == Signals.WALK
     return true
 
-func update_signals(clock,feet):
+func update_signals(clock,feet,held_passage = ""):
     blocked_strips.fill(0)
     for car in fleet:
         var length = routes[car.lane].get_baked_length()
@@ -151,8 +151,8 @@ func update_signals(clock,feet):
     var cycles = [Signals.cycle(clock,0),Signals.cycle(clock,1)]
     walk_signal = Vector2(float(cycles[0].x==Signals.WALK),float(cycles[1].x==Signals.WALK))
     for c in crossings:
-        var requested = cycles[c.phase]
-        c.hold = requested.x in [Signals.WALK,Signals.CLEARING] or occupied(c,feet)
+        var requested = Signals.WALK_ASPECT if held_passage != "" and c.passage == held_passage else cycles[c.phase]
+        c.hold = requested.x == Signals.WALK or requested.x == Signals.CLEARING or occupied(c,feet)
         var tram_in_strip = crosses_track(c) and absf(tram.position.x-c.at.x)<tram_half+c.width+.06
         # A vehicle already on the strip must finish clearing it before an invitation can appear.
         Signals.set_aspect(c,Signals.STOP_ASPECT if blocked_strips[c.slot] or tram_in_strip else requested)
@@ -160,13 +160,13 @@ func update_signals(clock,feet):
 func crosses_track(c):
     return c.axis.y>.5 and absf(c.at.y-tram.position.z)<c.half
 
-func advance(dt,clock,people,cam):
+func advance(dt,clock,people,cam,held_passage = ""):
     var feet = []
     if people:
         for id in people.nodes:
             if people.on_ground(id): feet.append(people.point(people.nodes[id]))
         for w in people.walkers: feet.append(w.at)
-    update_signals(clock,feet)
+    update_signals(clock,feet,held_passage)
     tram_tick(dt,cam)
     var owners = []
     for junction in junctions:

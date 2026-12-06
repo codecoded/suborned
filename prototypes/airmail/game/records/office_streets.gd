@@ -96,8 +96,12 @@ func hover_contact(g):
     if id in g.L.Rooms.DOORS:
         g.hover.text=("Leave " if g.nav.rooms.at_room(g.location(str(g.active)))==id else "Enter ")+g.L.Rooms.TITLES[id]
         return
-    g.hover.text=g.L.CREW[int(id)] if id.is_valid_int() else g.fire.targets.name_for(g,id)
-    if holding and g.fire.available(id):
-        var time=(Time.get_ticks_msec()-g.orbit.pressed_at)*.001
-        var threshold=g.fire.CIVILIAN_HOLD if g.fire.civilian(id) else g.fire.HOLD
-        if time>.15: g.hover.text+=(" · release to fire" if time>=threshold else " · hold to fire")+"\n"+g.fire.report_cost()
+    g.hover.text=g.L.CREW[int(id)] if id.is_valid_int() else g.ui.orders.title_for(id)
+    if holding:
+        var seconds=(Time.get_ticks_msec()-g.orbit.pressed_at)*.001
+        var firing=g.orbit.secondary or id in g.fire.targets.POSTS or g.fire.targets.camera_id(id)
+        if seconds>.15 and firing and g.fire.available(id):
+            var threshold=g.fire.CIVILIAN_HOLD if g.fire.civilian(id) else g.fire.HOLD
+            g.hover.text+=(" · release to fire" if seconds>=threshold else " · hold to fire")+"\n"+g.fire.report_cost()
+        elif seconds>.15 and not firing: g.hover.text+=" · release to approach" if seconds>=g.fire.HOLD else " · hold to approach"
+    elif not id.is_valid_int(): g.hover.text+=" · orders"

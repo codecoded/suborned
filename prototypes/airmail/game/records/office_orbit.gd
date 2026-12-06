@@ -15,6 +15,7 @@ var target=""
 var secondary=false
 var speed = 0.
 var indoor = 0.
+var survey_room = ""
 var survey_bias = 18.
 var survey_sky_tilt = 0.
 var survey_min_distance = MIN_DISTANCE
@@ -40,7 +41,7 @@ func pan(g, delta):
     g.follow = false
 
 func modal_open(g):
-    return g.ui.root.is_inside_tree() and (g.ui.dialogue.visible or g.ui.journal.visible or g.ui.rail_map.visible)
+    return g.ui.root.is_inside_tree() and (g.ui.dialogue.visible or g.ui.journal.visible or g.ui.rail_map.visible or g.ui.orders.visible)
 
 func zoom(g, log_change):
     if log_change == 0. or not is_finite(log_change) or modal_open(g): return
@@ -83,7 +84,11 @@ func press(e,g=null):
     origin=e.position
     pressed_at=Time.get_ticks_msec()
     secondary=button==MOUSE_BUTTON_RIGHT or (button==MOUSE_BUTTON_LEFT and e.ctrl_pressed)
-    target=g.fire.targets.at_pointer(g,origin) if g and button!=MOUSE_BUTTON_MIDDLE and not e.alt_pressed and not modal_open(g) else ""
+    target=""
+    if g and button!=MOUSE_BUTTON_MIDDLE and not e.alt_pressed and not modal_open(g):
+        var picked=g.pick(origin,true)
+        target=g.fire.targets.at_pointer(g,origin,picked)
+        if target=="": target=picked
     rotating=button==MOUSE_BUTTON_RIGHT or (button==MOUSE_BUTTON_LEFT and (e.alt_pressed or e.ctrl_pressed))
     dragged=false
 
@@ -97,11 +102,16 @@ func release(g,e):
     button=0
     dragged=false
     if not steady or modal_open(g) or g.get_viewport().gui_get_hovered_control()!=null: return
-    if at!="" and (primary or secondary) and at==g.fire.targets.at_pointer(g,e.position):
-        var required=g.fire.CIVILIAN_HOLD if g.fire.civilian(at) else g.fire.HOLD
-        var retarget=secondary and at in g.fire.targets.POSTS and g.fire.selected().any(func(id): return g.fire.fighters[id].order!="")
-        if (elapsed>=required and not at.is_valid_int()) or retarget:
-            g.fire.issue(at)
+    if at!="" and not at.is_valid_int() and (primary or secondary):
+        var firing=secondary or at in g.fire.targets.POSTS or g.fire.targets.camera_id(at)
+        if firing and g.fire.available(at):
+            var required=g.fire.CIVILIAN_HOLD if g.fire.civilian(at) else g.fire.HOLD
+            var retarget=secondary and at in g.fire.targets.POSTS and g.fire.selected().any(func(id): return g.fire.fighters[id].order!="")
+            if elapsed>=required or retarget:
+                if at==g.fire.targets.at_pointer(g,e.position): g.fire.issue(at)
+                return
+        elif primary and elapsed>=g.fire.HOLD:
+            if at==g.pick(e.position,true): g.ui.orders.commit(at,g.ui.orders.primary(at)[0])
             return
     if primary: g.click_street(e.position)
 
@@ -111,6 +121,15 @@ func unhandled(g,e):
             g.ui.rail_map.hide()
         g.get_viewport().set_input_as_handled()
         return
+    if g.ui.journal.visible or g.ui.orders.visible or g.ui.dialogue.visible:
+        if e is InputEventKey and e.pressed and not e.echo:
+            if e.keycode == KEY_J: g.ui.toggle_journal()
+            elif e.keycode == KEY_ESCAPE:
+                if g.ui.journal.visible: g.ui.journal.back()
+                elif g.ui.orders.visible: g.ui.orders.dismiss()
+                else: g.cancel_talk()
+            g.get_viewport().set_input_as_handled()
+        if g.ui.journal.visible or g.ui.orders.visible or e is InputEventKey: return
     if e is InputEventMouseButton and e.pressed:
         if e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]: press(e,g)
         elif e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
@@ -156,6 +175,10 @@ func update(g,dt):
     var grounded=g.people.on_ground(str(g.active))
     var room=g.nav.rooms.at_room(at) if grounded else ""
     var entering=room!="" and (g.follow or g.focus.distance_to(at)<4.)
+    if g.follow or (survey_room!="" and g.nav.rooms.at_room(g.focus)!=survey_room): survey_room=""
+    if survey_room!="":
+        room=survey_room
+        entering=true
     indoor=lerpf(indoor,float(entering),1.-exp(-dt*6.5))
     var aim=Vector3(g.focus.x,lerpf(1.12+g.camera_height,1.07,indoor),g.focus.y)
     var elevation=lerpf(g.pitch,maxf(g.pitch,deg_to_rad(38.)),indoor)

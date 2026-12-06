@@ -54,6 +54,41 @@ async function checkCamera(page) {
     console.log('OFFICE CAMERA INPUT PASS')
 }
 
+async function checkOrders(page) {
+    // Play the release canvas from a fresh shift at the reference 1280 × 720 viewport.
+    const shot = name => page.screenshot({path:path.join(output,name+'.png')})
+    const click = (x,y) => page.mouse.click(x,y,{delay:70})
+    await page.keyboard.press('j')
+    await shot('journal')
+    await click(952,390) // Leads, Dispatch, Visit
+    await page.waitForFunction(()=>window.officeStory?.met.includes('clerk'),null,{timeout:120000})
+    await shot('conversation')
+    await page.keyboard.press('j')
+    await shot('contacts')
+    await click(364,310) // the clerk's NEW portrait
+    await page.waitForFunction(()=>window.officeStory?.unread.length===0,null,{timeout:15000})
+    await shot('dossier')
+    await click(586,472) // Ask a favour
+    await click(463,405) // Dispatch siding
+    await shot('request-preview')
+    await click(425,452) // Ask for the hold
+    await page.waitForFunction(()=>window.officeStory?.crossing.via==='clerk' &&
+        window.officeStory.crossing.passage==='dispatch' && window.officeStory.crossing.remaining===0,null,{timeout:25000})
+    const witnesses = await page.evaluate(()=>window.officeStory.crossing.witnesses)
+    assert.deepEqual(witnesses,['clerk'])
+    await shot('request-live')
+    await page.reload()
+    await page.waitForFunction(()=>window.officeStory?.crossing.passage==='dispatch' && !document.getElementById('status'),null,{timeout:60000})
+    await page.locator('#canvas').focus()
+    await page.keyboard.press('j')
+    await click(723,218) // Requests
+    await click(456,373) // Call it off
+    await page.waitForFunction(()=>window.officeStory?.crossing.via==='',null,{timeout:15000})
+    assert.deepEqual(await page.evaluate(()=>window.officeStory.crossing.witnesses),['clerk'])
+    await page.keyboard.press('Escape')
+    console.log('OFFICE BROWSER STREET ORDERS PASS')
+}
+
 async function run() {
     await fs.mkdir(output, { recursive: true })
     await fs.rm(path.join(output,'browser.json'), { force:true })
@@ -114,7 +149,9 @@ async function run() {
             const put = IDBObjectStore.prototype.put
             IDBObjectStore.prototype.put = function (entry, key) {
                 if (typeof key === 'string' && key.endsWith('/civic-handover-v1.json')) {
-                    window.officeCamera = JSON.parse(new TextDecoder().decode(entry.contents)).camera
+                    const save = JSON.parse(new TextDecoder().decode(entry.contents))
+                    window.officeCamera = save.camera
+                    window.officeStory = save.story
                     window.officeSaveCount++
                 }
                 return put.apply(this, arguments)
@@ -137,11 +174,7 @@ async function run() {
             return value > .001 && value
         },null,{timeout:15000})
         const audioPeak = await peak.jsonValue()
-        await page.keyboard.press('j')
-        await page.screenshot({path:path.join(output,'journal.png')})
-        // Select Dispatch in the notebook and let the real approach run during the sample.
-        await page.mouse.click(1110,209)
-        await page.keyboard.press('Escape')
+        await checkOrders(page)
         const result = await page.evaluate(async () => {
             const gl = document.querySelector('canvas').getContext('webgl2')
             const info = gl.getExtension('WEBGL_debug_renderer_info')

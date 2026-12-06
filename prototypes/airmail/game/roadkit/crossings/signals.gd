@@ -12,11 +12,12 @@ const WALK_END = 6.8
 const CLEAR_END = 10.8
 const ARRIVE_AT = 14.
 const PERIOD = 17.
+const WALK_ASPECT = Vector4(WALK,-1.,1.,1.)
 const STOP_ASPECT = Vector4(STOP,-1.,1.,1.)
 
 static func cycle(clock:float, phase:int) -> Vector4:
     var t = fposmod(clock+phase*7.2,PERIOD)
-    if t<WALK_END: return Vector4(WALK,-1.,1.,1.)
+    if t<WALK_END: return WALK_ASPECT
     var left:float
     var count:float
     var state:int
