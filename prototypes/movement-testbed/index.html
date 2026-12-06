@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Scout movement lab · The Suborned</title>
+  <style>
+    @font-face{font-family:Jost;src:url(__FONT__) format('truetype');font-weight:600;font-display:swap}
+    *{box-sizing:border-box}
+    :root{font-family:Jost,system-ui,sans-serif;color:#f7f0dc;background:#162329;font-variant-numeric:tabular-nums}
+    body{margin:0;min-height:100svh;display:grid;grid-template-rows:auto minmax(13rem,1fr) auto;height:100svh}
+    header,footer{position:relative;z-index:1;background:#18272d}
+    header{padding:12px clamp(14px,3vw,36px);display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #506068}
+    h1{font-size:clamp(18px,2.6vw,28px);margin:0;line-height:1.15;font-weight:600}
+    button,select{background:#24353c;color:#eee8d8;border:1px solid #627279;border-radius:4px;padding:.46rem .8rem;font:inherit;line-height:1.15;cursor:pointer}
+    button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f3c36d;outline-offset:2px}
+    .pair{display:flex}.pair>button:first-child{border-radius:4px 0 0 4px}.pair>button:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
+    button[aria-pressed=true],#play{background:#eac582;border-color:#eac582;color:#1c2c32}
+    #stage{position:relative;overflow:hidden;min-height:0}
+    canvas{display:block;width:100%;height:100%}
+    #status{position:absolute;bottom:16px;left:18px;margin:0;color:#f8e7b8;background:#1c303a;padding:.4rem .7rem}
+    footer{padding:10px clamp(14px,3vw,36px) max(12px,env(safe-area-inset-bottom));border-top:1px solid #4b5a60}
+    .timeline,.bar,.readout{display:flex;align-items:center;gap:12px}
+    .timeline{margin-bottom:9px}.timeline input{min-width:20px;flex:1;accent-color:#eac582;cursor:pointer}
+    .timeline output{width:7.1em;text-align:right}.bar{flex-wrap:wrap;gap:8px}
+    .readout{margin-left:auto;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:#c3d0d2}
+    .readout strong{color:#f7efd9;font-weight:600}#play{min-width:5.1em}
+    [data-recording] #play,[data-recording] #contact{display:none}
+    @media(max-width:680px){header{flex-wrap:wrap}.readout{flex-basis:100%;margin-top:4px}.bar{gap:6px}.pair button,button,select{padding:.49rem .65rem}.timeline{gap:5px}.timeline output{font-size:14px;width:6.6em}}
+    @media(max-height:430px){body{grid-template-rows:auto minmax(6rem,1fr) auto}header,footer{padding:5px 12px}.timeline{margin-bottom:3px}.readout{font-size:12px}}
+  </style>
+</head>
+<body>
+  <header><h1>Scout movement lab</h1>
+    <div class="pair" role="group" aria-label="Vault source">
+      <button id="hy" aria-pressed="true">HY-Motion</button><button id="mocap" aria-pressed="false">Mixamo</button>
+    </div>
+  </header>
+  <main id="stage"><canvas aria-label="Scout vaulting the Exchange Gallery handrail"></canvas><p id="status" role="status">Loading Scout…</p></main>
+  <footer>
+    <div class="timeline"><input id="timeline" aria-label="Scrub animation" type="range" min="0" max="1" step=".001" value="0"><output id="clock">0.00 / 0.00 s</output></div>
+    <div class="bar">
+      <button id="play">Pause</button><button id="contact" title="Pause at least boot clearance. The two dots mark the boot and the top of the grip.">At rail</button>
+      <select id="speed" aria-label="Playback speed"><option value="1">1× speed</option><option value=".5">½ speed</option><option value=".25">¼ speed</option></select>
+      <div class="pair" role="group" aria-label="Camera"><button id="side" aria-pressed="true">Side</button><button id="squad" aria-pressed="false">Squad</button></div>
+      <div class="readout"><span title="Longest interval within 3 cm of the upper grip. Sampled at 120 Hz.">Right palm <strong id="palm"></strong></span><span>Lowest boot <strong id="boot"></strong></span></div>
+    </div>
+  </footer>
+  <script type="application/json" id="assets">__ASSETS__</script>
+  <script>/*__PLAYER__*/</script>
+</body>
+</html>
