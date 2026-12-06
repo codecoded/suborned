@@ -6,14 +6,18 @@ const SPEED = 6.
 const PULSE_DELAY = .7
 const MARK_TIME = 5.
 var ui
+const Optics = preload("res://records/ui/drone_optics.gd")
 var flying = false
+var piloting = false
+var expanded = false
+var optics: Optics
+var launch_point = Vector3.ZERO
+var previous_disable_3d = false
 var air = preload("res://records/drone_airspace.gd").new()
 var feed = preload("res://records/ui/drone_feed.gd").new()
 var heading = 0.
 var tilt = 0.
 var velocity = Vector3.ZERO
-var saved_lens: Vector3
-var saved_pose: Transform3D
 var sweep = -1.
 var marked = ""
 var mark_left = 0.
@@ -30,7 +34,12 @@ func setup(host):
     hide()
     add_child(feed)
     feed.setup(self)
+    resized.connect(resize_feed)
     ui.game.get_window().focus_exited.connect(feed.release_controls)
+
+func _exit_tree():
+    if expanded:
+        get_viewport().disable_3d = previous_disable_3d
 
 func home() -> Vector3:
     return ui.game.people.nodes["0"].global_position + Vector3.UP*1.65
@@ -41,7 +50,10 @@ func available() -> bool:
 
 func launch():
     var g = ui.game
-    if flying or not available() or g.orbit.modal_open(g): return false
+    if flying:
+        take_controls()
+        return piloting
+    if not available() or g.orbit.modal_open(g): return false
     if g.people.trips.has("0") or g.world.rail.tickets.has("0") or g.fire.fighters["0"].order!="":
         g.feedback("The Scout needs a free hand and a place to stand.")
         return false
@@ -51,8 +63,12 @@ func launch():
     if not air.open_flight(g,origin,start):
         g.feedback("Move the Scout into open air to launch.")
         return false
-    saved_lens = Vector3(g.camera.fov,g.camera.near,g.camera.far)
-    saved_pose = g.camera.transform
+    if not optics:
+        optics = Optics.new()
+        add_child(optics)
+        optics.setup(g.get_world_3d())
+        feed.picture.texture = optics.get_texture()
+    launch_point = origin
     heading = atan2(g.camera.basis.z.x,g.camera.basis.z.z)
     tilt = deg_to_rad(-8.)
     g.orbit.reset()
@@ -63,41 +79,83 @@ func launch():
     g.people.animate("0","idle")
     if g.active==0: g.pending=""
     g.hover.hide()
-    g.nav.rooms.draw_for("")
-    g.world.reading_room.hide()
-    g.world.heritage.room_view(false,origin)
     flying = true
+    piloting = true
     velocity = Vector3.ZERO
     sweep = -1.
     marked = ""
     mark_visible = false
     mark_left = 0.
-    status = "Look towards street activity and pulse."
-    g.camera.fov = 69.
-    g.camera.near = .12
-    g.camera.position = start
+    status = ""
+    optics.lens.position = start
     apply_look()
     show()
+    resize_feed()
+    optics.tick(0.,true)
     refresh()
     ui.update_visibility()
     return true
 
+func resize_feed():
+    if not flying: return
+    feed.layout(size)
+    optics.configure(expanded,feed.picture.size)
+
+func set_expanded(value: bool):
+    if expanded==value: return
+    var main = ui.game.get_viewport()
+    if value:
+        previous_disable_3d = main.disable_3d
+        main.disable_3d = true
+    else:
+        main.disable_3d = previous_disable_3d
+    expanded = value
+    resize_feed()
+
+func toggle_size():
+    if not flying: return
+    take_controls()
+    set_expanded(not expanded)
+    feed.release_controls()
+    ui.update_visibility()
+
+func take_controls():
+    if not flying or piloting or not visible: return
+    piloting = true
+    ui.game.orbit.reset()
+    feed.guide_text()
+    refresh()
+
+func to_squad():
+    if not flying or not piloting: return
+    piloting = false
+    set_expanded(false)
+    feed.release_controls()
+    ui.game.orbit.reset()
+    refresh()
+    ui.update_visibility()
+
+func show_over_street(clear: bool):
+    if not flying: return
+    if not clear:
+        to_squad()
+        optics.suspend()
+    visible = clear
+
 func recall():
     if not flying: return
+    set_expanded(false)
     flying = false
+    piloting = false
     feed.release_controls()
+    optics.suspend()
     hide()
-    var g = ui.game
-    g.camera.fov = saved_lens.x
-    g.camera.near = saved_lens.y
-    g.camera.far = saved_lens.z
-    g.camera.transform = saved_pose
-    g.orbit.reset()
+    ui.game.orbit.reset()
     ui.update_visibility()
     ui.redraw()
 
 func apply_look():
-    ui.game.camera.rotation = Vector3(tilt,heading,0.)
+    optics.lens.rotation = Vector3(tilt,heading,0.)
 
 func look(delta: Vector2):
     heading = wrapf(heading-delta.x,-PI,PI)
@@ -106,6 +164,7 @@ func look(delta: Vector2):
 
 func pulse():
     if not flying or sweep >= 0.: return
+    take_controls()
     sweep = 0.
     marked = ""
     mark_visible = false
@@ -116,9 +175,9 @@ func optical_contact(id: String) -> bool:
     var g = ui.game
     var body = g.people.nodes[id]
     if not g.fire.alive(id) or not body.is_visible_in_tree(): return false
-    var eye: Vector3 = g.camera.global_position
+    var eye: Vector3 = optics.lens.global_position
     var head: Vector3 = body.global_position + Vector3.UP*1.6
-    return eye.distance_squared_to(head)<=SCAN_REACH*SCAN_REACH and g.camera.is_position_in_frustum(head) and air.clear_span(eye, head)
+    return eye.distance_squared_to(head)<=SCAN_REACH*SCAN_REACH and optics.lens.is_position_in_frustum(head) and air.clear_span(eye, head)
 
 func finish_pulse():
     sweep = -1.
@@ -127,7 +186,7 @@ func finish_pulse():
     for id in g.mission.DATA.data.scout_reads:
         if not optical_contact(id): continue
         var head: Vector3 = g.people.nodes[id].global_position+Vector3.UP*1.6
-        var alignment = -g.camera.global_basis.z.dot(g.camera.global_position.direction_to(head))
+        var alignment = -optics.lens.global_basis.z.dot(optics.lens.global_position.direction_to(head))
         if alignment > best:
             marked = id
             best = alignment
@@ -148,22 +207,25 @@ func key_axis(positive, negative) -> float:
 func advance(dt: float):
     var g = ui.game
     if not flying: return
-    if not available() or g.people.trips.has("0") or g.world.rail.tickets.has("0"):
+    if not g.fire.alive("0") or g.people.trips.has("0") or g.world.rail.tickets.has("0") or g.fire.fighters["0"].order!="" or g.observations.jobs.has(0) or launch_point.distance_squared_to(home())>.36:
         recall()
         return
+    if not visible: return
+    optics.tick(dt,piloting)
     var move = Vector3.ZERO
-    if g.get_window().has_focus() and not g.running_test and not (Input.is_key_pressed(KEY_META) or Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_ALT)):
+    if piloting and g.get_window().has_focus() and not g.running_test and not (Input.is_key_pressed(KEY_META) or Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_ALT)):
         look(Vector2(key_axis(KEY_RIGHT,KEY_LEFT),key_axis(KEY_DOWN,KEY_UP))*dt*1.7)
         move = Vector3(key_axis(KEY_D,KEY_A),key_axis(KEY_E,KEY_Q),key_axis(KEY_S,KEY_W))
-    move += Vector3(feed.stick.x,feed.lift(),feed.stick.y)
-    step(move, dt)
+    if piloting:
+        move += Vector3(feed.stick.x,feed.lift(),feed.stick.y)
+        step(move, dt)
     if sweep >= 0.:
         sweep += dt
         if sweep>=PULSE_DELAY: finish_pulse()
     mark_left = maxf(0.,mark_left-dt)
     readout_in -= dt
     if readout_in<=0.: refresh()
-    if sweep>=0. or mark_visible or feed.stick!=Vector2.ZERO: feed.queue_redraw()
+    if sweep>=0. or mark_visible or feed.stick!=Vector2.ZERO: feed.glass.queue_redraw()
 
 func step(motion: Vector3, dt: float):
     var g = ui.game
@@ -172,27 +234,33 @@ func step(motion: Vector3, dt: float):
     if velocity.length_squared()<.0001:
         velocity = Vector3.ZERO
         return
-    var start: Vector3 = g.camera.position
-    g.camera.position = air.slide(g,start,start+velocity*dt,home(),LINK)
+    var start: Vector3 = optics.lens.position
+    optics.lens.position = air.slide(g,start,start+velocity*dt,home(),LINK)
 
 func refresh():
     var g = ui.game
     readout_in = .14
     mark_visible = marked!="" and mark_left>0. and optical_contact(marked)
     body_warning = g.world.streets.visible_camera_at(g,0)
-    feed.readout(g.camera.global_position.distance_to(home()))
-    feed.queue_redraw()
+    feed.readout(optics.lens.global_position.distance_to(home()))
+    feed.glass.queue_redraw()
 
 func handle_key(e):
-    if not flying: return false
-    if e is InputEventKey and e.pressed and not e.echo:
+    if not flying or not visible: return false
+    var press = e is InputEventKey and e.pressed and not e.echo
+    if press and e.keycode==KEY_V:
+        recall()
+        return true
+    if not piloting: return false
+    if press:
         match e.keycode:
-            KEY_ESCAPE,KEY_V: recall()
+            KEY_ESCAPE: recall()
+            KEY_F: toggle_size()
             KEY_R: pulse()
             KEY_0,KEY_1,KEY_2,KEY_3,KEY_4:
-                recall()
+                to_squad()
                 ui.select_field(e.keycode-KEY_1 if e.keycode!=KEY_0 else -1)
             KEY_J:
-                recall()
+                to_squad()
                 ui.toggle_journal()
     return true

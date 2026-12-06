@@ -38,6 +38,7 @@ func setup(city):
     dialogue.visibility_changed.connect(update_visibility)
     journal.visibility_changed.connect(update_visibility)
     rail_map.visibility_changed.connect(update_visibility)
+    orders.visibility_changed.connect(update_visibility)
     update_visibility()
     redraw()
     open_requested_outlook()
@@ -45,7 +46,8 @@ func setup(city):
         hud.message("Popovic is taking a file on your cell to Security. Reach him alive.", 7.)
 
 func update_visibility():
-    hud.visible = not drone.flying and not journal.visible and not rail_map.visible
+    drone.show_over_street(not (journal.visible or rail_map.visible or dialogue.visible or orders.visible))
+    hud.visible = not drone.expanded and not journal.visible and not rail_map.visible
     hud.squad.visible = not dialogue.visible
     hud.scope.visible = not dialogue.visible and hud.size.y>=550 and hud.size.x>=590
     hud.command_rail.visible = not dialogue.visible
@@ -86,7 +88,7 @@ func clean(parent):
         child.queue_free()
 
 func talk(id):
-    drone.recall()
+    drone.to_squad()
     orders.dismiss()
     game.sound.dialogue(id in L.CAST)
     var words = game.mission.words(id)

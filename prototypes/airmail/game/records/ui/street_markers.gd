@@ -9,6 +9,9 @@ var showing = false
 
 func setup(game):
     g = game
+    g.ring.layers = g.ui.drone.Optics.SQUAD_LAYER
+    g.destination.layers = g.ring.layers
+    g.hover.layers = g.ring.layers
     rings.append(g.ring)
     for i in range(1,4):
         var ring = g.ring.duplicate()
@@ -16,6 +19,7 @@ func setup(game):
         rings.append(ring)
     for id in g.L.CAST + g.L.Rooms.DOORS.keys() + g.nav.controls.keys()+["car"]:
         var tag = Label3D.new()
+        tag.layers = g.ring.layers
         tag.font = S.HEAVY
         tag.font_size = 32
         tag.pixel_size = .0095
@@ -35,7 +39,7 @@ func update(dt):
     for i in rings.size():
         var member = g.people.nodes[str(i)]
         var ring = rings[i]
-        ring.visible = not g.ui.drone.flying and g.fire.alive(str(i)) and member.visible and (g.all_selected or g.active==i)
+        ring.visible = g.fire.alive(str(i)) and member.visible and (g.all_selected or g.active==i)
         if ring.visible: ring.position = member.position+Vector3.UP*.048
     var scan = g.ui.scan_visible()
     if not scan:

@@ -9,6 +9,8 @@ void vertex(){
     vec4 view=MODELVIEW_MATRIX*vec4(VERTEX,1.);
     view.xyz*=1.-min(.22,.62/max(.01,-view.z));
     POSITION=PROJECTION_MATRIX*view;
+    // Through-wall squad ink only appears on the tactical camera (layer 20).
+    if ((CAMERA_VISIBLE_LAYERS & (1u << 19u)) == 0u) POSITION = vec4(2.,2.,0.,1.);
 }
 void fragment(){
     float rim=1.-abs(dot(normalize(NORMAL),normalize(VIEW)));

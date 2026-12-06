@@ -267,9 +267,11 @@ func show_lead():
 
 func redraw():
     var g = ui.game
-    if drone_key.visible!=ui.drone.available():
-        drone_key.visible=ui.drone.available()
+    var show_drone = ui.drone.flying or ui.drone.available()
+    if drone_key.visible!=show_drone:
+        drone_key.visible=show_drone
         layout()
+    drone_key.set_mode("Drone",ui.drone.flying)
     var lead_info = objective_data()
     pin = lead_info[1]
     objective.set_instruction(lead_info[0],objective_limit())
