@@ -35,6 +35,16 @@ const outlook = viewParams.get('look');
 GODOT_CONFIG.args.push('--', viewParams.get('benchmark') === 'quay' ? '--quay-benchmark' : '--prepare-graphics');
 if (viewParams.get('drone') === '1') GODOT_CONFIG.args.push('--pilot-drone');
 if (outlook && /^[a-z]+(?:-[a-z]+)*$/.test(outlook)) GODOT_CONFIG.args.push('--outlook=' + outlook);
+// Godot fires this request without awaiting it. Embedded or unfocused tabs can
+// decline mouse capture. The pilot can still drag to look in those views.
+const gameCanvas = document.getElementById('canvas');
+if (gameCanvas.requestPointerLock) {
+    const requestLock = gameCanvas.requestPointerLock.bind(gameCanvas);
+    gameCanvas.requestPointerLock = async (...options) => {
+        try { await requestLock(...options); }
+        catch (error) { if (!(error instanceof DOMException)) throw error; }
+    };
+}
 async function enter() {
     if (typeof Engine === 'undefined') throw new Error('The game engine could not open. Check your connection and try again.');
     const engine = new Engine(GODOT_CONFIG);
