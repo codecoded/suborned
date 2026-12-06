@@ -20,7 +20,7 @@ def build(out, paintover):
     assets.mkdir(parents=True, exist_ok=True)
     plates = out / "plates"
     plates.mkdir(exist_ok=True)
-    for camera in ("gallery", "cafe", "bay"):
+    for camera in ("gallery", "cafe", "bay", "records"):
         shutil.copyfile(HERE / "plates" / f"{camera}.webp", plates / f"{camera}.webp")
     shared_art = {
         "jost.ttf": UI / "jost-semibold.ttf",
@@ -49,14 +49,14 @@ def build(out, paintover):
 
     with tempfile.TemporaryDirectory() as temp_dir:
         work = Path(temp_dir)
-        for filename in ["view.mjs", "study.mjs", "journal.mjs", "opportunities.mjs"]:
+        for filename in ["view.mjs", "study.mjs", "journal.mjs", "opportunities.mjs", "field-kit.mjs", "field-display.mjs"]:
             shutil.copyfile(HERE / filename, work / filename)
         (work / "district.json").write_text(json.dumps(district(bool(paintover)), ensure_ascii=False))
         subprocess.run(
-            ["bun", "build", str(work / "view.mjs"), "--format=iife", "--outfile", str(out / "view.js")],
-            check=True,
+            ["bun", "build", "./view.mjs", "--root", ".", "--format=iife", "--outfile", str(out / "view.js")],
+            cwd=work, check=True,
         )
-    for filename in ["index.html", "field.css", "journal.css"]:
+    for filename in ["index.html", "field.css", "journal.css", "drone.css"]:
         shutil.copyfile(HERE / filename, out / filename)
 
 

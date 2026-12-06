@@ -1,6 +1,7 @@
-import {operatives,lookouts,areas,newStudy,reading,fileNote,named,markRead,giveLead,restore,beat,approaches,actOnLead,outcome} from './study.mjs';
+import {operatives,lookouts,areas,newStudy,reading,fileNote,fileTip,canPlaceGuard,guardOnDuty,named,markRead,giveLead,restore,beat,approaches,actOnLead,outcome} from './study.mjs';
 import {available,routeLabel,pulseReturns,guideStep} from './opportunities.mjs';
 import {drawBook} from './journal.mjs';
+import {fieldDisplay} from './field-display.mjs';
 import data from './district.json' with {type:'json'};
 
 const by=id=>document.getElementById(id);
@@ -16,8 +17,8 @@ function button(parent,caption,fn,cls=''){
   const b=document.createElement('button'); b.type='button';b.textContent=caption;b.className=cls;b.onclick=fn;parent.append(b);return b;
 }
 function persist(){
-  const {notes, unread, assignment, tutorial, outcomes}=state;
-  try {localStorage.setItem(key,JSON.stringify({version:2,notes,unread,assignment,tutorial,outcomes}));}catch{}
+  const {notes, unread, assignment, tutorial, outcomes, guardSeen}=state;
+  try {localStorage.setItem(key,JSON.stringify({version:2,notes,unread,assignment,tutorial,outcomes,guardSeen}));}catch{}
 }
 function clearSignal(){
   clearTimeout(timer);if(run&&speaking) window.speechSynthesis?.cancel();
@@ -70,9 +71,13 @@ function openLead(id){
 }
 function openBook(id=null){
   clearSignal();opened=id;
-  if(id){markRead(state,id);persist();}
+  if(id){
+    if(id==='guard')state.unread=state.unread.filter(n=>n!=='terrace-tip');
+    else markRead(state,id);
+    persist();
+  }
   render();
-  drawBook(by('entries'),state,data,id,{back:()=>openBook(),read:openBook,relay,street:()=>book.close()});
+  drawBook(by('entries'),state,data,id,{back:()=>openBook(),read:openBook,relay,street:()=>book.close(),guard:()=>drone.open('records')});
   if(!book.open)book.showModal();
 }
 function makeCrew(){
@@ -121,6 +126,7 @@ function drawSignal(){
   if(note){
     const learned=beat(data,selected.area,note.kind);
     by('subject').textContent=learned.title;copy.textContent=learned.fact;
+    if(selected.area==='terrace' && canPlaceGuard(state))button(a,'Find the guard',()=>drone.open('records'));
     if(named(state,selected.area)&&state.assignment!==selected.area)button(a,'Pass to Fixer',()=>relay(selected.area));
     else if(state.assignment===selected.area)button(a,'Return to Fixer',()=>relay(selected.area));
     button(a,'Journal',()=>openBook(selected.area));return;
@@ -188,7 +194,7 @@ function render(){
   const area=Object.keys(site.pins)[0], hint=guideStep(state,area);
   by('premise').textContent=data.objective;
   by('premise').hidden=state.notes.length>0 || state.tutorial==='skipped' || Boolean(selected);
-  by('pulse').hidden=state.agent!=='scout';by('lesson').hidden=!hint;
+  by('pulse').hidden=state.agent!=='scout';by('send-drone').hidden=state.agent!=='scout';by('lesson').hidden=!hint;
   document.querySelector('.survey-tools').hidden=Boolean(selected);
   by('lesson-line').textContent=hint;
   drawPins();drawSignal();placePins();
@@ -223,8 +229,17 @@ by('voice').onclick=()=>{speaking=!speaking;by('voice').textContent=speaking?'Vo
 by('review-plate').hidden=!data.paintover;
 by('review-plate').onclick=()=>{art.querySelector('img').src='assets/concept.webp';art.showModal();};
 by('close-art').onclick=()=>art.close();
+const drone=fieldDisplay(data,{
+  enter:()=>{if(book.open)book.close();selectAgent('scout');},
+  leave:render,
+  onFoot:go,
+  report:area=>{fileTip(state,area,'robot');persist();},
+  onPost:()=>guardOnDuty(state,data),
+  seeGuard:()=>{if(canPlaceGuard(state)){state.guardSeen=true;persist();}},
+});
+by('send-drone').onclick=()=>drone.open();
 window.addEventListener('keydown',e=>{
- if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||art.open)return;
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||art.open||drone.active)return;
  const k=e.key.toLowerCase();
  if(k==='j'){e.preventDefault();book.open?book.close():openBook();return;}
  if(book.open)return;
@@ -234,4 +249,4 @@ window.addEventListener('keydown',e=>{
  else if(k==='escape'){clearSignal();render();}
 });
 new ResizeObserver(placePins).observe(street);document.fonts.ready.then(placePins);
-render();if(location.hash==='#journal')openBook();
+render();if(location.hash==='#journal')openBook();else if(location.hash==='#drone')drone.open();

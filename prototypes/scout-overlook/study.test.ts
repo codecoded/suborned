@@ -64,7 +64,7 @@ test('an acoustic return buys no identity, approach, or private file; optional t
   fixerAt(s, 'terrace', 'cafe');
   expect(approaches(s, 'terrace', data)).toEqual([]);
   expect(s.places.scout).toBe('gallery');
-  expect(s.unread).toEqual(['terrace-distant']);
+  expect(s.unread).toEqual(['terrace-distant','terrace-tip']);
 });
 
 test('the street offers both capstone leads without a pulse or a compulsory first Watch', () => {
@@ -134,7 +134,7 @@ test('optional onboarding points from a public lead down to the quiet exchange a
   expect(guideStep(s, 'terrace')).toContain('lift');
   learn(s, 'terrace', 'cafe', 'listen');
   learn(s, 'terrace', 'cafe', 'listen');
-  expect(s.notes).toHaveLength(3);
+  expect(s.notes).toHaveLength(4);
   expect(s.tutorial).toBe('done');
   expect(guideStep(s, 'terrace')).toBe('');
   const skipped = newStudy();

@@ -8,6 +8,10 @@ Click a ring to watch or listen. **R** pulses for nearby voices. A pulse reveals
 
 When the Scout passes evidence to the Fixer, move the Fixer to the contact and preview the request. Inez’s answer, what she says to Arthur, and how quickly he returns to Records depend on how she was approached. Lukac can agree to a change of pickup without involving either of them. All three viewpoints remain available in the study.
 
+[Try the Scout’s drone](https://scout-overlook.suborned-controls.pages.dev/#drone). Send it to a place. A short pulse picks out people visibly talking or keeping watch. Watching someone shows their current facing. At the café or the pickup, park a service robot within earshot to catch one line. If someone notices it lingering, they fall quiet for that pass. Going there in person is always available.
+
+The new public question at the café gives the guard a post before the player knows his name. The journal files him under **District Office guard** and lets the Scout look at the Civic Records steps. Seeing him there confirms the post. Inez’s private exchange with Milena supplies his name and explains what he stands to lose. In the phone study the pictures are fixed Godot views with simulated glances. The drone and robot are an experiment alongside the GDD’s longer-lived network of human sources.
+
 For an uncoached playtest, let the player choose where to start. After the first call, ask whom Arthur thought he was helping, or who could connect the pickup to the cell. A player who answers in the citizens’ own terms has understood how to use the relationship in play.
 
 ## What comes from the capstone
@@ -20,7 +24,7 @@ From the repository root, with Bun, Python and Pillow installed, run the followi
 
 ```sh
 python3 -B prototypes/scout-overlook/build.py out/scratch/aster/scout-overlook/site
-bun test prototypes/scout-overlook/study.test.ts
+bun test prototypes/scout-overlook/*.test.ts
 ```
 
 Pass `--paintover path/to/concept.png` to include the optional art study. The built site opens from disk. The muted, headless browser check in `controls.check.cjs` exercises discovery, both approaches to Inez, the independent pickup and restoring a saved journal at desktop and phone sizes.

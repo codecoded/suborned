@@ -98,6 +98,19 @@ def district(has_paintover=False):
         },
     }
     values = rules["values"]
+    # A new public question places the guard before the private Unity conversation names him.
+    guard_question = "Has the guard at the District Office said something to you?"
+    beats["terrace"]["distant"]["lines"].append(f'A café worker — “{guard_question}”')
+    beats["terrace"]["tip"] = {
+        "title": "Guard · District Office entrance",
+        "lines": [f'“{guard_question}”'],
+        "fact": f'“{guard_question}” The public entrance is on the Civic Records steps.',
+    }
+    driver_line = overheard("listen", "driver", roles["driver"]["temperament"])[1]["line"]
+    beats["pickup"]["tip"] = {
+        "title": "Driver · Official pickup", "lines": [f'“{driver_line}”'],
+        "fact": f'At the official car, the driver said, “{driver_line}”',
+    }
     full_stay = values[rules["summon"]["stay"].removeprefix("v:")]["v"]
     short_stay = values[rules["summon"]["pressed"]["stay"].removeprefix("v:")]["v"]
 
@@ -141,6 +154,8 @@ def district(has_paintover=False):
         },
         "watch": {role: values[ref.removeprefix("v:")]["v"] for role, ref in rules["sight"]["watch"]["reach"].items()},
         "earshot": values["listen-reach-m"]["v"],
+        "guardVisit": {"help": full_stay, "pressure": short_stay},
+        "sight": {"reach": values["facing-reach-m"]["v"], "half": values["facing-half-m"]["v"]},
         "areaEarshot": 27,  # The study's balcony pickup carries public speech; private intel uses Unity's five metres.
         "sources": {"terrace": {"x": cafe_x, "y": 1.63, "z": cafe_z}, "pickup": {"x": bay_x, "y": 1.55, "z": bay_z}},
         "stations": {key: {"x": site["x"], "z": site["z"], "height": roof["heights"][site["level"]]}

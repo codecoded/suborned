@@ -27,6 +27,7 @@ export function newStudy() {
     unread: [],
     assignment: null,
     outcomes: {},
+    guardSeen: false,
     tutorial: 'new',
   };
 }
@@ -67,7 +68,31 @@ export function identified(state, area) {
 }
 
 export function named(state, area) {
-  return evidence(state, area).some(note => note.kind !== 'watch');
+  return evidence(state, area).some(note => note.kind === 'distant' || note.kind === 'close');
+}
+
+export function canPlaceGuard(state) {
+  return evidence(state, 'terrace').some(note => note.kind === 'tip' || note.kind === 'close');
+}
+
+export function guardOnDuty(state, data, now = Date.now()) {
+  const visit = state.outcomes.terrace;
+  if (!visit?.called) return true;
+  if (!Number.isFinite(visit.calledAt)) return false;
+  return now - visit.calledAt >= data.guardVisit[visit.approach] * 1000;
+}
+
+export function fileTip(state, area, via) {
+  if (state.agent !== 'scout' || !Object.hasOwn(areas, area)) return null;
+  if (via !== 'robot' && !(via === 'street' && area === 'terrace' && state.places.scout === 'gallery')) return null;
+  const id = area + '-tip';
+  const previous = state.notes.find(n => n.id === id);
+  if (previous) return previous;
+  const station = via === 'robot' ? areas[area].near : state.places.scout;
+  const note = { id, area, kind: 'tip', station, agent: 'scout', via };
+  state.notes.push(note);
+  state.unread.push(id);
+  return note;
 }
 
 export function connection(state, area, data) {
@@ -84,6 +109,7 @@ export function fileNote(state, data) {
     state.notes.push(note);
     state.unread.push(id);
   }
+  if (state.area === 'terrace' && kind === 'distant') fileTip(state, state.area, 'street');
   if (state.tutorial !== 'skipped') {
     if (identified(state, state.area) && evidence(state, state.area).some(n => n.kind === 'watch'))
       state.tutorial = 'done';
@@ -114,7 +140,10 @@ export function approaches(state, area, data) {
 
 export function actOnLead(state, area, choice, data) {
   if (!approaches(state, area, data).some(order => order.id === choice)) return null;
-  if (choice === 'call') state.outcomes[area].called = true;
+  if (choice === 'call') {
+    state.outcomes[area].called = true;
+    state.outcomes[area].calledAt = Date.now();
+  }
   else state.outcomes[area] = { approach: choice, called: false };
   if (state.tutorial !== 'skipped') state.tutorial = 'done';
   return outcome(state, area, data);
@@ -133,6 +162,9 @@ function validNote(note, data) {
   if (!note || !Object.hasOwn(areas, note.area) || !Object.hasOwn(lookouts, note.station)) return false;
   if (!Object.hasOwn(lookouts[note.station].pins, note.area) || note.id !== note.area + '-' + note.kind)
     return false;
+  if (note.kind === 'tip') return note.agent === 'scout' &&
+    ((note.via === 'robot' && note.station === areas[note.area].near) ||
+     (note.via === 'street' && note.area === 'terrace' && note.station === 'gallery'));
   if (!operatives.some(op => op.id === note.agent) || !['watch', 'distant', 'close'].includes(note.kind)) return false;
   const agent = note.agent;
   return reading({ agent, mode: note.kind === 'watch' ? 'watch' : 'listen',
@@ -148,16 +180,22 @@ export function restore(raw, data) {
     if (saved?.tutorial === 'skipped') state.tutorial = 'skipped';
     if (saved?.version !== SAVE_VERSION || !Array.isArray(saved.notes)) return state;
     for (const n of saved.notes) {
-      if (validNote(n, data) && !state.notes.some(note => note.id === n.id))
-        state.notes.push({ id: n.id, area: n.area, kind: n.kind, station: n.station, agent: n.agent });
+      if (validNote(n, data) && !state.notes.some(note => note.id === n.id)) {
+        const entry = { id: n.id, area: n.area, kind: n.kind, station: n.station, agent: n.agent };
+        if (n.kind === 'tip') entry.via = n.via;
+        state.notes.push(entry);
+      }
     }
+    state.guardSeen = saved.guardSeen === true && canPlaceGuard(state);
     state.unread = state.notes.filter(n => Array.isArray(saved.unread) && saved.unread.includes(n.id)).map(n => n.id);
     if (Object.hasOwn(areas, saved.assignment) && named(state, saved.assignment)) state.assignment = saved.assignment;
     for (const area of Object.keys(areas)) {
       const entry = saved.outcomes?.[area];
       if (!identified(state, area) || !entry) continue;
-      if (entry.approach === 'help' || (area === 'terrace' && entry.approach === 'pressure'))
+      if (entry.approach === 'help' || (area === 'terrace' && entry.approach === 'pressure')) {
         state.outcomes[area] = { approach: entry.approach, called: area === 'terrace' && entry.called === true };
+        if (state.outcomes[area].called && Number.isFinite(entry.calledAt)) state.outcomes[area].calledAt = entry.calledAt;
+      }
     }
     if (state.tutorial !== 'skipped') {
       const learned = Object.keys(areas).some(a => identified(state, a) && evidence(state, a).some(n => n.kind === 'watch'));

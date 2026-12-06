@@ -177,7 +177,7 @@ async function exercise(browser, name, viewport) {
 
     await learn(page, 'conversation');
     await journal(page);
-    await page.locator('.file-card').click();
+    await page.getByRole('button', { name: 'Open file for Inez', exact: true }).click();
     assert.equal(await page.locator('#book img[src$="/waitress.webp"]').count(), 0);
     assert.doesNotMatch(await page.locator('#entries').innerText(), /three payments|Bureau loan|secret lovers|lose his post/i,
       'The public exchange must leave private stakes undisclosed');
@@ -232,6 +232,7 @@ async function exercise(browser, name, viewport) {
   });
   try {
     const cases = [
+      ...[[1280,720],[390,844]].map(([w,h])=>['drone-'+w,()=>require('./drone.check.cjs')(browser,url,directory,w,h)]),
       ...[['desktop',1280,720], ['phone',390,844], ['landscape',680,360]]
         .map(([name, width, height]) => [name, () => exercise(browser, name, { width, height })]),
       ['pickup', () => independentPickup(browser)],

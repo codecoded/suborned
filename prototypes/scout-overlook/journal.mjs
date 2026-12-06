@@ -1,4 +1,4 @@
-import { areas, evidence, identified, named, lookouts, operatives, beat, connection, outcome } from './study.mjs';
+import { areas, evidence, identified, named, lookouts, operatives, beat, connection, outcome, canPlaceGuard } from './study.mjs';
 
 function node(parent, tag, words, cls = '') {
   const n = document.createElement(tag);
@@ -32,14 +32,30 @@ function photo(parent, s, id, caption) {
 export function drawBook(target, s, data, current, commands) {
   target.replaceChildren();
   const files = Object.keys(areas).filter((id) => evidence(s, id).length);
+  const guard = canPlaceGuard(s);
+  const count = files.length + Number(guard);
+  const guardName = identified(s, 'terrace') ? data.cast.guard : 'District Office guard';
   const rail = node(target, 'nav', '', 'file-nav');
   rail.setAttribute('aria-label', 'Journal index');
   if (current) action(rail, '‹ All contacts', commands.back, 'index-tab');
   node(
     rail,
     'span',
-    files.length + ' ' + (files.length === 1 ? 'file' : 'files') + '   /   ' + s.unread.length + ' new',
+    count + ' ' + (count === 1 ? 'file' : 'files') + '   /   ' + s.unread.length + ' new',
   );
+  if (current === 'guard' && guard) {
+    const spread = node(target, 'article', '', 'spread');
+    const frame = node(spread, 'div', '', 'portrait');
+    const img = node(frame, 'img', '', 'photo place');
+    img.src='plates/records.webp'; img.alt='Civic Records front steps';
+    const copy = node(spread, 'div', '', 'dossier');
+    node(copy, 'small', s.guardSeen ? 'Seen at his post' : 'Mentioned at the café', 'eyebrow source');
+    node(copy, 'h2', guardName);
+    node(copy, 'p', 'The guard works the public entrance to the District Office, on the Civic Records steps.');
+    if (identified(s, 'terrace')) node(copy, 'p', connection(s, 'terrace', data));
+    action(copy, 'Look at the entrance', commands.guard, 'primary');
+    return;
+  }
   if (current && files.includes(current)) {
     const a = areas[current],
       title = label(s, data, current);
@@ -50,10 +66,14 @@ export function drawBook(target, s, data, current, commands) {
     node(copy, 'h2', title);
     const notes = evidence(s, current);
     for (const n of [...notes].reverse()) {
-      const source = operatives.find((o) => o.id === n.agent).label + ' · ' + lookouts[n.station].site;
+      const source = (n.via === 'robot' ? 'Listening robot' : operatives.find((o) => o.id === n.agent).label) + ' · ' + lookouts[n.station].site;
       node(copy, 'small', (n.kind === 'watch' ? 'Seen' : 'Overheard') + ' / ' + source, 'eyebrow source');
       const learned = beat(data, current, n.kind);
       node(copy, 'p', learned.fact);
+    }
+    if (current === 'terrace' && canPlaceGuard(s)) {
+      node(copy, 'small', s.guardSeen ? 'Seen on the Civic Records steps' : 'Mentioned at the café', 'eyebrow source');
+      action(copy, 'Find the guard at the District Office', commands.guard);
     }
     if (named(s, current)) {
       const tie = connection(s,current,data);
@@ -86,5 +106,13 @@ export function drawBook(target, s, data, current, commands) {
     if (evidence(s, id).some((n) => s.unread.includes(n.id))) node(b, 'span', 'NEW', 'new-flag');
     node(b, 'strong', title);
     node(b, 'small', areas[id].title);
+  }
+  if (guard) {
+    const b = action(shelf,'',()=>commands.read('guard'),'file-card');
+    b.setAttribute('aria-label','Open file for '+guardName);
+    const frame = node(b,'div','','portrait'), img = node(frame,'img','','photo place');
+    img.src='plates/records.webp'; img.alt='Civic Records front steps';
+    if (s.unread.includes('terrace-tip')) node(b,'span','NEW','new-flag');
+    node(b,'strong',guardName); node(b,'small','District Office entrance');
   }
 }

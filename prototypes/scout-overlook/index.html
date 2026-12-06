@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#20232a"><title>Harbour overlook · The Suborned</title>
-  <link rel="stylesheet" href="field.css"><link rel="stylesheet" href="journal.css">
+  <link rel="stylesheet" href="field.css"><link rel="stylesheet" href="journal.css"><link rel="stylesheet" href="drone.css">
 </head>
 <body>
 <main id="field" aria-label="Harbour overlook">
@@ -14,7 +14,7 @@
   </header>
   <p id="premise"></p>
   <aside id="signal" aria-label="Selected place" hidden><button id="dismiss" aria-label="Return to street">×</button><strong id="subject"></strong><p id="copy" aria-live="polite" aria-atomic="true"></p><div id="actions"></div></aside>
-  <div class="survey-tools"><button id="pulse" title="Acoustic pulse [R]" aria-keyshortcuts="R">Pulse <kbd>R</kbd></button><div id="lesson"><span id="lesson-line"></span><button id="skip-lesson">Skip</button></div></div>
+  <div class="survey-tools"><button id="pulse" title="Acoustic pulse [R]" aria-keyshortcuts="R">Pulse <kbd>R</kbd></button><button id="send-drone">Scout drone</button><div id="lesson"><span id="lesson-line"></span><button id="skip-lesson">Skip</button></div></div>
   <nav id="crew" aria-label="Select operative"></nav>
 </main>
 <dialog id="book" aria-labelledby="book-title">
@@ -23,5 +23,10 @@
   <footer class="book-foot"><button id="review-plate">Concept art</button><button id="voice" aria-pressed="false">Voice off</button><button id="reset">Reset study</button></footer>
 </dialog>
 <dialog id="art" aria-label="Scout concept"><button id="close-art">Close ×</button><img alt="Quiet markers on the café terrace and the gallery landing." loading="lazy"></dialog>
+<dialog id="drone-trial" aria-labelledby="drone-title">
+  <header class="drone-bar"><span>Scout drone <b id="drone-site"></b></span><button id="drone-close" aria-label="Close drone view">Close ×</button></header>
+  <div id="drone-scene"><img id="drone-plate" alt="" draggable="false"><canvas id="drone-ink" aria-hidden="true"></canvas><button id="drone-contact" hidden></button></div>
+  <section class="drone-deck"><button id="drone-elsewhere" hidden>Fly elsewhere ↗</button><h2 id="drone-title" tabindex="-1" aria-live="polite"></h2><p id="drone-copy"></p><div id="drone-actions"></div></section>
+</dialog>
 <script defer src="view.js"></script>
 </body></html>
