@@ -692,7 +692,7 @@ if (import.meta.main) {
   if (unknown.length) { console.error(`unknown step ${unknown.join(', ')}; steps: ${STEPS.map(s => s.id).join(' ')}`); process.exit(2); }
   const mode: Ctx['mode'] = forceEditor ? 'editor' : forceBatch ? 'batchmode' : editorOpen() ? 'editor' : 'batchmode';
   const c: Ctx = {
-    dry, mode, rebuild, perf064, rows: rowsArg, behind: behind || sky, sky, goOnNoisy: !!verdictFile, shotsFile, shotsOut, facts: {}, say: m => console.error(m), fullProof: submission ? 'a submission build always runs the whole proof' : full ? '--full' : undefined, tree: start, explicit: only, spots,
+    dry, mode, rebuild, perf064, rows: rowsArg, behind: process.platform === 'darwin' || behind || sky, sky, goOnNoisy: !!verdictFile, shotsFile, shotsOut, facts: {}, say: m => console.error(m), fullProof: submission ? 'a submission build always runs the whole proof' : full ? '--full' : undefined, tree: start, explicit: only, spots,
     // nothing heavy runs while Sky plays: wait before each step (a look at the process list when nobody does), stop after the timeout (playing.ts)
     guard: async id => { const stop = stopAsked(); if (stop) return stop; const w = await waitForSky(`batch ${id}`, { cfg: guardConfig }); return w.timedOut ? timeoutText(w) : undefined; }, // the behind batch: asked to stop for the next build
   };

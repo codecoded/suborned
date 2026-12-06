@@ -14,6 +14,7 @@
 //        bun tools/game/playing.ts [--force] [--wait-timeout s] <command...>   wait while Sky plays, then run the command (a CPU burner, a sweep) and exit with its code
 //        bun run guard <command...>                                    the same
 import { spawn } from 'node:child_process';
+import { basename } from 'node:path';
 
 export type Player = { pid: number; args: string[] };
 /** Flags a person's launch of the game carries; value words after them are not flags. */
@@ -79,6 +80,17 @@ export async function waitForSky(label: string, o: WaitOpts = {}): Promise<Waite
 /** The line a failed step gives. */
 export const timeoutText = (w: Waited): string => `Sky was playing (pid ${w.players.map(p => p.pid).join(', ')}) for the whole ${Math.round(w.waitedS)} s wait; nothing heavy runs while he plays. Run again later, or --force if he has said to.`;
 
+/** A windowed Godot capture can switch macOS Spaces even when launched over SSH. */
+export function needsPrivateDisplay(args: string[], platform: string = process.platform, display = process.env.SUBORNED_TEST_DISPLAY): boolean {
+  if (platform !== 'darwin' || display === 'isolated') return false;
+  const tool = args.findIndex(word => /^(godot(?:[4._-]\w*)?|the suborned - the handover|the handover(?: - arcade)?)(?:\.app)?$/i.test(basename(word)));
+  if (tool < 0) return false;
+  const options = args.slice(tool + 1), userArgs = options.indexOf('--');
+  const engine = userArgs < 0 ? options : options.slice(0, userArgs);
+  if (engine.includes('--headless')) return false;
+  return !engine.some((word, index) => word === '--display-driver' && engine[index + 1] === 'headless');
+}
+
 if (import.meta.main) {
   const args = process.argv.slice(2);
   try { takeGuardFlags(args); } catch (e) { console.error((e as Error).message); process.exit(2); }
@@ -87,6 +99,10 @@ if (import.meta.main) {
     const p = whoIsPlaying();
     console.log(p.length ? `Sky is playing (pid ${p.map(x => x.pid).join(', ')})` : 'nobody is playing');
     process.exit(p.length ? 1 : 0);
+  }
+  if (needsPrivateDisplay(args)) {
+    console.error('Windowed game test on a shared Mac. Run logic with --headless, render the web build in headless Chromium, or run the native GPU test on an isolated desktop with SUBORNED_TEST_DISPLAY=isolated.');
+    process.exit(4);
   }
   const w = await waitForSky(args[0]!);
   if (w.timedOut) { console.error(timeoutText(w)); process.exit(3); }

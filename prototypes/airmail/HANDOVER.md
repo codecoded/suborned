@@ -60,7 +60,6 @@ The probe also times the game's drawing callback and the gap before the next one
 
 ```sh
 bun run guard godot --headless --single-threaded-scene --path prototypes/airmail/game --editor --import
-bun run guard godot --rendering-method gl_compatibility --path prototypes/airmail/game res://records/office.tscn
 bun run guard godot --headless --path prototypes/airmail/game res://records/office.tscn -- --office-test
 ```
 

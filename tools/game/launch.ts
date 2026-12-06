@@ -6,7 +6,7 @@ import type { SpawnSyncOptions, SpawnSyncReturns } from 'node:child_process';
 
 type Spawn = (cmd: string, a: string[], opts?: SpawnSyncOptions) => SpawnSyncReturns<string>;
 
-export const behind = (): boolean => process.env.SUBORNED_BEHIND === '1';
+export const behind = (): boolean => process.platform === 'darwin' || process.env.SUBORNED_BEHIND === '1';
 
 /** The command and arguments that start `bin` (inside `app`) with `args`: the binary itself, or behind through `open -g -n -W`. */
 export function launchArgs(bin: string, app: string, args: string[]): [string, string[]] {

@@ -1,9 +1,21 @@
 // The "Sky is playing" guard (playing.ts): which processes count, the wait, the timeout, --force, the flags. Run: bun test tools/game
 import { describe, expect, test } from 'bun:test';
-import { MESSAGE, parsePlaying, takeGuardFlags, timeoutText, waitForSky, type GuardConfig } from './playing';
+import { MESSAGE, needsPrivateDisplay, parsePlaying, takeGuardFlags, timeoutText, waitForSky, type GuardConfig } from './playing';
 
 const APP = '/Users/sky/Projects/suborned/out/build/play/The Suborned.app/Contents/MacOS/The Suborned';
 const cfg = (o: Partial<GuardConfig> = {}): GuardConfig => ({ force: false, timeoutS: 600, pollMs: 5000, ...o });
+
+test('native captures stay off the shared Mac desktop, including wrapped Air benchmarks', () => {
+  const exe = '/Users/sky/Downloads/The Handover - Arcade.app/Contents/MacOS/The Suborned - The Handover';
+  for (const args of [['godot', '--write-movie', 'proof.avi'], ['caffeinate', '-di', exe, '--', '--headless'], ['open', '-g', '/Applications/Godot.app']]) {
+    expect(needsPrivateDisplay(args, 'darwin', 'shared')).toBe(true);
+    expect(needsPrivateDisplay(args, 'darwin', 'isolated')).toBe(false);
+    expect(needsPrivateDisplay(args, 'linux', 'shared')).toBe(false);
+  }
+  for (const args of [[exe, '--headless', '--', '--office-test'], ['godot', '--display-driver', 'headless'], ['bun', 'test']]) {
+    expect(needsPrivateDisplay(args, 'darwin', 'shared')).toBe(false);
+  }
+});
 
 describe('which processes are Sky playing', () => {
   test('a launch with no flags, or only a person\'s, is Sky', () => {
