@@ -28,7 +28,7 @@ func run(t):
     var book = g.ui.journal
     var ring = g.ui.orders
     g.ui.hud.redraw()
-    if g.ui.hud.size.y>=550:
+    if g.ui.hud.size.y>=550 and g.ui.hud.size.x>=590:
         t.expect(g.ui.hud.scope.is_visible_in_tree(),"Street scope opens with the street HUD")
     g.follow=false
     g.ui.hud.scope.pressed.emit()
@@ -36,8 +36,11 @@ func run(t):
     g.ui.hud.objective.pressed.emit()
     g.ui.hud.update_faces()
     t.expect(g.ui.buttons[g.active].activity==0,"The selected portrait shows the walk order")
-
     t.expect(g.pending=="waitress","The first objective can be played directly from the HUD")
+    t.expect(g.ui.hud.objective.contact==g.L.CAST.find("waitress") and g.ui.buttons[g.active].status_line()=="To Inez","The ticket and selected operative identify the same contact")
+    g.follow=false
+    g.ui.hud.objective.pressed.emit()
+    t.expect(g.follow and g.pending=="waitress","An order already underway follows its operative")
     g.cancel_talk()
     var at = g.people.nodes.waitress.position+Vector3.UP
     var old_camera = g.camera.transform

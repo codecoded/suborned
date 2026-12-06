@@ -42,8 +42,8 @@ func setup(city):
 func update_visibility():
     hud.visible = not journal.visible and not rail_map.visible
     hud.squad.visible = not dialogue.visible
-    hud.scope.visible = not dialogue.visible and hud.size.y>=550
-    hud.commands.visible = not dialogue.visible
+    hud.scope.visible = not dialogue.visible and hud.size.y>=550 and hud.size.x>=590
+    hud.command_rail.visible = not dialogue.visible
     hud.objective.visible = not dialogue.visible
 
 func redraw():

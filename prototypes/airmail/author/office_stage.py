@@ -66,9 +66,10 @@ def collect(name):
             if "uri" in img:
                 collect(str(Path(name).parent / img["uri"]))
 collect("records/office.tscn")
+collect("arrival/OFL-Jost.txt")
+collect("records/ui/OFL-CrimsonText.txt")
 web_resources = sorted(needed)
 collect("arrival/loader.tscn")
-collect("arrival/OFL-Jost.txt")
 for name in needed:
     dest = project / name
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -95,7 +96,7 @@ platform="macOS"
 runnable=true
 export_filter="resources"
 export_files=RESOURCES
-include_filter="records/*.json,roadkit/*.json,arrival/OFL-Jost.txt"
+include_filter="records/*.json,roadkit/*.json,arrival/OFL-Jost.txt,records/ui/OFL-CrimsonText.txt"
 exclude_filter=""
 [preset.0.options]
 binary_format/architecture="universal"
@@ -110,7 +111,7 @@ platform="Web"
 runnable=true
 export_filter="resources"
 export_files=RESOURCES
-include_filter="records/*.json,roadkit/*.json"
+include_filter="records/*.json,roadkit/*.json,arrival/OFL-Jost.txt,records/ui/OFL-CrimsonText.txt"
 exclude_filter=""
 [preset.1.options]
 variant/extensions_support=false

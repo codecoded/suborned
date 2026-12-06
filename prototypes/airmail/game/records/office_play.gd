@@ -291,6 +291,7 @@ func sync_goals():
 
 func advance(dt):
     var before_phase = mission.phase
+    var before_leg = mission.leg
     var before_note = mission.note
     var before_shift = mission.shift_passed
     mission.advance(dt)
@@ -317,7 +318,7 @@ func advance(dt):
     attempt_talk()
     world.streets.cabinet.service.advance(self,dt)
     sound.advance(dt)
-    if before_phase != mission.phase or before_note != mission.note or before_shift != mission.shift_passed:
+    if before_phase != mission.phase or before_leg != mission.leg or before_note != mission.note or before_shift != mission.shift_passed:
         if before_shift != mission.shift_passed: sound.cue("handover_chime")
         if speaker != "": ui.talk(speaker)
         ui.redraw()

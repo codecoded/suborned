@@ -14,6 +14,9 @@ const ALARM = Color("#ff815e")
 const EDGE = Color("#75817a")
 const HEAVY = preload("res://records/ui/jost-semibold.ttf")
 const FONT = preload("res://arrival/jost.ttf")
+const HEADLINE = preload("res://records/ui/crimson-semibold-italic.ttf")
+const LACQUER = Color("#102b2b")
+const LIVE = Color("#81ecdd")
 
 static func plate(ground: Color, border: Color, margin: int, radius: int = 3):
     var style = StyleBoxFlat.new()
@@ -56,20 +59,17 @@ static func button(parent, words: String, callback: Callable, light: bool = fals
     parent.add_child(item)
     return item
 
-# The Unity enamel status instrument has its own drawn end caps and inset rim.
-# Nine-slicing keeps both intact at any label width.
-static var enamel: StyleBoxTexture
-static func enamel_box():
-    if enamel==null:
-        enamel=StyleBoxTexture.new()
-        enamel.texture=preload("res://records/ui/field-enamel.webp")
-        for edge in [SIDE_LEFT,SIDE_RIGHT]:
-            enamel.set_texture_margin(edge,24)
-            enamel.set_content_margin(edge,23)
-        for edge in [SIDE_TOP,SIDE_BOTTOM]:
-            enamel.set_texture_margin(edge,10)
-            enamel.set_content_margin(edge,6)
-    return enamel
+static func rail_skin(start_margin: float, end_margin: float):
+    var skin = plate(LACQUER, Color("#d5c8a9"), 0, 12)
+    skin.corner_detail = 2
+    skin.shadow_color = Color("#0a1b2390")
+    skin.shadow_size = 2
+    skin.shadow_offset = Vector2(0, 1)
+    skin.set_content_margin(SIDE_LEFT, start_margin)
+    skin.set_content_margin(SIDE_RIGHT, end_margin)
+    skin.set_content_margin(SIDE_TOP, 2)
+    skin.set_content_margin(SIDE_BOTTOM, 2)
+    return skin
 
 # Slim metal edges and one lit edge keep field instruments legible in sun and shade.
 static func instrument(selected = false):

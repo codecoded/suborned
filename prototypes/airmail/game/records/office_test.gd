@@ -271,6 +271,10 @@ func run(city):
         var contact = {"front":"waitress","relay":"clerk","direct":"driver"}[lane]
         if not talk(contact,lane): break
         until(func(): return g.mission.leg >= 1 or g.mission.phase=="meet","No handoff")
+        if lane in ["front","relay"]:
+            var recipient = "guard" if lane=="front" else "porter"
+            var ticket = g.ui.hud.objective
+            expect(ticket.sender==g.L.CAST.find(contact) and ticket.contact==g.L.CAST.find(recipient),"Mission ticket credits the actual handoff on "+lane)
         var saved = JSON.parse_string(JSON.stringify(g.snapshot()))
         var before = g.mission.phase
         reset()

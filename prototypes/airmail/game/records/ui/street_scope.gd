@@ -36,26 +36,28 @@ func _draw():
     var extent=Vector2(bounds[2],bounds[3])-origin
     var uv=PackedVector2Array()
     for p in polygon: uv.append((centre+(p-C)*(RANGE/R)-origin)/extent)
-    draw_circle(C+Vector2(1,2),R+5.,Color("#0b2028c9"),true,-1.,true)
+    draw_circle(C+Vector2(0,2),R+5.5,Color("#0b2028b2"),true,-1.,true)
+    draw_circle(C,R+3.5,S.LACQUER,true,-1.,true)
     draw_colored_polygon(polygon,Color.WHITE,uv,CHART)
-    for i in 4:
-        var v=Vector2.RIGHT.rotated(i*PI*.5)
-        draw_line(C+v*(R-5.),C+v*R,S.PALE,1.,true)
-    draw_arc(C,R,0.,TAU,64,S.IVORY if is_hovered() else Color("#a5b7a4"),1.8,true)
-    draw_arc(C,R+2.8,0.,TAU,64,Color("#485958"),1.2,true)
+    for i in 16:
+        var v=Vector2.RIGHT.rotated(i*TAU/16.)
+        var major=i%4==0
+        draw_line(C+v*(R-(5. if major else 2.2)),C+v*R,Color("#bfbd9f") if major else Color("#80958b"),1.,true)
+    draw_arc(C,R+1.,0.,TAU,72,S.IVORY if is_hovered() else Color("#d9c9a7"),1.6,true)
     var direction=-game.camera.global_basis.z
     var forward=Vector2(direction.x,direction.z).normalized()
-    draw_colored_polygon(PackedVector2Array([C,C+forward.rotated(-.45)*18.,C+forward.rotated(.45)*18.]),Color("#9be3d37a"))
+    draw_colored_polygon(PackedVector2Array([C,C+forward.rotated(-.46)*20.,C+forward.rotated(.46)*20.]),Color("#b9e9d443"))
     if hud.pin!="":
         var d=(game.contact_marker(hud.pin)-centre)*(R/RANGE)
         var lead=C+d.limit_length(R-5.)
         var diamond=PackedVector2Array([lead+Vector2.UP*4.,lead+Vector2.RIGHT*4.,lead+Vector2.DOWN*4.,lead+Vector2.LEFT*4.])
         draw_colored_polygon(diamond,S.AMBER)
+        draw_polyline(PackedVector2Array([diamond[0],diamond[1],diamond[2],diamond[3],diamond[0]]),S.LACQUER,1.,true)
     for i in 4:
         if i==game.active or not game.fire.alive(str(i)): continue
         var v=(game.location(str(i))-centre)*(R/RANGE)
         if v.length()<R-3.: draw_circle(C+v,2.3,Color("#a8fff0"),true,-1.,true)
-    draw_circle(C,4.,S.SHELL,true,-1.,true)
-    draw_circle(C,2.5,S.IVORY,true,-1.,true)
-    draw_circle(C+Vector2.UP*R,7.,Color("#17383d"),true,-1.,true)
+    var arrow=PackedVector2Array([C+forward*6.8,C+forward.rotated(2.45)*5.,C-forward*2.,C+forward.rotated(-2.45)*5.])
+    draw_colored_polygon(arrow,S.LIVE)
+    draw_circle(C+Vector2.UP*R,7.,S.LACQUER,true,-1.,true)
     draw_string(S.HEAVY,Vector2(C.x-6.,C.y-R+4.),"N",HORIZONTAL_ALIGNMENT_CENTER,12,10,S.IVORY)
