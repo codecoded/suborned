@@ -266,7 +266,7 @@ func sync_access():
     world.streets.cabinet.sync(mission)
     var motor_open = mission.route in ["dispatch","driver"] and mission.leg >= 2
     nav.open_motor_gate(motor_open)
-    var admit = mission.phase == "safe" or (mission.route == "front" and mission.heard_from.has("guard"))
+    var admit = mission.public_admission()
     if nav.reading_open != admit:
         nav.open_reading_room(admit)
         world.set_public_admission(admit)

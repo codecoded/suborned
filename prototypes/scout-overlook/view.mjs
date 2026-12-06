@@ -1,452 +1,237 @@
-import {
-  operatives,
-  lookouts,
-  areas,
-  newStudy,
-  reading,
-  fileNote,
-  evidence,
-  identified,
-  named,
-  markRead,
-  giveLead,
-  restore,
-} from './study.mjs';
-import data from './district.json' with { type: 'json' };
+import {operatives,lookouts,areas,newStudy,reading,fileNote,named,markRead,giveLead,restore,beat,approaches,actOnLead,outcome} from './study.mjs';
+import {available,routeLabel,pulseReturns,guideStep} from './opportunities.mjs';
+import {drawBook} from './journal.mjs';
+import data from './district.json' with {type:'json'};
 
-const byId = (id) => document.getElementById(id);
-const key = 'suborned.scout.field-glass.v1';
-let saved;
-try {
-  saved = localStorage.getItem(key);
-} catch {}
-let s = restore(saved);
-let current = null,
-  result = null,
-  opened = null,
-  speaking = false,
-  timer = 0;
-const book = byId('book'),
-  art = byId('art'),
-  pins = byId('marks'),
-  crew = byId('crew'),
-  choices = byId('actions'),
-  stationEl = byId('station');
-const opBy = (id) => operatives.find((op) => op.id === id);
-const station = () => s.places[s.agent];
-const first = (id) => data.cast[id].split(' ')[0];
-function persist() {
-  try {
-    localStorage.setItem(
-      key,
-      JSON.stringify({ version: 1, notes: s.notes, unread: s.unread, assignment: s.assignment }),
-    );
-  } catch {}
+const by=id=>document.getElementById(id);
+const key='suborned.scout.handover.v2';
+let raw;
+try {raw=localStorage.getItem(key) ?? localStorage.getItem('suborned.scout.field-glass.v1');} catch {}
+let state=restore(raw,data),selected=null,run=null,note=null,timer=0,speaking=false,opened=null,pan=null,drag=null;
+const book=by('book'),art=by('art'),pins=by('marks'),signal=by('signal');
+const here=()=>state.places[state.agent];
+const places=Object.keys(lookouts);
+let returns=[];
+function button(parent,caption,fn,cls=''){
+  const b=document.createElement('button'); b.type='button';b.textContent=caption;b.className=cls;b.onclick=fn;parent.append(b);return b;
 }
-function line(parent, tag, content, cls = '') {
-  const el = document.createElement(tag);
-  el.textContent = content;
-  el.className = cls;
-  parent.append(el);
-  return el;
+function persist(){
+  const {notes, unread, assignment, tutorial, outcomes}=state;
+  try {localStorage.setItem(key,JSON.stringify({version:2,notes,unread,assignment,tutorial,outcomes}));}catch{}
 }
-function button(parent, caption, cb, cls = '') {
-  const el = line(parent, 'button', caption, cls);
-  el.type = 'button';
-  el.onclick = cb;
-  return el;
+function clearSignal(){
+  clearTimeout(timer);if(run&&speaking) window.speechSynthesis?.cancel();
+  selected=null;run=null;note=null;
 }
-function cancel() {
-  clearTimeout(timer);
-  timer = 0;
-  if (current && speaking && window.speechSynthesis) window.speechSynthesis.cancel();
-  current = null;
-  result = null;
+function choose(spot){
+  clearSignal();
+  if (state.agent==='fixer' && spot.area && state.assignment===spot.area) return openLead(spot.area);
+  selected=spot;state.area=spot.area??null;render();
 }
-function chooseArea(id) {
-  cancel();
-  s.area = id;
+function go(place){
+  clearSignal();returns=[];pan=null;state.places[state.agent]=place;state.area=null;
+  if(state.agent==='fixer' && state.assignment && place===areas[state.assignment].near) return openLead(state.assignment);
   render();
 }
-function useMode(mode) {
-  cancel();
-  s.mode = mode;
+function selectAgent(id){
+  clearSignal();returns=[];pan=null;state.agent=id;state.area=null;render();
+}
+function nextPlace(dir){go(places[(places.indexOf(here())+dir+places.length)%places.length]);}
+function begin(){
+  if(!selected?.mode)return;
+  state.mode=selected.mode;state.area=selected.area;
+  const decision=reading(state,data);
+  if(!decision.kind)return;
+  run={kind:decision.kind,index:0};playLine();
+}
+function finish(){
+  if(!run)return;
+  clearTimeout(timer);if(speaking)window.speechSynthesis?.cancel();run=null;
+  note=fileNote(state,data);persist();render();
+}
+function playLine(){
+  if(!run)return;
+  const lines=beat(data,selected.area,run.kind).lines;
+  if(run.index===lines.length){finish();return;}
   render();
+  if(speaking && selected.mode==='listen' && window.speechSynthesis){
+    const utterance=new SpeechSynthesisUtterance(lines[run.index].replace(/[“”]/g,''));utterance.lang='en';window.speechSynthesis.speak(utterance);
+  }
+  timer=setTimeout(()=>{if(run){run.index++;playLine();}},speaking?4100:2550);
 }
-function go(place) {
-  cancel();
-  s.places[s.agent] = place;
+function relay(id){
+  if(!giveLead(state,id))return;
+  persist();if(book.open)book.close();selectAgent('fixer');
+  openLead(id);
+}
+function openLead(id){
+  selected={id:'handoff',area:id,label:'Lead from Scout',at:lookouts[here()].pins[id]??[.5,.63],remote:!lookouts[here()].pins[id]};
+  state.area=id;render();
+}
+function openBook(id=null){
+  clearSignal();opened=id;
+  if(id){markRead(state,id);persist();}
   render();
+  drawBook(by('entries'),state,data,id,{back:()=>openBook(),read:openBook,relay,street:()=>book.close()});
+  if(!book.open)book.showModal();
 }
-function agent(id) {
-  cancel();
-  s.agent = id;
-  if (id !== 'scout') s.mode = 'watch';
-  render();
+function makeCrew(){
+  operatives.forEach((op,index)=>{
+    const b=button(by('crew'),'',()=>selectAgent(op.id),'crew-btn');b.id='face-'+op.id;
+    b.setAttribute('aria-label','Select '+op.label);b.title=op.label+' ['+(index+1)+']';
+    const face=document.createElement('span');face.className='face';face.style.backgroundImage='url(assets/'+op.id+'.webp)';b.append(face);
+    const digit=document.createElement('span');digit.className='key';digit.textContent=index+1;b.append(digit);
+  });
 }
-function requestVoice(words) {
-  if (!speaking || !window.speechSynthesis) return;
-  const u = new SpeechSynthesisUtterance(words.replace(/[“”]/g, ''));
-  u.lang = 'en';
-  u.rate = 0.97;
-  window.speechSynthesis.speak(u);
-}
-function finish() {
-  if (!current) return;
-  clearTimeout(timer);
-  timer = 0;
-  if (speaking && window.speechSynthesis) window.speechSynthesis.cancel();
-  result = fileNote(s, data);
-  current = null;
-  persist();
-  render();
-}
-function start() {
-  const decision = reading(s, data);
-  if (!decision.kind) return;
-  cancel();
-  const kind = decision.kind,
-    passage = areas[s.area][kind];
-  current = { kind, index: 0 };
-  render();
-  if (kind !== 'watch') requestVoice(passage.lines[0]);
-  if (speaking && kind !== 'watch') timer = setTimeout(nextLine, 3500);
-  else timer = setTimeout(nextLine, 2100);
-}
-function nextLine() {
-  if (!current) return;
-  const lines = areas[s.area][current.kind].lines;
-  if (current.index + 1 >= lines.length) {
-    finish();
-    return;
+function drawSignal(){
+  const a=by('actions');a.replaceChildren();signal.hidden=!selected;
+  if(!selected)return;
+  by('subject').textContent=selected.label;const copy=by('copy');
+  if(selected.to){
+    copy.textContent=lookouts[selected.to].site;button(a,selected.action || routeLabel(selected),()=>go(selected.to));return;
   }
-  current.index++;
-  render();
-  requestVoice(lines[current.index]);
-  timer = setTimeout(finish, speaking ? 5000 : 3000);
+  if(selected.id==='handoff'){
+    const id=selected.area, area=areas[id], result=outcome(state,id,data);
+    const choices=approaches(state,id,data);
+    const option=choices.find(o=>o.id===selected.preview);
+    if(option){
+      by('subject').textContent=option.label;copy.textContent=option.preview;
+      const commit=button(a,'Confirm',()=>{
+        actOnLead(state,id,option.id,data);selected.preview=null;persist();render();
+      });
+      commit.dataset.approach=option.id;
+      button(a,'Back',()=>{selected.preview=null;render();});return;
+    }
+    if(result){by('subject').textContent=result.title;copy.textContent=result.text;}
+    else if(here()!==area.near)copy.textContent='The Fixer can meet this contact at '+area.title+'.';
+    else if(!choices.length)copy.textContent='The Scout can hear the rest at street level.';
+    else {by('subject').textContent=data.cast[area.primary];copy.textContent='Choose how the Fixer approaches.';}
+    if(here()!==area.near)button(a,'Go to '+area.title,()=>go(area.near));
+    for(const choice of choices){
+      const preview=button(a,choice.label,()=>{selected.preview=choice.id;render();});
+      preview.dataset.preview=choice.id;
+    }
+    if(here()===area.near && !choices.length && !result)button(a,'Go with Scout',()=>{selectAgent('scout');go(area.near);});
+    button(a,'Contact details',()=>openBook(selected.area));return;
+  }
+  if(run){
+    copy.textContent=beat(data,selected.area,run.kind).lines[run.index];
+    button(a,'Finish now',finish);return;
+  }
+  if(note){
+    const learned=beat(data,selected.area,note.kind);
+    by('subject').textContent=learned.title;copy.textContent=learned.fact;
+    if(named(state,selected.area)&&state.assignment!==selected.area)button(a,'Pass to Fixer',()=>relay(selected.area));
+    else if(state.assignment===selected.area)button(a,'Return to Fixer',()=>relay(selected.area));
+    button(a,'Journal',()=>openBook(selected.area));return;
+  }
+  copy.textContent=selected.prompt;
+  button(a,selected.action,begin);
 }
-function makeCrew() {
-  for (const [index, op] of operatives.entries()) {
-    const b = button(crew, '', () => agent(op.id), 'crew-btn');
-    b.id = 'face-' + op.id;
-    b.title = op.label + ' · ' + op.work + ' · Watch ' + data.watch[op.id] + ' m';
-    b.setAttribute('aria-label', 'Select ' + op.label + ', ' + op.work);
-    const face = line(b, 'span', '', 'face');
-    face.style.backgroundImage = 'url(assets/' + op.id + '.webp)';
-    line(face, 'span', String(index + 1), 'key');
-    const wing = line(b, 'span', '', 'wing');
-    line(wing, 'b', op.label);
-    line(wing, 'small', op.work);
-  }
-  for (const [id, l] of Object.entries(lookouts)) {
-    const option = line(stationEl, 'option', l.site);
-    option.value = id;
-  }
-}
-function nearestAction(id) {
-  if (id === 'scout') {
-    agent('scout');
-    useMode('listen');
-  } else if (id === 'listen') useMode('listen');
-  else go(id);
-}
-function drawPaper() {
-  const h = byId('subject'),
-    text = byId('copy'),
-    stamp = byId('stamp');
-  text.replaceChildren();
-  choices.replaceChildren();
-  stamp.hidden = true;
-  byId('verb').textContent = opBy(s.agent).label + '   /   ' + (s.mode === 'watch' ? 'Observation' : 'Listening');
-  const area = areas[s.area];
-  if (!area) {
-    h.textContent = 'Choose an area';
-    line(
-      text,
-      'p',
-      s.mode === 'watch' ? 'Follow a small exchange in the street.' : 'Choose where the voices are coming from.',
-    );
-    for (const [id, a] of Object.entries(areas))
-      button(choices, a.title, () => chooseArea(id), id === 'table' ? 'primary' : '');
-    return;
-  }
-  const availability = reading(s, data);
-  if (availability.kind) byId('verb').textContent += '   ·   ' + availability.distance + ' m';
-  if (current) {
-    byId('verb').textContent = area.title + '   /   ' + (current.kind === 'watch' ? 'Watching' : 'Listening');
-    h.textContent = current.kind === 'watch' ? area.clue : 'Voices in the street';
-    const clip = area[current.kind];
-    clip.lines.slice(0, current.index + 1).forEach((words) => line(text, 'p', words));
-    button(choices, 'Read now', finish, 'primary');
-    button(
-      choices,
-      'Stop',
-      () => {
-        cancel();
-        render();
-      },
-      'link',
-    );
-    return;
-  }
-  if (result) {
-    const entry = area[result.kind];
-    h.textContent = entry.title;
-    stamp.textContent = result.kind === 'watch' ? 'Seen' : 'Overheard';
-    stamp.hidden = false;
-    line(text, 'p', entry.fact);
-    button(choices, 'Open journal', () => openBook(s.area), 'primary');
-    button(choices, 'Back to street', () => chooseArea(null), 'link');
-    return;
-  }
-  h.textContent = area.title;
-  if (s.agent === 'fixer' && s.assignment === s.area) {
-    byId('verb').textContent = 'Fixer   /   Lead from Scout';
-    line(text, 'p', 'Approach ' + first(area.primary) + ' at ' + area.title + '.');
-    button(choices, 'Read the lead', () => openBook(s.area), 'primary');
-    button(choices, 'Other area', () => chooseArea(null), 'link');
-    return;
-  }
-  if (availability.kind) {
-    const last = s.notes.some((n) => n.id === s.area + '-' + availability.kind);
-    const action =
-      s.mode === 'watch'
-        ? 'Watch the exchange'
-        : availability.kind === 'close'
-          ? 'Listen up close'
-          : 'Listen from here';
-    const cue =
-      s.mode === 'watch'
-        ? s.area === 'table'
-          ? 'A waitress keeps returning to one table.'
-          : 'Someone folds a blue paper into the evening edition.'
-        : availability.kind === 'close'
-          ? 'Both voices are within earshot.'
-          : s.area === 'press'
-            ? 'Paper rustles below the balcony. Two voices carry up.'
-            : 'Two people are talking under the café parasol.';
-    line(text, 'p', cue);
-    button(choices, last ? (s.mode === 'watch' ? 'Watch again' : 'Listen again') : action, start, 'primary');
-  } else {
-    line(text, 'p', availability.reason);
-    if (availability.recovery) {
-      const r = availability.recovery,
-        label = r === 'scout' ? 'Select Scout' : r === 'listen' ? 'Listen here' : 'Move to ' + lookouts[r].site;
-      button(choices, label, () => nearestAction(r), 'primary');
+function drawPins(){
+  const spots=available(state,data);
+  // Keep mounted buttons while the player hovers, tabs or reads. A rebuild would lose focus.
+  const signature=here()+'|'+spots.map(v=>v.id).join(',');
+  if(pins.dataset.signature!==signature){
+    pins.replaceChildren();pins.dataset.signature=signature;
+    for(const spot of spots){
+      const b=button(pins,'',()=>choose(spot),'mark'+(spot.to?' travel':''));
+      b.dataset.spot=spot.id;b.dataset.x=spot.at[0];b.dataset.y=spot.at[1];
+      b.setAttribute('aria-label',spot.label);b.setAttribute('aria-controls','signal');
+      const dot=document.createElement('span');dot.className='dot';b.append(dot);
+      const title=document.createElement('strong');title.textContent=spot.label;b.append(title);
+      b.addEventListener('focus',()=>{if(b.matches(':focus-visible')){panTo(spot.at[0]);placePins();}});
     }
   }
-  button(choices, 'Other area', () => chooseArea(null), 'link');
-}
-function placePins() {
-  const view = byId('street').getBoundingClientRect();
-  const factor = Math.max(view.width / 1440, view.height / 810),
-    w = 1440 * factor,
-    h = 810 * factor;
-  for (const el of pins.children) {
-    const at = lookouts[station()].pins[el.dataset.area];
-    const x = (view.width - w) / 2 + at[0] * w,
-      y = (view.height - h) / 2 + at[1] * h;
-    el.style.left = x + 'px';
-    el.style.top = y + 'px';
-    el.hidden = x < 22 || y < 22 || x > view.width - 22 || y > view.height - 22;
+  for(const b of pins.children){
+    b.setAttribute('aria-expanded',String(selected?.id===b.dataset.spot));
+    b.classList.toggle('heard',returns.includes(b.dataset.spot));
   }
 }
-function drawPins() {
-  pins.replaceChildren();
-  for (const id of Object.keys(lookouts[station()].pins)) {
-    const label = areas[id].title;
-    const b = button(pins, '', () => chooseArea(id), 'mark');
-    b.dataset.area = id;
-    b.setAttribute('aria-label', 'Focus on ' + label);
-    b.setAttribute('aria-pressed', String(s.area === id));
-    line(b, 'span', label);
-  }
-  placePins();
+function bounds(){
+  const w=by('street').clientWidth,h=by('street').clientHeight,scale=Math.max(w/1440,h/810);
+  return {w,h,imageWidth:1440*scale,imageHeight:810*scale};
 }
-function paintBook() {
-  const target = byId('entries');
-  target.replaceChildren();
-  const ids = Object.keys(areas).filter((id) => evidence(s, id).length);
-  if (!ids.length) {
-    line(
-      target,
-      'p',
-      'Your field journal is empty. A routine you watch or a conversation you hear will leave a note here.',
-      'book-empty',
-    );
-  }
-  for (const id of ids) {
-    const a = areas[id],
-      notes = evidence(s, id),
-      known = named(s, id),
-      met = identified(s, id);
-    const card = line(target, 'article', '', 'book-card'),
-      head = line(card, 'div', '', 'notehead');
-    if (met) {
-      const face = document.createElement('img');
-      face.src = 'assets/' + a.primary + '.webp';
-      face.alt = 'Journal portrait of ' + data.cast[a.primary];
-      face.className = 'photo';
-      head.append(face);
-    } else {
-      const placeholder = line(head, 'span', known ? first(a.primary)[0] : '·', 'unknown');
-      placeholder.setAttribute('aria-hidden', 'true');
-    }
-    const identity = line(head, 'div', '');
-    line(identity, 'span', a.title, 'caps');
-    line(
-      identity,
-      'h2',
-      met
-        ? data.cast[a.primary]
-        : known
-          ? first(a.primary)
-          : a.title === 'Café terrace'
-            ? 'The waitress'
-            : 'The paper exchange',
-    );
-    const isNew = notes.some((n) => s.unread.includes(n.id));
-    if (isNew) line(head, 'span', 'New', 'stamp');
-    const toggle = button(
-      head,
-      opened === id ? 'Fold' : 'Read',
-      () => {
-        opened = opened === id ? null : id;
-        if (opened) markRead(s, id);
-        persist();
-        paintBook();
-        updateNew();
-      },
-      'disclosure',
-    );
-    toggle.setAttribute('aria-expanded', String(opened === id));
-    if (opened !== id) continue;
-    for (const n of notes) {
-      const note = line(card, 'div', '', 'note');
-      line(
-        note,
-        'span',
-        (n.kind === 'watch' ? 'Seen' : 'Overheard') + ' · ' + lookouts[n.station].site + ' · ' + opBy(n.agent).label,
-        'caps',
-      );
-      line(note, 'p', a[n.kind].fact);
-      if (a[n.kind].identification) line(note, 'p', a[n.kind].identification);
-    }
-    if (known) {
-      const tie = line(card, 'div', '', 'note');
-      line(tie, 'span', 'Named in conversation', 'caps');
-      line(tie, 'p', first(a.mentioned) + ' · ' + (id === 'table' ? 'Records door' : 'carries dockets to dispatch'));
-      if (s.assignment === id) line(card, 'p', 'Passed to the Fixer.', 'stamp');
-      else
-        button(
-          card,
-          'Give the Fixer this lead',
-          () => {
-            if (!giveLead(s, id)) return;
-            persist();
-            book.close();
-            cancel();
-            s.area = id;
-            s.agent = 'fixer';
-            s.mode = 'watch';
-            render();
-          },
-          'book-action',
-        );
-    }
-  }
+function panTo(u){
+  const {w,imageWidth}=bounds();if(imageWidth<=w+.1)return;
+  pan=Math.max(0,Math.min(1,(u*imageWidth-w*.5)/(imageWidth-w)));
 }
-function openBook(id = null) {
-  cancel();
-  opened = id;
-  if (id) markRead(s, id);
-  persist();
-  render();
-  paintBook();
-  book.showModal();
-}
-function updateNew() {
-  const badge = byId('new-count');
-  badge.hidden = !s.unread.length;
-  badge.textContent = String(s.unread.length);
-  byId('journal-toggle').setAttribute(
-    'aria-label',
-    s.unread.length ? 'Journal, ' + s.unread.length + ' new field notes' : 'Journal',
-  );
-}
-function render() {
-  const restoreAction = choices.contains(document.activeElement) || pins.contains(document.activeElement);
-  const place = station(),
-    active = opBy(s.agent);
-  byId('plate').src = 'plates/' + place + '.webp';
-  byId('plate').alt = 'Harbour seen from ' + lookouts[place].site + '.';
-  stationEl.value = place;
-  stationEl.setAttribute('aria-label', active.label + ' lookout');
-  const height = data.stations[place].height;
-  byId('height').textContent = height ? '+' + Number(height.toFixed(1)) + ' m' : 'Street level';
-  for (const op of operatives) {
-    const b = byId('face-' + op.id);
-    b.classList.toggle('active', op.id === s.agent);
-    b.setAttribute('aria-pressed', String(op.id === s.agent));
+function placePins(){
+  const {w,h,imageWidth,imageHeight}=bounds();
+  const home=lookouts[here()].pins[Object.keys(lookouts[here()].pins)[0]];
+  if(pan===null&&w/h<1)panTo(home[0]);
+  const left=(w-imageWidth)*(pan??.5),top=(h-imageHeight)*.5;
+  by('plate').style.objectPosition=((pan??.5)*100)+'% 50%';
+  for(const b of pins.children){
+    const x=left+Number(b.dataset.x)*imageWidth,y=top+Number(b.dataset.y)*imageHeight;
+    b.style.left=x+'px';b.style.top=y+'px';
+    // Leave offscreen points keyboard reachable. Focus pans the photograph to them.
+    b.style.visibility=y<23||y>h-23?'hidden':'';
+    b.style.pointerEvents=x<14||x>w-14?'none':'';
   }
-  byId('watch').setAttribute('aria-pressed', String(s.mode === 'watch'));
-  byId('listen').setAttribute('aria-pressed', String(s.mode === 'listen'));
-  drawPins();
-  drawPaper();
-  updateNew();
-  if (restoreAction && document.activeElement === document.body)
-    choices.querySelector('button')?.focus({ preventScroll: true });
+  if(!selected||signal.hidden)return;
+  const x=left+selected.at[0]*imageWidth,y=top+selected.at[1]*imageHeight,sw=signal.offsetWidth,sh=signal.offsetHeight;
+  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(n,hi));
+  let sx=clamp(x-sw/2,10,w-sw-10), sy;
+  if(x+27+sw<w-10){sx=x+27;sy=clamp(y-8,57,h-sh-70);}
+  else if(x-27-sw>=10){sx=x-27-sw;sy=clamp(y-8,57,h-sh-70);}
+  else if(y+27+sh<h-70)sy=y+27;
+  else sy=clamp(y-27-sh,56,h-sh-65);
+  signal.style.left=sx+'px';signal.style.top=sy+'px';
 }
-makeCrew();
-for (const area of Object.values(areas)) {
-  const portrait = new Image();
-  portrait.src = 'assets/' + area.primary + '.webp';
+function render(){
+  const site=lookouts[here()];by('plate').src='plates/'+here()+'.webp';by('plate').alt='Harbour from '+site.site;
+  by('station').textContent=site.site;
+  operatives.forEach(op=>{const b=by('face-'+op.id);b.classList.toggle('active',op.id===state.agent);b.setAttribute('aria-pressed',String(op.id===state.agent));});
+  const count=by('new-count');count.hidden=!state.unread.length;count.textContent='NEW '+state.unread.length;
+  by('journal-toggle').setAttribute('aria-label',state.unread.length?'Journal, '+state.unread.length+' new notes':'Journal');
+  const area=Object.keys(site.pins)[0], hint=guideStep(state,area);
+  by('premise').textContent=data.objective;
+  by('premise').hidden=state.notes.length>0 || state.tutorial==='skipped' || Boolean(selected);
+  by('pulse').hidden=state.agent!=='scout';by('lesson').hidden=!hint;
+  document.querySelector('.survey-tools').hidden=Boolean(selected);
+  by('lesson-line').textContent=hint;
+  drawPins();drawSignal();placePins();
 }
-stationEl.onchange = () => go(stationEl.value);
-byId('watch').onclick = () => useMode('watch');
-byId('listen').onclick = () => useMode('listen');
-const voice = byId('voice');
-if (!window.speechSynthesis) {
-  voice.hidden = true;
-} else
-  voice.onclick = () => {
-    speaking = !speaking;
-    voice.setAttribute('aria-pressed', String(speaking));
-    voice.textContent = speaking ? 'Voice on' : 'Voice off';
-    if (!speaking) window.speechSynthesis.cancel();
-  };
-byId('journal-toggle').onclick = () => openBook();
-byId('close-book').onclick = () => book.close();
-byId('reset').onclick = () => {
-  cancel();
-  s = newStudy();
-  persist();
-  opened = null;
-  book.close();
-  render();
-};
-byId('review-plate').hidden = !data.paintover;
-byId('review-plate').onclick = () => {
-  art.querySelector('img').src = 'assets/concept.webp';
-  art.showModal();
-};
-byId('close-art').onclick = () => art.close();
-window.addEventListener('keydown', (e) => {
-  if (e.repeat || e.metaKey || e.altKey || e.ctrlKey || e.target.tagName === 'SELECT' || art.open) return;
-  const k = e.key.toLowerCase();
-  if (k === 'j') {
-    e.preventDefault();
-    book.open ? book.close() : openBook();
-    return;
-  }
-  if (book.open) return;
-  if ('1234'.includes(k) && k.length === 1) {
-    agent(operatives[Number(k) - 1].id);
-    return;
-  }
-  if (k === 'w') useMode('watch');
-  if (k === 'l') useMode('listen');
-  if (k === 'escape' && s.area !== null) chooseArea(null);
+const street=by('street');
+street.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button')||e.button!==0)return;
+  drag={x:e.clientX,offset:pan??.5};street.setPointerCapture(e.pointerId);clearSignal();render();
 });
-new ResizeObserver(placePins).observe(byId('street'));
-render();
+street.addEventListener('pointermove',e=>{
+  if(!drag)return;
+  const {w,imageWidth}=bounds();if(imageWidth-w<2)return;
+  pan=Math.max(0,Math.min(1,drag.offset-(e.clientX-drag.x)/(imageWidth-w)));placePins();
+});
+street.addEventListener('lostpointercapture',()=>{drag=null;});
+function pulse(){
+  if(state.agent!=='scout')return;
+  clearSignal();returns=pulseReturns(state,data);
+  if(state.tutorial==='new')state.tutorial='surveyed';
+  persist();render();
+  const wave=by('wave');wave.classList.remove('sweep');void wave.offsetWidth;wave.classList.add('sweep');
+}
+by('pulse').onclick=pulse;
+by('skip-lesson').onclick=()=>{state.tutorial='skipped';persist();render();};
+makeCrew();by('prev').onclick=()=>nextPlace(-1);by('next').onclick=()=>nextPlace(1);
+by('dismiss').onclick=()=>{const id=selected?.id;clearSignal();render();if(id)pins.querySelector('[data-spot="'+id+'"]')?.focus({preventScroll:true});};
+by('journal-toggle').onclick=()=>openBook();by('close-book').onclick=()=>book.close();
+book.addEventListener('cancel',e=>{if(opened){e.preventDefault();openBook();}});
+by('reset').onclick=()=>{clearSignal();state=newStudy();returns=[];pan=null;opened=null;persist();book.close();render();};
+by('voice').hidden=!window.speechSynthesis;
+by('voice').onclick=()=>{speaking=!speaking;by('voice').textContent=speaking?'Voice on':'Voice off';by('voice').setAttribute('aria-pressed',String(speaking));if(!speaking)window.speechSynthesis?.cancel();};
+by('review-plate').hidden=!data.paintover;
+by('review-plate').onclick=()=>{art.querySelector('img').src='assets/concept.webp';art.showModal();};
+by('close-art').onclick=()=>art.close();
+window.addEventListener('keydown',e=>{
+ if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||art.open)return;
+ const k=e.key.toLowerCase();
+ if(k==='j'){e.preventDefault();book.open?book.close():openBook();return;}
+ if(book.open)return;
+ if(/^[1-4]$/.test(k))selectAgent(operatives[Number(k)-1].id);
+ else if(k==='q'||k==='e')nextPlace(k==='q'?-1:1);
+ else if(k==='r')pulse();
+ else if(k==='escape'){clearSignal();render();}
+});
+new ResizeObserver(placePins).observe(street);document.fonts.ready.then(placePins);
+render();if(location.hash==='#journal')openBook();

@@ -6,6 +6,7 @@ var game
 var root = Control.new()
 var time = Label.new()
 var hud = preload("res://records/ui/arcade_hud.gd").new()
+var survey = preload("res://records/ui/scout_survey.gd").new()
 var dialogue = preload("res://records/ui/street_dialogue.gd").new()
 var journal = preload("res://records/ui/contact_book.gd").new()
 var orders = preload("res://records/ui/street_orders.gd").new()
@@ -26,6 +27,7 @@ func setup(city):
     dress.default_font = S.FONT
     root.theme = dress
     hud.build(self)
+    survey.setup(self)
     dialogue.build(self)
     rail_map.setup(self)
     orders.build(self)
@@ -37,7 +39,7 @@ func setup(city):
     redraw()
     open_requested_outlook()
     if game.mission.met.is_empty():
-        hud.message("Click to move or talk   ·   Hold for more orders", 6.)
+        hud.message("Popovic is taking a file on your cell to Security. Reach him alive.", 7.)
 
 func update_visibility():
     hud.visible = not journal.visible and not rail_map.visible
@@ -57,6 +59,10 @@ func select_field(i):
 
 func toggle_scan():
     scan_latched = not scan_latched
+
+func field_scan():
+    if survey.scout_selected(): survey.pulse()
+    else: toggle_scan()
 
 func scan_visible():
     return not game.orbit.modal_open(game) and (scan_latched or (game.get_window().has_focus() and Input.is_physical_key_pressed(KEY_SPACE)))

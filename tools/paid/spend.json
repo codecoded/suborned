@@ -126,7 +126,7 @@
    "usd": 0.0
   },
   "2026-12-06": {
-   "calls": 2,
+   "calls": 8,
    "usd": 0.0
   }
  },
@@ -156,7 +156,7 @@
    "usd": 16.80114
   },
   "codex:image_gen": {
-   "calls": 352,
+   "calls": 358,
    "usd": 0.0
   },
   "fishaudio:s2.1@pro": {
@@ -212,7 +212,7 @@
    "usd": 3.4
   }
  },
- "calls": 984,
+ "calls": 990,
  "failed": 28,
  "jobs": {
   "007-concepts": {
@@ -3550,6 +3550,35 @@
    "used": 0,
    "used_usd": 0.0
   },
+  "425-harbour-contact-prints": {
+   "blocked": 0,
+   "by_day": {
+    "2026-12-06": {
+     "calls": 6,
+     "usd": 0.0
+    }
+   },
+   "by_model": {
+    "codex:image_gen": {
+     "calls": 6,
+     "usd": 0.0
+    }
+   },
+   "by_pass": {
+    "art": {
+     "calls": 6,
+     "usd": 0.0
+    }
+   },
+   "calls": 6,
+   "cost_per_used": 0.0,
+   "failed": 0,
+   "ok": 6,
+   "total_usd": 0.0,
+   "unknown_cost_calls": 0,
+   "used": 4,
+   "used_usd": 0.0
+  },
   "900-codexcheck": {
    "blocked": 0,
    "by_day": {
@@ -3586,5 +3615,5 @@
  },
  "schema": "suborned.paid-spend/1",
  "total_usd": 79.19989,
- "used": 81
+ "used": 85
 }

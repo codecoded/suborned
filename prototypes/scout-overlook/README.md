@@ -1,22 +1,24 @@
-# The Scout’s Field Glass
+# The Handover from the Scout’s lookout
 
-An interactive HUD concept set above the Harbour café and Atlas Daily. It uses four photographs of the playable Godot district. Each operative keeps their own lookout while the player switches between them.
+[Play the Scout study](https://scout-overlook.suborned-controls.pages.dev/). The three views are photographs of the playable Godot Harbour. Councillor Uros Popovic has a file identifying the cell and intends to take it to Security. The café terrace and the official pickup offer two independent leads.
 
-## What the Scout can learn
+## Playing the opening
 
-Watching records a public routine. Listening from the Exchange balcony can identify a connection. At the pavement tables the Scout can hear a personal request and put a face to a name. The cell journal keeps the observer, place and source of each discovery. A named contact can be passed to the Fixer. Both encounters can be revisited at any time.
+Click a ring to watch or listen. **R** pulses for nearby voices. A pulse reveals a place, and watching reveals a routine. From the Exchange balcony the Scout can hear a name. Move to the café pavement to hear what Inez tells her friend Milena. The motor pool offers a separate start beside Lukac’s car. **Q/E** changes viewpoint, **1–4** selects an operative and **J** opens the contact journal. Each operative keeps their own station. The field lesson can be skipped.
 
-The build reads the operative Watch ranges and the five-metre close Listen range from the [rulebook](../../contracts/rules/rulebook.json). In Unity, any operative can Watch within reach and sight. The Scout can Listen immediately, follow the subject or listen from a seat. The existing [order logic](../../sim/Suborned.Sim/GameOrders.cs) and [listening behaviour](../../sim/Suborned.Sim/GameListenFollow.cs) implement those rules.
+When the Scout passes evidence to the Fixer, move the Fixer to the contact and preview the request. Inez’s answer, what she says to Arthur, and how quickly he returns to Records depend on how she was approached. Lukac can agree to a change of pickup without involving either of them. All three viewpoints remain available in the study.
 
-Area listening from above is the proposed mechanic. The study uses a 27 m three-dimensional hearing radius at open balconies, with authored obstructions for the roof and deck lip. It uses the Harbour plan’s real elevations and the Handover cast. Dialogue and responses are staged examples. The prototype saves its journal in its own browser storage.
+## What comes from the capstone
 
-## Build and test
+The build reads the cast, published relationships, dialogue and approach outcomes from the Unity mission and its underlying people data. It checks the lover pair and the driver’s assignment before packaging any lines. Private speech uses the rulebook’s five-metre reach. Hearing public speech from an open balcony and the optional acoustic pulse are experiments for the Godot adaptation. The study records what the player heard and which requests they made in its own browser save. The playable Godot mission handles movement, small cash amounts and extraction. [Handover GDD §07](../../GDD/the-suborned-agent-gdd-v0.39.0-2026-11-05.md#07-handover-training-mission--capstone) · [Unity conversations](../../contracts/missions/handover/text.json) · [Data adapter](handover.py) · [Godot mission](../airmail/HANDOVER.md)
 
-From the repository root, run the following commands. The build needs Bun, Python and Pillow.
+## Build and check
+
+From the repository root, with Bun, Python and Pillow installed, run the following commands.
 
 ```sh
-python3 prototypes/scout-overlook/build.py out/scratch/aster/scout-overlook/site
+python3 -B prototypes/scout-overlook/build.py out/scratch/aster/scout-overlook/site
 bun test prototypes/scout-overlook/study.test.ts
 ```
 
-Pass `--paintover path/to/concept.png` to include the optional art page in the journal. The built site opens from disk. Use muted headless Chromium for automated screenshots.
+Pass `--paintover path/to/concept.png` to include the optional art study. The built site opens from disk. The muted, headless browser check in `controls.check.cjs` exercises discovery, both approaches to Inez, the independent pickup and restoring a saved journal at desktop and phone sizes.

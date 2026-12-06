@@ -231,6 +231,7 @@ func wardrobe():
 
 func run(city):
     g = city
+    preload("res://records/handover_relationships_test.gd").new().run(self)
     reset()
     entrance_fittings()
     wardrobe()

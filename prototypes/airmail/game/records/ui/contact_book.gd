@@ -1,7 +1,6 @@
 extends ColorRect
 
-const S = preload("res://records/ui/field_style.gd")
-const MAST = preload("res://records/ui/harbour-mast.jpg")
+const S = preload("res://records/ui/contact_style.gd")
 # The public roles are what a player can establish on the street.
 const ROLES = {"waitress":"Café waitress", "guard":"Public door guard", "clerk":"Dispatch clerk",
     "porter":"Loading porter", "driver":"Motor pool driver", "councillor":"District councillor", "car":"Getaway car"}
@@ -13,12 +12,12 @@ var book = PanelContainer.new()
 var body = VBoxContainer.new()
 var scroller = ScrollContainer.new()
 var tabs = HBoxContainer.new()
-var serif = S.title_font()
 var district_time: Label
 var footer: Label
+var account: Label
+var keys: Label
 var mast_title: Label
-var paper_style = S.plate(S.PAPER, S.BRASS, 0, 2)
-var index_style = S.plate(S.INK, S.BRASS, 0, 2)
+var narrow = false
 var section = "People"
 var contact = ""
 var crossing_place = "records"
@@ -28,87 +27,61 @@ var grid: GridContainer
 
 func build(owner_ui):
     ui = owner_ui
-    color = Color("#091d20b8")
+    color = Color("#15131499")
     ui.root.add_child(self)
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     mouse_filter = Control.MOUSE_FILTER_STOP
     add_child(book)
-    book.add_theme_stylebox_override("panel", paper_style)
+    book.add_theme_stylebox_override("panel",S.plate(S.SURFACE,S.RULE,14,9))
     var page = VBoxContainer.new()
-    page.add_theme_constant_override("separation", 0)
+    page.add_theme_constant_override("separation",3)
     book.add_child(page)
-    var mast = TextureRect.new()
-    mast.texture = MAST
-    mast.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    mast.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-    mast.custom_minimum_size.y = 98
-    mast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    page.add_child(mast)
-    var wash = TextureRect.new()
-    var gradient = GradientTexture2D.new()
-    gradient.gradient = Gradient.new()
-    gradient.gradient.colors = PackedColorArray([Color("#092520ed"),Color("#0c2621a0"),Color("#122b2828")])
-    gradient.gradient.offsets = PackedFloat32Array([0.,.46,1.])
-    gradient.fill_to = Vector2.RIGHT
-    gradient.width = 128
-    gradient.height = 4
-    wash.texture = gradient
-    wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    mast.add_child(wash)
-    wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var heading = HBoxContainer.new()
-    mast.add_child(heading)
-    heading.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    heading.offset_left = 20
-    heading.offset_right = -15
-    heading.alignment = BoxContainer.ALIGNMENT_CENTER
-    var names = VBoxContainer.new()
-    names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    names.add_theme_constant_override("separation", -3)
-    heading.add_child(names)
-    district_time = S.type_line(names, "", 12, S.PAPER)
-    mast_title = S.type_line(names, "District journal", 32, Color.WHITE, serif)
-    var close = S.button(heading, "Close  ×", ui.toggle_journal)
+    var header = HBoxContainer.new()
+    page.add_child(header)
+    var title_stack = VBoxContainer.new()
+    title_stack.add_theme_constant_override("separation",0)
+    title_stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    header.add_child(title_stack)
+    district_time = S.type_line(title_stack,"Cell journal",13,S.GOLD,S.HEAVY)
+    mast_title = S.type_line(title_stack,"Contacts",34,S.TEXT,S.HEAVY)
+    var close = S.button(header,"Close  ×",ui.toggle_journal,true)
     close.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-    var bar = PanelContainer.new()
-    bar.add_theme_stylebox_override("panel", S.plate(S.INK, S.INK, 5, 0))
-    page.add_child(bar)
-    bar.add_child(tabs)
-    for tab in TABS:
-        var b = S.button(tabs, tab, browse.bind(tab))
-        b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    var margins = MarginContainer.new()
-    for side in ["left","right","top","bottom"]:
-        margins.add_theme_constant_override("margin_"+side, 16)
-    margins.size_flags_vertical = Control.SIZE_EXPAND_FILL
-    page.add_child(margins)
-    margins.add_child(scroller)
+    page.add_child(tabs)
+    tabs.add_theme_constant_override("separation",3)
+    for tab in TABS: S.button(tabs,tab,browse.bind(tab),true)
+    S.rule(page)
+    scroller.size_flags_vertical = Control.SIZE_EXPAND_FILL
     scroller.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     scroller.follow_focus = true
+    page.add_child(scroller)
     scroller.add_child(body)
     body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    body.add_theme_constant_override("separation", 8)
-    var foot = PanelContainer.new()
-    foot.add_theme_stylebox_override("panel", S.plate(S.INK, Color("#4e6558"), 6, 0))
+    body.add_theme_constant_override("separation",6)
+    S.rule(page)
+    var foot = HBoxContainer.new()
     page.add_child(foot)
-    footer = S.type_line(foot, "", 12, S.PALE)
+    footer = S.type_line(foot,"",12,S.MUTED,S.HEAVY)
+    footer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    keys = S.type_line(foot,"1–4  Sections      J  Street       ",12,S.MUTED)
+    account = S.type_line(foot,"",12,S.TEXT,S.HEAVY)
     resized.connect(layout)
     layout()
     hide()
 
 func layout():
-    var desired = Vector2(700,528)
-    if section=="People" and person=="":
-        var count = ui.game.mission.met.size()
-        desired.x = clampf(36.+128.*count,448.,700.)
-        var columns = maxi(1,floori((minf(desired.x,size.x-24.)-28.)/128.))
-        desired.y = 220.+maxi(1,ceili(float(count)/columns))*156.
-    var extent = (size - Vector2(24,24)).min(desired).max(Vector2(1,1))
-    book.position = ((size - extent) * .5).floor()
+    var extent = (size - Vector2(18,18)).min(Vector2(820,540)).max(Vector2.ONE)
+    var was_narrow = narrow
+    narrow = extent.x < 568.
+    mast_title.add_theme_font_size_override("font_size",26 if narrow else 34)
+    keys.visible = not narrow
     book.size = extent
-    if is_instance_valid(grid): grid.columns = maxi(1, floori((extent.x - 28.) / 130.))
+    book.position = ((size - book.size) * .5).floor()
+    if is_instance_valid(grid): grid.columns = maxi(1,floori((extent.x-39.) / card_width()))
+    if visible and narrow != was_narrow and not revision.is_empty(): refresh.call_deferred()
+
+func card_width():
+    if narrow: return 140.
+    return 370. if ui.game.mission.met.size() <= 2 else 254.
 
 func open():
     show()
@@ -141,25 +114,26 @@ func read_file(id):
 
 func stamp():
     var m = ui.game.mission
-    return str([m.phase, m.leg, m.balance, m.met, m.unread, m.heard_from, m.history, m.tray, m.recorded_at, m.shift_passed, m.crossing.via, m.crossing.active_passage(), m.crossing.witnesses])
+    return str([m.phase, m.leg, m.balance, m.met, m.unread, m.heard_from, m.history, m.scout_evidence,
+        m.known, m.driver_helped, m.front_method, m.front_refused, m.tray, m.recorded_at, m.shift_passed,
+        m.crossing.via, m.crossing.active_passage(), m.crossing.witnesses])
 
 func refresh_if_changed():
-    district_time.text = "HARBOUR DISTRICT   /   "+ui.time.text+"    ·    Cell purse  $"+str(ui.game.mission.balance)
+    account.text = ui.time.text+"    /    $"+str(ui.game.mission.balance)
     if stamp() != revision: refresh()
 
 func refresh():
     var m = ui.game.mission
     revision = stamp()
     layout()
-    var index = section == "People" and person == ""
-    book.add_theme_stylebox_override("panel", index_style if index else paper_style)
-    mast_title.text = m.name_of(person) if person != "" else ("City contacts" if index else {"Leads":"Street leads","Requests":"Citizen requests","Log":"Shift log"}.get(section,"District journal"))
-    footer.text = "  %d %s    ·    %d unread" % [m.met.size(),"contact" if m.met.size()==1 else "contacts",m.unread.size()]
-    district_time.text = "HARBOUR DISTRICT   /   "+ui.time.text+"    ·    Cell purse  $"+str(m.balance)
+    mast_title.text = {"People":"Contacts", "Leads":"Street leads", "Requests":"Requests", "Log":"Shift log"}[section]
+    footer.text = "%d %s     /     %d NEW" % [m.met.size(),"CONTACT" if m.met.size()==1 else "CONTACTS",m.unread.size()]
+    account.text = ui.time.text+"    /    $"+str(m.balance)
     for i in TABS.size():
         var b = tabs.get_child(i)
-        b.text = TABS[i]+("  ·  %d" % m.unread.size() if i == 0 and not m.unread.is_empty() else "")
-        b.add_theme_stylebox_override("normal", S.instrument(TABS[i] == section))
+        b.tooltip_text = "%s  [%d]" % [TABS[i],i+1]
+        b.text = TABS[i]+("  %d" % m.unread.size() if i == 0 and not m.unread.is_empty() else "")
+        S.skin(b,true,TABS[i]==section)
     grid = null
     ui.clean(body)
     if contact != "":
@@ -175,61 +149,49 @@ func refresh():
         "Log": log_page()
 
 func heading(words):
-    return S.type_line(body, words, 24, S.INK, serif)
+    return S.type_line(body, words, 24, S.TEXT, S.HEAVY)
 
 func copy_line(parent, words, small = false):
-    var line = S.type_line(parent, words, 14 if small else 16, S.MUTED if small else S.INK)
+    var line = S.type_line(parent, words, 14 if small else 16, S.MUTED if small else S.TEXT)
     line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     return line
 
 func people():
     var m = ui.game.mission
     if m.met.is_empty():
-        S.type_line(body, "Talk to someone in the street to open their file.", 16, S.PAPER)
-        S.button(body, "Look up a lead", browse.bind("Leads"))
+        heading("The first contact")
+        copy_line(body,"Meet someone in Harbour to put a face to a name.")
+        S.button(body,"Street leads  →",browse.bind("Leads"))
         return
     grid = GridContainer.new()
-    grid.columns = maxi(1,floori((book.size.x - 28.) / 130.))
-    grid.add_theme_constant_override("h_separation", 8)
-    grid.add_theme_constant_override("v_separation", 8)
+    grid.columns = maxi(1,floori((book.size.x-39.)/card_width()))
+    grid.add_theme_constant_override("h_separation",10)
+    grid.add_theme_constant_override("v_separation",10)
     body.add_child(grid)
     var ordered = m.unread.duplicate()
     for id in m.met:
         if id not in ordered: ordered.append(id)
     for id in ordered:
         if id not in m.met or id not in ROLES: continue
-        var card = S.button(grid, "", read_file.bind(id))
-        card.custom_minimum_size = Vector2(120, 148)
+        var card = S.button(grid,"",read_file.bind(id),true)
+        var w = card_width()-12.
+        var h = mini(208,roundi(w*.84))
+        card.custom_minimum_size = Vector2(w,h+61)
+        var rollover = S.plate(Color("#41434b"),S.GOLD,4)
+        card.add_theme_stylebox_override("hover",rollover)
+        card.add_theme_stylebox_override("pressed",rollover)
         card.tooltip_text = "Open "+m.name_of(id)+"’s file"
-        var photo = TextureRect.new()
-        photo.texture = ui.portrait(id)
-        photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-        photo.position = Vector2(3,3)
-        photo.size = Vector2(114,99)
-        photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-        card.add_child(photo)
+        card.accessibility_name = card.tooltip_text
+        var thumbnail = S.photo(card,S.portrait(id),Vector2(w-4,h))
+        thumbnail.position = Vector2(2,2)
+        var name_line = S.type_line(card,m.name_of(id),16 if narrow else 21,S.TEXT,S.HEAVY)
+        name_line.position = Vector2(7,h+3)
+        var job = S.type_line(card,ROLES[id],12,S.MUTED,S.HEAVY)
+        job.position = Vector2(7,h+(30 if narrow else 38))
         if id in m.unread:
-            var flag = PanelContainer.new()
-            flag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-            flag.add_theme_stylebox_override("panel",S.plate(S.BRASS,S.BRASS,1,0))
-            flag.position = Vector2(3,3)
-            card.add_child(flag)
-            S.type_line(flag," NEW ",11,S.INK)
-        var fullname = m.name_of(id)
-        var given = S.type_line(card,fullname.get_slice(" ",0),13,S.PAPER)
-        given.position = Vector2(7,103)
-        var surname = S.type_line(card,fullname.substr(fullname.find(" ")+1),16,S.PAPER,serif)
-        surname.position = Vector2(7,119)
-
-func photograph(parent, id, extent):
-    var photo = TextureRect.new()
-    photo.texture = ui.portrait(id)
-    photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-    photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-    photo.custom_minimum_size = extent
-    photo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    parent.add_child(photo)
+            var flag = S.type_line(card," NEW ",12,S.SURFACE,S.HEAVY)
+            flag.add_theme_stylebox_override("normal",S.plate(S.GOLD,S.GOLD,1))
+            flag.position = Vector2(w-38,3)
 
 func reference(id):
     return "Your cell" if id == "cell" else (ui.game.mission.name_of(id) if id in ui.game.mission.met or id == "councillor" else ROLES[id])
@@ -238,24 +200,25 @@ func dossier(id):
     var row = HBoxContainer.new()
     row.add_theme_constant_override("separation", 16)
     body.add_child(row)
-    photograph(row, id, Vector2(88, 101))
+    var side = 110 if narrow else 246
+    S.photo(row,S.portrait(id),Vector2(side,side))
     var notes = VBoxContainer.new()
+    notes.add_theme_constant_override("separation",4)
     notes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    notes.size_flags_vertical = Control.SIZE_SHRINK_CENTER
     row.add_child(notes)
     var m = ui.game.mission
-    S.type_line(notes, "USUALLY AT  ·  "+PLACES[id].to_upper(), 12, S.MUTED)
-    var title = S.type_line(notes, m.name_of(id), 24, S.INK, serif)
+    copy_line(notes,PLACES[id].to_upper(),true)
+    var title = S.type_line(notes,m.name_of(id),24 if narrow else 32,S.TEXT,S.HEAVY)
     title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    copy_line(notes, ROLES[id])
+    copy_line(notes,ROLES[id])
     if m.statements.has(id):
-        S.type_line(body, "Last conversation", 17, S.INK, serif)
-        copy_line(body, "“"+m.statements[id]+"”")
-    if id in m.known: copy_line(body, "Can identify the operative who made the request.")
-    elif m.heard_from.has(id): copy_line(body, "Heard the request from "+reference(m.heard_from[id])+".")
+        S.rule(notes)
+        copy_line(notes,"“"+m.statements[id]+"”")
+    if id in m.known: copy_line(notes,"Recognises the operative who made the request.",true)
+    elif m.heard_from.has(id): copy_line(notes,"Heard the request from "+reference(m.heard_from[id])+".",true)
     for to in m.heard_from:
-        if m.heard_from[to] == id: copy_line(body, "Passed word to "+reference(to)+".")
-    if id in m.crossing.witnesses: copy_line(body, "Knows your cell asked for a pedestrian hold.")
+        if m.heard_from[to] == id: copy_line(notes,"Passed word to "+reference(to)+".",true)
+    if id in m.crossing.witnesses: copy_line(notes,"Knows your cell asked for a pedestrian hold.",true)
     var actions = HFlowContainer.new()
     body.add_child(actions)
     S.button(actions, "‹  People", browse.bind("People"), true)
@@ -267,10 +230,24 @@ func dossier(id):
     else: copy_line(body, "Safe in the getaway car." if id == "councillor" else "Incapacitated.")
 
 func leads():
-    heading("The handover")
-    copy_line(body, ui.game.mission.goal())
+    var line = HBoxContainer.new()
+    line.add_theme_constant_override("separation",14)
+    body.add_child(line)
+    var mission_copy = VBoxContainer.new()
+    mission_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    line.add_child(mission_copy)
+    S.type_line(mission_copy,"THE HANDOVER",13,S.GOLD,S.HEAVY)
+    var goal = S.type_line(mission_copy,ui.game.mission.goal(),19 if narrow else 25,S.TEXT,S.HEAVY)
+    goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    S.rule(body)
     var ids = ["waitress", "clerk", "driver"]
     var m = ui.game.mission
+    for role in ["waitress","driver"]:
+        var evidence = m.scout_evidence.get(role,{})
+        if evidence.is_empty(): continue
+        S.type_line(body,PLACES[role],16,S.GOLD,S.HEAVY)
+        for verb in ["watch","listen"]:
+            if evidence.has(verb): copy_line(body,("Seen  ·  " if verb=="watch" else "Overheard  ·  ")+evidence[verb],true)
     if m.phase == "meet": ids.push_front("councillor")
     if m.phase == "escort": ids.push_front("car")
     for id in ids:
@@ -366,7 +343,10 @@ func requests():
             var entry = copy_line(line, reference(sender)+"   →   "+reference(to))
             entry.size_flags_horizontal = Control.SIZE_EXPAND_FILL
             if to in m.met: S.button(line, "File", read_file.bind(to), true)
-    if not m.known.is_empty(): copy_line(body, "Can identify the cell  ·  "+m.name_of(m.known[0]), true)
+    if not m.known.is_empty():
+        var names = m.known.map(func(id): return reference(id))
+        copy_line(body, "Can identify the cell  ·  "+", ".join(names), true)
+    if m.driver_helped: copy_line(body,"Lukac saw the Fixer. The garage holds its receipt. Dispatch has no passenger name.",true)
     if m.carbon_filed: copy_line(body, "Pickup book  ·  "+("corrected to a staff lift" if m.docket_corrected else "fare on record"), true)
     if m.tray: copy_line(body, "Open favour  ·  Return the café tray to dispatch for $1.")
     if not m.recorded_at.is_empty():
@@ -378,7 +358,7 @@ func log_page():
     var m = ui.game.mission
     for event in m.history: copy_line(body, event)
     if m.history.is_empty(): copy_line(body, "Your first exchange will be recorded here.", true)
-    S.type_line(body, "Field controls", 19, S.INK, serif)
-    copy_line(body, "Click to move, talk or enter. Hold a target for more orders. Hold Space to see nearby contacts. 1–4 selects an agent or a reply. 0 selects the cell. WASD pans, Q/E rotates and F follows. Scroll or pinch to zoom.", true)
+    S.type_line(body, "Field controls", 19, S.TEXT, S.HEAVY)
+    copy_line(body, "Click to move, talk or enter. Hold a target for more orders. Select the Scout and press R to find nearby voices. Select a ring to observe or listen. Space shows nearby contacts. 1–4 selects an agent or a reply. 0 selects the cell. WASD pans, Q/E rotates and F follows. Scroll or pinch to zoom.", true)
     copy_line(body, "X draws, holsters or ceases fire. Hold the secondary button on a target to give a fire order.", true)
     S.button(body, "Confirm fresh shift" if ui.reset_pending else "Start a fresh shift", ui.reset, true)

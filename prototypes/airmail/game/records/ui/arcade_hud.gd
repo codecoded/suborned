@@ -1,6 +1,7 @@
 extends Control
 
 const S = preload("res://records/ui/field_style.gd")
+const CONTACTS = preload("res://records/ui/contact_style.gd")
 const SWITCH = preload("res://records/ui/field_switch.gd")
 const BADGE = preload("res://records/ui/operative_badge.gd")
 const GROUP = preload("res://records/ui/units.png")
@@ -49,7 +50,7 @@ func build(host):
     top_bar.add_child(strip)
     strip.size_flags_horizontal = Control.SIZE_SHRINK_END
     strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    strip.add_theme_stylebox_override("panel", S.rail_skin(14, 13))
+    strip.add_theme_stylebox_override("panel", S.plate(CONTACTS.SURFACE,Color("#6b6054"),4,2))
     strip.add_child(instruments)
     instruments.add_theme_constant_override("separation",7)
     instruments.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -74,10 +75,10 @@ func build(host):
     divider(status_box)
     journal_key = S.field_button(instruments,"Journal",FILE,ui.toggle_journal)
     journal_key.tooltip_text = "Journal  [J]"
-    journal_key.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
-    var button_hover = S.plate(Color("#34544e"), Color("#34544e"), 2, 3)
-    journal_key.add_theme_stylebox_override("hover",button_hover)
-    journal_key.add_theme_stylebox_override("pressed",button_hover)
+    CONTACTS.skin(journal_key,true)
+    journal_key.add_theme_color_override("icon_normal_color",CONTACTS.TEXT)
+    journal_key.add_theme_color_override("icon_hover_color",CONTACTS.TEXT)
+    var button_hover = S.plate(Color("#473c34"),Color("#776958"),2,2)
     journal_key.add_theme_constant_override("icon_max_width",16)
     journal_key.custom_minimum_size.y=27
     divider(instruments)
@@ -124,7 +125,7 @@ func build(host):
     ui.weapon_button.make(commands,"Draw",AIM,ui.game.fire.action)
     ui.weapon_button.tooltip_text="Draw, holster or cease fire  [X]"
     scan_key=SWITCH.new()
-    scan_key.make(commands,"Scan",EYE,ui.toggle_scan)
+    scan_key.make(commands,"Scan",EYE,ui.field_scan)
     scan_key.tooltip_text="Show nearby contacts and controls   ·   hold Space"
     add_child(scope)
     scope.build(self)
@@ -166,7 +167,7 @@ func layout():
     if not is_instance_valid(journal_key): return
     var compact = size.x < 790
     var unread = ui.game.mission.unread.size()
-    journal_key.text = ("J" if compact else "Journal") + (" · %d"%unread if unread else "")
+    journal_key.text = ("J" if compact else "Journal") + ("  NEW %d"%unread if unread else "")
     ui.places.text = "" if compact else "City"
     status_box.visible = size.x>=590
     if not objective.instruction.is_empty(): objective.set_instruction(objective.instruction,objective_limit())
@@ -208,20 +209,34 @@ func objective_data():
             if m.route=="front": return ["Follow Inez’s call","guard"]
             return ["Track the blue docket","clerk" if m.leg==0 else "porter"]
     if m.tray: return ["Return the café tray","clerk"]
+    if m.front_refused and ui.game.fire.alive("driver"): return ["Find Popovic’s driver","driver"]
     if m.shift_passed or not ui.game.fire.alive("waitress"):
         if ui.game.fire.alive("clerk"): return ["Speak to dispatch","clerk"]
         if ui.game.fire.alive("driver"): return ["Find the motor pool driver","driver"]
         return ["Check street leads",""]
-    return ["Talk to Inez at the café","waitress"]
+    if (ui.game.all_selected or ui.survey.scout_selected()) and ui.game.fire.alive("0"):
+        if m.scout_evidence.get("waitress",{}).has("listen"): return ["Bring the Fixer to Inez","waitress"]
+        if m.scout_evidence.get("driver",{}).has("listen"): return ["Bring the Fixer to Lukac","driver"]
+        return ["Find a lead on Popovic","survey"]
+    return ["Visit the café terrace","waitress"]
 
 func show_lead():
-    if pin == "":
+    if pin == "survey":
+        if not ui.game.fire.alive("0"):
+            ui.toggle_journal()
+            return
+        ui.game.select(0,false)
+        ui.survey.pulse()
+    elif pin == "":
         ui.toggle_journal()
     elif ui.game.pending == pin:
         ui.game.follow = true
         ui.game.camera_at(1.)
     elif ui.game.mission.phase=="relay": ui.locate(pin)
-    else: ui.go_to(pin)
+    else:
+        if ui.survey.scout_selected() and pin in ["waitress","driver"] and ui.game.mission.scout_evidence.get(pin,{}).has("listen") and ui.game.fire.alive("1"):
+            ui.game.select(1,false)
+        ui.go_to(pin)
 
 func redraw():
     var g = ui.game
@@ -232,7 +247,8 @@ func redraw():
     var credit = ""
     if g.mission.phase in ["relay","meet"] and source in ui.L.CAST and pin in ui.L.CAST:
         credit = (g.mission.name_of(source).get_slice(" ",0)+" → "+short_name(pin)).to_upper()
-    objective.set_contacts(ui.L.CAST.find(pin),ui.L.CAST.find(source) if credit!="" else -1,credit)
+    var hide_identity = pin in ["waitress","driver"] and pin not in g.mission.met and not g.mission.scout_evidence.get(pin,{}).has("listen")
+    objective.set_contacts(-1 if hide_identity else ui.L.CAST.find(pin),ui.L.CAST.find(source) if credit!="" else -1,credit)
     align_objective()
     update_objective_hint()
     var minutes = g.mission.civil_minute()
@@ -241,7 +257,7 @@ func redraw():
     risk.text = "Alert %d  ·  Trail %d" % [g.fire.alert,g.fire.trail]
     risk.visible = g.fire.alert>0 or g.fire.trail>0
     var count = g.mission.unread.size()
-    journal_key.text = ("Journal" if size.x>=790 else "J") + (" · %d"%count if count else "")
+    journal_key.text = ("Journal" if size.x>=790 else "J") + ("  NEW %d"%count if count else "")
     update_faces()
     all.set_mode("Cell",g.all_selected)
     var weapon=g.fire.button_text().replace("  [X]","")
@@ -267,6 +283,7 @@ func update_objective_hint():
     var g = ui.game
     var hint = "Send selected operative"
     if pin == "": hint = "Open journal"
+    elif pin == "survey": hint = "Select the Scout and listen for an opportunity"
     elif g.pending == pin: hint = "Follow the operative"
     elif g.mission.phase == "relay": hint = "Show courier on street"
     objective.tooltip_text = g.mission.goal()+"\n"+hint
@@ -279,7 +296,9 @@ func walk_label(id):
         "clerk": return "To dispatch"
         "cabinet": return "To cabinet"
         "car": return "To the car"
-    return "To "+short_name(id) if id in ui.L.CAST else ""
+    if id in ui.L.CAST:
+        return "To "+(short_name(id) if id in ui.game.mission.met else {"waitress":"café","driver":"pickup"}.get(id,ui.journal.ROLES[id]))
+    return ""
 
 func update_faces():
     var g=ui.game
@@ -319,9 +338,9 @@ func tick():
         objective.travelling = en_route
         update_objective_hint()
         objective.queue_redraw()
-    var requested = ui.scan_visible()
-    if requested != scanned:
-        scanned = requested
-        scan_key.set_mode("Scan",scanned)
+    var scout = ui.survey.scout_selected()
+    scanned = ui.survey.remaining>0. if scout else ui.scan_visible()
+    scan_key.set_mode("Pulse" if scout else "Scan",scanned)
+    scan_key.tooltip_text = "Pulse for nearby voices  [R]" if scout else "Show nearby contacts and controls  [Space]"
     if notice.visible and (Time.get_ticks_msec()>=toast_until or ui.dialogue.visible or ui.journal.visible or ui.orders.visible):
         notice.hide()

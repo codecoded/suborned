@@ -47,7 +47,7 @@ func _draw():
     var direction=-game.camera.global_basis.z
     var forward=Vector2(direction.x,direction.z).normalized()
     draw_colored_polygon(PackedVector2Array([C,C+forward.rotated(-.46)*20.,C+forward.rotated(.46)*20.]),Color("#b9e9d443"))
-    if hud.pin!="":
+    if hud.pin!="" and hud.pin!="survey":
         var d=(game.contact_marker(hud.pin)-centre)*(R/RANGE)
         var lead=C+d.limit_length(R-5.)
         var diamond=PackedVector2Array([lead+Vector2.UP*4.,lead+Vector2.RIGHT*4.,lead+Vector2.DOWN*4.,lead+Vector2.LEFT*4.])

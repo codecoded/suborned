@@ -16,12 +16,17 @@ var met = []
 var unread = []
 var statements = {}
 var heard_from = {}
+var scout_evidence = {}
+var front_method = ""
+var front_refused = false
+var guard_leaves_at = -1.
 var crossing = preload("res://records/crossing_request.gd").new()
 var note = ""
 var history = []
 var targets = {}
 var escort = 1
 var carbon_filed = false
+var driver_helped = false
 var docket_corrected = false
 var held = {}
 var entrance_lamps_on = true
@@ -52,12 +57,13 @@ func goal():
     if phase == "escort":
         return "Walk Popovic to the cell’s car at Fountain Quay."
     if phase == "meet":
-        return "Arthur has opened the front door. Meet Popovic in the reading room." if route == "front" else "Meet Popovic in the service bay."
+        if route != "front": return "Meet Popovic in the service bay."
+        return "Meet Popovic in the reading room before Arthur gets back." if front_method == "pressure" else "Meet Popovic in the public reading room."
     if phase == "relay":
         return "Follow the call from the café." if route == "front" else "Follow the blue dispatch docket."
-    if shift_passed:
-        return "The public shift has ended. Dispatch still takes calls."
-    return "Bring Popovic and his file to your car. Inez at the café knows his door guard."
+    if front_refused: return "Arthur sent Popovic to dispatch. His driver still takes calls."
+    if shift_passed: return "Shift change. The café and the official pickup can still reach Popovic."
+    return "Popovic has a file on the cell. Take him alive before Security gets it. Start at the café or his car."
 
 func discover(id):
     if id not in met:
@@ -77,15 +83,47 @@ func heard_request(recipient, source):
     mark_changed(recipient)
     mark_changed(source)
 
-func connect_roles(a, b):
+func lead_range(verb, agent) -> float:
+    if agent < 0 or agent >= L.CREW.size(): return 0.
+    if verb == "watch": return DATA.data.watch_reach[agent]
+    if verb == "listen" and agent == 0: return DATA.data.listen_reach
+    return 0.
+
+func can_read_lead(role, verb, agent) -> bool:
+    return DATA.data.scout_reads.has(role) and lead_range(verb, agent) > 0. and role not in heard_from and not scout_evidence.get(role, {}).has(verb)
+
+func lead_lines(role) -> Array:
+    var lines = []
+    for beat in DATA.data.scout_reads.get(role, {}).get("exchange", []):
+        var speaker = {"milena":"Milena", "clerk":"Clerk"}.get(beat.speaker)
+        if not speaker: speaker = name_of(beat.speaker).get_slice(" ", 0)
+        lines.append("%s   “%s”" % [speaker, beat.line])
+    return lines
+
+func read_lead(role, verb, agent) -> bool:
+    if not can_read_lead(role, verb, agent): return false
+    if not scout_evidence.has(role): scout_evidence[role] = {}
+    var fact = DATA.data.scout_reads[role][verb]
+    scout_evidence[role][verb] = fact
+    mark_changed(role)
+    remember("%s · %s" % [L.CREW[agent], fact])
+    return true
+
+func public_admission() -> bool:
+    # Once the guard has left his post, anyone in the public room keeps a way out.
+    # A warned guard moves Popovic out of reach instead of trapping the squad.
+    return phase == "safe" or heard_from.get("guard") == "waitress"
+
+func connect_roles(a, b, kind = ""):
     var left = DATA.data.cast[a]
     var right = DATA.data.cast[b]
     for edge in DATA.data.ties:
+        if kind != "" and edge.kind != kind: continue
         if (edge.a == left.id and edge.b == right.id) or (edge.mutual and edge.b == left.id and edge.a == right.id):
             return true
-    return left.get("lover","") == b
+    return false
 
-func choices(id):
+func choices(id, agent = 1):
     if id in L.Services.SITES:
         return [["soda","Turn the coin slide · $1"]] if L.Services.SITES[id][0]=="Sunpop" and balance>0 else []
     var options = []
@@ -97,12 +135,17 @@ func choices(id):
         return options
     match id:
         "waitress":
-            if phase == "open":
-                options.append(["front","Cover her $1 till shortage and ask her to ring Arthur." if balance > 0 else "Carry the café tray to dispatch for her call."])
+            if phase == "open" and not front_refused and connect_roles("waitress", "guard", "lover"):
+                var informed = scout_evidence.get("waitress", {}).has("listen")
+                if informed and balance >= 1: options.append(["front","Clear her Bureau loan · $1"])
+                elif not informed and balance >= 2: options.append(["front","Pay her to call the door guard · $2"])
+                if informed and agent == 1: options.append(["pressure","Threaten to tell Records about Arthur · $0"])
             if not tray:
                 options.append(["tray","Take the empty lunch tray back to dispatch."])
         "driver":
-            if phase == "open":
+            if phase == "open" and connect_roles("driver", "councillor", "workmate"):
+                if agent == 1 and balance >= 1 and scout_evidence.get("driver", {}).has("listen"):
+                    options.append(["driver_help","Cover his garage bill · $1 · no name on the booking"])
                 if balance >= 2: options.append(["direct","Pay $2 for a private pickup. Your name goes on the carbon."])
         "clerk":
             if tray:
@@ -127,11 +170,16 @@ func words(id):
         return "The console is holding a still frame. The operator can restore the live picture here." if held.get(id,false) else "A green pilot shows the operator has a live picture. These switches are marked for a cell technician."
     match id:
         "waitress":
-            if route == "front" and phase != "open": return "Arthur knows my ring. He’ll bring the councillor down himself."
-            return "A pound short, and the till counts again tonight. Arthur at the public door usually helps me out."
+            if front_method == "pressure":
+                return "I told Arthur what you said. Whatever happens, he was only looking out for me." if heard_from.has("guard") else "I called him. You leave him out of this."
+            if front_method == "help": return "For once I can face tomorrow’s post. He knows my ring. He’ll come for me."
+            if route == "front": return "He knows my ring. Give him a moment to cross the square."
+            if scout_evidence.get("waitress", {}).has("listen"): return "Arthur could lose his post over this. Whatever you came to ask, leave his name out of it."
+            return "I can see the Records door from here. If you want to speak to the man on duty, I can ring him."
         "guard":
-            if route == "front" and heard_from.has("guard"): return "Inez put her name to the appointment. That’s good enough for me."
-            return "Appointments come through the café phone or the dispatch book. Nobody goes in on my word alone."
+            if front_method == "pressure" and heard_from.has("guard"): return "Someone put her up to that call. I’m going straight back to my post."
+            if route == "front" and heard_from.has("guard"): return "It was a personal call. The rest is between Inez and me."
+            return "I’m on the door until relief. The councillor’s official car has its own entrance."
         "clerk":
             if tray: return "I was wondering where our tray had gone. Leave it on my counter."
             if phase == "safe" and carbon_filed and not docket_corrected:
@@ -143,7 +191,9 @@ func words(id):
             return "Blue copies go round the back. Even after the public counter shuts."
         "driver":
             if heard_from.get("driver","") == "porter": return "Dispatch wants a stop at the side entrance. Nobody told me who the passenger is meeting."
-            return "The public shift ends. My car stays on the books. Tell me yourself, or send down the blue copy."
+            if driver_helped: return "That’ll see me to payday, and the garage off my back. Don’t tell me who’s waiting in that yard."
+            if scout_evidence.get("driver", {}).has("listen"): return "My wages haven’t come through. Get the garage off my back and I can wait at the bay."
+            return "I’m here for the councillor. When he comes down, we go."
         "councillor":
             if phase == "meet": return "Those are your faces in this folder. Security made a second request. If I come with you, the original comes too."
             if phase == "escort": return "Keep the car where I can see it. I’m bringing the original."
@@ -153,7 +203,7 @@ func words(id):
     return ""
 
 func act(id, choice, agent):
-    if not choices(id).any(func(c): return c[0] == choice):
+    if not choices(id, agent).any(func(c): return c[0] == choice):
         return false
     match choice:
         "soda":
@@ -178,29 +228,37 @@ func act(id, choice, agent):
             tray = false
             returned += 1
             balance += 1
-            remember("Tray returned. Inez’s till balances and dispatch paid you $1.")
-        "front":
-            if balance <= 0 and returned == 0:
-                tray = true
-                remember("Bring Inez’s tray to dispatch. Its deposit covers the shortage.")
-                return true
-            if balance > 0: balance -= 1
-            if not connect_roles("waitress","guard"): return false
+            remember("Dispatch returned the café tray’s $1 deposit.")
+        "front","pressure":
+            if choice == "pressure":
+                front_method = "pressure"
+            elif scout_evidence.get("waitress", {}).has("listen"):
+                front_method = "help"
+                balance -= 1
+            else:
+                front_method = "pay"
+                balance -= 2
             start_route("front","waitress")
             targets["guard"] = L.ANCHORS.cafe_call
-            remember("Inez rang Arthur. He’s crossing the square to take her message.")
+            if front_method == "pressure": remember("Inez made the call under threat. Arthur has left his door to see her.")
+            elif front_method == "help": remember("Her Bureau loan is cleared. Inez called Arthur herself.")
+            else: remember("Inez took the money and rang Arthur. He left the public door.")
         "relay":
-            if not connect_roles("clerk","porter"): return false
+            if not connect_roles("clerk","porter","workmate"): return false
             start_route("dispatch","clerk")
             targets["clerk"] = L.ANCHORS.porter + Vector2(.9,0)
             remember("The clerk has stamped a blue copy for the porter at the loading doors.")
-        "direct":
-            balance -= 2
-            carbon_filed = true
+        "direct","driver_help":
+            driver_helped = choice == "driver_help"
+            balance -= 1 if driver_helped else 2
+            carbon_filed = not driver_helped
             start_route("driver","driver")
             heard_request("councillor", "driver")
             send_councillor()
-            remember("The driver wrote down your fare. He can identify your operative.")
+            if driver_helped:
+                remember("Lukac will bring Popovic to the service bay. The garage holds its receipt. Dispatch has no fare in your name.")
+            else:
+                remember("The driver wrote down your fare. He can identify your operative.")
         "correct":
             docket_corrected = true
             remember("Dispatch filed the fare as a staff lift. Only the driver remembers the original booking.")
@@ -208,6 +266,7 @@ func act(id, choice, agent):
             phase = "escort"
             escort = agent
             targets.erase("councillor")
+            if route == "front" and not heard_from.has("councillor"): heard_request("councillor", "cell")
             remember("Popovic brought the original. He’ll follow " + L.CREW[agent] + " to the car.")
         "leave":
             phase = "safe"
@@ -231,16 +290,31 @@ func send_councillor():
 func arrived(who):
     if not targets.has(who): return
     targets.erase(who)
+    if who == "guard" and route == "front":
+        if leg == 0 and phase == "relay":
+            heard_request("guard", "waitress")
+            leg = 1
+            targets.councillor = L.ANCHORS.reading
+            if front_method == "pressure":
+                guard_leaves_at = clock + DATA.data.pressed_stay
+                remember("Inez warned Arthur that somebody knows about them. The reading room is clear while he is away.")
+            else:
+                guard_leaves_at = clock + DATA.data.lover_stay
+                remember("Arthur answered Inez’s call and stayed beside her. His post at the public door is empty.")
+        elif front_method == "pressure" and phase in ["relay", "meet"]:
+            front_refused = true
+            route = ""
+            leg = 0
+            phase = "open"
+            targets.councillor = L.ANCHORS.late
+            remember("Arthur got back to his post and sent Popovic to dispatch. His official driver can still reach him.")
+        elif front_method == "legacy" and phase == "relay" and leg == 1 and not targets.has("councillor"):
+            # A saved visit from before the guard could stay beside Inez.
+            heard_request("councillor", "guard")
+            send_councillor()
+        return
     if phase != "relay": return
-    if who == "guard" and route == "front" and leg == 0:
-        heard_request("guard", "waitress")
-        leg = 1
-        targets.guard = L.ANCHORS.public + Vector2(1.1,0)
-        remember("Arthur heard it from Inez. He’s opening the public door.")
-    elif who == "guard" and route == "front" and leg == 1:
-        heard_request("councillor", "guard")
-        send_councillor()
-    elif who == "clerk" and route == "dispatch" and leg == 0:
+    if who == "clerk" and route == "dispatch" and leg == 0:
         heard_request("porter", "clerk")
         leg = 1
         targets.porter = L.ANCHORS.driver + Vector2(-1.05,0)
@@ -250,17 +324,24 @@ func arrived(who):
         heard_request("councillor", "driver")
         send_councillor()
         remember("The driver has the blue copy. Popovic will meet you at the side bay.")
-    elif who == "councillor" and leg == 2:
+    elif who == "councillor" and (leg == 2 or (route == "front" and leg == 1)):
+        leg = 2
         phase = "meet"
-        remember("Popovic has his file at the reading-room counter. Arthur has opened the front door." if route == "front" else "Popovic has his folder at the loading bay. Speak to him when you’re ready.")
+        if route == "front" and front_method == "pressure": remember("Popovic is at the reading-room counter. Arthur has not returned yet.")
+        elif route == "front": remember("Popovic has his file at the reading-room counter. Arthur left his post to see Inez.")
+        else: remember("Popovic has his folder at the loading bay. Speak to him when you’re ready.")
 
 func advance(delta):
     clock += delta
+    if guard_leaves_at >= 0. and clock >= guard_leaves_at:
+        guard_leaves_at = -1.
+        targets.guard = L.ANCHORS.public + Vector2(1.1,0)
+        remember("Arthur left Inez at the café and is heading back to the Records door.")
     if clock >= SHIFT and not shift_passed:
         shift_passed = true
         if phase == "open":
             targets.councillor = L.ANCHORS.late
-            remember("The office chime sounds. Popovic has taken his file to dispatch. Both contacts can still reach him.")
+            remember("The office chime sounds. Popovic has taken his file to dispatch. His driver still takes calls.")
 
 func state():
     var goals = {}
@@ -268,11 +349,14 @@ func state():
         goals[id] = [targets[id].x,targets[id].y]
     return {"phase":phase,"clock":clock,"crossing":crossing.state(),"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
         "shift_passed":shift_passed,"known":known.duplicate(),"met":met.duplicate(),"heard_from":heard_from.duplicate(),
+        "scout_evidence":scout_evidence.duplicate(true),"front_method":front_method,"front_refused":front_refused,"guard_leaves_at":guard_leaves_at,"driver_helped":driver_helped,
         "held":held.duplicate(),"entrance_lamps_on":entrance_lamps_on,"service_patrol":service_patrol,"recorded_at":recorded_at.duplicate(),"history":history.duplicate(),"note":note,"targets":goals,"escort":escort,"carbon_filed":carbon_filed,"docket_corrected":docket_corrected,"unread":unread.duplicate(),"statements":statements.duplicate()}
 
 func restore(s):
-    for key in ["phase","clock","route","leg","balance","tray","returned","shift_passed","known","met","heard_from","history","note","escort"]:
+    for key in ["phase","clock","route","leg","balance","tray","returned","shift_passed","note","escort"]:
         set(key,s[key])
+    for key in ["known","met","heard_from","history"]:
+        set(key,s[key].duplicate())
     crossing.restore(s.get("crossing",{}))
     if route == "driver" and not heard_from.has("councillor"): heard_from["councillor"] = "driver"
     held = s.get("held",{}).duplicate()
@@ -280,9 +364,21 @@ func restore(s):
     service_patrol = s.get("service_patrol",false)
     recorded_at = s.get("recorded_at",[]).duplicate()
     carbon_filed = s.get("carbon_filed",false)
+    driver_helped = s.get("driver_helped",false)
     docket_corrected = s.get("docket_corrected",false)
     unread = s.get("unread",[]).duplicate()
     statements = s.get("statements",{}).duplicate()
+    front_method = s.get("front_method", "legacy" if route == "front" else "")
+    front_refused = s.get("front_refused", false)
+    guard_leaves_at = s.get("guard_leaves_at", -1.)
+    scout_evidence.clear()
+    for role in DATA.data.scout_reads:
+        var saved = s.get("scout_evidence", {}).get(role)
+        if saved is Dictionary:
+            for verb in ["watch", "listen"]:
+                if saved.has(verb):
+                    if not scout_evidence.has(role): scout_evidence[role] = {}
+                    scout_evidence[role][verb] = DATA.data.scout_reads[role][verb]
     targets.clear()
     for id in s.targets:
         targets[id] = Vector2(s.targets[id][0],s.targets[id][1])

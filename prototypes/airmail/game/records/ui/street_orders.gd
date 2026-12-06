@@ -61,6 +61,8 @@ func open_target(id, at):
     target = id
     pointer = at
     actions = [primary(id), ["look","Look"]]
+    for verb in ["watch","listen"]:
+        if ui.survey.eligible(id,verb): actions.append([verb,verb.capitalize()])
     if id in g.mission.met: actions.append(["file","File"])
     if g.mission.crossing.can_send(g,id): actions.append(["request","Favour"])
     var first = actions[0][0]
@@ -121,6 +123,7 @@ func commit(id, verb):
         return
     match verb:
         "look": ui.locate(id)
+        "watch","listen": ui.survey.begin(id,verb)
         "file": ui.journal.read_file(id)
         "request": ui.journal.compose(id)
         "fire":

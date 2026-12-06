@@ -78,20 +78,20 @@ async function checkOrders(page) {
     await click(1134,678) // The field objective sends the active operative to Inez.
     await page.waitForFunction(()=>window.officeStory?.met.includes('waitress'),null,{timeout:120000})
     await shot('cafe-replies')
-    await page.keyboard.press('2') // Keep the till money and take the tray.
+    await page.keyboard.press('2') // Take the optional errand to the dispatch counter.
     await page.waitForFunction(()=>window.officeStory?.tray===true,null,{timeout:15000})
     await click(1134,678) // Her new objective leads to the dispatch counter.
     await page.waitForFunction(()=>window.officeStory?.met.includes('clerk'),null,{timeout:120000})
     await shot('conversation')
     await page.keyboard.press('j')
     await shot('contacts')
-    await click(610,390) // The clerk is the second of the two NEW portraits.
+    await click(791,354) // The clerk is the second of the two NEW portraits.
     await page.waitForFunction(()=>window.officeStory?.unread.length===1 && window.officeStory.unread[0]==='waitress',null,{timeout:15000})
     await shot('dossier')
-    await click(586,451) // Ask a favour from the shorter tray conversation
-    await click(463,405) // Dispatch siding
+    await click(565,489) // Ask a favour from the clerk's file.
+    await click(425,365) // Dispatch siding
     await shot('request-preview')
-    await click(425,452) // Ask for the hold
+    await click(380,407) // Ask for the hold
     await page.waitForFunction(()=>window.officeStory?.crossing.via==='clerk' &&
         window.officeStory.crossing.passage==='dispatch' && window.officeStory.crossing.remaining===0,null,{timeout:25000})
     const witnesses = await page.evaluate(()=>window.officeStory.crossing.witnesses)
@@ -101,8 +101,8 @@ async function checkOrders(page) {
     await page.waitForFunction(()=>window.officeStory?.crossing.passage==='dispatch' && !document.getElementById('status'),null,{timeout:60000})
     await page.locator('#canvas').focus()
     await page.keyboard.press('j')
-    await click(697,293) // Requests tab in the compact portrait index
-    await click(456,373) // Call it off
+    await page.keyboard.press('3') // Requests from the journal
+    await click(414,335) // Call it off
     await page.waitForFunction(()=>window.officeStory?.crossing.via==='',null,{timeout:15000})
     assert.deepEqual(await page.evaluate(()=>window.officeStory.crossing.witnesses),['clerk'])
     await page.keyboard.press('Escape')

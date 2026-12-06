@@ -131,6 +131,8 @@ func unhandled(g,e):
                 if g.ui.journal.visible: g.ui.journal.back()
                 elif g.ui.orders.visible: g.ui.orders.dismiss()
                 else: g.cancel_talk()
+            elif g.ui.journal.visible and e.keycode >= KEY_1 and e.keycode <= KEY_4:
+                g.ui.journal.browse(g.ui.journal.TABS[e.keycode-KEY_1])
             elif not g.ui.journal.visible:
                 var key = int(e.keycode)
                 if g.ui.orders.visible and key==KEY_ENTER: g.ui.orders.activate(0)
@@ -154,6 +156,7 @@ func unhandled(g,e):
             KEY_0: g.ui.select_field(-1)
             KEY_M: g.ui.rail_map.show()
             KEY_J: g.ui.toggle_journal()
+            KEY_R: g.ui.survey.pulse()
             KEY_ESCAPE: g.cancel_talk(); g.ui.journal.hide()
             KEY_F: g.follow = true
             KEY_X: g.fire.action()

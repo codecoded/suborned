@@ -22,8 +22,41 @@ func press_key(g, key):
     e.pressed = true
     g.orbit.unhandled(g,e)
 
+func scout_opening(t):
+    var g = t.g
+    var survey = g.ui.survey
+    var m = g.mission
+    var npc = g.people.nodes.waitress
+    var scout = g.people.nodes["0"]
+    g.select(0,false)
+    # The nearby terrace tables and the Exchange balcony are actual Harbour sites.
+    var table = Vector2(-72.6,-14.6)
+    scout.position = g.people.place(table)
+    var midpoint = (scout.position+npc.position)*.5+Vector3.UP*1.5
+    var screen_wall = AABB(midpoint-Vector3(.2,1.,.2),Vector3(.4,2.,.4))
+    g.fire.targets.occluders.append(screen_wall)
+    t.expect(not survey.eligible("waitress","listen"),"A wall blocks speech directly between the Scout and Inez")
+    g.fire.targets.occluders.pop_back()
+    survey.pulse()
+    t.expect(survey.remaining>0. and m.scout_evidence.is_empty() and m.met.is_empty(),"The pulse attracts attention to a place without identifying anyone")
+    t.expect(survey.eligible("waitress","watch"),"The café round can be watched from the pavement")
+    survey.begin("waitress","watch")
+    t.expect(m.scout_evidence.get("waitress",{}).has("watch") and m.met.is_empty(),"Seeing the routine does not count as meeting Inez")
+    survey.begin("waitress","listen")
+    t.expect(survey.heard=="waitress" and survey.subtitle.visible,"Actual speech is heard from the café")
+    scout.position = g.people.place(Vector2(-60.,-24.),1)
+    survey._process(.2)
+    t.expect(survey.heard=="" and not m.scout_evidence.get("waitress",{}).has("listen"),"Leaving earshot interrupts the confidence without filing it")
+    scout.position = g.people.place(table)
+    survey.begin("waitress","listen")
+    for i in m.lead_lines("waitress").size(): survey._process(8.)
+    t.expect(m.scout_evidence.get("waitress",{}).has("listen") and m.met.is_empty(),"Hearing Milena and Inez earns the private lead without making an introduction")
+    survey.cancel()
+    t.reset()
+
 func run(t):
     t.reset()
+    scout_opening(t)
     var g = t.g
     var book = g.ui.journal
     var ring = g.ui.orders
@@ -37,7 +70,7 @@ func run(t):
     g.ui.hud.update_faces()
     t.expect(g.ui.buttons[g.active].activity==0,"The selected portrait shows the walk order")
     t.expect(g.pending=="waitress","The first objective can be played directly from the HUD")
-    t.expect(g.ui.hud.objective.contact==g.L.CAST.find("waitress") and g.ui.buttons[g.active].status_line()=="To Inez","The ticket and selected operative identify the same contact")
+    t.expect(g.ui.hud.objective.contact==-1 and g.ui.buttons[g.active].status_line()=="To café","Guidance names the destination and withholds an unmet woman’s identity")
     g.follow=false
     g.ui.hud.objective.pressed.emit()
     t.expect(g.follow and g.pending=="waitress","An order already underway follows its operative")
@@ -88,6 +121,10 @@ func run(t):
     t.expect(book.section == "People" and book.grid.get_child_count() == 2, "Only the two met residents have cards")
     book.read_file("clerk")
     t.expect("clerk" not in g.mission.unread and "waitress" in g.mission.unread, "Reading a dossier clears only its own tag")
+    press_key(g,KEY_3)
+    t.expect(book.section == "Requests", "Journal number keys select sections")
+    press_key(g,KEY_1)
+    t.expect(book.grid.get_child_count() == 2 and "waitress" in g.mission.unread, "Returning to the index preserves unopened files")
     var before = g.location("1")
     g.ui.locate("clerk")
     t.expect(not g.follow and g.focus.distance_to(g.location("clerk")) < .1 and g.location("1")==before and g.pending=="", "Locate moves the camera alone")

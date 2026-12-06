@@ -75,10 +75,9 @@ func open_for(id, words):
         if id in g.nav.controls and g.active!=2:
             add_reply(choices,"Call Tech","Bring the Tech to this circuit.",g.choose.bind(id,"tech"))
         else:
-            for item in g.mission.choices(id):
+            for item in g.mission.choices(id,g.active):
                 var verb = item[0]
                 var text = TERMS.get(verb,item[1])
-                if verb=="front": text = "Cover $1  ·  Inez calls Arthur" if g.mission.balance else "Carry tray for Inez’s call"
                 if verb=="work_order": text = "Resume patrol rounds" if g.mission.service_patrol else "Send patrol to dispatch"
                 if verb=="direct": text = "Pay $2  ·  Driver records your name"
                 add_reply(choices,text,item[1],g.choose.bind(id,verb))
