@@ -27,6 +27,7 @@ var clips = {}
 var nav
 var walkers = []
 var pavement = preload("res://records/pedestrian_space.gd").new()
+var speakers = preload("res://records/handover_speakers.gd").new()
 var batches = []
 var accumulator = 0.
 var update_clock = 0.
@@ -44,6 +45,9 @@ func place(p,floor_level=0):
     var level = .095 if nav.rooms.in_cafe(p) else L.floor_height(p)
     return Vector3(p.x,level+.025,p.y)
 func point(n): return Vector2(n.position.x,n.position.z)
+
+func listening_partner(role):
+    return speakers.position_for(self,role)
 
 func records_circuit():
     var kerbs={}
@@ -121,6 +125,9 @@ func bodies_near(id, at):
     return others
 
 func free_destination(id, goal, level):
+    # The Tech needs to reach the cabinet handles. If another operative stands
+    # there, keep the work position and let the pavement ask them to step aside.
+    if id=="2" and level==0 and goal.is_equal_approx(nav.controls.cabinet): return goal
     var occupied=nearby_actors(id,goal,level)
     for i in range(0,17):
         var p=goal if i==0 else goal+Vector2.RIGHT.rotated((i-1)%8*PI*.25)*(.73 if i<=8 else 1.15)
@@ -206,6 +213,8 @@ func move_actors(dt,game):
     for id in nodes:
         var path: PackedVector2Array = paths[id]
         if path.is_empty():
+            if id in speakers.SLOTS and game.speaker != id and game.fire.alive(id):
+                speakers.face_colleague(self,id,dt)
             yield_if_idle(id,game,dt)
             continue
         var actor = nodes[id]
@@ -298,12 +307,14 @@ func make_crowd():
     scene.free()
     district_crowds.build(self,mat,batches,nav)
     update_cast_feet()
+    speakers.prepare(self)
     for i in GROUND_COUNT:
-        var person=DATA.data.shift[i*2%DATA.data.shift.size()]
-        var circuit=circuits[0 if i<48 else 1][i%3]
+        var person=speakers.resident_for(i,DATA.data.shift)
+        var role = speakers.SLOTS.find_key(i)
+        var circuit = PackedVector2Array(speakers.POSTS[role]) if role != null else circuits[0 if i<48 else 1][i%3]
         var index=i%circuit.size()
-        var dest=(index+1)%circuit.size()
-        var start=safe_spawn(circuit[index].lerp(circuit[dest],fposmod(i*.618,.96)))
+        var dest = 0 if role != null else (index+1)%circuit.size()
+        var start = circuit[0] if role != null else safe_spawn(circuit[index].lerp(circuit[dest],fposmod(i*.618,.96)))
         if not pavement.neighbours(i,start,.62).is_empty():
             for k in range(1,49):
                 var p=start+Vector2.RIGHT.rotated(k*2.39996)*.32*sqrt(k)
@@ -311,12 +322,16 @@ func make_crowd():
                     start=p
                     break
         pavement.set_foot(i,start)
-        var path=nav.route(start,circuit[dest])
-        var direction=(circuit[dest]-start).normalized()
+        var path = PackedVector2Array() if role != null else nav.route(start,circuit[dest])
+        var destination = point(nodes[role]) if role != null else circuit[dest]
+        var direction=start.direction_to(destination)
         var yaw=atan2(direction.x,direction.y)
         walkers.append({"person":person,"circuit":circuit,"at":start,"prev":start,"stop":dest,"path":path,"blocked":0.,
-            "wait":fmod(i*.41,3.2) if i%5==0 else 0.,"yaw":yaw,"facing":yaw,"stride":float(i),"covered":0.,
+            "wait":fmod(i*.41,3.2) if i%5==0 and role==null else 0.,"yaw":yaw,"facing":yaw,"stride":float(i),"covered":0.,
             "blend":0.,"pace":1.13+fmod(i*.183,.49)})
+        if role != null:
+            walkers[i].speaks_to = role
+            nodes[role].rotation.y = yaw + PI
     for pair in [[Vector2(-92,-12),Vector2(-60,-24),1],[Vector2(-81,-8),Vector2(-21,1),2]]:
         var line=Curve2D.new()
         var a=nav.levels.walk.nearest(pair[0],pair[2])
@@ -343,6 +358,7 @@ func scatter(at,radius,seconds):
         w["flee_route"]=true
 
 func step_walker(w,i,clock):
+    if w.has("speaks_to"): speakers.return_to_work(self,w)
     if w.get("flee_route",false) and i%5==floori(update_clock/STEP)%5:
         w.path=nav.route(w.at,w.circuit[w.stop])
         w.erase("flee_route")
@@ -362,9 +378,15 @@ func step_walker(w,i,clock):
         w.erase("resume")
     if w.wait>0.:
         w.wait-=STEP
+        if w.has("speaks_to") and not w.has("flee_until"):
+            var towards = point(nodes[w.speaks_to])-w.at
+            w.yaw = atan2(towards.x,towards.y)
         return
     var path: PackedVector2Array=w.path
     if path.is_empty():
+        if w.has("speaks_to"):
+            speakers.at_work(self,w,clock)
+            return
         var minute=fposmod(17*60+24+clock*.35,1440.)
         var task="home"
         for stop in w.person.stops:

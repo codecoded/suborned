@@ -8,6 +8,8 @@ Click a ring to watch or listen. **R** pulses for nearby voices. A pulse reveals
 
 When the Scout passes evidence to the Fixer, move the Fixer to the contact and preview the request. Inez’s answer, what she says to Arthur, and how quickly he returns to Records depend on how she was approached. Lukac can agree to a change of pickup without involving either of them. All three viewpoints remain available in the study.
 
+For an uncoached playtest, let the player choose where to start. After the first call, ask whom Arthur thought he was helping, or who could connect the pickup to the cell. A player who answers in the citizens’ own terms has understood how to use the relationship in play.
+
 ## What comes from the capstone
 
 The build reads the cast, published relationships, dialogue and approach outcomes from the Unity mission and its underlying people data. It checks the lover pair and the driver’s assignment before packaging any lines. Private speech uses the rulebook’s five-metre reach. Hearing public speech from an open balcony and the optional acoustic pulse are experiments for the Godot adaptation. The study records what the player heard and which requests they made in its own browser save. The playable Godot mission handles movement, small cash amounts and extraction. [Handover GDD §07](../../GDD/the-suborned-agent-gdd-v0.39.0-2026-11-05.md#07-handover-training-mission--capstone) · [Unity conversations](../../contracts/missions/handover/text.json) · [Data adapter](handover.py) · [Godot mission](../airmail/HANDOVER.md)

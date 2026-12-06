@@ -40,17 +40,30 @@ def excerpt(scene, speaker, line):
 cafe_exchange = [
     excerpt(cafe_scene, "waitress", "Another letter came from the Bureau today, and I'm three payments behind now."),
     excerpt(cafe_scene, "milena", "You'd be up the moment the guard on the Office door looked this way."),
-    excerpt(cafe_scene, "waitress", "Yes, it's Arthur, and nobody knows, and nobody can know."),
+    excerpt(cafe_scene, "waitress", "Has Arthur said something to you?"),
+    excerpt(cafe_scene, "milena", "He's never said a word to me. You've just told me his name yourself, love."),
     excerpt(cafe_scene, "waitress", "If the Office hears of it, he'll lose his post, and I'll lose him."),
+    excerpt(cafe_scene, "milena", "Then it stays between us."),
 ]
+# The café script names its second voice. The pickup script calls its second
+# voice "Clerk". Cast a Records clerk who is actually working at shift start.
+milena = next(p for p in locals_ if p["name"] == "Milena Rask" and p["job"] == "server")
+def working_at_records(p):
+    duty = max((s for s in p["stops"] if s["from"] <= 17 * 60 + 24), key=lambda s: s["from"])
+    return duty["doing"] == "work" and duty["place"] == "Office entrance"
+
+pickup_clerk = next(p for p in locals_ if p["key"].startswith("p-records-office-")
+                    and p["job"] == "clerk" and working_at_records(p))
 scout_reads = {
     "waitress": {
+        "partner": milena["key"],
         "watch": text["targets"]["waitress"]["watched"],
         "listen": (next(b["line"] for b in cafe_scene["beats"] if b["speaker"] == "scout")
                    + " Inez says he'd lose his post if the Office found out."),
         "exchange": cafe_exchange,
     },
     "driver": {
+        "partner": pickup_clerk["key"],
         "watch": text["targets"]["driver"]["watched"],
         "listen": f'The paymaster is late again. {cast["driver"]["name"].split()[-1]} said “{driver_exchange[-1]["line"]}”',
         "exchange": driver_exchange,

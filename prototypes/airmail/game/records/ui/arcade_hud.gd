@@ -209,15 +209,26 @@ func objective_data():
             if m.route=="front": return ["Follow Inez’s call","guard"]
             return ["Track the blue docket","clerk" if m.leg==0 else "porter"]
     if m.tray: return ["Return the café tray","clerk"]
-    if m.front_refused and ui.game.fire.alive("driver"): return ["Find Popovic’s driver","driver"]
-    if m.shift_passed or not ui.game.fire.alive("waitress"):
-        if ui.game.fire.alive("clerk"): return ["Speak to dispatch","clerk"]
-        if ui.game.fire.alive("driver"): return ["Find the motor pool driver","driver"]
+    var g = ui.game
+    if (g.all_selected or ui.survey.scout_selected()) and g.fire.alive("0"):
+        var nearby = ui.survey.SITES.keys().filter(func(id): return g.fire.alive(id) and (id != "waitress" or not m.front_refused))
+        var scout_at = g.location("0")
+        nearby.sort_custom(func(a,b): return scout_at.distance_squared_to(g.location(a)) < scout_at.distance_squared_to(g.location(b)))
+        for verb in ["listen","watch"]:
+            for id in nearby:
+                if not m.scout_evidence.get(id,{}).has(verb): continue
+                if verb == "watch": return ["Listen at the café" if id == "waitress" else "Listen at the pickup",id]
+                var name_parts = m.name_of(id).split(" ")
+                var called = name_parts[0] if id == "waitress" else name_parts[-1]
+                return [("Bring the Fixer to " if g.fire.alive("1") else "Speak with ")+called,id]
+        for id in nearby:
+            if ui.survey.echoes.has(id): return ["Watch the café terrace" if id=="waitress" else "Watch the official pickup",id]
+        if not nearby.is_empty() and not m.front_refused: return ["Find a lead on Popovic","survey"]
+    if m.front_refused and g.fire.alive("driver"): return ["Find Popovic’s driver","driver"]
+    if m.shift_passed or not g.fire.alive("waitress"):
+        if g.fire.alive("clerk"): return ["Speak to dispatch","clerk"]
+        if g.fire.alive("driver"): return ["Find the motor pool driver","driver"]
         return ["Check street leads",""]
-    if (ui.game.all_selected or ui.survey.scout_selected()) and ui.game.fire.alive("0"):
-        if m.scout_evidence.get("waitress",{}).has("listen"): return ["Bring the Fixer to Inez","waitress"]
-        if m.scout_evidence.get("driver",{}).has("listen"): return ["Bring the Fixer to Lukac","driver"]
-        return ["Find a lead on Popovic","survey"]
     return ["Visit the café terrace","waitress"]
 
 func show_lead():
@@ -234,9 +245,20 @@ func show_lead():
         ui.game.camera_at(1.)
     elif ui.game.mission.phase=="relay": ui.locate(pin)
     else:
-        if ui.survey.scout_selected() and pin in ["waitress","driver"] and ui.game.mission.scout_evidence.get(pin,{}).has("listen") and ui.game.fire.alive("1"):
-            ui.game.select(1,false)
-        ui.go_to(pin)
+        var id = pin # Selecting another operative redraws their own objective.
+        if (ui.game.all_selected or ui.survey.scout_selected()) and id in ui.survey.SITES:
+            var evidence = ui.game.mission.scout_evidence.get(id,{})
+            if evidence.has("listen") and ui.game.fire.alive("1"):
+                ui.game.select(1,false)
+            elif evidence.has("watch") and not evidence.has("listen"):
+                if ui.game.all_selected: ui.game.select(0,false)
+                ui.survey.follow_sound(id)
+                return
+            elif ui.survey.echoes.has(id):
+                if ui.game.all_selected: ui.game.select(0,false)
+                ui.survey.inspect(id)
+                return
+        ui.go_to(id)
 
 func redraw():
     var g = ui.game
@@ -286,6 +308,10 @@ func update_objective_hint():
     elif pin == "survey": hint = "Select the Scout and listen for an opportunity"
     elif g.pending == pin: hint = "Follow the operative"
     elif g.mission.phase == "relay": hint = "Show courier on street"
+    elif (g.all_selected or ui.survey.scout_selected()) and pin in ui.survey.SITES:
+        var evidence = g.mission.scout_evidence.get(pin,{})
+        if evidence.has("listen") and g.fire.alive("1"): hint = "Send the Fixer to this contact"
+        elif evidence.has("watch"): hint = "Move into earshot or listen from here"
     objective.tooltip_text = g.mission.goal()+"\n"+hint
 
 func short_name(id):

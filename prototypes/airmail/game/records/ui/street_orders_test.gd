@@ -28,7 +28,11 @@ func scout_opening(t):
     var m = g.mission
     var npc = g.people.nodes.waitress
     var scout = g.people.nodes["0"]
-    g.select(0,false)
+    g.select(-1,false)
+    g.ui.hud.show_lead()
+    survey._process(.16)
+    t.expect(survey.scout_selected() and survey.marks.waitress.visible and g.ui.hud.pin=="waitress",
+        "From the actual spawn, the first pulse offers a visible café bearing even behind the foreground building")
     # The nearby terrace tables and the Exchange balcony are actual Harbour sites.
     var table = Vector2(-72.6,-14.6)
     scout.position = g.people.place(table)
@@ -40,17 +44,27 @@ func scout_opening(t):
     survey.pulse()
     t.expect(survey.remaining>0. and m.scout_evidence.is_empty() and m.met.is_empty(),"The pulse attracts attention to a place without identifying anyone")
     t.expect(survey.eligible("waitress","watch"),"The café round can be watched from the pavement")
-    survey.begin("waitress","watch")
+    g.ui.hud.show_lead()
     t.expect(m.scout_evidence.get("waitress",{}).has("watch") and m.met.is_empty(),"Seeing the routine does not count as meeting Inez")
     survey.begin("waitress","listen")
     t.expect(survey.heard=="waitress" and survey.subtitle.visible,"Actual speech is heard from the café")
     scout.position = g.people.place(Vector2(-60.,-24.),1)
     survey._process(.2)
     t.expect(survey.heard=="" and not m.scout_evidence.get("waitress",{}).has("listen"),"Leaving earshot interrupts the confidence without filing it")
-    scout.position = g.people.place(table)
-    survey.begin("waitress","listen")
+    scout.position = g.people.place(Vector2(-66.,-12.))
+    g.ui.hud.redraw()
+    g.ui.hud.show_lead()
+    t.until(func(): return survey.eligible("waitress","listen"), "The Watch lead guides a new Scout to earshot")
+    t.expect(g.pending == "" and m.met.is_empty(), "Walking to overhear an exchange never introduces the Scout")
+    g.ui.hud.show_lead()
     for i in m.lead_lines("waitress").size(): survey._process(8.)
     t.expect(m.scout_evidence.get("waitress",{}).has("listen") and m.met.is_empty(),"Hearing Milena and Inez earns the private lead without making an introduction")
+    m.read_lead("driver","listen",0)
+    m.shift_passed = true
+    scout.position = g.people.place(g.location("driver")+Vector2.RIGHT*2.)
+    g.select(-1,false)
+    g.ui.hud.show_lead()
+    t.expect(g.active==1 and g.pending=="driver", "The late pickup brief sends the Fixer to the driver the Scout chose")
     survey.cancel()
     t.reset()
 

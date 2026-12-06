@@ -6,6 +6,7 @@ const PULSE_REACH = 27.0
 
 class Bearing extends Button:
     var listening = false
+    var direction = Vector2.ZERO
     func _draw():
         var centre = size * .5
         draw_circle(centre,6.,Color("#2a2728cc"))
@@ -14,6 +15,10 @@ class Bearing extends Button:
         if listening or is_hovered() or has_focus():
             draw_arc(centre,10.,-.9,.9,12,Color("#f4c87a"),1.5,true)
             draw_arc(centre,10.,PI-.9,PI+.9,12,Color("#f4c87a"),1.5,true)
+        if direction != Vector2.ZERO:
+            var base = centre+direction*11.
+            var tip = centre+direction*15.
+            draw_polyline(PackedVector2Array([base+direction.orthogonal()*4.,tip,base-direction.orthogonal()*4.]),Color("#ffe2a8"),2.,true)
 
 var ui
 var marks = {}
@@ -23,8 +28,10 @@ var heard = ""
 var words = []
 var line_index = 0
 var line_left = 0.
-var subtitle = Label.new()
-var barred = {}
+var subtitle = Button.new()
+var can_sense = {}
+var camera_sight = {}
+var echoes = {}
 
 func setup(owner_ui):
     ui = owner_ui
@@ -42,12 +49,15 @@ func setup(owner_ui):
         add_child(mark)
         marks[id] = mark
     add_child(subtitle)
-    subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    subtitle.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    subtitle.tooltip_text = "Next line"
+    subtitle.accessibility_name = "Next line of the conversation"
+    subtitle.pressed.connect(next_line)
     subtitle.add_theme_font_override("font",Style.BODY)
     subtitle.add_theme_font_size_override("font_size",17)
     subtitle.add_theme_color_override("font_color",Style.TEXT)
-    subtitle.add_theme_stylebox_override("normal",Style.plate(Color("#24272df5"),Style.RULE,7))
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    var plate = Style.plate(Color("#24272df5"),Style.RULE,7)
+    for state in ["normal","hover","pressed"]: subtitle.add_theme_stylebox_override(state,plate)
     subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     subtitle.hide()
 
@@ -60,18 +70,49 @@ func eligible(id, verb):
     if not g.mission.can_read_lead(id,verb,g.active): return false
     var origin = g.people.nodes[str(g.active)].global_position + Vector3.UP*1.55
     var target = g.people.nodes[id].global_position + Vector3.UP*1.45
-    return origin.distance_squared_to(target) <= pow(g.mission.lead_range(verb,g.active),2) and g.fire.targets.clear_line(origin,target)
+    var reach_sq = pow(g.mission.lead_range(verb,g.active),2)
+    if origin.distance_squared_to(target) > reach_sq or not g.fire.targets.clear_line(origin,target): return false
+    if verb != "listen": return true
+    var partner = g.people.listening_partner(id)
+    if partner == null: return false
+    var other_voice = partner + Vector3.UP * 1.45
+    return origin.distance_squared_to(other_voice) <= reach_sq and g.fire.targets.clear_line(origin,other_voice)
 
 func pulse():
     if not scout_selected() or ui.game.orbit.modal_open(ui.game): return
-    remaining = 8.
+    echoes.clear()
     refresh_in = 0.
     var scout = ui.game.people.nodes["0"].global_position
     for id in SITES:
-        if (eligible(id,"watch") or eligible(id,"listen")) and scout.distance_squared_to(ui.game.people.nodes[id].global_position) <= PULSE_REACH*PULSE_REACH:
-            ui.game.feedback("Scout picked up a nearby voice. Select the ring.")
+        if ui.game.people.listening_partner(id) == null: continue
+        if scout.distance_squared_to(ui.game.people.nodes[id].global_position) <= PULSE_REACH*PULSE_REACH and (eligible(id,"watch") or eligible(id,"listen")):
+            echoes[id] = true
+    remaining = 0. if echoes.is_empty() else 8.
+    ui.hud.redraw()
+    ui.game.feedback("No new voices in reach. Try the café terrace or the official pickup." if echoes.is_empty() else "Scout picked up nearby voices. Select the gold ring.")
+
+func follow_sound(id):
+    if not scout_selected() or id not in SITES: return
+    if eligible(id,"listen"):
+        begin(id,"listen")
+        return
+    var g = ui.game
+    var partner = g.people.listening_partner(id)
+    if partner == null:
+        g.feedback("The conversation has broken up. Check back or follow the other lead.")
+        return
+    var target = (g.location(id) + Vector2(partner.x,partner.z)) * .5
+    var direction = target.direction_to(g.location("0"))
+    if direction.is_zero_approx(): direction = Vector2.RIGHT
+    var speaker = g.people.nodes[id].global_position + Vector3.UP * 1.45
+    for turn in [0.,.25,-.25,.5,-.5,.75,-.75,1.]:
+        var pad = target + direction.rotated(turn * PI) * 2.5
+        var ear = g.people.place(pad) + Vector3.UP * 1.55
+        if g.nav.clear(pad) and g.fire.targets.clear_line(ear,speaker) and g.fire.targets.clear_line(ear,partner+Vector3.UP*1.45) and g.move_to(pad):
+            g.follow = true
+            g.feedback("Listen when the voices come into reach.")
             return
-    ui.game.feedback("No new voices in reach. Try the café terrace or the official pickup.")
+    g.feedback("Try the other side to get within earshot.")
 
 func inspect(id):
     var g = ui.game
@@ -113,10 +154,49 @@ func cancel():
     words = []
     subtitle.hide()
 
+func next_line():
+    if heard == "": return
+    if not eligible(heard,"listen"):
+        cancel()
+        ui.game.feedback("The voices are out of earshot.")
+        return
+    line_index += 1
+    if line_index < words.size():
+        show_line()
+        return
+    var id = heard
+    cancel()
+    if ui.game.mission.read_lead(id,"listen",ui.game.active):
+        ui.game.save_game()
+        ui.redraw()
+        ui.game.feedback(ui.game.mission.scout_evidence[id].listen)
+
+func place_mark(id):
+    var g = ui.game
+    var mark = marks[id]
+    var head = g.people.nodes[id].global_position+Vector3.UP*1.55
+    var direct = camera_sight.get(id,false) and g.camera.is_position_in_frustum(head)
+    mark.visible = can_sense.get(id,false) and heard=="" and (direct or echoes.has(id))
+    if not mark.visible: return
+    var point = g.camera.unproject_position(head)+Vector2(22.,-12.)
+    mark.direction = Vector2.ZERO
+    if not direct:
+        # The sound comes from this direction. Keep its cue by the Scout when the camera cannot see the pair.
+        var origin = g.people.nodes["0"].global_position+Vector3.UP
+        var delta = head-origin
+        var basis = g.camera.global_basis
+        mark.direction = Vector2(delta.dot(basis.x),-delta.dot(basis.y)).normalized()
+        var anchor = g.camera.unproject_position(origin) if g.camera.is_position_in_frustum(origin) else size*.5
+        point = (anchor+mark.direction*52.).clamp(Vector2(60,58),size-Vector2(60,85))
+    mark.position = (point-mark.size*.5).round()
+
 func _process(dt):
     if not ui or not ui.game.is_node_ready(): return
     var g = ui.game
     remaining = maxf(0.,remaining-dt)
+    if remaining == 0. and not echoes.is_empty():
+        echoes.clear()
+        ui.hud.redraw()
     if not scout_selected() or g.orbit.modal_open(g):
         if heard != "": cancel()
         if visible: hide()
@@ -130,16 +210,7 @@ func _process(dt):
             g.feedback("The voices are out of earshot.")
         else:
             line_left -= dt
-            if line_left <= 0.:
-                line_index += 1
-                if line_index < words.size(): show_line()
-                else:
-                    var id = heard
-                    cancel()
-                    if g.mission.read_lead(id,"listen",g.active):
-                        g.save_game()
-                        ui.redraw()
-                        g.feedback(g.mission.scout_evidence[id].listen)
+            if line_left <= 0.: next_line()
     # Test sight at walking cadence. Two screen positions can still follow the camera every frame.
     refresh_in -= dt
     if refresh_in <= 0.:
@@ -149,12 +220,9 @@ func _process(dt):
             var sees = not local.has("watch") and eligible(id,"watch")
             var hears = not local.has("listen") and eligible(id,"listen")
             var at = g.people.nodes[id].global_position+Vector3.UP*1.55
-            barred[id] = not (sees or hears) or not g.fire.targets.clear_line(g.camera.global_position,at)
-            marks[id].listening = remaining>0. or heard==id
+            can_sense[id] = sees or hears
+            camera_sight[id] = can_sense[id] and g.fire.targets.clear_line(g.camera.global_position,at)
+            marks[id].listening = echoes.has(id) or heard==id
             marks[id].tooltip_text = SITES[id]+(" · Listen" if local.has("watch") and hears else " · Observe")
             marks[id].queue_redraw()
-    for id in SITES:
-        var at = g.people.nodes[id].global_position+Vector3.UP*1.55
-        var mark = marks[id]
-        mark.visible = not barred.get(id,true) and heard=="" and g.camera.is_position_in_frustum(at)
-        if mark.visible: mark.position = (g.camera.unproject_position(at)-mark.size*.5+Vector2(22.,-12.)).round()
+    for id in SITES: place_mark(id)
