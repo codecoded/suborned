@@ -252,12 +252,12 @@ func leads():
     var mission_copy = VBoxContainer.new()
     mission_copy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
     line.add_child(mission_copy)
-    S.type_line(mission_copy,"THE HANDOVER",13,S.GOLD,S.HEAVY)
-    var goal = S.type_line(mission_copy,ui.game.mission.goal(),19 if narrow else 25,S.TEXT,S.HEAVY)
+    var m = ui.game.mission
+    S.type_line(mission_copy,"THE HANDOVER" if m.handover_discovered() else "HARBOUR LEADS",13,S.GOLD,S.HEAVY)
+    var goal = S.type_line(mission_copy,m.goal(),19 if narrow else 25,S.TEXT,S.HEAVY)
     goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     S.rule(body)
     var ids = ["waitress", "clerk", "driver"]
-    var m = ui.game.mission
     for role in m.DATA.data.scout_reads:
         var evidence = m.scout_evidence.get(role,{})
         if evidence.is_empty(): continue
@@ -345,9 +345,9 @@ func requests():
             var choices = HFlowContainer.new()
             body.add_child(choices)
             for id in contacts: S.button(choices, "Ask "+reference(id), compose.bind(id), true)
-    heading("The handover")
+    heading("The handover" if m.handover_discovered() else "Street leads")
     copy_line(body, m.goal())
-    if m.heard_from.is_empty(): copy_line(body, "No handover request has been passed on yet.", true)
+    if m.heard_from.is_empty() and m.handover_discovered(): copy_line(body, "Nobody has passed on a request yet.", true)
     # Save files sort dictionary keys. Walk from the source to preserve who heard from whom.
     var senders = ["cell"]
     while not senders.is_empty():

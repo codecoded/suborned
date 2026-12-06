@@ -183,7 +183,7 @@ func fallen(id):
                 g.active=i
                 break
     if g.mission.phase=="escort" and id==str(int(g.mission.escort)):
-        g.mission.escort=g.active
+        g.mission.escort_down(g.active)
     if wiped(): g.mission.remember("The cell is incapacitated. Start a new shift from the journal.")
 
 func wiped(): return not (alive("0") or alive("1") or alive("2") or alive("3"))

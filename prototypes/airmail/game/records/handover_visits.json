@@ -1,0 +1,17 @@
+{
+  "help": {
+    "relationship": "lover",
+    "stay_seconds": 60,
+    "on_return": "admit"
+  },
+  "pay": {
+    "relationship": "lover",
+    "stay_seconds": 60,
+    "on_return": "admit"
+  },
+  "pressure": {
+    "relationship": "lover",
+    "stay_seconds": 5,
+    "on_return": "withdraw"
+  }
+}

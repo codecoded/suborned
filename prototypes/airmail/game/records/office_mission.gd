@@ -1,6 +1,7 @@
 extends RefCounted
 
 const DATA = preload("res://records/civic_shift.json")
+const VISITS = preload("res://records/handover_visits.json")
 const L = preload("res://records/office_layout.gd")
 const SHIFT = 95.0
 var clock = 0.0
@@ -19,7 +20,11 @@ var heard_from = {}
 var scout_evidence = {}
 var sightings = {}
 var front_method = ""
+var visits = VISITS.data
+var visit_terms = {}
 var front_refused = false
+var post_staffed = true
+var councillor_at_records = true
 var guard_leaves_at = -1.
 var crossing = preload("res://records/crossing_request.gd").new()
 var note = ""
@@ -50,6 +55,9 @@ func remember(text):
     if history.size() > 12:
         history.pop_back()
 
+func handover_discovered() -> bool:
+    return phase != "open" or not known.is_empty() or "guard" in met or "driver" in met or "clerk" in met or "councillor" in met or scout_evidence.get("driver", {}).has("watch")
+
 func goal():
     if phase == "safe" and carbon_filed and not docket_corrected:
         return "Popovic is safe. Your pickup is on file at dispatch."
@@ -59,12 +67,14 @@ func goal():
         return "Walk Popovic to the cell’s car at Fountain Quay."
     if phase == "meet":
         if route != "front": return "Meet Popovic in the service bay."
-        return "Meet Popovic in the reading room before Arthur gets back." if front_method == "pressure" else "Meet Popovic in the public reading room."
+        return "Meet Popovic in the reading room before Arthur gets back." if visit_terms.get("on_return") == "withdraw" else "Meet Popovic in the public reading room."
     if phase == "relay":
-        return "Follow the call from the café." if route == "front" else "Follow the blue dispatch docket."
-    if front_refused: return "Arthur sent Popovic to dispatch. His driver still takes calls."
-    if shift_passed: return "Shift change. The café and the official pickup can still reach Popovic."
-    return "Popovic has a file on the cell. Take him alive before Security gets it. Start at the café or his car."
+        if route == "front": return "Follow the call from the café."
+        return "Meet the official pickup at the service bay." if leg >= 2 else "Follow the blue dispatch docket."
+    if front_refused: return "Arthur is back on duty. Dispatch and Popovic’s driver still take pickup requests."
+    if handover_discovered(): return "Popovic has the original at Records. Reach him at the office or arrange a pickup."
+    if scout_evidence.get("waitress", {}).has("listen"): return "Inez knows the Records guard. Speak to her when you’re ready."
+    return "Explore Harbour. The café terrace overlooks Civic Records."
 
 func discover(id):
     if id not in met:
@@ -126,9 +136,14 @@ func read_lead(role, verb, agent) -> bool:
     return true
 
 func public_admission() -> bool:
-    # Once the guard has left his post, anyone in the public room keeps a way out.
-    # A warned guard moves Popovic out of reach instead of trapping the squad.
-    return phase == "safe" or heard_from.get("guard") == "waitress"
+    var invitation = heard_from.get("guard") == "waitress" and (visit_terms.get("on_return") == "admit" or front_method == "legacy")
+    return not post_staffed or invitation or phase == "safe"
+
+func pickup_available() -> bool:
+    return phase == "open" or (route == "front" and phase in ["relay", "meet"])
+
+func can_call_arthur(method) -> bool:
+    return connect_roles("waitress", "guard", visits[method].relationship)
 
 func connect_roles(a, b, kind = ""):
     var left = DATA.data.cast[a]
@@ -151,30 +166,32 @@ func choices(id, agent = 1):
         return options
     match id:
         "waitress":
-            if phase == "open" and not front_refused and connect_roles("waitress", "guard", "lover"):
+            if phase == "open" and front_method == "" and not front_refused:
                 var informed = scout_evidence.get("waitress", {}).has("listen")
-                if informed and balance >= 1: options.append(["front","Clear her Bureau loan · $1"])
-                elif not informed and balance >= 2: options.append(["front","Pay her to call the door guard · $2"])
-                if informed and agent == 1: options.append(["pressure","Threaten to tell Records about Arthur · $0"])
+                if informed and balance >= 1 and can_call_arthur("help"): options.append(["front","Clear her Bureau loan · $1"])
+                elif not informed and balance >= 2 and can_call_arthur("pay"): options.append(["front","Pay her to call the door guard · $2"])
+                if informed and agent == 1 and can_call_arthur("pressure"): options.append(["pressure","Threaten to tell Records about Arthur · $0"])
             if not tray:
                 options.append(["tray","Take the empty lunch tray back to dispatch."])
         "driver":
-            if phase == "open" and connect_roles("driver", "councillor", "workmate"):
+            if pickup_available() and connect_roles("driver", "councillor", "workmate"):
                 if agent == 1 and balance >= 1 and scout_evidence.get("driver", {}).has("listen"):
                     options.append(["driver_help","Cover his garage bill · $1 · no name on the booking"])
                 if balance >= 2: options.append(["direct","Pay $2 for a private pickup. Your name goes on the carbon."])
         "clerk":
             if tray:
                 options.append(["return","Return Inez’s tray. Collect $1."])
-            if phase == "open":
+            if pickup_available() and connect_roles("clerk","porter","workmate") and connect_roles("driver","councillor","workmate"):
                 options.append(["relay","Ask the clerk to send a pickup docket through a workmate."])
             if phase == "safe" and carbon_filed and not docket_corrected and returned > 0:
                 options.append(["correct","Ask for a courtesy correction to the pickup book."])
         "councillor":
             if phase == "meet":
                 options.append(["escort","Show him the file reference. Offer a ride out."])
+            if agent == 3 and councillor_at_records and not post_staffed and pickup_available():
+                options.append(["take","Take Popovic and the original into custody."])
         "car":
-            if phase == "escort":
+            if phase == "escort" and (route != "office" or agent == 3):
                 options.append(["leave","Open the rear door for Popovic."])
     return options
 
@@ -193,28 +210,30 @@ func words(id):
             if scout_evidence.get("waitress", {}).has("listen"): return "Arthur could lose his post over this. Whatever you came to ask, leave his name out of it."
             return "I can see the Records door from here. If you want to speak to the man on duty, I can ring him."
         "guard":
-            if front_method == "pressure" and heard_from.has("guard"): return "Someone put her up to that call. I’m going straight back to my post."
+            if visit_terms.get("on_return") == "withdraw" and heard_from.has("guard"):
+                return "The reading room is closed. You can ask at dispatch." if front_refused else "Something’s wrong. I’m going back to my post."
             if route == "front" and heard_from.has("guard"): return "It was a personal call. The rest is between Inez and me."
-            return "I’m on the door until relief. The councillor’s official car has its own entrance."
+            return "Popovic signed for the original this morning. If his driver calls, I send him round to the service entrance."
         "clerk":
-            if tray: return "I was wondering where our tray had gone. Leave it on my counter."
+            if tray: return "There’s our tray. Leave it here, beside the blue copy. Popovic signed for the original this morning."
             if phase == "safe" and carbon_filed and not docket_corrected:
                 return "Your name’s on the driver’s carbon. Bring back the café tray and I can file a courtesy correction." if returned==0 else "You brought our tray back. Shall I put that fare down as a staff lift?"
             if docket_corrected: return "Staff lift. That’s what the book says now. The driver will still remember you."
-            return "The councillor’s file has a blue copy. My workmate at the loading doors can put it in the driver’s hand."
+            return "Councillor Popovic signed for the original. I keep the blue copy. My workmate at the loading doors can put it in his driver’s hand."
         "porter":
             if heard_from.has("porter"): return "A docket from " + name_of("clerk").get_slice(" ",0) + ". I signed for it. He’ll get his car."
             return "Blue copies go round the back. Even after the public counter shuts."
         "driver":
             if heard_from.get("driver","") == "porter": return "Dispatch wants a stop at the side entrance. Nobody told me who the passenger is meeting."
             if driver_helped: return "That’ll see me to payday, and the garage off my back. Don’t tell me who’s waiting in that yard."
-            if scout_evidence.get("driver", {}).has("listen"): return "My wages haven’t come through. Get the garage off my back and I can wait at the bay."
-            return "I’m here for the councillor. When he comes down, we go."
+            if scout_evidence.get("driver", {}).has("listen"): return "Popovic keeps the file with him. Get the garage off my back and I can pick him up at the bay."
+            return "I drive Councillor Popovic. He keeps the file with him at Records. I call up when his car is wanted."
         "councillor":
             if phase == "meet": return "Those are your faces in this folder. Security made a second request. If I come with you, the original comes too."
+            if phase == "escort" and route == "office": return "I have the original. All right. I’m coming."
             if phase == "escort": return "Keep the car where I can see it. I’m bringing the original."
             if phase == "safe": return "The film is in the folder. We can talk here."
-            return "File enquiries go through the registry. I have another appointment."
+            return "The original is here with me. Security asked for it. If you want to see it, speak to the registry."
         "car": return "The rear seat is clear. The engine is running."
     return ""
 
@@ -254,11 +273,12 @@ func act(id, choice, agent):
             else:
                 front_method = "pay"
                 balance -= 2
+            visit_terms = visits[front_method].duplicate()
             start_route("front","waitress")
             targets["guard"] = L.ANCHORS.cafe_call
-            if front_method == "pressure": remember("Inez made the call under threat. Arthur has left his door to see her.")
+            if front_method == "pressure": remember("Inez rang Arthur. She kept her voice low until the line went quiet.")
             elif front_method == "help": remember("Her Bureau loan is cleared. Inez called Arthur herself.")
-            else: remember("Inez took the money and rang Arthur. He left the public door.")
+            else: remember("Inez took the money and rang Arthur at the Records door.")
         "relay":
             if not connect_roles("clerk","porter","workmate"): return false
             start_route("dispatch","clerk")
@@ -278,12 +298,16 @@ func act(id, choice, agent):
         "correct":
             docket_corrected = true
             remember("Dispatch filed the fare as a staff lift. Only the driver remembers the original booking.")
-        "escort":
+        "take","escort":
+            if choice == "take": route = "office"
             phase = "escort"
             escort = agent
             targets.erase("councillor")
-            if route == "front" and not heard_from.has("councillor"): heard_request("councillor", "cell")
-            remember("Popovic brought the original. He’ll follow " + L.CREW[agent] + " to the car.")
+            if route in ["office","front"] and not heard_from.has("councillor"): heard_request("councillor", "cell")
+            if choice == "take":
+                if "councillor" not in known: known.append("councillor")
+                remember("Popovic and the original are in the Enforcer’s custody. He has seen the Enforcer’s face.")
+            else: remember("Popovic brought the original. He’ll follow " + L.CREW[agent] + " to the car.")
         "leave":
             phase = "safe"
             targets["councillor"] = L.ANCHORS.car
@@ -291,9 +315,10 @@ func act(id, choice, agent):
     return true
 
 func start_route(kind, who):
+    targets.erase("councillor")
     phase = "relay"
     route = kind
-    known.append(who)
+    if who not in known: known.append(who)
     heard_request(who, "cell")
     leg = 0
 
@@ -305,29 +330,33 @@ func send_councillor():
 
 func arrived(who):
     if not targets.has(who): return
+    var reached = targets[who]
     targets.erase(who)
-    if who == "guard" and route == "front":
-        if leg == 0 and phase == "relay":
+    if who == "guard" and front_method != "":
+        if reached.is_equal_approx(L.ANCHORS.cafe_call):
+            post_staffed = false
             heard_request("guard", "waitress")
-            leg = 1
-            targets.councillor = L.ANCHORS.reading
-            if front_method == "pressure":
-                guard_leaves_at = clock + DATA.data.pressed_stay
+            if route == "front" and phase == "relay" and leg == 0:
+                leg = 1
+                targets.councillor = L.ANCHORS.reading
+            guard_leaves_at = clock + visit_terms.get("stay_seconds", visits.pay.stay_seconds)
+            if visit_terms.get("on_return") == "withdraw":
                 remember("Inez warned Arthur that somebody knows about them. The reading room is clear while he is away.")
             else:
-                guard_leaves_at = clock + DATA.data.lover_stay
                 remember("Arthur answered Inez’s call and stayed beside her. His post at the public door is empty.")
-        elif front_method == "pressure" and phase in ["relay", "meet"]:
-            front_refused = true
-            route = ""
-            leg = 0
-            phase = "open"
-            targets.councillor = L.ANCHORS.late
-            remember("Arthur got back to his post and sent Popovic to dispatch. His official driver can still reach him.")
-        elif front_method == "legacy" and phase == "relay" and leg == 1 and not targets.has("councillor"):
-            # A saved visit from before the guard could stay beside Inez.
-            heard_request("councillor", "guard")
-            send_councillor()
+        else:
+            post_staffed = true
+            if visit_terms.get("on_return") == "withdraw":
+                front_refused = true
+                if route == "front" and phase in ["relay", "meet"]:
+                    route = ""
+                    leg = 0
+                    phase = "open"
+                    targets.councillor = L.ANCHORS.councillor
+                    remember("Arthur closed the reading-room wicket. Popovic is back at his desk. The motor pool still takes calls.")
+            elif front_method == "legacy" and route == "front" and phase == "relay" and leg == 1 and not targets.has("councillor"):
+                heard_request("councillor", "guard")
+                send_councillor()
         return
     if phase != "relay": return
     if who == "clerk" and route == "dispatch" and leg == 0:
@@ -343,7 +372,7 @@ func arrived(who):
     elif who == "councillor" and (leg == 2 or (route == "front" and leg == 1)):
         leg = 2
         phase = "meet"
-        if route == "front" and front_method == "pressure": remember("Popovic is at the reading-room counter. Arthur has not returned yet.")
+        if route == "front" and visit_terms.get("on_return") == "withdraw": remember("Popovic is at the reading-room counter. Arthur has not returned yet.")
         elif route == "front": remember("Popovic has his file at the reading-room counter. Arthur left his post to see Inez.")
         else: remember("Popovic has his folder at the loading bay. Speak to him when you’re ready.")
 
@@ -355,17 +384,24 @@ func advance(delta):
         remember("Arthur left Inez at the café and is heading back to the Records door.")
     if clock >= SHIFT and not shift_passed:
         shift_passed = true
-        if phase == "open":
-            targets.councillor = L.ANCHORS.late
-            remember("The office chime sounds. Popovic has taken his file to dispatch. His driver still takes calls.")
+
+func escort_down(replacement):
+    if route != "office":
+        escort = replacement
+        return
+    phase = "open"
+    route = ""
+    leg = 0
+    targets.councillor = L.ANCHORS.councillor
+    remember("The Enforcer went down. Popovic is taking the original back to Records.")
 
 func state():
     var goals = {}
     for id in targets:
         goals[id] = [targets[id].x,targets[id].y]
-    return {"phase":phase,"clock":clock,"crossing":crossing.state(),"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
-        "shift_passed":shift_passed,"known":known.duplicate(),"met":met.duplicate(),"heard_from":heard_from.duplicate(),
-        "scout_evidence":scout_evidence.duplicate(true),"sightings":sightings.duplicate(true),"front_method":front_method,"front_refused":front_refused,"guard_leaves_at":guard_leaves_at,"driver_helped":driver_helped,
+    return {"incident_version":2,"phase":phase,"clock":clock,"crossing":crossing.state(),"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
+        "shift_passed":shift_passed,"post_staffed":post_staffed,"known":known.duplicate(),"met":met.duplicate(),"heard_from":heard_from.duplicate(),
+        "scout_evidence":scout_evidence.duplicate(true),"sightings":sightings.duplicate(true),"front_method":front_method,"visit_terms":visit_terms.duplicate(),"front_refused":front_refused,"guard_leaves_at":guard_leaves_at,"driver_helped":driver_helped,
         "held":held.duplicate(),"entrance_lamps_on":entrance_lamps_on,"service_patrol":service_patrol,"recorded_at":recorded_at.duplicate(),"history":history.duplicate(),"note":note,"targets":goals,"escort":escort,"carbon_filed":carbon_filed,"docket_corrected":docket_corrected,"unread":unread.duplicate(),"statements":statements.duplicate()}
 
 func restore(s):
@@ -385,7 +421,9 @@ func restore(s):
     unread = s.get("unread",[]).duplicate()
     statements = s.get("statements",{}).duplicate()
     front_method = s.get("front_method", "legacy" if route == "front" else "")
+    visit_terms = s.get("visit_terms", visits.get(front_method, {})).duplicate()
     front_refused = s.get("front_refused", false)
+    post_staffed = s.get("post_staffed", true)
     guard_leaves_at = s.get("guard_leaves_at", -1.)
     sightings.clear()
     var saved_sightings = s.get("sightings", {})

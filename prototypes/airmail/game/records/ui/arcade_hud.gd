@@ -228,9 +228,9 @@ func objective_data():
                 return [("Bring the Fixer to " if g.fire.alive("1") else "Speak with ")+called,id]
         for id in nearby:
             if ui.survey.echoes.has(id): return ["Watch the café terrace" if id=="waitress" else "Watch the official pickup",id]
-        if not nearby.is_empty() and not m.front_refused: return ["Find a lead on Popovic","survey"]
+        if not nearby.is_empty() and not m.front_refused: return ["Follow a lead on Popovic" if m.handover_discovered() else "Scout the square","survey"]
     if m.front_refused and g.fire.alive("driver"): return ["Find Popovic’s driver","driver"]
-    if m.shift_passed or not g.fire.alive("waitress"):
+    if m.front_refused or not g.fire.alive("waitress"):
         if g.fire.alive("clerk"): return ["Speak to dispatch","clerk"]
         if g.fire.alive("driver"): return ["Find the motor pool driver","driver"]
         return ["Check street leads",""]

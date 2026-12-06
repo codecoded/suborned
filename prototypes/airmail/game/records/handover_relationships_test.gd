@@ -114,7 +114,7 @@ func run(t):
     t.expect(pressured.targets.has("guard"), "A warning sends Arthur back after five seconds")
     pressured.arrived("guard")
     t.expect(pressured.phase == "open" and pressured.front_refused and not has_reply(pressured,"waitress","front"), "Arthur's return closes the pressured introduction")
-    t.expect(pressured.public_admission() and has_reply(pressured, "driver", "direct") and has_reply(pressured, "clerk", "relay"), "The public room has an exit and both pickup paths survive its missed meeting")
+    t.expect(not pressured.public_admission() and has_reply(pressured, "driver", "direct") and has_reply(pressured, "clerk", "relay"), "Arthur closes his wicket and both pickup paths survive the missed meeting")
     pressured.advance(Mission.SHIFT + 100.)
     t.expect(pressured.act("driver","direct",1) and pressured.route == "driver", "The shift clock cannot expire the alternate pickup")
 
@@ -129,3 +129,20 @@ func run(t):
     restored.restore(older)
     restored.arrived("guard")
     t.expect(restored.targets.has("councillor") and restored.scout_evidence.is_empty(), "An in-progress earlier save keeps its introduction without fabricated discoveries")
+
+    var edited = Mission.new()
+    edited.visits = edited.visits.duplicate(true)
+    edited.visits.pressure = {"relationship":"workmate", "stay_seconds":8.5, "on_return":"admit"}
+    edited.read_lead("waitress","listen",1)
+    t.expect(not edited.act("waitress","pressure",1), "An authored relationship must exist between the two actual people")
+    edited.visits.pressure.relationship = "lover"
+    edited.act("waitress","pressure",1)
+    var pinned = Mission.new()
+    pinned.restore(JSON.parse_string(JSON.stringify(edited.state())))
+    pinned.arrived("guard")
+    pinned.advance(8.)
+    t.expect(not pinned.targets.has("guard"), "A visit already agreed keeps its authored duration across a save and rule change")
+    pinned.advance(.5)
+    pinned.arrived("guard")
+    pinned.arrived("councillor")
+    t.expect(pinned.phase == "meet" and pinned.public_admission() and not pinned.front_refused, "The authored return outcome controls the meeting independently of the approach's name")

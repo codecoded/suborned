@@ -42,8 +42,8 @@ func setup(city):
     update_visibility()
     redraw()
     open_requested_outlook()
-    if game.mission.met.is_empty():
-        hud.message("Popovic is taking a file on your cell to Security. Reach him alive.", 7.)
+    if game.mission.file_ids().is_empty() and not game.mission.handover_discovered():
+        hud.message("The café terrace overlooks Records. Select the Scout and pulse to find a voice.", 7.)
 
 func update_visibility():
     drone.show_over_street(not (journal.visible or rail_map.visible or dialogue.visible or orders.visible))

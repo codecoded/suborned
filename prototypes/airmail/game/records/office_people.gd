@@ -150,6 +150,8 @@ func safe_spawn(at,claimed=[]):
 
 func walk(id,goal,dst=0,preferred=-1,centre=null):
     var levels = nav.levels
+    if dst == 0 and id.is_valid_int() and not nav.reading_admitted and nav.past_wicket(goal):
+        if not on_ground(id) or not nav.past_wicket(point(nodes[id])): return false
     if dst>0:
         if not levels.contains(goal,dst): return false
         goal=levels.safe_floor(goal,dst)
@@ -177,6 +179,15 @@ func walk(id,goal,dst=0,preferred=-1,centre=null):
     goal_layers[id]=dst
     animate(id,"walk")
     return true
+
+func follow_escort(id):
+    if trips.has(id): return
+    var anchor = point(nodes[id])
+    if anchor.distance_squared_to(nav.ANCHORS.car) < 5.75: anchor = nav.ANCHORS.car
+    var level = int(layers[id])
+    if layers.councillor == level and anchor.distance_to(point(nodes.councillor)) <= 1.5: return
+    if not aims.has("councillor") or aims.councillor.distance_to(anchor) > 1.1 or goal_layers.get("councillor",0) != level:
+        walk("councillor",anchor,level)
 
 func yield_if_idle(id,game,dt):
     if not id.is_valid_int() or not on_ground(id) or not game.fire.alive(id): return
@@ -229,6 +240,10 @@ func move_actors(dt,game):
             var delta = next-at
             var proposed = at.move_toward(next,remaining)
             if ground:
+                if id.is_valid_int() and not nav.reading_admitted and nav.past_wicket(proposed) and not nav.past_wicket(at):
+                    path.clear()
+                    trips.erase(id)
+                    break
                 if not nav.levels.walk.fixtures.open_span(at,proposed): break
                 var machine_at = machine.nearest(proposed) if machine else null
                 var robot_blocks = machine_at!=null and proposed.distance_squared_to(machine_at)<=at.distance_squared_to(machine_at)

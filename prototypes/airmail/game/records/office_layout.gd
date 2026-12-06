@@ -6,7 +6,7 @@ const Rooms = preload("res://records/office_rooms.gd")
 const ANCHORS = {
     "waitress":Vector2(-74.97,-15.72), "guard":Vector2(.9,-2.0),
     "clerk":Vector2(-16.15,-29.2), "porter":Vector2(12.,-30.),
-    "driver":Vector2(14.1,-9.8), "councillor":Vector2(-1.4,-2.4),
+    "driver":Vector2(14.1,-9.8), "councillor":Vector2(-.65,-4.45),
     "car":Vector2(-55.5,2.65), "public":Vector2(-.7,-1.2), "cafe_call":Vector2(-73.1,-15.),
     "side":Vector2(13.15,-13.), "late":Vector2(-15.1,-30.6), "reading":Vector2(-.7,-8.85),
     "rack":Vector2(-16.15,-29.2), "well":Vector2(-53.,-15.)
@@ -25,9 +25,11 @@ var rooms = Rooms.new()
 var levels = preload("res://roadkit/levels.gd").new()
 var gate_open = false
 var reading_open = false
+var reading_admitted = false
 var controls = {}
 
 static func point(v): return Vector2(v[0],v[1])
+static func past_wicket(at): return READING_ROOM.has_point(at) and not VESTIBULE.has_point(at)
 static func rect(v): return Rect2(v[0],v[1],v[2],v[3])
 static func place(v,y=0.): return Vector3(v[0],y,v[1])
 static func floor_height(at: Vector2) -> float:

@@ -4,6 +4,8 @@ func check_routes(t):
     var g=t.g
     var nav=g.nav
     var changed=nav.levels.walk.fixtures
+    # The final representable point below this patch's top edge still belongs to its last row.
+    t.expect(changed.blocked(Vector2(-64.93751,5.4999995)) == changed.blocked(Vector2(-64.96,5.47)), "A robot sampling a footprint edge reads the last baked pixel")
     var old_waitress=Vector2(-75.65,-16.)
     var table=g.L.HARBOUR.data.cafeTables[0]
     var chair=table.chairs[0]

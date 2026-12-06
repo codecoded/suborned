@@ -2,6 +2,7 @@ extends Node3D
 
 const L = preload("res://records/office_layout.gd")
 const Mission = preload("res://records/office_mission.gd")
+const Access = preload("res://records/office_access.gd")
 const World = preload("res://records/office_set.gd")
 const People = preload("res://records/office_people.gd")
 const Interface = preload("res://records/office_ui.gd")
@@ -265,19 +266,19 @@ func choose(id,verb):
         ui.talk(id)
     elif mission.act(id,verb,active):
         ui.close_talk()
-        last_goals.clear()
+        for who in last_goals.keys():
+            if mission.targets.has(who): continue
+            people.paths[who] = PackedVector2Array()
+            people.aims.erase(who)
+            people.animate(who,"idle")
+            last_goals.erase(who)
         sync_goals()
         ui.redraw()
         save_game()
 
-func sync_access():
+func sync_access(saved = Access.EMPTY):
     world.streets.cabinet.sync(mission)
-    var motor_open = mission.route in ["dispatch","driver"] and mission.leg >= 2
-    nav.open_motor_gate(motor_open)
-    var admit = mission.public_admission()
-    if nav.reading_open != admit:
-        nav.open_reading_room(admit)
-        world.set_public_admission(admit)
+    Access.sync(self, saved)
 
 func sync_goals():
     sync_access()
@@ -286,16 +287,8 @@ func sync_goals():
         var target = mission.targets[id]
         if last_goals.get(id) != target or not people.aims.has(id):
             if people.walk(id,target): last_goals[id] = target
-    if mission.phase == "escort":
-        var anchor = people.point(people.nodes[str(int(mission.escort))])
-        var at = location("councillor")
-        if anchor.distance_squared_to(L.ANCHORS.car) < 5.75:
-            anchor = L.ANCHORS.car
-        var escort_id = str(int(mission.escort))
-        var floor_level = int(people.layers[escort_id])
-        if people.trips.has(escort_id): return
-        if (anchor.distance_to(at)>1.5 or people.layers.councillor!=floor_level) and (not people.aims.has("councillor") or people.aims.councillor.distance_to(anchor)>1.1 or people.goal_layers.get("councillor",0)!=floor_level):
-            people.walk("councillor",anchor,floor_level)
+    if mission.phase == "escort" and fire.alive("councillor"):
+        people.follow_escort(str(int(mission.escort)))
 
 func advance(dt):
     var before_phase = mission.phase
@@ -429,8 +422,10 @@ func apply_snapshot(data):
     ui.drone.recall()
     cancel_talk()
     world.streets.cabinet.service.reset()
+    data = Access.migrate(data)
     mission.restore(data.story)
-    sync_access()
+    last_goals.clear()
+    sync_access(data)
     var previous = int(data.get("layout",1))
     var old_layout = previous < 3
     if old_layout:

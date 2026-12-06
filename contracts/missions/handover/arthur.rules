@@ -1,0 +1,5 @@
+# Inez calls Arthur. The visit starts when he reaches her at the café.
+# Each outcome takes effect when Arthur physically returns to Records.
+help      via lover for v:lover-stay-s          -> keep meeting
+pay       via lover for v:lover-stay-s          -> keep meeting
+pressure  via lover for v:summon-pressed-stay-s -> close wicket

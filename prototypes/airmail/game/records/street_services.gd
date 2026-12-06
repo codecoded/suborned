@@ -64,5 +64,5 @@ static func words(id,story):
     if story.phase=="safe" and story.carbon_filed and not story.docket_corrected:
         return "LATE EDITION   •   Records opens an inquiry into an unscheduled pickup at Fountain Quay."
     if story.phase=="safe": return "EVENING EDITION   •   Harbour's evening trains are running. The Records night desk has opened."
-    if story.shift_passed: return "LATE EDITION   •   The public shift is over. Dispatch will still take a collection docket at the loading doors."
+    if story.shift_passed: return "LATE EDITION   •   Evening trains are running. Dispatch keeps a clerk at the loading doors."
     return "STAFF NOTICES   •   Dispatch returns a dollar for every lunch tray brought back from the Records café."

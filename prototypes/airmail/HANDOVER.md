@@ -4,7 +4,7 @@
 
 **Scout drone.** Press **V** with the Scout or cell selected. The upper-right receiver shows the drone’s live first-person view in amber phosphor. Steer with WASD, drag or use the arrow keys to look, and use Q/E for height. R pulses for a visible contact and files the sighting. The link reaches 32 metres from the Scout. Choose **Enlarge** (F) for a closer view. Select another agent to leave the drone hovering while you give orders, then click the picture to fly again. Moving the Scout recalls the drone. V recalls it manually. On touchscreens, drag the left and right halves of the receiver to fly and look. [Open the Scout receiver](https://harbour-gardens.suborned-controls.pages.dev/?drone=1)
 
-Bring Councillor Uros Popovic and his original file to the cell's car. The corner café opens onto Fountain Square. Walk around the fountain, cross Orbit Walk at the signal studs and take the public steps or the service entrance to Records. The café and Records doors are 75 metres apart. When the office chimes, Popovic takes his file round to dispatch. You can still arrange the handover and leave with him.
+The corner café opens onto Fountain Square. Across Orbit Walk, Councillor Uros Popovic has the original file at the Civic Records counter. Explore as long as you like. You can discover the Handover through people at the café, dispatch or the motor pool, or walk into reception yourself. The office chime marks the change of shift. Popovic moves when somebody sets a meeting in motion.
 
 Click the opening objective to select the Scout. Pulse near the café or the official pickup to mark nearby voices. A clear sighting of the waitress, the Records guard or the driver opens a portrait in the journal. Their role and last sighting are enough to find them again. A conversation can give you their name.
 
@@ -18,9 +18,10 @@ The sound follows the action. The café bell marks an arrival, the street drops 
 
 | First contact | What happens in the street | What the cell leaves behind |
 | --- | --- | --- |
-| Inez at the café | Inez confides in Milena about her Bureau debt and her relationship with Arthur. Help her for $1 or have the Fixer use their secret. A direct $2 payment is also possible. | Arthur hears the call from Inez. Under pressure she warns him. If he gets back to his post first, he sends Popovic on and the pickup leads stay open. |
+| Inez at the café | Inez confides in Milena about her Bureau debt and her relationship with Arthur. Help her for $1 or have the Fixer use their secret. A direct $2 payment is also possible. | Arthur knows who rang him. A friendly introduction stands when he returns. If Inez warns him, he closes the wicket on his return and Popovic goes back to his desk. |
 | Kjersti at dispatch | Kjersti signs a blue docket. Her workmate Cyril carries it to the driver, who calls Popovic to the loading bay. | The driver remembers Cyril. |
 | Aleksander at the car service | Listen to Lukac about his late wages. The Fixer can cover his garage bill for $1. Booking the pickup directly costs $2. | Lukac sees the operative. Paying the garage keeps the passenger name out of dispatch. Booking directly leaves a signed carbon. |
+| Popovic at Records | While Arthur is physically away from his post or incapacitated, the Enforcer can take Popovic into custody. Any operative can escort him if he agrees to come. | Popovic can identify the Enforcer. If the Enforcer goes down, Popovic makes for Records with the original. |
 
 Milena catches Inez looking across the square. Inez says Arthur’s name before Milena says who she means. Milena gives her friend a moment to talk. What the player does with that confidence changes the call Arthur receives. At the motor pool, Lukac has his own reason to bargain and a booking book that can give the cell away. The cast bake checks the relationship records. The journal keeps track of who heard each conversation, whom the cell met and who could identify an operative afterward. [Unity Handover conversations](../../contracts/missions/handover/text.json) · [Harbour cast bake](author/office_cast.py)
 
@@ -44,7 +45,9 @@ Twenty-two exterior lots around Broadcast Works, Sunset Lido and Zephyr Hall dra
 
 Six story residents share Civic Records with the street crowd, skywalk commuters, a postal runner, a hospitality clerk, a freight porter and a patrol robot. The outer districts use their own walking circuits. The Tech can hold or restore the three camera circuits and use the Records cabinet to send the patrol to the dispatch siding. Street traffic yields at the crossings.
 
-This standalone mission reads an offline extract from Harbour's SurrealDB relationship and schedule data. Its Godot code handles dialogue, movement, attribution, gates and the escort. The full Harbour C# simulation runs in a separate native comparison. [Production simulation benchmark](../engine-comparison/harbour/README.md)
+Harbour ships the cast, relationships and published visit rules with the player. Each line in [Arthur’s visit rules](../../contracts/missions/handover/arthur.rules) gives an approach, the relationship it requires, the time Arthur spends at the café and the outcome when he gets back. Durations accept seconds such as `8s` or a shared rulebook value. A saved visit keeps the terms Inez already agreed to.
+
+Run `bun tools/missions/handover/visits.ts --explain` to read your edits in plain English, offline. Use `--apply` to publish all three together to SurrealDB’s `harbour_story` database and the game snapshot. The `--check` option compares the source, database and shipped rules. If you tune the database directly, running the command without an option exports those live terms for playtesting.
 
 These two landmarks test a 60/30/10 palette from the squad camera. Judge the dominant surface, secondary colour and focal accent together as the squad moves. At Sunset Lido the warm stone leads into two blue pools. Tangerine sails mark the public sun deck above them. At Civic Records the lapis arch and brass seal mark the public steps. The same arch appears between the fins of the 118 m archive tower. The entrance board changes when Inez gets Arthur to admit the cell. The gallery pairs each Godot view with its previous build and concept painting. [Sunset Lido and Civic Records](https://records-office.suborned-controls.pages.dev/lido-records/)
 

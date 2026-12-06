@@ -17,7 +17,7 @@ func until(check, label):
 func talk(who,verb):
     g.approach(who)
     if not until(func(): return g.speaker == who,"Cannot reach "+who): return false
-    if not g.mission.choices(who).any(func(c): return c[0] == verb):
+    if not g.mission.choices(who,g.active).any(func(c): return c[0] == verb):
         errors.append("Missing choice "+who+" "+verb)
         return false
     g.choose(who,verb)
@@ -31,7 +31,6 @@ func reset():
     g.last_goals.clear()
     g.vertical.restore_state(g.people,{})
     g.nav.open_motor_gate(false)
-    g.sync_access()
     g.cancel_talk()
     g.active = 1
     g.all_selected = false
@@ -41,6 +40,7 @@ func reset():
         g.people.nodes[key].position = g.people.place(at)
         g.people.paths[key] = PackedVector2Array()
         g.people.aims.erase(key)
+    g.sync_access()
 
 func visit_room(id):
     g.approach(id)
@@ -233,6 +233,7 @@ func wardrobe():
 func run(city):
     g = city
     preload("res://records/handover_relationships_test.gd").new().run(self)
+    preload("res://records/handover_openings_test.gd").new().run(self)
     reset()
     entrance_fittings()
     wardrobe()

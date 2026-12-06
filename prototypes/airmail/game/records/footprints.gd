@@ -12,7 +12,7 @@ func _init():
         var corner = Vector2(source.origin[0], source.origin[1])
         var size = Vector2i(source.size[0], source.size[1])
         var area = Rect2(corner, Vector2(size) * step)
-        var patch = {"area":area, "width":size.x, "bits":Marshalls.base64_to_raw(source.bits)}
+        var patch = {"area":area, "width":size.x, "last_pixel":size-Vector2i.ONE, "bits":Marshalls.base64_to_raw(source.bits)}
         patches.append(patch)
         var low = Vector2i((area.position / SECTOR).floor())
         var high = Vector2i((area.end / SECTOR).floor())
@@ -27,7 +27,8 @@ func blocked(at: Vector2) -> bool:
     if nearby == null: return false
     for patch in nearby:
         if not patch.area.has_point(at): continue
-        var pixel = Vector2i((at-patch.area.position)/step)
+        # Subtracting the origin can round an interior point up to the far edge.
+        var pixel = Vector2i((at-patch.area.position)/step).min(patch.last_pixel)
         var bit = pixel.x + pixel.y*patch.width
         if patch.bits[bit >> 3] & (1 << (bit & 7)): return true
     return false
