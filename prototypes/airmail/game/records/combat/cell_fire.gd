@@ -131,6 +131,7 @@ func issue(target):
     for id in ids:
         if not can_reach(id,target): continue
         if not ordered: g.cancel_talk()
+        g.observations.cancel(int(id))
         g.people.paths[id]=PackedVector2Array()
         g.people.aims.erase(id)
         draw(id,false)

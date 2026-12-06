@@ -40,6 +40,9 @@ func clear_line(a:Vector3,b:Vector3):
         if box.intersects_segment(a,end)!=null: return false
     return true
 
+func sees_person(origin:Vector3, feet:Vector3):
+    return clear_line(origin, feet+Vector3.UP*1.6) or clear_line(origin, feet+Vector3.UP*1.2)
+
 func at_pointer(g,pos,picked = null):
     var origin=g.camera.project_ray_origin(pos)
     var nearest=""

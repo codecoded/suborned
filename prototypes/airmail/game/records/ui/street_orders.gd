@@ -1,8 +1,10 @@
 extends Control
 
 const S = preload("res://records/ui/field_style.gd")
-const ICONS = {"talk":preload("res://records/ui/ask.png"), "file":preload("res://records/ui/papers.png"),
-    "look":preload("res://records/ui/eye_open.png"), "enter":preload("res://records/ui/enter.png"),
+const DIALOGUE = preload("res://records/ui/ask.png")
+const EYE = preload("res://records/ui/eye_open.png")
+const ICONS = {"talk":DIALOGUE, "listen":DIALOGUE, "request":DIALOGUE, "file":preload("res://records/ui/papers.png"),
+    "look":EYE, "watch":EYE, "enter":preload("res://records/ui/enter.png"),
     "fire":preload("res://records/ui/fire.png")}
 var ui
 var target = ""
@@ -36,7 +38,7 @@ func build(owner_ui):
 func title_for(id):
     var g = ui.game
     if id in g.L.Rooms.TITLES: return g.L.Rooms.TITLES[id]
-    if id in g.L.CAST and id not in g.mission.met: return ui.journal.ROLES[id]
+    if id in g.L.CAST: return ui.journal.file_name(id)
     return g.fire.targets.name_for(g, id)
 
 func primary(id):
@@ -63,7 +65,7 @@ func open_target(id, at):
     actions = [primary(id), ["look","Look"]]
     for verb in ["watch","listen"]:
         if ui.survey.eligible(id,verb): actions.append([verb,verb.capitalize()])
-    if id in g.mission.met: actions.append(["file","File"])
+    if g.mission.has_file(id): actions.append(["file","File"])
     if g.mission.crossing.can_send(g,id): actions.append(["request","Favour"])
     var first = actions[0][0]
     var actor = "Tech" if first=="operate" else g.L.CREW[g.active]
@@ -72,7 +74,7 @@ func open_target(id, at):
     subject.text = title_for(id)
     for i in actions.size():
         var pair = actions[i]
-        var icon = ICONS.talk if pair[0]=="request" else ICONS.get(pair[0],ICONS.enter)
+        var icon = ICONS.get(pair[0],ICONS.enter)
         var b = S.field_button(options,"%d  %s" % [i+1,pair[1]],icon,activate.bind(i))
         if i==0: b.add_theme_stylebox_override("normal",S.instrument(true))
         if pair[0]=="operate": b.disabled = not g.fire.alive("2")

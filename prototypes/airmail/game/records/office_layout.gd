@@ -44,7 +44,7 @@ static func floor_height(at: Vector2) -> float:
 func _init():
     nav=levels.walk.grid(HARBOUR.data.regions[0],0)
     var plan=PLAN.data
-    controls={"cabinet":point(HARBOUR.data.controlCabinet.stand),"bay_panel":point(plan.bayStand),"square_panel":point(plan.squareMast)+Vector2.RIGHT}
+    controls={"cabinet":point(HARBOUR.data.controlCabinet.stand),"bay_panel":point(plan.bayStand),"square_panel":point(HARBOUR.data.squareMast)+Vector2.RIGHT}
     # Only mission interiors and their operable thresholds extend the surveyed street.
     refresh(Rect2i(-172,-51,43,55))
     refresh(Rect2i(-39,-70,17,22))
@@ -169,3 +169,15 @@ func restore_fixture_goal(at: Vector2) -> Vector2:
     if at.distance_to(Vector2(14.45,-13.))<.12: return ANCHORS.side
     if at.distance_to(Vector2(-55.5,3.05))<.12: return ANCHORS.car
     return restore_point(at) if levels.walk.fixtures.blocked(at) else at
+
+func migrate_point(at: Vector2, version: int) -> Vector2:
+    const PREVIOUS = {"clerk":Vector2(-10.1,-8.7),"porter":Vector2(9.6,-12.2),
+        "side":Vector2(11.4,-8.0),"late":Vector2(-10.8,-12.2)}
+    const FORECOURT = {"waitress":Vector2(-10.6,4.3),"cafe_call":Vector2(-9.45,4.3),"clerk":Vector2(-14.65,-9.),
+        "porter":Vector2(15.,-19.2),"driver":Vector2(13.7,.8),"car":Vector2(-1.8,9.5),"side":Vector2(14.45,-9.3),"late":Vector2(-14.3,-23.)}
+    for key in FORECOURT:
+        if at.distance_squared_to(FORECOURT[key]) < .012: return ANCHORS[key]
+    if version > 1: return restore_point(at)
+    for key in PREVIOUS:
+        if at.distance_squared_to(PREVIOUS[key]) < .01: return ANCHORS[key]
+    return restore_point(at)

@@ -10,6 +10,7 @@ import { createSkytrain } from "./skytrain-service.js";
 import { carriagePitch, forecourtBeds } from "./skytrain-route.js";
 import { localTowers, skylineSites } from "./tower-sites.js";
 import { cafeMass, diningApron, tables, cafeBorder, edgeLights, patioBeds } from "./cafe-plan.js";
+import { cafeSightBoxes } from "./corner-cafe.js";
 import { cropAisle, gardenBeds } from "./orbit-plan.js";
 import { surveyBounds } from "./survey-camera.js";
 import { outlooks } from "./landmark-views.js";
@@ -113,6 +114,10 @@ export function writeLayout(path) {
         masses, controlCabinet: civic.controlCabinet,
         ticketHall,
         cafe: cafeMass,
+        cafeSightBoxes: cafeSightBoxes(cafeMass),
+        // The Harbour café wraps around the Unity mast site. Keep its base
+        // outside the terrace inlay at the same street frontage.
+        squareMast: [Math.max(office.squareMast[0], diningApron.center[0] + diningApron.width/2 + .55), office.squareMast[1]],
         cafeTables: tables,
         paving: {
             bounds: [-92, -50, 200, 96],

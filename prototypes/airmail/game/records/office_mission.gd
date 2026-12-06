@@ -17,6 +17,7 @@ var unread = []
 var statements = {}
 var heard_from = {}
 var scout_evidence = {}
+var sightings = {}
 var front_method = ""
 var front_refused = false
 var guard_leaves_at = -1.
@@ -75,8 +76,23 @@ func record_words(id, words):
         statements[id] = words
         mark_changed(id)
 
+func record_sighting(id, at):
+    if id not in DATA.data.scout_reads: return
+    var first = not has_file(id)
+    sightings[id] = [at.x, at.y, at.z]
+    if first: mark_changed(id)
+
+func has_file(id):
+    return id in met or sightings.has(id) or scout_evidence.has(id)
+
+func file_ids():
+    var ids = met.duplicate()
+    for id in DATA.data.scout_reads:
+        if has_file(id) and id not in ids: ids.append(id)
+    return ids
+
 func mark_changed(id):
-    if id in met and id not in unread: unread.append(id)
+    if has_file(id) and id not in unread: unread.append(id)
 
 func heard_request(recipient, source):
     heard_from[recipient] = source
@@ -86,11 +102,11 @@ func heard_request(recipient, source):
 func lead_range(verb, agent) -> float:
     if agent < 0 or agent >= L.CREW.size(): return 0.
     if verb == "watch": return DATA.data.watch_reach[agent]
-    if verb == "listen" and agent == 0: return DATA.data.listen_reach
+    if verb == "listen": return DATA.data.listen_reach
     return 0.
 
 func can_read_lead(role, verb, agent) -> bool:
-    return DATA.data.scout_reads.has(role) and lead_range(verb, agent) > 0. and role not in heard_from and not scout_evidence.get(role, {}).has(verb)
+    return lead_range(verb, agent) > 0. and DATA.data.scout_reads.get(role, {}).has(verb) and role not in heard_from and not scout_evidence.get(role, {}).has(verb)
 
 func lead_lines(role) -> Array:
     var lines = []
@@ -349,7 +365,7 @@ func state():
         goals[id] = [targets[id].x,targets[id].y]
     return {"phase":phase,"clock":clock,"crossing":crossing.state(),"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
         "shift_passed":shift_passed,"known":known.duplicate(),"met":met.duplicate(),"heard_from":heard_from.duplicate(),
-        "scout_evidence":scout_evidence.duplicate(true),"front_method":front_method,"front_refused":front_refused,"guard_leaves_at":guard_leaves_at,"driver_helped":driver_helped,
+        "scout_evidence":scout_evidence.duplicate(true),"sightings":sightings.duplicate(true),"front_method":front_method,"front_refused":front_refused,"guard_leaves_at":guard_leaves_at,"driver_helped":driver_helped,
         "held":held.duplicate(),"entrance_lamps_on":entrance_lamps_on,"service_patrol":service_patrol,"recorded_at":recorded_at.duplicate(),"history":history.duplicate(),"note":note,"targets":goals,"escort":escort,"carbon_filed":carbon_filed,"docket_corrected":docket_corrected,"unread":unread.duplicate(),"statements":statements.duplicate()}
 
 func restore(s):
@@ -371,12 +387,19 @@ func restore(s):
     front_method = s.get("front_method", "legacy" if route == "front" else "")
     front_refused = s.get("front_refused", false)
     guard_leaves_at = s.get("guard_leaves_at", -1.)
+    sightings.clear()
+    var saved_sightings = s.get("sightings", {})
+    if saved_sightings is Dictionary:
+        for role in DATA.data.scout_reads:
+            var at = saved_sightings.get(role)
+            if at is Array and at.size() == 3 and at.all(func(v): return (v is float or v is int) and is_finite(v)):
+                sightings[role] = at.duplicate()
     scout_evidence.clear()
     for role in DATA.data.scout_reads:
         var saved = s.get("scout_evidence", {}).get(role)
         if saved is Dictionary:
             for verb in ["watch", "listen"]:
-                if saved.has(verb):
+                if saved.has(verb) and DATA.data.scout_reads[role].has(verb):
                     if not scout_evidence.has(role): scout_evidence[role] = {}
                     scout_evidence[role][verb] = DATA.data.scout_reads[role][verb]
     targets.clear()

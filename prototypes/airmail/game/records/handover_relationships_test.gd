@@ -55,7 +55,9 @@ func run(t):
     var lead = Mission.new()
     t.expect(lead.lead_range("watch", 0) == 30 and lead.lead_range("watch", 3) == 3 and lead.lead_range("listen", 0) == 5, "Scout study and city use the Unity verb ranges")
     t.expect(lead.connect_roles("waitress", "guard", "lover") and not lead.connect_roles("waitress", "guard", "workmate"), "The opening depends on the cast's actual lover edge")
-    t.expect(not lead.read_lead("waitress", "listen", 1) and not has_reply(lead, "waitress", "pressure"), "The Fixer cannot hear or threaten an undiscovered confidence")
+    t.expect(not has_reply(lead, "waitress", "pressure") and not lead.can_read_lead("guard","listen",1), "A uniform offers a Watch and no invented conversation")
+    for agent in 4:
+        t.expect(lead.can_read_lead("waitress","listen",agent) and lead.lead_range("listen",agent) == 5, "Every operative can hear an exchange on the street")
     t.expect(lead.read_lead("waitress", "watch", 2) and not has_reply(lead, "waitress", "pressure"), "The routine is public but says nothing about the affair")
     t.expect(lead.read_lead("waitress", "listen", 0) and lead.read_lead("driver", "listen", 0), "Each capstone route has its own hearable lead")
     var entries = lead.history.size()

@@ -81,11 +81,11 @@ func layout():
 
 func card_width():
     if narrow: return 140.
-    return 370. if ui.game.mission.met.size() <= 2 else 254.
+    return 370. if ui.game.mission.file_ids().size() <= 2 else 254.
 
 func open():
     show()
-    browse("People" if not ui.game.mission.met.is_empty() else "Leads")
+    browse("People" if not ui.game.mission.file_ids().is_empty() else "Leads")
 
 func browse(tab):
     section = tab
@@ -101,7 +101,7 @@ func back():
     else: ui.toggle_journal()
 
 func read_file(id):
-    if id not in ui.game.mission.met: return
+    if not ui.game.mission.has_file(id): return
     show()
     section = "People"
     contact = ""
@@ -114,7 +114,7 @@ func read_file(id):
 
 func stamp():
     var m = ui.game.mission
-    return str([m.phase, m.leg, m.balance, m.met, m.unread, m.heard_from, m.history, m.scout_evidence,
+    return str([m.phase, m.leg, m.balance, m.met, m.unread, m.heard_from, m.history, m.scout_evidence, m.sightings,
         m.known, m.driver_helped, m.front_method, m.front_refused, m.tray, m.recorded_at, m.shift_passed,
         m.crossing.via, m.crossing.active_passage(), m.crossing.witnesses])
 
@@ -127,7 +127,8 @@ func refresh():
     revision = stamp()
     layout()
     mast_title.text = {"People":"Contacts", "Leads":"Street leads", "Requests":"Requests", "Log":"Shift log"}[section]
-    footer.text = "%d %s     /     %d NEW" % [m.met.size(),"CONTACT" if m.met.size()==1 else "CONTACTS",m.unread.size()]
+    var count = m.file_ids().size()
+    footer.text = "%d %s     /     %d NEW" % [count,"CONTACT" if count==1 else "CONTACTS",m.unread.size()]
     account.text = ui.time.text+"    /    $"+str(m.balance)
     for i in TABS.size():
         var b = tabs.get_child(i)
@@ -158,9 +159,10 @@ func copy_line(parent, words, small = false):
 
 func people():
     var m = ui.game.mission
-    if m.met.is_empty():
+    var files = m.file_ids()
+    if files.is_empty():
         heading("The first contact")
-        copy_line(body,"Meet someone in Harbour to put a face to a name.")
+        copy_line(body,"Scout the street or meet someone to open their file.")
         S.button(body,"Street leads  →",browse.bind("Leads"))
         return
     grid = GridContainer.new()
@@ -169,10 +171,10 @@ func people():
     grid.add_theme_constant_override("v_separation",10)
     body.add_child(grid)
     var ordered = m.unread.duplicate()
-    for id in m.met:
+    for id in files:
         if id not in ordered: ordered.append(id)
     for id in ordered:
-        if id not in m.met or id not in ROLES: continue
+        if id not in files or id not in ROLES: continue
         var card = S.button(grid,"",read_file.bind(id),true)
         var w = card_width()-12.
         var h = mini(208,roundi(w*.84))
@@ -180,13 +182,14 @@ func people():
         var rollover = S.plate(Color("#41434b"),S.GOLD,4)
         card.add_theme_stylebox_override("hover",rollover)
         card.add_theme_stylebox_override("pressed",rollover)
-        card.tooltip_text = "Open "+m.name_of(id)+"’s file"
+        var name_on_file = file_name(id)
+        card.tooltip_text = "Open file · "+name_on_file
         card.accessibility_name = card.tooltip_text
         var thumbnail = S.photo(card,S.portrait(id),Vector2(w-4,h))
         thumbnail.position = Vector2(2,2)
-        var name_line = S.type_line(card,m.name_of(id),16 if narrow else 21,S.TEXT,S.HEAVY)
+        var name_line = S.type_line(card,name_on_file,16 if narrow else 21,S.TEXT,S.HEAVY)
         name_line.position = Vector2(7,h+3)
-        var job = S.type_line(card,ROLES[id],12,S.MUTED,S.HEAVY)
+        var job = S.type_line(card,PLACES[id] if name_on_file == ROLES[id] else ROLES[id],12,S.MUTED,S.HEAVY)
         job.position = Vector2(7,h+(30 if narrow else 38))
         if id in m.unread:
             var flag = S.type_line(card," NEW ",12,S.SURFACE,S.HEAVY)
@@ -194,7 +197,16 @@ func people():
             flag.position = Vector2(w-38,3)
 
 func reference(id):
-    return "Your cell" if id == "cell" else (ui.game.mission.name_of(id) if id in ui.game.mission.met or id == "councillor" else ROLES[id])
+    if id == "cell": return "Your cell"
+    return ui.game.mission.name_of(id) if id == "councillor" else file_name(id)
+
+func file_name(id):
+    var m = ui.game.mission
+    if id in m.met: return m.name_of(id)
+    if m.scout_evidence.get(id,{}).has("listen"):
+        return m.name_of(id).get_slice(" ",0) if id == "waitress" else m.name_of(id).split(" ")[-1]
+    if id == "guard" and m.scout_evidence.get("waitress",{}).has("listen"): return m.name_of(id).get_slice(" ",0)
+    return ROLES[id]
 
 func dossier(id):
     var row = HBoxContainer.new()
@@ -208,9 +220,12 @@ func dossier(id):
     row.add_child(notes)
     var m = ui.game.mission
     copy_line(notes,PLACES[id].to_upper(),true)
-    var title = S.type_line(notes,m.name_of(id),24 if narrow else 32,S.TEXT,S.HEAVY)
+    var title = S.type_line(notes,file_name(id),24 if narrow else 32,S.TEXT,S.HEAVY)
     title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    copy_line(notes,ROLES[id])
+    if file_name(id) != ROLES[id]: copy_line(notes,ROLES[id])
+    var evidence = m.scout_evidence.get(id,{})
+    for verb in ["watch","listen"]:
+        if evidence.has(verb): copy_line(notes,evidence[verb],true)
     if m.statements.has(id):
         S.rule(notes)
         copy_line(notes,"“"+m.statements[id]+"”")
@@ -224,8 +239,9 @@ func dossier(id):
     S.button(actions, "‹  People", browse.bind("People"), true)
     var present = ui.game.fire.alive(id) and not (id == "councillor" and m.phase == "safe")
     if present:
-        S.button(actions, "Locate", ui.locate.bind(id), true)
-        S.button(actions, "Walk to meet", ui.go_to.bind(id))
+        var met_person = id in m.met
+        S.button(actions, "Locate" if met_person else ("Show last sighting" if m.sightings.has(id) else "Show usual post"), ui.locate.bind(id,not met_person), true)
+        if met_person: S.button(actions, "Walk to meet", ui.go_to.bind(id))
         if m.crossing.can_send(ui.game, id): S.button(actions, "Ask a favour", compose.bind(id))
     else: copy_line(body, "Safe in the getaway car." if id == "councillor" else "Incapacitated.")
 
@@ -242,21 +258,22 @@ func leads():
     S.rule(body)
     var ids = ["waitress", "clerk", "driver"]
     var m = ui.game.mission
-    for role in ["waitress","driver"]:
+    for role in m.DATA.data.scout_reads:
         var evidence = m.scout_evidence.get(role,{})
         if evidence.is_empty(): continue
         S.type_line(body,PLACES[role],16,S.GOLD,S.HEAVY)
         for verb in ["watch","listen"]:
             if evidence.has(verb): copy_line(body,("Seen  ·  " if verb=="watch" else "Overheard  ·  ")+evidence[verb],true)
+    if m.has_file("guard"): ids.append("guard")
     if m.phase == "meet": ids.push_front("councillor")
     if m.phase == "escort": ids.push_front("car")
     for id in ids:
         var row = HBoxContainer.new()
         body.add_child(row)
-        var words = PLACES[id] + "   ·   " + (m.name_of(id) if id in m.met else ROLES[id])
+        var words = PLACES[id] + "   ·   " + file_name(id)
         var lead = copy_line(row, words)
         lead.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        S.button(row, "Locate", ui.locate.bind(id), true)
+        S.button(row, "Locate", ui.locate.bind(id,id not in m.met and id in m.DATA.data.scout_reads), true)
         var visit = S.button(row, "Visit", ui.go_to.bind(id))
         visit.disabled = not ui.game.fire.alive(id) or ui.game.fire.wiped()
 

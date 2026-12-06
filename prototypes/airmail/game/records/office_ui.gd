@@ -50,6 +50,7 @@ func update_visibility():
 
 func redraw():
     hud.redraw()
+    survey.sync_caption()
     if journal.visible: journal.refresh_if_changed()
 
 func select_field(i):
@@ -115,10 +116,13 @@ func go_to(id):
     game.approach(id)
     redraw()
 
-func locate(id):
+func locate(id, last_sighting = false):
     journal.hide()
     var point: Vector3
-    if game.fire.targets.camera_id(id):
+    if last_sighting:
+        var at = game.mission.sightings.get(id)
+        point = Vector3(at[0],at[1],at[2]) if at is Array else game.people.place(L.ANCHORS[id])
+    elif game.fire.targets.camera_id(id):
         point = game.fire.targets.subject(game,id)
     elif id in game.people.nodes and game.contact_marker(id) == game.location(id):
         point = game.people.nodes[id].global_position

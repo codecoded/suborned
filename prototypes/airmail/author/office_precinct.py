@@ -1,6 +1,7 @@
 """Translate the Unity Harbour plan and Handover block into the Records player's metre frame."""
 
 import json
+import math
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[3]
@@ -104,6 +105,8 @@ cameras = {
     for c in mission["cameras"]
 }
 square_mast = next(t for t in dressing["lamps"]["at"] if "mast" in t)
+watchers = json.loads((root / "sim/data/handover.takedown.json").read_text())
+mast_camera = next(c for c in watchers["watchers"] if c["kind"] == "mast-camera" and c["id"].startswith("street/records-square/"))
 data = {
     "neighbourhood": [
         {
@@ -131,6 +134,8 @@ data = {
     "cabinetStand": points["cabinet"],
     "bayStand": points["panel-pickup"],
     "squareMast": local(square_mast["at"]),
+    "squareOptics": {"yaw": square_mast["yawDeg"], "reach": mast_camera["range"]/100,
+                     "slope": round(math.tan(math.radians(mast_camera["coneDeg"]/2)), 6)},
     "cameras": cameras,
     "patrol": [points[k] for k in ("patrol-a", "patrol-b", "patrol-reroute")],
     "landmarks": flags,

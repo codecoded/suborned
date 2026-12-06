@@ -44,6 +44,38 @@ func position_for(people, role):
     if not people.nav.levels.walk.fixtures.open_span(w.at, partner): return null
     return people.to_global(people.place(w.at))
 
+func listening_state(people, role):
+    if position_for(people, role) == null: return {}
+    var w = people.walkers[SLOTS[role]]
+    return {"at":[w.at.x,w.at.y], "stop":w.stop, "wait":maxf(0.,w.wait)}
+
+func restore_listener_partner(people, role, saved):
+    if not SLOTS.has(role) or saved is not Dictionary: return
+    var coords = saved.get("at")
+    if coords is not Array or coords.size() != 2: return
+    if not (coords[0] is float or coords[0] is int) or not (coords[1] is float or coords[1] is int): return
+    var at = Vector2(coords[0],coords[1])
+    var partner = people.point(people.nodes[role])
+    if not at.is_finite() or at.distance_to(partner) > SPEAKING_DISTANCE: return
+    var slot = SLOTS[role]
+    var occupied = people.pavement.neighbours(slot,at,3.).map(func(body): return body[0])
+    at = people.safe_spawn(at,occupied)
+    if at.distance_to(partner) > SPEAKING_DISTANCE or not people.nav.levels.walk.fixtures.open_span(at,partner): return
+    var w = people.walkers[slot]
+    w.at = at
+    w.prev = at
+    w.stop = clampi(int(saved.get("stop",0)),0,1)
+    w.wait = clampf(float(saved.get("wait",0.)),0.,43.)
+    w.blocked = 0.
+    w.covered = 0.
+    w.blend = 0.
+    var toward = partner-at
+    w.yaw = atan2(toward.x,toward.y)
+    w.facing = w.yaw
+    for key in ["flee_until","flee_route","resume"]: w.erase(key)
+    w.path = people.nav.route(at,w.circuit[w.stop])
+    people.pavement.set_foot(slot,at)
+
 func return_to_work(people, w):
     if not w.has("flee_until") or w.flee_until > people.update_clock: return
     w.erase("flee_until")

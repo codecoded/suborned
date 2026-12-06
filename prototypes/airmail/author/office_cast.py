@@ -22,7 +22,7 @@ locals_ = [p for p in roster.values() if p["key"].startswith(("p-records-office-
 def timetable(p):
     return [{"from": s["from"], "doing": s["doing"], "place": s["place"]} for s in p["stops"]]
 
-# These two entries appear after a completed Scout observation. Take the exchange
+# These entries appear after a completed observation. Take the exchange
 # and cast from the same Handover as Unity, including its matching temperament.
 cafe_scene = next(s for s in text["scenes"]["conversations"]["items"]
                   if s["id"] == "listen-inez" and s["when"]["temperament"] == cast["waitress"]["temperament"])
@@ -55,6 +55,7 @@ def working_at_records(p):
 pickup_clerk = next(p for p in locals_ if p["key"].startswith("p-records-office-")
                     and p["job"] == "clerk" and working_at_records(p))
 scout_reads = {
+    "guard": {"watch": text["targets"]["guard"]["watched"]},
     "waitress": {
         "partner": milena["key"],
         "watch": text["targets"]["waitress"]["watched"],
@@ -80,6 +81,7 @@ for a, b, kind, mutual in [("waitress", "guard", "lover", True), ("guard", "wait
         raise ValueError(f"Handover cast is missing its {kind} link between {a} and {b}")
     ties.append(dict(a=origin, b=target, kind=kind, mutual=mutual))
 out = dict(graph=world["graph"], district=world["digest"], cast=cast, ties=ties, scout_reads=scout_reads,
+           watch_seconds=rules["watch-s"]["v"],
            watch_reach=[rules[f"watch-reach-{agent}-m"]["v"] for agent in ("scout","fixer","tech","enforcer")],
            listen_reach=rules["listen-reach-m"]["v"], lover_stay=rules["lover-stay-s"]["v"],
            pressed_stay=rules["summon-pressed-stay-s"]["v"],

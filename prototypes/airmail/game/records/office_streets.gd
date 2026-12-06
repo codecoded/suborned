@@ -2,6 +2,8 @@ extends RefCounted
 
 var lamps = {}
 var lenses = {}
+var coverage = {}
+const CAMERA_NAMES = {"cabinet":"Records entrance camera","bay_panel":"Pickup camera","square_panel":"Fountain Square mast"}
 var machines=preload("res://records/street_machines.gd").new()
 var cabinet=preload("res://records/records_control.gd").new()
 
@@ -10,15 +12,24 @@ func equipment(w,nav,plan):
     preload("res://records/tramworks.gd").install(w)
     var group = w.group("Civic watch and control posts")
     cabinet.install(w,nav)
-    var mast=w.heritage.place(group,"SquareMast",nav.place(plan.squareMast))
+    var mast_at = nav.HARBOUR.data.squareMast
+    var mast=w.heritage.place(group,"SquareMast",nav.place(mast_at),deg_to_rad(plan.squareOptics.yaw))
     # Optical faces on the original three-headed Unity mast and the single pole camera.
     lenses["square_panel"] = [mast.to_global(Vector3(-1.04,7.65,0.)),
         mast.to_global(Vector3(.52,7.65,.90)),mast.to_global(Vector3(-.52,7.65,.90))]
+    coverage["square_panel"] = []
+    for lens in lenses.square_panel:
+        var offset = lens - mast.global_position
+        coverage.square_panel.append({"at":lens, "direction":Vector2(offset.x,offset.z).normalized(),
+            "reach":plan.squareOptics.reach,"slope":plan.squareOptics.slope})
     for key in plan.cameras:
         var post = plan.cameras[key]
         var direction = nav.point(post.target)-nav.point(post.at)
         var pole=w.heritage.place(group,"PoleCamera",nav.place(post.at),atan2(direction.x,direction.y))
-        lenses["cabinet" if key=="entrance" else "bay_panel"]=[pole.to_global(Vector3(0.,2.77,.76))]
+        var id = "cabinet" if key=="entrance" else "bay_panel"
+        var lens_at = pole.to_global(Vector3(0.,2.77,.76))
+        lenses[id]=[lens_at]
+        coverage[id]=[{"at":lens_at,"direction":direction.normalized(),"reach":post.reach,"slope":post.half_width/post.reach}]
     var blink = w.paint("circuit_lamp","#69c5ad",.08,.30)
     blink.emission_enabled = true
     blink.emission = Color("#98edd6")
@@ -27,29 +38,36 @@ func equipment(w,nav,plan):
     lens.height = .224
     lens.radial_segments = 8
     lens.rings = 3
-    var stations = {"cabinet":plan.cameras.entrance.at,"bay_panel":plan.cameras.pickup.at,"square_panel":plan.squareMast}
+    var stations = {"cabinet":plan.cameras.entrance.at,"bay_panel":plan.cameras.pickup.at,"square_panel":mast_at}
     for id in stations:
         lamps[id] = w.model(group,lens,nav.place(stations[id],2.14)+Vector3(.15,0,.2),Vector3.ONE,0,blink)
 
-func observe(nav,story,person):
-    if nav.rooms.at_room(person) != "": return
-    var cameras = nav.PLAN.data.cameras
-    for key in cameras:
-        var station = "cabinet" if key == "entrance" else "bay_panel"
-        if story.held.get(station,false) or station in story.recorded_at: continue
-        var circuit = cameras[key]
-        var look = nav.point(circuit.target)-nav.point(circuit.at)
-        var delta = person-nav.point(circuit.at)
-        var depth = delta.dot(look.normalized())
-        if depth <= 0. or depth >= circuit.reach: continue
-        if absf(delta.cross(look.normalized())) < circuit.half_width*depth/circuit.reach:
-            story.recorded_at.append(station)
-            story.remember("The Records operator logged Popovic at the public steps." if key == "entrance" else "The bay operator logged Popovic beside the official car.")
-    if not story.held.get("square_panel",false) and "square_panel" not in story.recorded_at:
-        var square_view = person-nav.point(nav.PLAN.data.squareMast)
-        if square_view.x>0. and square_view.x<17. and absf(square_view.y)<.65*square_view.x:
-            story.recorded_at.append("square_panel")
-            story.remember("The square operator entered Popovic in the Fountain Quay log.")
+func watching(g, station, feet):
+    if g.mission.held.get(station,false): return false
+    for head in coverage[station]:
+        var delta = Vector2(feet.x-head.at.x, feet.z-head.at.z)
+        var depth = delta.dot(head.direction)
+        if depth <= 0. or depth > head.reach or absf(delta.cross(head.direction)) > depth*head.slope: continue
+        if g.fire.targets.sees_person(head.at, feet): return true
+    return false
+
+func visible_camera_at(g, agent):
+    var feet = g.people.nodes[str(agent)].global_position
+    var reach = g.mission.lead_range("watch",agent)
+    var eye = feet+Vector3.UP*1.6
+    for station in coverage:
+        if not watching(g,station,feet): continue
+        for lens in lenses[station]:
+            if eye.distance_squared_to(lens) <= reach*reach and g.fire.targets.clear_line(eye,lens):
+                return CAMERA_NAMES[station]
+    return ""
+
+func observe(g, feet):
+    if g.nav.rooms.at_room(Vector2(feet.x,feet.z)) != "" and feet.y < 2.: return
+    for station in coverage:
+        if station in g.mission.recorded_at or not watching(g,station,feet): continue
+        g.mission.recorded_at.append(station)
+        g.mission.remember("The operator logged Popovic on the %s." % CAMERA_NAMES[station].to_lower())
 
 func pick(g,pos,include_cell):
     var nearest = ""

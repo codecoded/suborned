@@ -3,7 +3,8 @@ extends Button
 const S = preload("res://records/ui/field_style.gd")
 const FACES = preload("res://records/ui/street-faces.webp")
 const FITTINGS = preload("res://records/ui/face-fittings.webp")
-const ACTIONS = ["Moving", "Talking", "Firing", "In transit", "Down", "Ready", "Working", "Weapon drawn"]
+const EYE = preload("res://records/ui/eye_open.png")
+const ACTIONS = ["Moving", "Talking", "Firing", "In transit", "Down", "Ready", "Working", "Weapon drawn", "Watching", "Listening"]
 var slot = 0
 var role = ""
 var chosen = false
@@ -108,8 +109,14 @@ func _draw():
         var alert = activity in [2,4]
         draw_circle(badge, 10., S.LACQUER, true, -1., true)
         draw_arc(badge, 9.3, 0., TAU, 28, S.ALARM if alert else rim, 1.4, true)
-        var region = Rect2(64*(activity%4)+8, 64*floori(activity/4.)+8, 48, 48)
-        draw_texture_rect_region(FITTINGS, Rect2(badge-Vector2.ONE*7., Vector2.ONE*14.), region, S.IVORY)
+        var box = Rect2(badge-Vector2.ONE*7., Vector2.ONE*14.)
+        if activity == 8: draw_texture_rect(EYE,box,false,S.IVORY)
+        elif activity == 9:
+            for radius_px in [3.,6.]: draw_arc(badge-Vector2(2.,0.),radius_px,-1.2,1.2,10,S.IVORY,1.5,true)
+            draw_circle(badge-Vector2(3.,0.),1.3,S.IVORY)
+        else:
+            var region = Rect2(64*(activity%4)+8, 64*floori(activity/4.)+8, 48, 48)
+            draw_texture_rect_region(FITTINGS,box,region,S.IVORY)
 
 func draw_wing(c: Vector2, r: float, amount: float):
     var length = wing_width()

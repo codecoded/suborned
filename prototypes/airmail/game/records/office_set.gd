@@ -239,11 +239,12 @@ func _ready():
         var r=mass.rect
         if mass.id=="lyric":
             preload("res://records/lyric_cinema.gd").install(section,harbour.get_node("lyric_studios"),layout.rect(r).get_center())
-        # Contact silhouettes can be seen directly through the café windows.
-        # Its solid upper floors and west service wall still obscure a person.
+        # Keep the open dining court visible from the galleries above its glazing.
         if mass.id=="cafe":
-            occluders.append([section,[AABB(Vector3(r[0],3.58,r[1]),Vector3(r[2],mass.h-3.58,r[3])),
-                AABB(Vector3(r[0],0,r[1]),Vector3(.22,3.58,r[3]))]])
+            var cafe_boxes = []
+            for b in layout.HARBOUR.data.cafeSightBoxes:
+                cafe_boxes.append(AABB(Vector3(b[0],b[1],b[2]),Vector3(b[3],b[4],b[5])))
+            occluders.append([section,cafe_boxes])
         elif mass.id=="lyric":
             # Sight through the street foyer extends to its back wall; the upper screen and offices are solid.
             occluders.append([section,[AABB(Vector3(r[0],5.5,r[1]),Vector3(r[2],mass.h-5.5,r[3])),

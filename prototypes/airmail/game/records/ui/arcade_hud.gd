@@ -338,6 +338,7 @@ func update_faces():
         elif f.order!="": doing=2
         elif g.people.trips.has(id) or g.world.rail.tickets.has(id): doing=3
         elif i==g.active and g.speaker!="": doing=6 if g.speaker=="cabinet" else 1
+        elif g.observations.jobs.has(i): doing=9 if g.observations.jobs[i].verb=="listen" else 8
         elif g.people.aims.has(id): doing=0
         elif f.armed: doing=7
         var face=0

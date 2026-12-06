@@ -4,6 +4,10 @@ import { canvasIvory, finish } from "./architectural-finishes.js";
 
 // Dyed canvas on the shopfront picks up the red of the terrace parasols.
 const awningRed = 0xb6352f;
+const diningFloors = [
+    [4.96, 10.32, 4.16, 20.8, 0],
+    [10.32, 15.86, 3.68, 13.6, -0.9],
+];
 function parallel(points, offset) {
     const normal = (a, b) => {
         const x = b[0] - a[0],
@@ -26,6 +30,43 @@ function ccw(points) {
         return sum + x * b - z * a;
     }, 0);
     return area < 0 ? [...points].reverse() : points;
+}
+
+// The long café wing and its short return leave the dining court open to the sky.
+// Bake horizontal bands from the same roof outline the player sees. Coalesce
+// the straight runs so sight tests use only a few boxes around each rounded end.
+function roofCover(outline, bottom, top) {
+    const depths = outline.map(p => p[1]);
+    const lo = Math.min(...depths), hi = Math.max(...depths);
+    const boxes = [];
+    for (let z = lo; z < hi; z += 1) {
+        const end = Math.min(z + 1, hi), xs = [];
+        for (let i = 0; i < outline.length; i++) {
+            const [ax, az] = outline[i], [bx, bz] = outline[(i + 1) % outline.length];
+            if (az >= z && az <= end) xs.push(ax);
+            for (const cut of [z, end]) {
+                if ((az < cut && bz > cut) || (az > cut && bz < cut))
+                    xs.push(ax + (bx - ax) * ((cut - az) / (bz - az)));
+            }
+        }
+        const x = Math.min(...xs), width = Math.max(...xs) - x;
+        const last = boxes.at(-1);
+        if (last && Math.abs(last[0] - x) < .005 && Math.abs(last[3] - width) < .005)
+            last[5] = end - last[2];
+        else boxes.push([x, bottom, z, width, top - bottom, end - z]);
+    }
+    return boxes;
+}
+
+export function cafeSightBoxes(site) {
+    const [left, north, , depth] = site.rect;
+    const ring = ccw(site.outline);
+    const boxes = roofCover(ring, 3.58, 4.96);
+    boxes.push(...roofCover(parallel(ring, 1.05), 3.88, 4.42));
+    for (const [bottom, top, w, d, shift] of [...diningFloors, [15.86, site.h, 3.32, 13, -.9]])
+        boxes.push([left + 2.22 - w / 2, bottom, north + (depth - d) / 2 + shift, w, top - bottom, d]);
+    boxes.push([left, 0, north, .22, 3.58, depth]);
+    return boxes;
 }
 function body(k, ring, y0, y1, colour, opt) {
     // ExtrudeGeometry triangulates the re-entrant corner. A triangle fan
@@ -133,10 +174,7 @@ export function cornerCafe(k, site, furnished = false) {
     // lower roof describes the whole hook and the sky stays open over the tables.
     const x = left + 2.22,
         z = north + d * 0.5;
-    for (const [lo, hi, width, depth, shift] of [
-        [4.96, 10.32, 4.16, 20.8, 0],
-        [10.32, 15.86, 3.68, 13.6, -0.9],
-    ]) {
+    for (const [lo, hi, width, depth, shift] of diningFloors) {
         k.block(x, lo + 0.59, z + shift, width, 1.18, depth, p.plaster, width * 0.49);
         const sill = lo + 1.18,
             head = hi - 1.06;

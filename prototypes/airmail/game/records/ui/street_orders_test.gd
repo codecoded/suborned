@@ -42,13 +42,15 @@ func scout_opening(t):
     t.expect(not survey.eligible("waitress","listen"),"A wall blocks speech directly between the Scout and Inez")
     g.fire.targets.occluders.pop_back()
     survey.pulse()
-    t.expect(survey.remaining>0. and m.scout_evidence.is_empty() and m.met.is_empty(),"The pulse attracts attention to a place without identifying anyone")
+    t.expect(survey.remaining>0. and m.has_file("waitress") and "waitress" in m.unread and m.scout_evidence.is_empty() and m.met.is_empty(),"A visible person gets a NEW role portrait from the pulse, without private evidence or an introduction")
     t.expect(survey.eligible("waitress","watch"),"The café round can be watched from the pavement")
     g.ui.hud.show_lead()
+    g.observations.advance(m.DATA.data.watch_seconds)
     t.expect(m.scout_evidence.get("waitress",{}).has("watch") and m.met.is_empty(),"Seeing the routine does not count as meeting Inez")
     survey.begin("waitress","listen")
     t.expect(survey.heard=="waitress" and survey.subtitle.visible,"Actual speech is heard from the café")
     scout.position = g.people.place(Vector2(-60.,-24.),1)
+    g.observations.advance(.2)
     survey._process(.2)
     t.expect(survey.heard=="" and not m.scout_evidence.get("waitress",{}).has("listen"),"Leaving earshot interrupts the confidence without filing it")
     scout.position = g.people.place(Vector2(-66.,-12.))
@@ -57,7 +59,7 @@ func scout_opening(t):
     t.until(func(): return survey.eligible("waitress","listen"), "The Watch lead guides a new Scout to earshot")
     t.expect(g.pending == "" and m.met.is_empty(), "Walking to overhear an exchange never introduces the Scout")
     g.ui.hud.show_lead()
-    for i in m.lead_lines("waitress").size(): survey._process(8.)
+    for i in m.lead_lines("waitress").size(): g.observations.advance(8.)
     t.expect(m.scout_evidence.get("waitress",{}).has("listen") and m.met.is_empty(),"Hearing Milena and Inez earns the private lead without making an introduction")
     m.read_lead("driver","listen",0)
     m.shift_passed = true
@@ -65,12 +67,12 @@ func scout_opening(t):
     g.select(-1,false)
     g.ui.hud.show_lead()
     t.expect(g.active==1 and g.pending=="driver", "The late pickup brief sends the Fixer to the driver the Scout chose")
-    survey.cancel()
     t.reset()
 
 func run(t):
     t.reset()
     scout_opening(t)
+    preload("res://records/field_observations_test.gd").new().run(t)
     var g = t.g
     var book = g.ui.journal
     var ring = g.ui.orders

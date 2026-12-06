@@ -26,6 +26,7 @@ func talk(who,verb):
 
 func reset():
     g.mission = g.Mission.new()
+    g.observations.restore({})
     g.sound.reset_observation()
     g.last_goals.clear()
     g.vertical.restore_state(g.people,{})
@@ -89,7 +90,7 @@ func doors_and_panels():
     expect(service.angle < -2.2 and service.racks[0].visible and service.operator.active,"Door, rack and rig open together")
     expect(g.nav.clear(g.location("2")) and service.flashing>0.,"Operating stance stays on pavement and camera replies")
     expect(g.mission.held.get("cabinet",false),"Hold entrance picture")
-    g.world.streets.observe(g.nav,g.mission,g.L.ANCHORS.public)
+    g.world.streets.observe(g,g.people.place(g.L.ANCHORS.public))
     expect("cabinet" not in g.mission.recorded_at,"Held picture")
     expect(talk("cabinet","lamps_off") and not g.mission.entrance_lamps_on and g.mission.held.cabinet,"Independent entrance relays")
     expect(cabinet.receivers.size()>=4 and cabinet.receivers.all(func(s): return s.get_shader_parameter("lamp_power")==0.),"Canopy, wall lanterns and baked spill extinguish")
@@ -103,7 +104,7 @@ func doors_and_panels():
     reset()
     expect(g.apply_snapshot(saved) and g.mission.held.get("cabinet",false) and g.mission.service_patrol and not g.mission.entrance_lamps_on,"Restore camera, lamps and patrol")
     expect(talk("cabinet","restore") and not g.mission.held.cabinet,"Restore picture")
-    g.world.streets.observe(g.nav,g.mission,g.L.ANCHORS.public)
+    g.world.streets.observe(g,g.people.place(g.L.ANCHORS.public))
     expect("cabinet" in g.mission.recorded_at,"Public door observation")
     expect(talk("cabinet","lamps_on") and g.mission.entrance_lamps_on and cabinet.receivers.all(func(s): return s.get_shader_parameter("lamp_power")==1.),"Relight Records without interrupting the feed")
     g.choose("cabinet","lamps_off")

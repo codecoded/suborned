@@ -96,6 +96,9 @@ def generate():
         for chair in table["chairs"]:
             cafe.append(terrace.triangles("chair", (chair["x"], .023, chair["z"]), chair["yaw"]))
     patches = [bake("Corner café and terrace", cafe)]
+    mast_x, mast_z = plan["squareMast"]
+    mast_yaw = math.radians(office["squareOptics"]["yaw"])
+    patches.append(bake("Fountain Square mast", [civic.triangles("SquareMast", (mast_x, 0., mast_z), mast_yaw)]))
     x, z, w, d = plan["ticketHall"]["rect"]
     patches.append(bake("Meridian Tickets", [tickets.triangles("BookingNear", (x+w/2, 0., z+d/2))]))
     x, z = office["getaway"]

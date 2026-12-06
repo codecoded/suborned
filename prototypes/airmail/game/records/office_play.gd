@@ -8,6 +8,7 @@ const Interface = preload("res://records/office_ui.gd")
 const SAVE = "user://civic-handover-v1.json"
 var nav = L.new()
 var mission = Mission.new()
+var observations = preload("res://records/field_observations.gd").new()
 var world = World.new()
 var people = People.new()
 var runner = preload("res://records/office_runner.gd").new()
@@ -58,6 +59,7 @@ func _ready():
     add_child(runner)
     people.machine = runner
     fire.setup(self)
+    observations.game = self
     profiles.setup(people)
     get_window().focus_exited.connect(orbit.reset)
     add_child(camera)
@@ -168,6 +170,7 @@ func move_to(p,level=0,lift=-1):
                 world.rail.tickets.erase(id)
             var target = p+Vector2((i%2-.5)*1.18,(floori(i/2.)-.5)*1.05) if all_selected else p
             if people.walk(id,target,level,lift,p if all_selected else null) or (all_selected and people.walk(id,p,level,lift,p)):
+                observations.cancel(i)
                 fire.cut_order(id)
                 success=true
     if success:
@@ -194,6 +197,7 @@ func approach(id):
         cancel_talk()
         var pad=world.streets.approach_pad(id,active,location(id),nav)
         if people.walk(str(active),pad):
+            observations.cancel(active)
             pending=id
             follow=true
         return
@@ -207,6 +211,7 @@ func approach(id):
     for p in candidates:
         if room_id != "" and nav.rooms.at_room(p) != room_id: continue
         if people.walk(str(active),p,int(people.layers.get(id,0))):
+            observations.cancel(active)
             pending = id
             follow = true
             return
@@ -298,9 +303,9 @@ func advance(dt):
     runner.advance(dt,people,camera,mission.service_patrol)
     mission.crossing.advance(self,dt)
     world.traffic.advance(dt,mission.clock,people,camera.position,mission.crossing.active_passage())
-    if mission.phase == "escort" and people.on_ground("councillor"):
+    if mission.phase == "escort" and people.nodes.councillor.is_visible_in_tree():
         var previous_records = mission.recorded_at.size()
-        world.streets.observe(nav,mission,location("councillor"))
+        world.streets.observe(self,people.nodes.councillor.global_position)
         if mission.recorded_at.size() > previous_records:
             sound.cue("camera_click",world.streets.lamps[mission.recorded_at.back()].global_position)
             sound.cue("notice_3")
@@ -316,6 +321,7 @@ func advance(dt):
     world.rail.update_passengers(self)
     fire.advance(dt)
     attempt_talk()
+    observations.advance(dt)
     world.streets.cabinet.service.advance(self,dt)
     sound.advance(dt)
     if before_phase != mission.phase or before_leg != mission.leg or before_note != mission.note or before_shift != mission.shift_passed:
@@ -410,7 +416,7 @@ func snapshot():
     var formation={}
     for id in people.formation:
         if people.aims.has(id): formation[id]=[people.formation[id].x,people.formation[id].y]
-    return {"version":1,"layout":13,"formation":formation,"combat":fire.state(),"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    return {"version":1,"layout":14,"formation":formation,"observations":observations.state(),"combat":fire.state(),"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow,pitch]}
 
 func apply_snapshot(data):
@@ -423,8 +429,8 @@ func apply_snapshot(data):
     var old_layout = previous < 3
     if old_layout:
         for id in mission.targets:
-            mission.targets[id] = migrate_point(mission.targets[id],previous)
-    if previous<13:
+            mission.targets[id] = nav.migrate_point(mission.targets[id],previous)
+    if previous<14:
         for id in mission.targets:
             mission.targets[id]=nav.restore_fixture_goal(mission.targets[id])
     var transit = data.get("transit",{})
@@ -437,7 +443,7 @@ func apply_snapshot(data):
         if not people.nodes.has(id): continue
         var at = Vector2(data.actors[id][0],data.actors[id][1])
         if vertical.restore_ride(people,transit,id,at,previous<8): continue
-        if old_layout: at = migrate_point(at,previous)
+        if old_layout: at = nav.migrate_point(at,previous)
         elif previous<8: at=nav.restore_walk_point(at,int(people.layers[id]))
         if previous<10 and people.layers[id]==0: at=L.Services.restore_foot(nav,at)
         if previous<12 and people.layers[id]==0: at=nav.restore_crossing(at,previous)
@@ -450,7 +456,7 @@ func apply_snapshot(data):
         if not people.nodes.has(id) or people.trips.has(id): continue
         var aim = Vector2(data.aims[id][0],data.aims[id][1])
         var floor_level=int(transit.get("goals",{}).get(id,0))
-        if old_layout: aim=migrate_point(aim,previous)
+        if old_layout: aim=nav.migrate_point(aim,previous)
         elif previous<8: aim=nav.restore_walk_point(aim,floor_level)
         if previous<10 and floor_level==0: aim=L.Services.restore_foot(nav,aim)
         if previous<12 and floor_level==0: aim=nav.restore_crossing(aim,previous)
@@ -467,20 +473,9 @@ func apply_snapshot(data):
     pitch = clampf(data.camera[5],deg_to_rad(12.),deg_to_rad(58.)) if data.camera.size()>5 else deg_to_rad(22.05)
     orbit.reset()
     fire.restore(data.get("combat",{}))
+    observations.restore(data.get("observations",{}))
     sound.reset_observation()
     return true
-
-func migrate_point(at: Vector2, version: int) -> Vector2:
-    const PREVIOUS = {"clerk":Vector2(-10.1,-8.7),"porter":Vector2(9.6,-12.2),
-        "side":Vector2(11.4,-8.0),"late":Vector2(-10.8,-12.2)}
-    const FORECOURT = {"waitress":Vector2(-10.6,4.3),"cafe_call":Vector2(-9.45,4.3),"clerk":Vector2(-14.65,-9.),
-        "porter":Vector2(15.,-19.2),"driver":Vector2(13.7,.8),"car":Vector2(-1.8,9.5),"side":Vector2(14.45,-9.3),"late":Vector2(-14.3,-23.)}
-    for key in FORECOURT:
-        if at.distance_squared_to(FORECOURT[key]) < .012: return L.ANCHORS[key]
-    if version > 1: return nav.restore_point(at)
-    for key in PREVIOUS:
-        if at.distance_squared_to(PREVIOUS[key]) < .01: return L.ANCHORS[key]
-    return nav.restore_point(at)
 
 func save_game():
     if running_test or reviewing: return
