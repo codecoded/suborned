@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#182825"><title>The Scout’s Field Glass · The Suborned</title>
+<link rel="stylesheet" href="field.css">
+</head>
+<body>
+<main id="field" aria-label="Scout observation study">
+  <div id="street"><img id="plate" alt=""><div class="shade"></div><div id="marks" aria-label="Areas in view"></div></div>
+  <div class="top">
+    <div class="mast"><span class="diamond" aria-hidden="true">✦</span><div><span class="caps">The Suborned</span><span class="mast-name">Field Glass</span></div></div>
+    <button id="journal-toggle" class="enamel" aria-haspopup="dialog"><img src="assets/book.png" alt=""> Journal <span id="new-count" hidden></span><kbd>J</kbd></button>
+  </div>
+  <nav class="crew" aria-label="Select operative" id="crew"></nav>
+  <section class="deck" aria-label="Observation controls">
+    <div class="station">
+      <label for="station" class="caps">Lookout</label>
+      <select id="station" aria-label="Scout lookout"></select>
+      <span id="height"></span>
+    </div>
+    <article class="slip">
+      <div class="switches" aria-label="Observation method">
+        <button id="watch"><img src="assets/watch.png" alt="">Watch</button>
+        <button id="listen"><img src="assets/listen.png" alt="">Listen</button>
+        <button id="voice" aria-pressed="false" title="Read the overheard dialogue aloud">Voice off</button>
+      </div>
+      <div class="paper">
+        <div class="upper"><span class="caps" id="verb"></span><span class="stamp" id="stamp" hidden></span></div>
+        <h1 id="subject">Choose an area</h1>
+        <div id="copy" aria-live="polite" aria-atomic="true"></div>
+        <div class="actions" id="actions"></div>
+      </div>
+    </article>
+  </section>
+</main>
+<dialog id="book" aria-labelledby="book-title">
+  <div class="book-top"><span class="caps">Harbour District</span><button id="close-book" aria-label="Close journal">Close <kbd>Esc</kbd></button></div>
+  <div class="book-heading"><span class="caps">The cell’s</span><h1 id="book-title">Field journal</h1></div>
+  <div id="entries"></div>
+  <div class="book-foot"><button id="review-plate">View concept art</button><button id="reset">Reset study</button></div>
+</dialog>
+<dialog id="art" aria-label="Concept paintover"><button id="close-art">Close</button><img alt="Concept art for the Scout’s field glass above the Harbour café." loading="lazy"></dialog>
+<script defer src="view.js"></script>
+</body>
+</html>
