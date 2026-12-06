@@ -28,7 +28,10 @@
     .readout strong{color:#f7efd9;font-weight:600}#play{min-width:5.1em}
     .choices{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#finish[hidden]{display:none}
     #result{position:absolute;top:12px;left:clamp(14px,3vw,36px);margin:0;background:#18272de8;padding:.32em .7em;border-radius:3px;color:#f4e7c6;font-size:14px;pointer-events:none}
-    [data-recording] #play,[data-recording] #contact{display:none}
+    [data-recording] body{display:block}
+    [data-recording] header,[data-recording] footer{display:none}
+    [data-recording] #stage{height:100svh}
+    [data-recording] #result{font-size:clamp(18px,3vw,28px)}
     @media(max-width:680px){header{flex-wrap:wrap}.readout{flex-basis:100%;margin-top:4px}.bar{gap:6px}.pair button,button,select{padding:.49rem .65rem}.timeline{gap:5px}.timeline output{font-size:14px;width:6.6em}}
     @media(max-height:430px){body{grid-template-rows:auto minmax(6rem,1fr) auto}header,footer{padding:5px 12px}.timeline{margin-bottom:3px}.readout{font-size:12px}}
   </style>
@@ -46,8 +49,8 @@
   <footer>
     <div class="timeline"><input id="timeline" aria-label="Scrub animation" type="range" min="0" max="1" step=".001" value="0"><output id="clock">0.00 / 0.00 s</output></div>
     <div class="bar">
-      <button id="play">Pause</button><button id="contact">Inspect contact</button>
-      <select id="finish" aria-label="Vault finish"><option value="fitted">Bonnet fit + idle</option><option value="settled">Return to idle</option><option value="raw">Original finish</option></select>
+      <button id="play">Pause</button><button id="replay" hidden>Replay vault</button><button id="contact">Inspect contact</button>
+      <select id="finish" aria-label="Vault finish"><option value="running">Keep running</option><option value="raw">Original recording</option><option value="settled">Return to idle</option><option value="fitted">Bonnet fit + idle</option></select>
       <select id="speed" aria-label="Playback speed"><option value="1">1× speed</option><option value=".5">½ speed</option><option value=".25">¼ speed</option></select>
       <div class="pair" role="group" aria-label="Camera"><button id="side" aria-pressed="true">Side</button><button id="squad" aria-pressed="false">Squad</button></div>
       <div class="readout"><span><span id="palmLabel">Palm</span> <strong id="palm"></strong></span><span><span id="bootLabel">Boot</span> <strong id="boot"></strong></span></div>

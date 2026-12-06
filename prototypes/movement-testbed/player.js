@@ -14,13 +14,15 @@ const canvas = stage.querySelector("canvas");
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(29, 1, .05, 80);
 const sideCamera = new T.OrthographicCamera(-3,3,1.55,-1.55,.05,80);
-const state = { source: "mocap", exercise: "bonnet", author: "mocap", finish: "fitted", camera: "side", time: 0, playing: !matchMedia("(prefers-reduced-motion: reduce)").matches };
+const state = { source: "mocap", exercise: "bonnet", author: "mocap", finish: "running", camera: "side", time: 0, laps: 0, playing: !matchMedia("(prefers-reduced-motion: reduce)").matches };
 let renderer, model, mixer, clip, clockBefore;
 let needsDraw = true;
 let inspectedTime, nextEdge;
 const actions = new Map(), focus = new T.Vector3(), hips = new T.Vector3();
 const marker = new T.Group();
 const fixtures = {};
+const runway = new T.Group();
+const sun = new T.DirectionalLight(0xffe5bf,2.5);
 const gridInk = 0xc7b993;
 
 function mesh(geometry, material, at) {
@@ -32,18 +34,19 @@ function mesh(geometry, material, at) {
 }
 
 function floor() {
-    mesh(new T.PlaneGeometry(70,70).rotateX(-Math.PI/2),
-        new T.MeshStandardMaterial({color:0x233640,roughness:.88}), [0,-.115,0]);
-    mesh(new T.BoxGeometry(4.8,.11,10),
-        new T.MeshStandardMaterial({color:0x485656,roughness:.77}), [0,-.057,0]);
+    scene.add(runway);
+    runway.add(mesh(new T.PlaneGeometry(100,100).rotateX(-Math.PI/2),
+        new T.MeshStandardMaterial({color:0x233640,roughness:.88}), [0,-.115,0]));
+    runway.add(mesh(new T.BoxGeometry(4.8,.11,60),
+        new T.MeshStandardMaterial({color:0x485656,roughness:.77}), [0,-.057,0]));
     const segments = [];
-    for (let z = -4.5; z < 5; z += .5) {
+    for (let z = -30; z < 30; z += .5) {
         // Metre marks stay outside the course so palms and soles read clearly.
         const length = Number.isInteger(z) ? .27 : .13;
         segments.push([-2.36,.001,z],[-2.36+length,.001,z],[2.36,.001,z],[2.36-length,.001,z]);
     }
     const marks = new T.BufferGeometry().setFromPoints(segments.map(p=>new T.Vector3(...p)));
-    scene.add(new T.LineSegments(marks,new T.LineBasicMaterial({color:gridInk})));
+    runway.add(new T.LineSegments(marks,new T.LineBasicMaterial({color:gridInk})));
 }
 
 function galleryRail() {
@@ -77,14 +80,14 @@ function light() {
     room.dispose();
     pmrem.dispose();
     scene.add(new T.HemisphereLight(0xe3eff7,0xb49a79,1.05));
-    const key = new T.DirectionalLight(0xffe5bf,2.5);
+    const key = sun;
     key.position.set(-4,7,3);
     key.castShadow = true;
     key.shadow.mapSize.set(1024,1024);
     Object.assign(key.shadow.camera,{left:-6,right:6,bottom:-6,top:6,near:.1,far:22});
     key.shadow.camera.updateProjectionMatrix();
     key.shadow.normalBias = .011;
-    scene.add(key);
+    scene.add(key,key.target);
 }
 
 function inspectionMarks() {
@@ -111,26 +114,45 @@ function metrics() {
     return take[state.exercise] ?? take;
 }
 function labelButton() {
-    const end = state.time >= study.takes[state.source].duration;
+    const take=study.takes[state.source];
+    const end = state.time >= take.duration && !take.runLoop;
     el("play").textContent = state.playing ? "Pause" : end ? "Replay" : "Play";
 }
 function play(on) {
-    if (on && state.time >= study.takes[state.source].duration) seek(0);
+    const take = study.takes[state.source];
+    if (on && state.time >= take.duration && !take.runLoop) seek(0);
     state.playing = on;
     if (on) marker.visible = false;
     clockBefore = undefined;
     labelButton();
 }
-function seek(t) {
+function seek(t, laps=0) {
     const take = study.takes[state.source];
+    state.laps = laps;
+    model.position.z = take.stageOffset[2] + laps*(take.runLoop?.advanceM ?? 0);
     state.time = T.MathUtils.clamp(t,0,take.duration);
     needsDraw = true;
     if (Math.abs(inspectedTime-state.time)>.0001) marker.visible=false;
     clip.time = state.time;
     mixer.update(0);
     el("timeline").value = state.time;
-    el("clock").value = state.time.toFixed(2) + " / " + take.duration.toFixed(2) + " s";
+    el("clock").value = laps ? (state.time+laps*take.runLoop.periodS).toFixed(2)+" s · running" :
+        state.time.toFixed(2) + " / " + take.duration.toFixed(2) + " s";
     labelButton();
+}
+function advance(dt) {
+    const take=study.takes[state.source], loop=take.runLoop;
+    let time=state.time+dt, laps=state.laps;
+    if(loop && time>=take.duration) {
+        const wraps=1+Math.floor((time-take.duration)/loop.periodS);
+        time-=wraps*loop.periodS;
+        laps+=wraps;
+    } else if(loop && laps && time<loop.startS) {
+        const wraps=Math.min(laps,Math.ceil((loop.startS-time)/loop.periodS));
+        time+=wraps*loop.periodS;
+        laps-=wraps;
+    }
+    seek(time,laps);
 }
 function inspectRail() {
     const check=metrics();
@@ -158,7 +180,8 @@ function movement(exercise) {
     return ["rail","bonnet","trunk"].includes(exercise) ? "vault" : exercise;
 }
 function available(move, exercise=state.exercise) {
-    return Object.values(study.takes).filter(t=>t.move===move && (!t.surface || t.surface===exercise));
+    return Object.values(study.takes).filter(t=>t.move===move && (!t.surface || t.surface===exercise)
+        && (!t.surfaces || t.surfaces.includes(exercise)));
 }
 function selectExercise(id) {
     const moves=available(movement(id),id);
@@ -167,7 +190,7 @@ function selectExercise(id) {
         ? "mocap" : state.author;
     const options=moves.filter(t=>t.source===author);
     const choices=options.length ? options : moves;
-    const chosen=choices.find(t=>t.finish===state.finish) ?? choices.find(t=>t.finish==="settled") ?? choices[0];
+    const chosen=choices.find(t=>t.finish===state.finish) ?? choices.find(t=>t.finish==="running") ?? choices[0];
     state.exercise=id;
     selectSource(Object.keys(study.takes).find(k=>study.takes[k]===chosen));
 }
@@ -175,6 +198,7 @@ function selectSource(id) {
     const take=study.takes[id];
     if(!take) return;
     if(take.surface) state.exercise=take.surface;
+    if(take.surfaces && !take.surfaces.includes(state.exercise)) state.exercise=take.surfaces[0];
     if(take.move!==movement(state.exercise))
         state.exercise=take.move==="vault" ? "bonnet" : take.move;
     state.source=id;
@@ -185,9 +209,11 @@ function selectSource(id) {
     for(const author of ["hy","mocap"]) el(author).hidden=!options.some(t=>t.source===author);
     choose(["hy","mocap"],take.source);
     el("exercise").value=state.exercise;
-    el("finish").hidden=take.move!=="vault" || !options.some(t=>t.source===take.source && t.finish==="settled");
+    el("finish").hidden=take.move!=="vault" || options.filter(t=>t.source===take.source).length<2;
     for(const opt of el("finish").options) opt.hidden=!options.some(t=>t.source===take.source && t.finish===opt.value);
+    el("finish").querySelector('[value="raw"]').textContent=take.source==="hy" ? "Raw HY take" : "Original recording";
     el("finish").value=take.finish;
+    el("replay").hidden=!take.runLoop;
     mixer.stopAllAction();
     clip=actions.get(take.action);
     clip.reset().setLoop(T.LoopOnce,1).play();
@@ -244,12 +270,18 @@ function render() {
     model.getObjectByName("Hips").getWorldPosition(hips);
     const wall=study.takes[state.source].move!=="vault";
     const hanging=study.takes[state.source].hanging;
-    focus.set(hips.x*.8,wall ? Math.max(1.12,hips.y+.12) : .90,hips.z*(portrait ? .90 : .72));
+    const running = !!study.takes[state.source].runLoop;
+    focus.set(hips.x*.8,wall ? Math.max(1.12,hips.y+.12) : .90,running ? hips.z : hips.z*(portrait ? .90 : .72));
+    // Move an integral number of metres so the runway markings stay fixed underfoot.
+    runway.position.z=Math.round(hips.z/10)*10;
+    sun.position.z=hips.z+3;
+    sun.target.position.z=hips.z;
     const lens = state.camera === "side" ? sideCamera : camera;
     if (lens===sideCamera) {
         const half=portrait ? 1.65 : 1.40;
         Object.assign(lens,{left:-half*camera.aspect,right:half*camera.aspect,top:half,bottom:-half});
         if(wall) lens.position.set(hanging ? -2.9 : -5.9,1.55,hanging ? -5.8 : -3.9);
+        else if(running) lens.position.set(-7.1,1.05,.4);
         else lens.position.set(-6.6,1.65,3.7);
     } else lens.position.set(-4.65,3.5,wall ? -3.8 : 3.15);
     camera.fov = portrait ? 37 : 29;
@@ -269,8 +301,8 @@ function frame(now) {
     if (state.playing && clockBefore !== undefined) {
         const take = study.takes[state.source];
         const delta = Math.min(.08,(now-clockBefore)/1000)*Number(el("speed").value);
-        seek(state.time+delta);
-        if (state.time >= take.duration) play(false);
+        advance(delta);
+        if (!take.runLoop && state.time >= take.duration) play(false);
     }
     clockBefore = now;
     if (needsDraw) render();
@@ -304,6 +336,7 @@ async function start() {
         el(id).onclick=()=>{state.author=id;selectExercise(state.exercise);};
     for (const id of ["side","squad"]) el(id).onclick = () => selectCamera(id);
     el("play").onclick = () => play(!state.playing);
+    el("replay").onclick = () => {seek(0);play(true);};
     el("contact").onclick = inspectRail;
     el("timeline").oninput = e => {play(false); seek(Number(e.target.value));};
     document.addEventListener("keydown",e=>{
@@ -311,7 +344,7 @@ async function start() {
         if (e.code === "Space") { e.preventDefault(); play(!state.playing); }
         if (["ArrowLeft","ArrowRight"].includes(e.code)) {
             e.preventDefault(); play(false);
-            seek(state.time+(e.code === "ArrowLeft" ? -1 : 1)/study.takes[state.source].fps);
+            advance((e.code === "ArrowLeft" ? -1 : 1)/study.takes[state.source].fps);
         }
     });
     selectExercise("bonnet");

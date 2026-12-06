@@ -14,6 +14,8 @@ from contacts import RAIL, BONNET, TRUNK, WALL, measure, skin_groups
 from wall_contacts import measure_wall
 from finish import idle_pose, settled, anchor_shimmy, linear_keys
 from surface_fit import fit_bonnet, fit_wall
+from running_vault import JUMP_FILE, JUMP_WINDOW, RUN_FILE, WINDOWS, Stride, read_poses, running_vault
+from running_contact import fit_running_surface
 
 
 def bone_pairs(style):
@@ -137,6 +139,7 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--control", type=Path)
     parser.add_argument("--library", type=Path, help="Mixamo directory with the box vault, wall climb and shimmy")
+    parser.add_argument("--stride", type=Path, help="Unarmed running cycle when supplying individual FBXs")
     parser.add_argument("--wall-motion", type=Path, help="An optional HY wall-run take on the wooden rig")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     args.out.mkdir(parents=True, exist_ok=True)
@@ -146,6 +149,13 @@ def main():
         wall_meta = json.loads((args.wall_motion.parent / "take.json").read_text())
     arm, mesh, idle = load_scout()
     regions = skin_groups(mesh)
+    names = list(bone_pairs("mocap"))
+    stride_path = args.stride or (args.library / RUN_FILE if args.library else None)
+    stride = None
+    if stride_path:
+        run, length, stride_info = process(stride_path, "mocap", "Unarmed running stride", arm)
+        stride = Stride(read_poses(arm, mesh, regions, run, range(length), names))
+    jump_path = stride_path.with_name(JUMP_FILE) if stride_path else None
     sources = [("hy", "hy", "vault", "HY vault", args.take / "motion.fbx")]
     control = args.control or (args.library / "Vault_Over_Box__c9c8bc4d.fbx" if args.library else None)
     if control:
@@ -185,6 +195,29 @@ def main():
                     takes["mocap_bonnet"] = dict(calibrated, **info, action=fitted.name, source=style, move=move,
                                                 finish="fitted", surface="bonnet", exitFrame=exit_frame)
                     actions.append(fitted)
+            window = WINDOWS.get(info["sourceSHA256"])
+            if window and stride:
+                crossing, crossing_info, crossing_name = action, info, path.name
+                if style=="mocap" and jump_path.is_file():
+                    crossing, _, crossing_info = process(jump_path, style, "Forward jump", arm)
+                    window = JUMP_WINDOW
+                    crossing_name = jump_path.name
+                base, count, loop = running_vault(arm, mesh, regions, crossing, window, stride, names)
+                registration = measure(arm, mesh, count, regions)
+                for rail in (False, True):
+                    running, grip_z = fit_running_surface(arm, mesh, regions, base, count, registration,
+                                                          round(loop["landedS"]*bpy.context.scene.render.fps), rail)
+                    if not rail:
+                        center = registration["bonnet"]["centerZ"]
+                        margin = (BONNET["depth"]-TRUNK["depth"])/2
+                        registration["trunk"]["centerZ"] = round(max(center-margin,min(center+margin,grip_z)), 3)
+                    calibrated = measure(arm, mesh, count, regions, registered=registration)
+                    suffix = "_run_rail" if rail else "_run"
+                    takes[key+suffix] = dict(calibrated, **crossing_info, action=running.name, source=style,
+                        move=move, finish="running", surfaces=["rail"] if rail else ["bonnet","trunk"],
+                        runLoop=loop, crossingFile=crossing_name, strideFile=stride_path.name,
+                        strideSHA256=stride_info["sourceSHA256"])
+                    actions.append(running)
         else:
             report = measure_wall(arm, mesh, frames, regions, move == "traverse")
             if style == "mocap":

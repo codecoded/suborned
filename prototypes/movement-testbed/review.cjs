@@ -10,6 +10,11 @@ const directory = path.resolve(process.argv[2]);
 const film = process.argv.includes("--film");
 
 async function inspect(page) {
+    const entry=await page.evaluate(()=>{
+        const l=window.movementLab,t=l.study.takes[l.state.source];
+        return [t.finish,Object.values(l.study.takes).some(t=>t.finish==="running")];
+    });
+    if(entry[1]) assert.equal(entry[0],"running","Open directly on the running vault");
     await page.evaluate(()=>window.movementLab.play(false));
     const errors = await page.evaluate(()=>{
         const lab = window.movementLab, checks = [];
@@ -53,6 +58,7 @@ async function inspect(page) {
         };
     });
     for(const [move,valid] of Object.entries(fits)) assert.ok(valid,"Contact on the fitted "+move);
+    if(entry[1]) await checkRunning(page);
     await page.locator("#exercise").selectOption("rail");
     for (const id of ["hy","mocap"]) {
         if (!await page.locator("#"+id).isVisible()) continue;
@@ -78,7 +84,6 @@ async function inspect(page) {
     if(await page.locator("#finish").isVisible()){
         await page.locator("#finish").selectOption("raw");
         assert.equal(await page.evaluate(()=>window.movementLab.study.takes[window.movementLab.state.source].finish),"raw");
-        await page.locator("#finish").selectOption("settled");
     }
     await page.evaluate(()=>{const l=window.movementLab;l.seek(l.study.takes[l.state.source].duration-.04);});
     await page.locator("#play").click();
@@ -103,15 +108,81 @@ async function inspect(page) {
     console.log("Offline controls and joint samples OK, max error",Math.max(...errors),"m");
 }
 
+async function checkRunning(page) {
+    const observed=await page.evaluate(()=>{
+        const lab=window.movementLab;
+        const delta=(a,b)=>a.map((v,i)=>v-b[i]);
+        const measures=[];
+        for(const [id,t] of Object.entries(lab.study.takes).filter(([,t])=>t.runLoop)) {
+            lab.selectSource(id);
+            const {startS,advanceM}=t.runLoop;
+            const joints=["Hips","Head","Chest","LeftHand","RightHand","LeftFoot","RightFoot"];
+            lab.seek(startS);
+            const first=joints.map(n=>lab.jointWorld(n));
+            lab.seek(t.duration);
+            const seam=Math.max(...joints.map((n,i)=>{
+                const shift=delta(lab.jointWorld(n),first[i]);
+                return Math.hypot(shift[0],shift[1],shift[2]-advanceM);
+            }));
+            let lastZ, minSpeed=Infinity, maxTurn=0;
+            const wrists=[];
+            for(let f=0;f<t.frames;f++) {
+                lab.seek(f/t.fps);
+                const root=lab.jointWorld("Hips");
+                if(lastZ!==undefined) minSpeed=Math.min(minSpeed,(root[2]-lastZ)*t.fps);
+                lastZ=root[2];
+                for(const part of ["UpperLeg","UpperArm"]){
+                    const axis=delta(lab.jointWorld("Left"+part),lab.jointWorld("Right"+part));
+                    maxTurn=Math.max(maxTurn,Math.abs(Math.atan2(axis[2],axis[0])*180/Math.PI));
+                }
+                if(f/t.fps>=startS) wrists.push(lab.jointWorld("RightHand")[2]-root[2]);
+            }
+            const contacts=t.surfaces.map(name=>{const s=t[name]??t;return [s.rightPalmContactS,
+                Math.min(...Object.values(s.bootClearanceM))];});
+            measures.push({id,seam,minSpeed,maxTurn,armSwing:Math.max(...wrists)-Math.min(...wrists),
+                floor:t.floorClearanceM,contacts});
+        }
+        return measures;
+    });
+    for(const row of observed) {
+        assert.ok(row.seam<.003 && row.minSpeed>1.8 && row.maxTurn<32 &&
+            row.floor>-.004 && row.armSwing>.25 && row.contacts.every(([hand,boot])=>hand>=4/30 && boot>0),
+            "Straight travelling vault, running arms and two clear soles: "+JSON.stringify(row));
+    }
+    await page.locator("#exercise").selectOption("bonnet");
+    for(const id of ["mocap","hy"]) {
+        if(!await page.locator("#"+id).isVisible()) continue;
+        await page.locator("#"+id).click();
+        assert.equal(await page.locator("#finish").inputValue(),"running");
+        const z=await page.evaluate(()=>{
+            const l=window.movementLab;
+            l.seek(l.study.takes[l.state.source].duration-.05);
+            const z=l.jointWorld("Hips")[2];l.play(true);return z;
+        });
+        await page.waitForFunction(()=>window.movementLab.state.laps>=2);
+        const advanced=await page.evaluate(()=>{const l=window.movementLab;l.play(false);return l.jointWorld("Hips")[2];});
+        assert.ok(advanced>z+1.5,"Scout keeps moving through consecutive strides");
+        await page.getByRole("button",{name:"Replay vault"}).click();
+        await page.waitForFunction(()=>window.movementLab.state.playing && window.movementLab.state.laps===0 && window.movementLab.state.time<.4);
+        await page.locator("#play").click();
+    }
+}
+
 async function record(page) {
     const fps=30;
     await page.evaluate(()=>{document.documentElement.dataset.recording="1";document.activeElement.blur();});
-    const target=path.join(directory,"Scout wall and bonnet study.mp4");
-    const shots=[
-        ["bonnet","mocap","side","Vault Over Box · original finish"],
-        ["bonnet","mocap_bonnet","side","Same vault · plant, land, return to idle"],
-        ["ascent","ascent","side","Wall run · pull up to roof"],
-        ["traverse","traverse","squad","Ledge traverse · hold at the far grip"],
+    const running=await page.evaluate(()=>Object.values(window.movementLab.study.takes).some(t=>t.runLoop));
+    const target=path.join(directory,running ? "Scout running vaults.mp4" : "Scout movement study.mp4");
+    const shots=running ? [
+        ["bonnet","hy_run","side","HY-Motion · side view · 1×"],
+        ["bonnet","mocap_run","side","Mixamo · side view · 1×"],
+        ["bonnet","hy_run","squad","HY-Motion · squad view · 1×"],
+        ["bonnet","mocap_run","squad","Mixamo · squad view · 1×"],
+    ] : [
+        ["bonnet","hy","side","HY-Motion · original vault"],
+        ["bonnet","mocap","side","Mixamo · original vault"],
+        ["ascent","ascent","side","Wall ascent"],
+        ["traverse","traverse","squad","Ledge traverse"],
     ];
     const encoder=spawn("ffmpeg",["-nostdin","-hide_banner","-loglevel","error","-y",
         "-f","image2pipe","-framerate",String(fps),"-vcodec","mjpeg","-i","pipe:0",
@@ -135,10 +206,7 @@ async function record(page) {
                 const jpg=await page.screenshot({type:"jpeg",quality:88});
                 if(!encoder.stdin.write(jpg)) await once(encoder.stdin,"drain");
                 if(i===Math.round(n*.57)) fs.writeFileSync(path.join(directory,id+"-motion.jpg"),jpg);
-                if(i===n) {
-                    fs.writeFileSync(path.join(directory,id+"-finish.jpg"),jpg);
-                    for(let j=0;j<20;j++) if(!encoder.stdin.write(jpg)) await once(encoder.stdin,"drain");
-                }
+                if(i===n) fs.writeFileSync(path.join(directory,id+"-finish.jpg"),jpg);
             }
         }
     } finally {

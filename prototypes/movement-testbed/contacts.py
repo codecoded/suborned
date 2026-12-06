@@ -129,6 +129,7 @@ def measure(arm, mesh, count, regions, registered=None):
     return {
         "frames": count, "fps": fps, "duration": (count - 1) / fps,
         "stageOffset": [-stage.x, -float(base), stage.y],
+        "floorClearanceM": round(float(min(p[k][:, 2].min() for p in surfaces for k in lowest)), 4),
         "approachM": round(-approach, 3), "exitM": round(departure, 3),
         "rightPalmGapM": round(closest, 4),
         "rightPalmContactS": round(longest_contact(plant, hz), 4),
