@@ -99,9 +99,12 @@ func hover_contact(g):
     g.hover.text=g.L.CREW[int(id)] if id.is_valid_int() else g.ui.orders.title_for(id)
     if holding:
         var seconds=(Time.get_ticks_msec()-g.orbit.pressed_at)*.001
-        var firing=g.orbit.secondary or id in g.fire.targets.POSTS or g.fire.targets.camera_id(id)
+        var firing=g.orbit.secondary
         if seconds>.15 and firing and g.fire.available(id):
             var threshold=g.fire.CIVILIAN_HOLD if g.fire.civilian(id) else g.fire.HOLD
             g.hover.text+=(" · release to fire" if seconds>=threshold else " · hold to fire")+"\n"+g.fire.report_cost()
-        elif seconds>.15 and not firing: g.hover.text+=" · release to approach" if seconds>=g.fire.HOLD else " · hold to approach"
-    elif not id.is_valid_int(): g.hover.text+=" · orders"
+        elif seconds>.15 and not firing: g.hover.text+=" · release for orders" if seconds>=g.fire.HOLD else " · hold for orders"
+    elif not id.is_valid_int():
+        var verb = g.ui.orders.primary(id)[1]
+        if verb=="Fire" and not g.fire.selected().any(func(who): return g.fire.fighters[who].armed): verb = "Orders"
+        g.hover.text = verb+"  ·  "+g.hover.text

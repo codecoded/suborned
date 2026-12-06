@@ -103,21 +103,21 @@ func release(g,e):
     dragged=false
     if not steady or modal_open(g) or g.get_viewport().gui_get_hovered_control()!=null: return
     if at!="" and not at.is_valid_int() and (primary or secondary):
-        var firing=secondary or at in g.fire.targets.POSTS or g.fire.targets.camera_id(at)
-        if firing and g.fire.available(at):
-            var required=g.fire.CIVILIAN_HOLD if g.fire.civilian(at) else g.fire.HOLD
-            var retarget=secondary and at in g.fire.targets.POSTS and g.fire.selected().any(func(id): return g.fire.fighters[id].order!="")
+        if secondary and g.fire.available(at):
+            var required = g.fire.CIVILIAN_HOLD if g.fire.civilian(at) else g.fire.HOLD
+            var retarget = at in g.fire.targets.POSTS and g.fire.selected().any(func(id): return g.fire.fighters[id].order!="")
             if elapsed>=required or retarget:
                 if at==g.fire.targets.at_pointer(g,e.position): g.fire.issue(at)
-                return
-        elif primary and elapsed>=g.fire.HOLD:
-            if at==g.pick(e.position,true): g.ui.orders.commit(at,g.ui.orders.primary(at)[0])
+            return
+        if primary and elapsed>=g.fire.HOLD:
+            var picked = g.pick(e.position,true)
+            if at==picked or at==g.fire.targets.at_pointer(g,e.position,picked): g.ui.orders.open_target(at,e.position)
             return
     if primary: g.click_street(e.position)
 
 func unhandled(g,e):
     if g.ui.rail_map.visible:
-        if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:
+        if e is InputEventKey and e.pressed and not e.echo and e.keycode in [KEY_ESCAPE,KEY_M]:
             g.ui.rail_map.hide()
         g.get_viewport().set_input_as_handled()
         return
@@ -128,8 +128,14 @@ func unhandled(g,e):
                 if g.ui.journal.visible: g.ui.journal.back()
                 elif g.ui.orders.visible: g.ui.orders.dismiss()
                 else: g.cancel_talk()
+            elif not g.ui.journal.visible:
+                var key = int(e.keycode)
+                if g.ui.orders.visible and key==KEY_ENTER: g.ui.orders.activate(0)
+                elif key>=KEY_1 and key<=KEY_9:
+                    if g.ui.orders.visible: g.ui.orders.activate(key-KEY_1)
+                    elif g.ui.dialogue.visible: g.ui.dialogue.activate(key-KEY_1)
             g.get_viewport().set_input_as_handled()
-        if g.ui.journal.visible or g.ui.orders.visible or e is InputEventKey: return
+        return
     if e is InputEventMouseButton and e.pressed:
         if e.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]: press(e,g)
         elif e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
@@ -141,8 +147,9 @@ func unhandled(g,e):
     elif e is InputEventMagnifyGesture: pinch(g,e.factor)
     elif e is InputEventKey and e.pressed and not e.echo:
         match e.keycode:
-            KEY_1,KEY_2,KEY_3,KEY_4: g.select(e.keycode-KEY_1,false)
-            KEY_0: g.select(-1,false)
+            KEY_1,KEY_2,KEY_3,KEY_4: g.ui.select_field(e.keycode-KEY_1)
+            KEY_0: g.ui.select_field(-1)
+            KEY_M: g.ui.rail_map.show()
             KEY_J: g.ui.toggle_journal()
             KEY_ESCAPE: g.cancel_talk(); g.ui.journal.hide()
             KEY_F: g.follow = true

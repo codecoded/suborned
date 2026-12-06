@@ -6,6 +6,13 @@ const PAPER = Color("#f2e8d1")
 const PALE = Color("#d1b784")
 const BRASS = Color("#dfb86f")
 const MUTED = Color("#676852")
+const SHELL = Color("#122329")
+const RAISED = Color("#24383b")
+const IVORY = Color("#fff3d7")
+const AMBER = Color("#ffc456")
+const ALARM = Color("#ff815e")
+const EDGE = Color("#75817a")
+const HEAVY = preload("res://records/ui/jost-semibold.ttf")
 const FONT = preload("res://arrival/jost.ttf")
 
 static func plate(ground: Color, border: Color, margin: int, radius: int = 3):
@@ -48,3 +55,29 @@ static func button(parent, words: String, callback: Callable, light: bool = fals
     item.pressed.connect(callback)
     parent.add_child(item)
     return item
+
+# Slim metal edges and one lit edge keep field instruments legible in sun and shade.
+static func instrument(selected = false):
+    var skin = plate(RAISED if selected else SHELL, AMBER if selected else EDGE, 6, 2)
+    skin.border_width_bottom = 3 if selected else 1
+    return skin
+
+static func field_button(parent, words, picture, fn):
+    var b = Button.new()
+    b.text = words
+    b.icon = picture
+    b.add_theme_font_override("font",HEAVY)
+    b.add_theme_font_size_override("font_size",14)
+    b.add_theme_color_override("font_color",IVORY)
+    b.add_theme_color_override("icon_normal_color",IVORY)
+    b.add_theme_constant_override("icon_max_width",20)
+    b.add_theme_constant_override("h_separation",5)
+    b.add_theme_stylebox_override("normal",instrument())
+    b.add_theme_stylebox_override("hover",instrument(true))
+    b.add_theme_stylebox_override("pressed",plate(RAISED,AMBER,6))
+    b.custom_minimum_size.y = 36
+    b.focus_mode = Control.FOCUS_NONE
+    b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+    b.pressed.connect(fn)
+    parent.add_child(b)
+    return b

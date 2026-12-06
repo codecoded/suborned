@@ -37,10 +37,8 @@ var trial
 var elapsed_save = 0.
 var last_display_minute = -1
 var last_goals = {}
-var notice = ""
-var notice_left = 0.
 var docket
-var contact_tags = {}
+var markers = preload("res://records/ui/street_markers.gd").new()
 var sound = preload("res://records/audio/harbour_audio.gd").new()
 var closing = false
 
@@ -66,7 +64,7 @@ func _ready():
     camera.near = L.HARBOUR.data.lens.near
     camera.far = L.HARBOUR.data.lens.far
     camera.fov = L.HARBOUR.data.lens.fov
-    ring = make_ring(.46,Color("#5ae4ca"))
+    ring = make_ring(.46,Color("#ffd176"))
     destination = make_ring(.30,Color("#eec16a"))
     destination.hide()
     add_child(hover)
@@ -79,16 +77,7 @@ func _ready():
     var folder = BoxMesh.new()
     folder.size = Vector3(.26,.30,.048)
     docket = world.model(self,folder,Vector3.ZERO,Vector3.ONE,0,world.paint("blue_copy","#76c5d0",.12,.58))
-    for id in ["waitress","clerk","driver","councillor"]:
-        var tag = Label3D.new()
-        tag.text = {"waitress":"Inez","clerk":"Dispatch","driver":"Driver","councillor":"Popovic"}[id]
-        tag.font_size = 32
-        tag.pixel_size = .0095
-        tag.outline_size = 5
-        tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-        tag.modulate = Color("#fff0c9")
-        add_child(tag)
-        contact_tags[id] = tag
+    markers.setup(self)
     if not running_test and not reviewing: restore_game()
     if reviewing:
         for arg in OS.get_cmdline_user_args():
@@ -190,7 +179,7 @@ func approach(id):
         feedback(fire.targets.name_for(self,id)+" is down.")
         return
     if id in fire.targets.POSTS:
-        feedback("A rival lookout. Hold on them to give a fire order.")
+        feedback("Rival lookout. Hold the secondary button to give a fire order.")
         return
     if fire.fighters[str(active)].armed: fire.stow(str(active))
     if id in L.Rooms.DOORS:
@@ -343,16 +332,12 @@ func _process(dt):
         docket.visible = true
         docket.global_transform = people.nodes.councillor.global_transform * Transform3D(Basis(),Vector3(.30,.98,.14))
     else: docket.hide()
-    for id in contact_tags:
-        var tag = contact_tags[id]
-        tag.visible = speaker == "" and ((id=="councillor" and mission.phase=="meet") or
-            (mission.phase=="open" and id in ["waitress","clerk","driver"] and id not in mission.met))
-        tag.position = people.place(contact_marker(id))+Vector3.UP*2.22
     if mission.phase == "safe": people.nodes.councillor.hide()
-    ring.position = people.nodes[str(active)].position+Vector3.UP*.048
-    destination.visible = not pending and people.aims.has(str(active)) and speaker == ""
+    destination.visible = people.aims.has(str(active)) and speaker == ""
     if destination.visible: destination.position = people.place(people.aims[str(active)],int(people.goal_layers.get(str(active),0)))+Vector3.UP*.04
     camera_at(dt)
+    markers.update(dt)
+    ui.hud.tick()
     if not running_test: hover_contact()
     var minute = mission.civil_minute()
     if minute != last_display_minute:
@@ -363,15 +348,9 @@ func _process(dt):
     if elapsed_save >= 5.:
         elapsed_save = 0
         save_game()
-    if notice_left > 0:
-        notice_left -= dt
-        ui.ticker.text = notice
-        if notice_left <= 0: ui.redraw()
 
 func feedback(words):
-    notice = words
-    notice_left = 3.5
-    ui.ticker.text = words
+    if ui.hud.is_inside_tree(): ui.hud.message(words)
 
 func camera_at(dt):
     orbit.update(self,dt)
@@ -396,8 +375,8 @@ func click_street(pos):
         if fire.selected().any(func(who): return fire.fighters[who].armed): fire.issue(target)
         else: ui.orders.open_target(target,pos)
         return
-    if id.is_valid_int(): select(int(id),false)
-    elif id!="": ui.orders.open_target(id,pos)
+    if id.is_valid_int(): ui.select_field(int(id))
+    elif id!="": ui.orders.commit(id,ui.orders.primary(id)[0])
     elif ui.rail_map.hits_case(self,camera.project_ray_origin(pos),camera.project_ray_normal(pos)):
         ui.rail_map.show()
     elif not vertical.click(self,pos): feedback("Choose a pavement, gallery or lift sign.")

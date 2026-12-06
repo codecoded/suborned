@@ -2,63 +2,20 @@ extends CanvasLayer
 
 const L = preload("res://records/office_layout.gd")
 const S = preload("res://records/ui/field_style.gd")
-const FACES = [preload("res://assets/scout_cameo.png"),preload("res://assets/fixer_cameo.png"),
-    preload("res://assets/tech_cameo.png"),preload("res://assets/enforcer_cameo.png")]
 var game
 var root = Control.new()
-var goal = Label.new()
 var time = Label.new()
-var ticker = Label.new()
-var dialogue = PanelContainer.new()
-var answers = VBoxContainer.new()
+var hud = preload("res://records/ui/arcade_hud.gd").new()
+var dialogue = preload("res://records/ui/street_dialogue.gd").new()
 var journal = preload("res://records/ui/contact_book.gd").new()
 var orders = preload("res://records/ui/street_orders.gd").new()
-var journal_btn: Button
-var cell_button: Button
-var agent_normal = S.plate(Color("#17332ef2"), Color("#52675a"), 4)
-var agent_selected = S.plate(Color("#35594df5"), S.BRASS, 4)
-var strip = HBoxContainer.new()
-var buttons = []
-var weapon_button:Button
-var condition: Label
-var reset_pending = false
-var places = MenuButton.new()
 var rail_map = preload("res://records/skytrain_map.gd").new()
+var buttons = []
+var weapon_button: Button
+var places = MenuButton.new()
 var destinations = []
-
-func portrait(id):
-    var tex = AtlasTexture.new()
-    tex.atlas = preload("res://records/ui/handover-faces.jpg")
-    tex.region = Rect2(L.CAST.find(id)*148,0,148,148)
-    return tex
-
-func panel(colour):
-    var s = StyleBoxFlat.new()
-    s.bg_color = Color(colour)
-    s.set_corner_radius_all(4)
-    s.set_content_margin_all(11)
-    s.border_color = Color("#a89369")
-    s.border_width_left = 2
-    return s
-
-func label(parent,words,px=15):
-    var l = Label.new()
-    l.text = words
-    l.add_theme_font_size_override("font_size",px)
-    parent.add_child(l)
-    return l
-
-func action(parent,words,fn):
-    var b = Button.new()
-    b.text = words
-    b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-    b.focus_mode = Control.FOCUS_NONE
-    b.add_theme_stylebox_override("normal",panel("#264843"))
-    b.add_theme_stylebox_override("hover",panel("#3a6358"))
-    b.add_theme_font_size_override("font_size",14)
-    b.pressed.connect(fn)
-    parent.add_child(b)
-    return b
+var reset_pending = false
+var scan_latched = false
 
 func setup(city):
     game = city
@@ -68,108 +25,48 @@ func setup(city):
     var dress = Theme.new()
     dress.default_font = S.FONT
     root.theme = dress
-    var header = PanelContainer.new()
-    header.add_theme_stylebox_override("panel",panel("#18332ef3"))
-    root.add_child(header)
-    header.position = Vector2(16,14)
-    var stack = VBoxContainer.new()
-    header.add_child(stack)
-    var title = HBoxContainer.new()
-    stack.add_child(title)
-    var heading = S.type_line(title,"The Handover",23,S.PAPER,S.title_font())
-    heading.tooltip_text = "Current objective"
-    title.add_spacer(false)
-    title.add_child(time)
-    time.add_theme_font_size_override("font_size",13)
-    stack.add_child(goal)
-    goal.custom_minimum_size.x = 289
-    goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    goal.add_theme_font_size_override("font_size",14)
-    condition = S.type_line(stack,"",13,S.PALE)
-    journal_btn = action(root,"Journal  [J]",toggle_journal)
-    journal_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-    journal_btn.offset_left = -153
-    journal_btn.offset_right = -16
-    journal_btn.offset_top = 14
-    places.text="City & rail"
-    places.focus_mode=Control.FOCUS_NONE
-    root.add_child(places)
-    places.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-    places.offset_left=-274
-    places.offset_right=-159
-    places.offset_top=14
-    places.add_theme_stylebox_override("normal",panel("#264843"))
-    places.about_to_popup.connect(city_menu)
-    places.get_popup().id_pressed.connect(city_choice)
-    root.add_child(strip)
-    strip.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-    strip.offset_left = 16
-    strip.offset_top = -77
-    strip.offset_bottom = -12
-    for i in 4:
-        var b = action(strip,"%d  %s" % [i+1,L.CREW[i]],game.select.bind(i,false))
-        b.icon = FACES[i]
-        b.expand_icon = true
-        b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-        b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-        b.add_theme_constant_override("icon_max_width",36)
-        b.add_theme_font_size_override("font_size",13)
-        b.custom_minimum_size = Vector2(79,62)
-        buttons.append(b)
-    cell_button = action(strip,"Cell  [0]",game.select.bind(-1,false))
-    cell_button.alignment = HORIZONTAL_ALIGNMENT_CENTER
-    weapon_button=action(strip,"Draw  [X]",game.fire.action)
-    weapon_button.tooltip_text="Draw or holster. Hold secondary on a target to fire. X ceases an active order."
-    root.add_child(ticker)
-    ticker.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-    ticker.offset_left = 16
-    ticker.offset_top = -119
-    ticker.offset_right = 700
-    ticker.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    ticker.add_theme_font_size_override("font_size",15)
-    ticker.add_theme_constant_override("outline_size",5)
-    ticker.add_theme_color_override("font_outline_color",Color("#142c29"))
-    root.add_child(dialogue)
-    dialogue.add_theme_stylebox_override("panel",panel("#17322df5"))
-    dialogue.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-    dialogue.offset_left = -238
-    dialogue.offset_right = 238
-    dialogue.offset_bottom = -89
-    dialogue.grow_vertical = Control.GROW_DIRECTION_BEGIN
-    dialogue.add_child(answers)
-    dialogue.hide()
+    hud.build(self)
+    dialogue.build(self)
     rail_map.setup(self)
     orders.build(self)
     journal.build(self)
+    dialogue.visibility_changed.connect(update_visibility)
+    journal.visibility_changed.connect(update_visibility)
+    rail_map.visibility_changed.connect(update_visibility)
     redraw()
     open_requested_outlook()
+    if game.mission.met.is_empty():
+        hud.message("Click to move or talk   ·   Hold for more orders", 6.)
+
+func update_visibility():
+    hud.visible = not journal.visible and not rail_map.visible
+    hud.squad.visible = not dialogue.visible
+    hud.scan_key.visible = not dialogue.visible
+    hud.objective.visible = not dialogue.visible
 
 func redraw():
-    goal.text = "The cell is incapacitated." if game.fire.wiped() else game.mission.goal()
-    weapon_button.text=game.fire.button_text()
-    weapon_button.disabled=game.fire.selected().is_empty()
-    var minutes = game.mission.civil_minute()
-    time.text = "%02d:%02d" % [floori(minutes/60.)%24,minutes%60]
-    for i in buttons.size():
-        var id = str(i)
-        var alive = game.fire.alive(id)
-        var chosen = alive and (game.all_selected or i == game.active)
-        buttons[i].disabled = not alive
-        buttons[i].add_theme_stylebox_override("normal",agent_selected if chosen else agent_normal)
-        var state = "Down" if not alive else ("Weapon drawn" if game.fire.fighters[id].armed else "Ready")
-        buttons[i].tooltip_text = L.CREW[i]+"  ·  "+state
-    cell_button.add_theme_stylebox_override("normal",agent_selected if game.all_selected else agent_normal)
-    condition.text = "Cell purse  $%d" % game.mission.balance
-    if game.fire.trail > 0 or game.fire.alert > 0:
-        condition.text += "    ·    Alert %d    Trail %d" % [game.fire.alert,game.fire.trail]
-    var unread = game.mission.unread.size()
-    journal_btn.text = "Journal  [J]" if unread == 0 else "Journal  [J]  ·  %d" % unread
-    ticker.text = game.mission.note if not game.mission.note.is_empty() else "Click paving to move. Click a person for orders. J opens your leads."
-    if game.pending != "":
-        ticker.text = L.CREW[game.active]+"  ›  "+orders.title_for(game.pending)
-    ticker.visible = not dialogue.visible
+    hud.redraw()
     if journal.visible: journal.refresh_if_changed()
+
+func select_field(i):
+    var was_following = game.follow
+    game.select(i,false)
+    game.follow = was_following
+
+func toggle_scan():
+    scan_latched = not scan_latched
+
+func scan_visible():
+    return not game.orbit.modal_open(game) and (scan_latched or (game.get_window().has_focus() and Input.is_physical_key_pressed(KEY_SPACE)))
+
+func action(parent, words, fn):
+    return S.field_button(parent,words,null,fn)
+
+func portrait(id):
+    var tex = AtlasTexture.new()
+    tex.atlas = preload("res://records/ui/handover-faces.jpg")
+    tex.region = Rect2(L.CAST.find(id)*148,0,148,148)
+    return tex
 
 func clean(parent):
     for child in parent.get_children():
@@ -179,51 +76,15 @@ func clean(parent):
 func talk(id):
     orders.dismiss()
     game.sound.dialogue(id in L.CAST)
-    clean(answers)
-    var cabinet=id=="cabinet"
-    dialogue.anchor_left=0. if cabinet else .5
-    dialogue.anchor_right=dialogue.anchor_left
-    dialogue.offset_left=16. if cabinet else -238.
-    dialogue.offset_right=330. if cabinet else 238.
-    dialogue.show()
-    ticker.hide()
-    var row = HBoxContainer.new()
-    answers.add_child(row)
-    if id in L.CAST:
-        var photo = TextureRect.new()
-        photo.texture = portrait(id)
-        photo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-        photo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-        photo.custom_minimum_size = Vector2(42,48)
-        row.add_child(photo)
-    var name_tag = S.type_line(row,game.mission.name_of(id),20,S.PAPER,S.title_font())
-    name_tag.add_theme_color_override("font_color",Color("#f5d597"))
-    row.add_spacer(false)
-    if id in L.CAST: action(row,"File",open_speaker_file.bind(id))
-    action(row,"Leave",close_talk)
-    var spoken = game.mission.words(id)
-    if id in L.CAST: game.mission.record_words(id,spoken)
-    var l = label(answers,spoken)
-    l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    l.custom_minimum_size.x = 278 if cabinet else 432
-    if cabinet and game.world.streets.cabinet.service.pending_verb!="":
-        l.text=["The Tech is turning the camera selector.","The Tech is throwing the entrance light switch.","The Tech is setting the dispatch dial."][game.world.streets.cabinet.service.circuit]
-        return
-    if id in game.nav.controls and game.active != 2:
-        action(answers,"Call the Tech over.",game.choose.bind(id,"tech"))
-        return
-    for item in game.mission.choices(id):
-        var btn = action(answers,item[1],game.choose.bind(id,item[0]))
-        btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    if game.mission.crossing.can_send(game,id):
-        action(answers,"Ask for a pedestrian crossing hold…",journal.compose.bind(id))
+    var words = game.mission.words(id)
+    if id in L.CAST: game.mission.record_words(id,words)
+    dialogue.open_for(id,words)
 
 func close_talk():
     if game.speaker=="cabinet": game.world.streets.cabinet.service.dismiss()
     game.sound.dialogue(false)
     dialogue.hide()
     game.speaker = ""
-    ticker.show()
 
 func open_speaker_file(id):
     close_talk()

@@ -99,7 +99,13 @@ func build(owner_ui):
     hide()
 
 func layout():
-    var extent = (size - Vector2(24, 24)).min(Vector2(700, 528)).max(Vector2(1, 1))
+    var desired = Vector2(700,528)
+    if section=="People" and person=="":
+        var count = ui.game.mission.met.size()
+        desired.x = clampf(36.+128.*count,448.,700.)
+        var columns = maxi(1,floori((minf(desired.x,size.x-24.)-28.)/128.))
+        desired.y = 220.+maxi(1,ceili(float(count)/columns))*156.
+    var extent = (size - Vector2(24,24)).min(desired).max(Vector2(1,1))
     book.position = ((size - extent) * .5).floor()
     book.size = extent
     if is_instance_valid(grid): grid.columns = maxi(1, floori((extent.x - 28.) / 130.))
@@ -144,15 +150,16 @@ func refresh_if_changed():
 func refresh():
     var m = ui.game.mission
     revision = stamp()
+    layout()
     var index = section == "People" and person == ""
     book.add_theme_stylebox_override("panel", index_style if index else paper_style)
-    mast_title.text = m.name_of(person) if person != "" else ("City contacts" if index else "District journal")
+    mast_title.text = m.name_of(person) if person != "" else ("City contacts" if index else {"Leads":"Street leads","Requests":"Citizen requests","Log":"Shift log"}.get(section,"District journal"))
     footer.text = "  %d %s    ·    %d unread" % [m.met.size(),"contact" if m.met.size()==1 else "contacts",m.unread.size()]
     district_time.text = "HARBOUR DISTRICT   /   "+ui.time.text+"    ·    Cell purse  $"+str(m.balance)
     for i in TABS.size():
         var b = tabs.get_child(i)
         b.text = TABS[i]+("  ·  %d" % m.unread.size() if i == 0 and not m.unread.is_empty() else "")
-        b.add_theme_stylebox_override("normal", S.plate(Color("#3b574b") if TABS[i] == section else S.INK, S.BRASS if TABS[i] == section else S.INK, 7))
+        b.add_theme_stylebox_override("normal", S.instrument(TABS[i] == section))
     grid = null
     ui.clean(body)
     if contact != "":
@@ -260,7 +267,7 @@ func dossier(id):
     else: copy_line(body, "Safe in the getaway car." if id == "councillor" else "Incapacitated.")
 
 func leads():
-    heading("Street leads")
+    heading("The handover")
     copy_line(body, ui.game.mission.goal())
     var ids = ["waitress", "clerk", "driver"]
     var m = ui.game.mission
@@ -367,11 +374,11 @@ func requests():
         copy_line(body, "Watch log  ·  "+", ".join(posts), true)
 
 func log_page():
-    heading("Shift log")
+    heading("Recent events")
     var m = ui.game.mission
     for event in m.history: copy_line(body, event)
     if m.history.is_empty(): copy_line(body, "Your first exchange will be recorded here.", true)
     S.type_line(body, "Field controls", 19, S.INK, serif)
-    copy_line(body, "Click paving to move. Click a person for orders or hold to talk. Select an agent with 1–4 or the cell with 0. WASD pans, Q/E rotates and F follows. Scroll or pinch to zoom.", true)
+    copy_line(body, "Click to move, talk or enter. Hold a target for more orders. Hold Space to see nearby contacts. 1–4 selects an agent or a reply. 0 selects the cell. WASD pans, Q/E rotates and F follows. Scroll or pinch to zoom.", true)
     copy_line(body, "X draws, holsters or ceases fire. Hold the secondary button on a target to give a fire order.", true)
     S.button(body, "Confirm fresh shift" if ui.reset_pending else "Start a fresh shift", ui.reset, true)

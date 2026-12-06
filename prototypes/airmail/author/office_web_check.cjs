@@ -58,15 +58,22 @@ async function checkOrders(page) {
     // Play the release canvas from a fresh shift at the reference 1280 × 720 viewport.
     const shot = name => page.screenshot({path:path.join(output,name+'.png')})
     const click = (x,y) => page.mouse.click(x,y,{delay:70})
+    await shot('arcade-hud')
     await page.keyboard.press('j')
     await shot('journal')
-    await click(952,390) // Leads, Dispatch, Visit
+    await page.keyboard.press('Escape')
+    await click(117,38) // The field objective sends the active operative to Inez.
+    await page.waitForFunction(()=>window.officeStory?.met.includes('waitress'),null,{timeout:120000})
+    await shot('cafe-replies')
+    await page.keyboard.press('2') // Keep the till money and take the tray.
+    await page.waitForFunction(()=>window.officeStory?.tray===true,null,{timeout:15000})
+    await click(117,38) // Her new objective leads to the dispatch counter.
     await page.waitForFunction(()=>window.officeStory?.met.includes('clerk'),null,{timeout:120000})
     await shot('conversation')
     await page.keyboard.press('j')
     await shot('contacts')
-    await click(364,310) // the clerk's NEW portrait
-    await page.waitForFunction(()=>window.officeStory?.unread.length===0,null,{timeout:15000})
+    await click(610,390) // The clerk is the second of the two NEW portraits.
+    await page.waitForFunction(()=>window.officeStory?.unread.length===1 && window.officeStory.unread[0]==='waitress',null,{timeout:15000})
     await shot('dossier')
     await click(586,472) // Ask a favour
     await click(463,405) // Dispatch siding
@@ -81,7 +88,7 @@ async function checkOrders(page) {
     await page.waitForFunction(()=>window.officeStory?.crossing.passage==='dispatch' && !document.getElementById('status'),null,{timeout:60000})
     await page.locator('#canvas').focus()
     await page.keyboard.press('j')
-    await click(723,218) // Requests
+    await click(697,293) // Requests tab in the compact portrait index
     await click(456,373) // Call it off
     await page.waitForFunction(()=>window.officeStory?.crossing.via==='',null,{timeout:15000})
     assert.deepEqual(await page.evaluate(()=>window.officeStory.crossing.witnesses),['clerk'])

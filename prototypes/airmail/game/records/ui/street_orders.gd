@@ -6,10 +6,11 @@ const ICONS = {"talk":preload("res://records/ui/ask.png"), "file":preload("res:/
     "fire":preload("res://records/ui/fire.png")}
 var ui
 var target = ""
-var hub = Vector2.ZERO
 var pointer = Vector2.ZERO
 var actions = []
 var chips = []
+var panel = PanelContainer.new()
+var options = HBoxContainer.new()
 var subject: Label
 var doer: Label
 
@@ -18,11 +19,17 @@ func build(owner_ui):
     ui.root.add_child(self)
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     mouse_filter = Control.MOUSE_FILTER_STOP
-    subject = S.type_line(self, "", 18, S.PAPER, S.title_font())
-    doer = S.type_line(self, "", 12, S.BRASS)
-    for line in [doer, subject]:
-        line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        line.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+    add_child(panel)
+    panel.add_theme_stylebox_override("panel",S.plate(S.SHELL,S.AMBER,7,2))
+    var rows = VBoxContainer.new()
+    panel.add_child(rows)
+    var header = HBoxContainer.new()
+    rows.add_child(header)
+    subject = S.type_line(header,"",16,S.IVORY,S.HEAVY)
+    header.add_spacer(false)
+    doer = S.type_line(header,"",12,S.AMBER,S.HEAVY)
+    rows.add_child(options)
+    options.add_theme_constant_override("separation",3)
     resized.connect(arrange)
     hide()
 
@@ -49,63 +56,47 @@ func open_target(id, at):
     if not g.fire.alive(id):
         g.feedback(title_for(id)+" is down.")
         return
-    for chip in chips:
-        remove_child(chip)
-        chip.queue_free()
+    ui.clean(options)
     chips.clear()
     target = id
     pointer = at
-    actions = [primary(id), ["look", "Observe"]]
-    if id in g.mission.met: actions.append(["file","Dossier"])
-    if g.mission.crossing.can_send(g, id): actions.append(["request","Ask a favour"])
+    actions = [primary(id), ["look","Look"]]
+    if id in g.mission.met: actions.append(["file","File"])
+    if g.mission.crossing.can_send(g,id): actions.append(["request","Favour"])
     var first = actions[0][0]
-    var actor = g.L.CREW[g.active]
-    if first == "operate": actor = "Tech"
+    var actor = "Tech" if first=="operate" else g.L.CREW[g.active]
     if g.all_selected and first in ["enter","fire"]: actor = "Cell"
-    doer.text = actor.to_upper() + ("  ·  "+g.fire.report_cost() if first == "fire" else "")
+    doer.text = actor.to_upper() + ("  ·  "+g.fire.report_cost() if first=="fire" else "")
     subject.text = title_for(id)
-    for pair in actions:
-        var b = S.button(self, pair[1], choose.bind(pair[0]))
-        b.focus_mode = Control.FOCUS_NONE
-        b.icon = ICONS.talk if pair[0] == "request" else ICONS.get(pair[0], ICONS.enter)
-        b.add_theme_constant_override("icon_max_width", 18)
-        b.custom_minimum_size = Vector2(106, 37)
-        b.add_theme_stylebox_override("normal", S.plate(S.GREEN if chips.is_empty() else S.INK, S.BRASS if chips.is_empty() else S.PALE.darkened(.3), 6, 17))
-        if pair[0] == "operate": b.disabled = not g.fire.alive("2")
-        if pair[0] == "fire": b.disabled = not g.fire.available(id)
+    for i in actions.size():
+        var pair = actions[i]
+        var icon = ICONS.talk if pair[0]=="request" else ICONS.get(pair[0],ICONS.enter)
+        var b = S.field_button(options,"%d  %s" % [i+1,pair[1]],icon,activate.bind(i))
+        if i==0: b.add_theme_stylebox_override("normal",S.instrument(true))
+        if pair[0]=="operate": b.disabled = not g.fire.alive("2")
+        if pair[0]=="fire": b.disabled = not g.fire.available(id)
         chips.append(b)
     g.hover.hide()
+    ui.hud.notice.hide()
     show()
     arrange()
+    arrange.call_deferred()
 
 func arrange():
-    if chips.is_empty(): return
-    var inset = Vector2(166, 116).min(size * .5)
-    var side = -1. if pointer.x > size.x*.62 else 1.
-    hub = (pointer + Vector2(120.*side,-42.)).clamp(inset, size - inset)
-    var offsets = [Vector2(0,-76),Vector2(0,76)] if chips.size() == 2 else [Vector2(0,-76),Vector2(-82,57),Vector2(82,57)]
-    if chips.size() == 4:
-        offsets = [Vector2(-68,-62),Vector2(68,62),Vector2(-68,62),Vector2(68,-62)]
-    for i in chips.size():
-        var b = chips[i]
-        b.size = b.get_combined_minimum_size()
-        b.position = (hub + offsets[i] - b.size*.5).round()
-    subject.position = hub + Vector2(-109, -4)
-    subject.size = Vector2(218, 29)
-    doer.position = hub + Vector2(-106, -21)
-    doer.size = Vector2(212, 18)
+    if not visible or chips.is_empty(): return
+    panel.reset_size()
+    var dimensions = panel.get_combined_minimum_size()
+    var origin = pointer + Vector2(14,-dimensions.y-10)
+    if origin.x+dimensions.x>size.x-8: origin.x = pointer.x-14.-dimensions.x
+    if origin.y<8: origin.y = pointer.y+12.
+    panel.position = origin.clamp(Vector2(8,8),(size-dimensions-Vector2(8,8)).max(Vector2(8,8))).round()
     queue_redraw()
 
 func _draw():
-    if not visible: return
-    if hub.distance_to(pointer)>12.:
-        draw_line(hub, pointer, S.BRASS, 1.5, true)
-        draw_arc(pointer, 5., 0., TAU, 16, S.BRASS, 1.5, true)
-    draw_circle(hub, 75., Color("#102e29bb"), true, -1., true)
-    draw_arc(hub, 72., 0., TAU, 80, S.BRASS, 1.25, true)
-    draw_arc(hub, 66., .15, PI-.15, 40, Color("#e8cd9560"), 1., true)
-    draw_arc(hub, 66., PI+.15, TAU-.15, 40, Color("#e8cd9560"), 1., true)
-    draw_style_box(S.plate(Color("#152e2bf5"), S.PALE.darkened(.27), 0, 4), Rect2(hub-Vector2(110,25),Vector2(220,52)))
+    if visible: draw_arc(pointer,6.,0.,TAU,18,S.AMBER,2.,true)
+
+func activate(index):
+    if visible and index>=0 and index<chips.size() and not chips[index].disabled: choose(actions[index][0])
 
 func dismiss():
     hide()
