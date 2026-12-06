@@ -44,18 +44,19 @@ var closing = false
 
 func _ready():
     running_test = "--office-test" in OS.get_cmdline_user_args()
-    var benchmark = "--quay-benchmark" in OS.get_cmdline_user_args()
+    var street_benchmark = "--street-benchmark" in OS.get_cmdline_user_args()
+    var benchmark = "--quay-benchmark" in OS.get_cmdline_user_args() or street_benchmark
     reviewing = reviewing or benchmark or "--office-review" in OS.get_cmdline_user_args()
     world.layout = nav
     add_child(world)
     add_child(people)
+    people.traffic = world.traffic
     people.setup(nav)
     add_child(street_reflections)
     street_reflections.setup(self,world.street_surfaces)
     runner.setup(world,people,mission)
     add_child(runner)
     people.machine = runner
-    people.traffic = world.traffic
     fire.setup(self)
     profiles.setup(people)
     get_window().focus_exited.connect(orbit.reset)
@@ -102,6 +103,8 @@ func _ready():
     if running_test:
         trial = preload("res://records/office_test.gd").new()
         trial.call_deferred("run",self)
+    elif street_benchmark:
+        preload("res://records/occupancy_benchmark.gd").run.call_deferred(self)
     elif benchmark:
         preload("res://records/combat/quay_benchmark.gd").run.call_deferred(self)
     elif OS.has_feature("web") and "--prepare-graphics" in OS.get_cmdline_user_args():
@@ -154,7 +157,7 @@ func location(id):
 
 func move_to(p,level=0,lift=-1):
     cancel_talk()
-    if (level==0 and not nav.clear(p)) or (level>0 and not nav.levels.contains(p,level)): return false
+    if (level==0 and (not nav.clear(p) or not world.traffic.space.pedestrian_step(p,p))) or (level>0 and not nav.levels.contains(p,level)): return false
     var success = false
     for i in 4:
         if i == active or all_selected:
@@ -164,7 +167,7 @@ func move_to(p,level=0,lift=-1):
                 if world.rail.tickets[id].on>=0: continue
                 world.rail.tickets.erase(id)
             var target = p+Vector2((i%2-.5)*1.18,(floori(i/2.)-.5)*1.05) if all_selected else p
-            if people.walk(id,target,level,lift) or (all_selected and people.walk(id,p,level,lift)):
+            if people.walk(id,target,level,lift,p if all_selected else null) or (all_selected and people.walk(id,p,level,lift,p)):
                 fire.cut_order(id)
                 success=true
     if success:
@@ -189,7 +192,8 @@ func approach(id):
         return
     if id=="cabinet" or id in L.Services.SITES:
         cancel_talk()
-        if people.walk(str(active),location(id)):
+        var pad=world.streets.approach_pad(id,active,location(id),nav)
+        if people.walk(str(active),pad):
             pending=id
             follow=true
         return
@@ -215,7 +219,10 @@ func attempt_talk():
     if not people.on_ground(str(active)) and people.layers[str(active)]!=people.layers.get(pending,0): return
     if absf(people.nodes[str(active)].position.y-people.place(location(pending),people.layers.get(pending,0)).y)>1.85: return
     var room_id = nav.rooms.at_room(location(pending))
-    if at.distance_to(location(pending)) <= (.42 if pending=="cabinet" or pending in L.Services.SITES else 1.8) and (room_id == "" or nav.rooms.at_room(at) == room_id):
+    var reach=1.8
+    if pending=="cabinet": reach=.42 if active==2 else 1.2
+    elif pending in L.Services.SITES: reach=.42
+    if at.distance_to(location(pending)) <= reach and (room_id == "" or nav.rooms.at_room(at) == room_id):
         var id = pending
         pending = ""
         people.paths[str(active)] = PackedVector2Array()
@@ -297,12 +304,13 @@ func advance(dt):
             sound.cue("camera_click",world.streets.lamps[mission.recorded_at.back()].global_position)
             sound.cue("notice_3")
     sync_goals()
-    for id in people.move_actors(dt):
+    for id in people.move_actors(dt,self):
         if mission.targets.has(id):
             if id=="guard" and mission.route=="front" and mission.phase=="relay":
                 if mission.leg==0: sound.cue("cafe_bell")
             mission.arrived(id)
             last_goals.erase(id)
+    people.advance_walkers(dt,mission.clock)
     world.rail.advance(mission.clock)
     world.rail.update_passengers(self)
     fire.advance(dt)
@@ -323,7 +331,7 @@ func _process(dt):
     for id in world.streets.lamps: world.streets.lamps[id].visible = not mission.held.get(id,false)
     if nav.gate_open:
         world.motor_gate.rotation.z = move_toward(world.motor_gate.rotation.z,1.42,dt*.89)
-        world.official_car.position.z = move_toward(world.official_car.position.z,-15.65,dt*2.3)
+        world.official_car.position.z = move_toward(world.official_car.position.z,nav.levels.walk.fixtures.DATA.data.motorStopZ,dt*2.3)
     if mission.route == "dispatch" and mission.phase == "relay" and mission.leg <= 1:
         var carrier = people.nodes.clerk if mission.leg == 0 else people.nodes.porter
         docket.visible = true
@@ -398,7 +406,10 @@ func snapshot():
     for id in people.aims:
         var at = people.aims[id]
         aims[id] = [at.x,at.y]
-    return {"version":1,"layout":12,"combat":fire.state(),"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    var formation={}
+    for id in people.formation:
+        if people.aims.has(id): formation[id]=[people.formation[id].x,people.formation[id].y]
+    return {"version":1,"layout":13,"formation":formation,"combat":fire.state(),"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow,pitch]}
 
 func apply_snapshot(data):
@@ -412,10 +423,15 @@ func apply_snapshot(data):
     if old_layout:
         for id in mission.targets:
             mission.targets[id] = migrate_point(mission.targets[id],previous)
+    if previous<13:
+        for id in mission.targets:
+            mission.targets[id]=nav.restore_fixture_goal(mission.targets[id])
     var transit = data.get("transit",{})
     if typeof(transit) != TYPE_DICTIONARY: transit = {}
     if previous<7: transit=vertical.migrate_quay(transit,nav.levels.HEIGHT)
+    people.formation.clear()
     vertical.restore_state(people,transit)
+    var claimed=[]
     for id in data.actors:
         if not people.nodes.has(id): continue
         var at = Vector2(data.actors[id][0],data.actors[id][1])
@@ -424,6 +440,10 @@ func apply_snapshot(data):
         elif previous<8: at=nav.restore_walk_point(at,int(people.layers[id]))
         if previous<10 and people.layers[id]==0: at=L.Services.restore_foot(nav,at)
         if previous<12 and people.layers[id]==0: at=nav.restore_crossing(at,previous)
+        if people.layers[id]==0:
+            if previous<13 and id=="waitress" and at.distance_to(Vector2(-75.65,-16.))<.12: at=L.ANCHORS.waitress
+            at=people.safe_spawn(at,claimed)
+            claimed.append(at)
         people.nodes[id].position = people.place(at,int(people.layers[id]))
     for id in data.aims:
         if not people.nodes.has(id) or people.trips.has(id): continue
@@ -433,7 +453,9 @@ func apply_snapshot(data):
         elif previous<8: aim=nav.restore_walk_point(aim,floor_level)
         if previous<10 and floor_level==0: aim=L.Services.restore_foot(nav,aim)
         if previous<12 and floor_level==0: aim=nav.restore_crossing(aim,previous)
-        people.walk(id,aim,floor_level)
+        if floor_level==0: aim=nav.restore_fixture_goal(aim)
+        var centre=data.get("formation",{}).get(id)
+        people.walk(id,aim,floor_level,-1,L.point(centre) if centre is Array and centre.size()==2 else null)
     world.rail.restore(self,data.get("rail",{}))
     active = clampi(int(data.active),0,3)
     all_selected = data.all

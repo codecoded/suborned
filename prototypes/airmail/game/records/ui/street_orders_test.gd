@@ -28,7 +28,15 @@ func run(t):
     var book = g.ui.journal
     var ring = g.ui.orders
     g.ui.hud.redraw()
+    if g.ui.hud.size.y>=550:
+        t.expect(g.ui.hud.scope.is_visible_in_tree(),"Street scope opens with the street HUD")
+    g.follow=false
+    g.ui.hud.scope.pressed.emit()
+    t.expect(g.follow,"The street scope returns camera follow without cancelling orders")
     g.ui.hud.objective.pressed.emit()
+    g.ui.hud.update_faces()
+    t.expect(g.ui.buttons[g.active].activity==0,"The selected portrait shows the walk order")
+
     t.expect(g.pending=="waitress","The first objective can be played directly from the HUD")
     g.cancel_talk()
     var at = g.people.nodes.waitress.position+Vector3.UP

@@ -58,7 +58,7 @@ products = []
 plan = json.loads((Path(__file__).resolve().parents[1]/"game/records/harbour_plan.json").read_text())["cafe"]
 along = plan["rect"][3] / 18.4
 door_u = 9.4 + (plan["rect"][1]-plan["doorZ"]) / along
-door_bounds = [(door_u-1.32/along, door_u+1.32/along), (1.68, 2.30), (.991, 3.66)]
+door_bounds = [(door_u-1.32/along, door_u+1.32/along), (1.52, 2.68), (.991, 3.66)]
 
 def open_cafe_door(mesh):
     bm = bmesh.new()
@@ -176,7 +176,7 @@ for title, (source, ratio) in sources.items():
         mesh.transform(transform)
         ob.matrix_world = Matrix.Identity(4)
         if title == "CornerCafe" and ob.name.startswith("room Cafe ") and any(
-            s in ob.name for s in ("clear glazing", "dark bronze frame", "champagne bronze", "limestone PBR", "petrol enamel")
+            s in ob.name for s in ("clear glazing", "dark bronze frame", "champagne bronze", "polished chrome", "limestone PBR", "petrol enamel")
         ):
             open_cafe_door(mesh)
         if title == "CornerCafe" and ob.name.startswith("room "):

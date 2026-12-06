@@ -31,8 +31,8 @@ func start(duty,kind,points,pace,dwell,people):
     add_child(shell)
     var stops=points.map(func(p):return people.nav.restore_point(p))
     var at=stops[0]
-    var raw=people.nav.route(at,stops[1])
     var radius=kit.RADII.get(kind,.67)
+    var raw=people.nav.avoid(at,stops[1],[],radius)
     var lane=Drive.lane(at,raw,people.nav,radius,[])
     var direction=at.direction_to(lane[1]) if lane.size()>1 else Vector2.DOWN
     var yaw=atan2(direction.x,direction.y)
@@ -112,7 +112,7 @@ func tick(bot,people):
             bot.index=(bot.index+1)%(2 if bot==patrol else bot.stops.size())
             bot.wait=bot.dwell
             bot.turn=0.
-        Drive.route(bot,people.nav.route(bot.at,bot.stops[bot.index]),people.nav)
+        Drive.route(bot,people.nav.avoid(bot.at,bot.stops[bot.index],[],bot.radius),people.nav)
     if bot.rig:bot.rig.roll(bot.travel-previous_travel,bot.yaw-bot.previous_yaw,STEP)
 
 func advance(dt,people,camera,service):

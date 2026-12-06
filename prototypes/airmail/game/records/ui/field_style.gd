@@ -56,6 +56,21 @@ static func button(parent, words: String, callback: Callable, light: bool = fals
     parent.add_child(item)
     return item
 
+# The Unity enamel status instrument has its own drawn end caps and inset rim.
+# Nine-slicing keeps both intact at any label width.
+static var enamel: StyleBoxTexture
+static func enamel_box():
+    if enamel==null:
+        enamel=StyleBoxTexture.new()
+        enamel.texture=preload("res://records/ui/field-enamel.webp")
+        for edge in [SIDE_LEFT,SIDE_RIGHT]:
+            enamel.set_texture_margin(edge,24)
+            enamel.set_content_margin(edge,23)
+        for edge in [SIDE_TOP,SIDE_BOTTOM]:
+            enamel.set_texture_margin(edge,10)
+            enamel.set_content_margin(edge,6)
+    return enamel
+
 # Slim metal edges and one lit edge keep field instruments legible in sun and shade.
 static func instrument(selected = false):
     var skin = plate(RAISED if selected else SHELL, AMBER if selected else EDGE, 6, 2)

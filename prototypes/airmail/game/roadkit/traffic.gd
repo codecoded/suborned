@@ -6,6 +6,8 @@ const PLAN = preload("res://roadkit/precinct.json")
 const FLEET = preload("res://roadkit/fleet.glb")
 const TYPES = ["Taxi","Sedan","Delivery","Wagon","Micro"]
 const LACQUERS = [Color(0,0,0),Color("#355f86"),Color("#ae3e29"),Color("#638b77"),Color("#738a9c"),Color("#c49542")]
+var space = preload("res://roadkit/traffic_space.gd").new()
+var stock = {}
 var routes = []
 var fleet = []
 var assets = {}
@@ -14,6 +16,7 @@ var glass=ShaderMaterial.new()
 var crossings = []
 var junctions = []
 var blocked_strips = PackedByteArray()
+var moving_strips = PackedByteArray()
 var tram_half = 0.0
 var walk_signal = Vector2.ZERO
 var tram
@@ -46,6 +49,8 @@ func setup(host,network=LANES.data,stops=PLAN.data.crossings):
     var collection = FLEET.instantiate()
     for m in collection.find_children("*","MeshInstance3D",true,false): assets[String(m.name)]=m.mesh
     collection.free()
+    for type in TYPES+["Tram"]:
+        stock[type]=space.rect_for(assets[type+"Near"],assets[type+"Far"])
     for colour in LACQUERS:
         for braking in [false,true]:
             var mat = ShaderMaterial.new()
@@ -70,6 +75,7 @@ func setup(host,network=LANES.data,stops=PLAN.data.crossings):
     tram = body(host,assets.TramNear,Vector3(network.tram.stops[1],-.147,network.tram.z),PI*.5)
     tram_half = assets.TramNear.get_aabb().size.z*.5
     blocked_strips.resize(crossings.size())
+    moving_strips.resize(crossings.size())
     tram.name = "Fountain Quay shuttle"
     rail_stops = network.tram.stops
     for lane in routes.size():
@@ -82,6 +88,16 @@ func setup(host,network=LANES.data,stops=PLAN.data.crossings):
             var distance = fposmod((i+.37+lane*.26)*curve.get_baked_length()/count,curve.get_baked_length())
             fleet.append({"body":model,"type":type,"lane":lane,"d":distance,"speed":3.1,
                 "cruise":5.2+fmod(1.27*i,2.4),"gates":gates,"far":true,"half":model.mesh.get_aabb().size.z*.5,"braking":false})
+
+    for car in fleet:
+        var pose=car_pose(car,car.d)
+        apply_pose(car,pose,Vector3.ZERO)
+    index_vehicles()
+
+func index_vehicles():
+    space.cars.clear()
+    for car in fleet: space.add_car(car.pose,stock[car.type])
+    space.add_car(Transform2D(-tram.rotation.y,Vector2(tram.position.x,tram.position.z)),stock.Tram)
 
 # A loop can cross the same walking strip twice on opposite carriageways.
 func lane_gates(curve):
@@ -112,13 +128,17 @@ func parked_sedan(host,at,heading,colour):
         node.visibility_range_begin=48. if tier=="Far" else 0.
         node.visibility_range_end=48. if tier=="Near" else 0.
 
-func position_car(car,cam):
+func car_pose(car,distance) -> Transform2D:
     var curve = routes[car.lane]
     var length = curve.get_baked_length()
-    var p = curve.sample_baked(car.d)
-    var dir = curve.sample_baked(fposmod(car.d+.48,length))-curve.sample_baked(fposmod(car.d-.48,length))
-    car.body.position = Vector3(p.x,-.145,p.y)
-    car.body.rotation.y = atan2(dir.x,dir.y)
+    var p = curve.sample_baked(distance)
+    var dir = curve.sample_baked(fposmod(distance+.48,length))-curve.sample_baked(fposmod(distance-.48,length))
+    return Transform2D(-atan2(dir.x,dir.y),p)
+
+func apply_pose(car,pose,cam):
+    car.pose = pose
+    car.body.position = Vector3(pose.origin.x,-.145,pose.origin.y)
+    car.body.rotation.y = -pose.get_rotation()
     var distance = cam.distance_to(car.body.position)
     var far = distance>(45. if car.far else 54.)
     if far!=car.far:
@@ -132,7 +152,10 @@ func occupied(c,points):
         if absf(offset.dot(c.axis))<c.half-.20 and absf(offset.cross(c.axis))<c.width+.16: return true
     return false
 
-func entering(a,b):
+func entering(a,b,radius=.32):
+    return space.pedestrian_step(a,b,radius) and signal_allows(a,b)
+
+func signal_allows(a,b):
     for c in crossings:
         var next = b-c.at
         if absf(next.cross(c.axis))>c.width+.55 or absf(next.dot(c.axis))>c.half+.33: continue
@@ -142,20 +165,32 @@ func entering(a,b):
 
 func update_signals(clock,feet,held_passage = ""):
     blocked_strips.fill(0)
+    moving_strips.fill(0)
     for car in fleet:
         var length = routes[car.lane].get_baked_length()
         for gate in car.gates:
             var c = gate[1]
             if absf(wrapf(car.d-gate[0],-length*.5,length*.5))<car.half+c.width+.04:
                 blocked_strips[c.slot]=1
+                if car.speed>.08: moving_strips[c.slot]=1
     var cycles = [Signals.cycle(clock,0),Signals.cycle(clock,1)]
     walk_signal = Vector2(float(cycles[0].x==Signals.WALK),float(cycles[1].x==Signals.WALK))
     for c in crossings:
         var requested = Signals.WALK_ASPECT if held_passage != "" and c.passage == held_passage else cycles[c.phase]
         c.hold = requested.x == Signals.WALK or requested.x == Signals.CLEARING or occupied(c,feet)
         var tram_in_strip = crosses_track(c) and absf(tram.position.x-c.at.x)<tram_half+c.width+.06
-        # A vehicle already on the strip must finish clearing it before an invitation can appear.
-        Signals.set_aspect(c,Signals.STOP_ASPECT if blocked_strips[c.slot] or tram_in_strip else requested)
+        # Queued traffic can overhang one edge of a crossing. Give a walk phase only
+        # when a full body-width corridor remains, and hold the overhanging cars in place.
+        c.partial=false
+        if c.hold and blocked_strips[c.slot] and not moving_strips[c.slot] and not tram_in_strip:
+            var across=c.axis.orthogonal()
+            var reach=c.axis*(c.half+.40)
+            for i in 9:
+                var centre=c.at+across*((i-4)*.25*(c.width-.34))
+                if space.pedestrian_step(centre-reach,centre+reach):
+                    c.partial=true
+                    break
+        Signals.set_aspect(c,Signals.STOP_ASPECT if tram_in_strip or (blocked_strips[c.slot] and not c.partial) else requested)
 
 func crosses_track(c):
     return c.axis.y>.5 and absf(c.at.y-tram.position.z)<c.half
@@ -166,6 +201,12 @@ func advance(dt,clock,people,cam,held_passage = ""):
         for id in people.nodes:
             if people.on_ground(id): feet.append(people.point(people.nodes[id]))
         for w in people.walkers: feet.append(w.at)
+    space.people.clear()
+    for p in feet: space.add_person(p)
+    if people:
+        for p in people.district_crowds.ground_feet: space.add_person(p)
+        if people.machine:
+            for bot in people.machine.bots: space.add_person(bot.at,bot.radius)
     update_signals(clock,feet,held_passage)
     tram_tick(dt,cam)
     var owners = []
@@ -188,10 +229,13 @@ func advance(dt,clock,people,cam,held_passage = ""):
             if lead.lane!=car.lane or lead.body==car.body: continue
             space=minf(space,fposmod(lead.d-car.d,length)-lead.half-car.half-1.7)
         for gate in car.gates:
-            if not gate[1].hold: continue
-            var ahead = fposmod(gate[0]-car.d,length)
-            var clearance = ahead-gate[1].width-car.half-.60
-            if clearance>=-.18: space=minf(space,maxf(0.,clearance))
+            var crossing=gate[1]
+            var ahead=fposmod(gate[0]-car.d,length)
+            var nose=ahead-crossing.width-car.half-.60
+            if crossing.get("partial",false) and absf(wrapf(gate[0]-car.d,-length*.5,length*.5))<crossing.width+car.half+.04:
+                space=0.
+            elif nose>=-.18 and (crossing.hold or space<ahead+crossing.width+car.half+.40):
+                space=minf(space,maxf(0.,nose))
         var at = curve.sample_baked(car.d)
         var dir = (curve.sample_baked(fposmod(car.d+.5,length))-at).normalized()
         for j in junctions.size():
@@ -207,14 +251,21 @@ func advance(dt,clock,people,cam,held_passage = ""):
         speeds.append(v)
     for i in fleet.size():
         var car = fleet[i]
+        var next_d=fposmod(car.d+dt*speeds[i],routes[car.lane].get_baked_length())
+        var pose=car_pose(car,next_d)
+        if speeds[i]>0. and not space.vehicle_step(car.pose,pose,stock[car.type]):
+            next_d=car.d
+            pose=car.pose
+            speeds[i]=0.
         var brake = speeds[i]<car.speed-.02 or speeds[i]<.16
         if brake!=car.braking:
             car.braking=brake
             dress(car.body,brake)
         if car.speed>.03 and speeds[i]<=.03: stopped+=1
         car.speed=speeds[i]
-        car.d=fposmod(car.d+dt*car.speed,routes[car.lane].get_baked_length())
-        position_car(car,cam)
+        car.d=next_d
+        apply_pose(car,pose,cam)
+    index_vehicles()
 
 func approach_clearance(gap,dir,half_width,standoff):
     var depth=gap.dot(dir)
@@ -240,7 +291,11 @@ func tram_tick(dt,cam):
             if to_strip>=-.02: free = minf(free,maxf(0.,to_strip))
         var cruise=minf(7.6,sqrt(free*3.6))
         tram_speed=move_toward(tram_speed,cruise,dt*(1.85 if cruise<tram_speed else 1.25))
-        tram.position.x=move_toward(tram.position.x,stops[stop_index],minf(free,dt*tram_speed))
+        var next_x=move_toward(tram.position.x,stops[stop_index],minf(free,dt*tram_speed))
+        var current=Transform2D(-tram.rotation.y,Vector2(tram.position.x,tram.position.z))
+        var next=Transform2D(-tram.rotation.y,Vector2(next_x,tram.position.z))
+        if space.vehicle_step(current,next,stock.Tram): tram.position.x=next_x
+        else: tram_speed=0.
         if is_equal_approx(tram.position.x,stops[stop_index]):
             tram_wait=4.1
             tram_speed=0.
@@ -249,3 +304,20 @@ func tram_tick(dt,cam):
     if coach!=tram.mesh:
         tram.mesh=coach
         dress(tram,false)
+
+func nearby_bodies(at):
+    var obstacles=[]
+    for car in fleet:
+        if at.distance_squared_to(car.pose.origin)<81.: append_body(obstacles,car.pose,stock[car.type])
+    var here=Vector2(tram.position.x,tram.position.z)
+    if at.distance_squared_to(here)<110.:
+        append_body(obstacles,Transform2D(-tram.rotation.y,here),stock.Tram)
+    return obstacles
+
+func append_body(obstacles,pose,rect):
+    var half=rect.size.x*.5
+    var low=rect.position.y+half*.6
+    var high=rect.end.y-half*.6
+    var count=maxi(1,ceili((high-low)/half))
+    for i in range(count+1):
+        obstacles.append([pose*Vector2(rect.get_center().x,lerpf(low,high,float(i)/count)),half])

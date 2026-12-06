@@ -234,6 +234,7 @@ func run(city):
     reset()
     entrance_fittings()
     wardrobe()
+    preload("res://records/occupancy_test.gd").new().run(self)
     preload("res://records/combat/encounter_test.gd").new().run(self)
     reset()
     fountain()

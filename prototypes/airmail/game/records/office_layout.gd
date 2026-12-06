@@ -4,11 +4,11 @@ const Services=preload("res://records/street_services.gd")
 const PLAN = preload("res://records/office_precinct.json")
 const Rooms = preload("res://records/office_rooms.gd")
 const ANCHORS = {
-    "waitress":Vector2(-75.65,-16.), "guard":Vector2(.9,-2.0),
+    "waitress":Vector2(-74.97,-15.72), "guard":Vector2(.9,-2.0),
     "clerk":Vector2(-16.15,-29.2), "porter":Vector2(12.,-30.),
     "driver":Vector2(14.1,-9.8), "councillor":Vector2(-1.4,-2.4),
-    "car":Vector2(-55.5,3.05), "public":Vector2(-.7,-1.2), "cafe_call":Vector2(-73.1,-15.),
-    "side":Vector2(14.45,-13.), "late":Vector2(-15.1,-30.6), "reading":Vector2(-.7,-8.85),
+    "car":Vector2(-55.5,2.65), "public":Vector2(-.7,-1.2), "cafe_call":Vector2(-73.1,-15.),
+    "side":Vector2(13.15,-13.), "late":Vector2(-15.1,-30.6), "reading":Vector2(-.7,-8.85),
     "rack":Vector2(-16.15,-29.2), "well":Vector2(-53.,-15.)
 }
 const CAST = ["waitress","guard","driver","councillor","clerk","porter"]
@@ -57,7 +57,9 @@ func refresh(region):
         for z in range(region.position.y,region.end.y):
             var cell=Vector2i(x,z)
             var p=Vector2(cell)*STEP
-            if READING_ROOM.has_point(p) or VESTIBULE.has_point(p):
+            if levels.walk.fixtures.blocked(p):
+                nav.set_point_solid(cell,true)
+            elif READING_ROOM.has_point(p) or VESTIBULE.has_point(p):
                 nav.set_point_solid(cell,not (VESTIBULE.has_point(p) or reading_open))
             elif Rooms.DISPATCH.grow(.4).has_point(p) or rooms.in_cafe(p) or rooms.cafe_threshold(p):
                 nav.set_point_solid(cell,rooms.blocked(p))
@@ -71,7 +73,6 @@ func restore_walk_point(at:Vector2, floor_level:int) -> Vector2:
     if at.is_equal_approx(Vector2(-65,21)):
         for lift in levels.lifts:
             if lift.name=="Rocket Market" and floor_level in lift.levels: return lift.sill
-    if floor_level==0 and rooms.at_room(at)!="": return at
     return levels.walk.nearest(at,floor_level)
 
 func open_motor_gate(open):
@@ -113,6 +114,11 @@ func avoid(a,b,obstacles,margin):
     var start=Vector2i((a/step).round())
     var goal=Vector2i((b/step).round())
     var changed=[]
+    if margin>.40:
+        for cell in levels.walk.fixtures.wide_cells(grid,margin):
+            if cell==start or grid.is_point_solid(cell): continue
+            grid.set_point_solid(cell,true)
+            changed.append(cell)
     for item in obstacles:
         var radius=margin+item[1]
         var centre=Vector2i((item[0]/step).round())
@@ -125,6 +131,19 @@ func avoid(a,b,obstacles,margin):
                     grid.set_point_solid(cell,true)
                     changed.append(cell)
     var path=route(a,b)
+    var body=preload("res://records/pedestrian_space.gd")
+    if not path.is_empty() and body.hits(a,path[0],obstacles,margin):
+        path=PackedVector2Array()
+        var heading=a.direction_to(b)
+        for angle in [0.,.78,-.78,1.57,-1.57,2.36,-2.36,PI]:
+            var entry=Vector2(start+Vector2i(heading.rotated(angle).round()))*step
+            if not clear(entry) or body.hits(a,entry,obstacles,margin) or not levels.walk.fixtures.open_span(a,entry): continue
+            if not clear(a.lerp(entry,.5)): continue
+            var alternate=route(entry,b)
+            if alternate.is_empty(): continue
+            alternate.insert(0,entry)
+            path=alternate
+            break
     for cell in changed:grid.set_point_solid(cell,false)
     return path
 
@@ -145,3 +164,8 @@ func restore_crossing(at:Vector2, previous:int) -> Vector2:
 
 func restore_point(at: Vector2) -> Vector2:
     return levels.walk.nearest(at)
+
+func restore_fixture_goal(at: Vector2) -> Vector2:
+    if at.distance_to(Vector2(14.45,-13.))<.12: return ANCHORS.side
+    if at.distance_to(Vector2(-55.5,3.05))<.12: return ANCHORS.car
+    return restore_point(at) if levels.walk.fixtures.blocked(at) else at

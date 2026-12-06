@@ -2,6 +2,7 @@ extends RefCounted
 
 const PLAN = preload("res://records/harbour_plan.json")
 var built = {}
+var fixtures = preload("res://records/footprints.gd").new()
 
 func region_at(p):
     for r in PLAN.data.regions:
@@ -31,10 +32,12 @@ func grid(r, level):
     var bounds=Rect2(b[0],b[1],b[2],b[3])
     if level==0: preload("res://records/street_services.gd").reserve(g,bounds)
     preload("res://records/harbour_gardens.gd").reserve(g,bounds,level)
+    if level==0: fixtures.reserve(g)
     built[key] = g
     return g
 
 func clear(p, level):
+    if level==0 and fixtures.blocked(p): return false
     var r = region_at(p)
     if r.is_empty() or level<0 or level>=PLAN.data.heights.size(): return false
     var g = grid(r,level)
@@ -51,11 +54,32 @@ func route(a,b,level):
         var verge=nearest(a,level)
         if verge.distance_to(a)>1.55: return PackedVector2Array()
         first=Vector2i((verge/g.cell_size).round())
-    var path = g.get_point_path(first,Vector2i((b/g.cell_size).round()))
-    if not path.is_empty():
+    var last = Vector2i((b/g.cell_size).round())
+    var path = g.get_point_path(first,last)
+    if path.is_empty(): return PackedVector2Array()
+    if level != 0:
         path.remove_at(0)
         if path.is_empty() or not path[-1].is_equal_approx(b): path.append(b)
-    return path
+        return path
+    # Preserve the grid centre when starting off-centre beside a jamb. Without
+    # it, cutting directly to the second point can cut the corner of a fixture.
+    var towards=path[1] if path.size()>1 else b
+    if path[0].is_equal_approx(a) or (fixtures.open_span(a,towards) and clear(a.lerp(towards,.5),0)):
+        path.remove_at(0)
+    if path.is_empty() or not path[-1].is_equal_approx(b): path.append(b)
+    var result = PackedVector2Array()
+    var previous = a
+    for p in path:
+        if not fixtures.open_span(previous,p):
+            var elbow = Vector2(previous.x,p.y)
+            if not (clear(elbow,0) and fixtures.open_span(previous,elbow) and fixtures.open_span(elbow,p)):
+                elbow = Vector2(p.x,previous.y)
+                if not (clear(elbow,0) and fixtures.open_span(previous,elbow) and fixtures.open_span(elbow,p)):
+                    return PackedVector2Array()
+            result.append(elbow)
+        result.append(p)
+        previous = p
+    return result
 
 func nearest(at,level=0):
     if clear(at,level): return at

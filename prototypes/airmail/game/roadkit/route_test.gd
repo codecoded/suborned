@@ -65,9 +65,9 @@ func check_crossings(t,traffic):
         var b = c.at-c.axis*(c.half+.1)
         var saved = c.aspect
         signals.set_aspect(c,aspects[0])
-        t.expect(traffic.entering(a,b),"Green admits a walker on "+str(c.at))
+        t.expect(traffic.signal_allows(a,b),"Green admits a walker on "+str(c.at))
         signals.set_aspect(c,aspects[1])
-        t.expect(not traffic.entering(a,b) and traffic.entering(b,c.at),"Amber holds new arrivals and lets walkers finish")
+        t.expect(not traffic.signal_allows(a,b) and traffic.signal_allows(b,c.at),"Amber holds new arrivals and lets walkers finish")
         t.expect(traffic.occupied(c,[c.at]) and not traffic.occupied(c,[a]),"The approach is clear of the live carriageway")
         signals.set_aspect(c,saved)
     var rocket = traffic.crossings.filter(func(c):return traffic.crosses_track(c))[0]

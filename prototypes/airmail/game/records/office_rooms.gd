@@ -12,7 +12,7 @@ const RECEPTION = Rect2(-1.32,-6.15,2.64,3.2)
 const READING = Rect2(-3.4,-10.35,6.8,5.)
 const DOORS = {"cafe_door": CAFE_DOOR, "dispatch_door": DISPATCH_DOOR, "records_door": Vector2(0,-2.75)}
 const TITLES = {"cafe_door":"Corner café", "dispatch_door":"Dispatch office","records_door":"Civic Records"}
-const INSIDE = {"cafe_door":Vector2(-75.36,-15.05),"dispatch_door":Vector2(-15.38,-29.50),"records_door":Vector2(0,-4.78)}
+const INSIDE = {"cafe_door":Vector2(-74.95,-14.8),"dispatch_door":Vector2(-15.38,-29.50),"records_door":Vector2(0,-4.78)}
 const OUTSIDE = {"cafe_door":Vector2(-72.75,-15.),"dispatch_door":Vector2(-12.2,-29.5),"records_door":Vector2(0,.48)}
 
 var cafe_outline = PackedVector2Array()
@@ -79,16 +79,7 @@ func blocked(at):
         if absf(at.x-DISPATCH_DOOR.x)<.65 and absf(at.y-DISPATCH_DOOR.y)<.84: return false
         if not margin.has_point(at): return true
         return Rect2(-18.5,-33.6,1.65,8.3).has_point(at) or Rect2(-18.5,-33.6,4.9,.77).has_point(at)
-    if at.distance_squared_to(CAFE_ORIGIN)>400.: return false
-    var local = cafe_local(at)
-    if cafe_threshold(at): return false
-    for i in cafe_outline.size():
-        if local.distance_squared_to(Geometry2D.get_closest_point_to_segment(local,cafe_outline[i-1],cafe_outline[i])) < .31*.31: return true
-    if not Geometry2D.is_point_in_polygon(local,cafe_outline): return false
-    # Counter, double booth, three sets of chairs and the rear service aisle.
-    if Rect2(.25,3.03,6.6,2.97).has_point(local) or Rect2(-4.86,3.28,3.28,2.37).has_point(local): return true
-    for y in [-1.58,.70,3.05]:
-        if Rect2(-8.65,y-.72,2.98,1.44).has_point(local): return true
+    # The actual café walls, counters, chairs and open jambs are in the walk-height bake.
     return false
 
 func setup(w):

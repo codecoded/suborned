@@ -21,10 +21,12 @@ var nodes = {}
 var paths = {}
 var replan = {}
 var aims = {}
+var formation = {}
 var animations = {}
 var clips = {}
 var nav
 var walkers = []
+var pavement = preload("res://records/pedestrian_space.gd").new()
 var batches = []
 var accumulator = 0.
 var update_clock = 0.
@@ -33,16 +35,6 @@ var traffic
 var layers = {}
 var goal_layers = {}
 var trips = {}
-
-func clear_machine(start: Vector2, proposed: Vector2) -> Vector2:
-    if machine == null: return proposed
-    var obstacle = machine.nearest(proposed)
-    if obstacle == null or proposed.distance_squared_to(obstacle)>start.distance_squared_to(obstacle): return proposed
-    var direction = (proposed-start).normalized()
-    for sign in [1.,-1.]:
-        var side = start+(direction.orthogonal()*sign+direction*.28).normalized()*start.distance_to(proposed)
-        if nav.clear(side) and side.distance_squared_to(obstacle)>start.distance_squared_to(obstacle): return side
-    return start
 
 func on_ground(id):
     return layers.get(id,0)==0 and (not trips.has(id) or trips[id].stage!="riding")
@@ -62,7 +54,7 @@ func records_circuit():
             kerbs[c.passage]=[centre-offset,centre+offset]
     return [Vector2(-72.6,-14.6),Vector2(-64.9,-12.6),Vector2(-57,-9.4),Vector2(-47,-13.6),
         kerbs.dispatch[0],kerbs.dispatch[1],Vector2(-11.6,-28.2),Vector2(4,-27.7),Vector2(14,-23.5),
-        Vector2(14.3,-9.6),Vector2(6,1.4),Vector2(-10.5,-2.),Vector2(-11.4,-9.1),
+        Vector2(15.,-9.1),Vector2(6,1.4),Vector2(-10.5,-2.),Vector2(-11.4,-9.1),
         kerbs.records[1],kerbs.records[0],Vector2(-49,1.5),Vector2(-61.9,1.35),Vector2(-71,-1.8)]
 
 func setup(layout):
@@ -85,7 +77,7 @@ func setup(layout):
 func create(id,scene,at):
     var n = scene.instantiate()
     add_child(n)
-    n.position = place(at)
+    n.position = place(nav.restore_point(at))
     nodes[id] = n
     layers[id] = 0
     paths[id] = PackedVector2Array()
@@ -108,12 +100,54 @@ func animate(id,verb):
         if a.current_animation != clips[id][verb]:
             a.play(clips[id][verb],.14)
 
-func walk(id,goal,dst=0,preferred=-1):
+func nearby_actors(id, at, level):
+    var close=[]
+    for other in nodes:
+        if other==id or layers[other]!=level or not nodes[other].visible or trips.has(other): continue
+        var p=point(nodes[other])
+        if at.distance_squared_to(p)<16.: close.append([p,.29])
+    return close
+
+func update_cast_feet():
+    for id in nodes:
+        if on_ground(id) and nodes[id].visible: pavement.set_foot(id,point(nodes[id]))
+        else: pavement.remove(id)
+
+func bodies_near(id, at):
+    var others=pavement.neighbours(id,at,1.75)
+    if machine:
+        for bot in machine.robot_zones.get(machine.key(at),[]):
+            others.append([bot.at,bot.radius+.08])
+    return others
+
+func free_destination(id, goal, level):
+    var occupied=nearby_actors(id,goal,level)
+    for i in range(0,17):
+        var p=goal if i==0 else goal+Vector2.RIGHT.rotated((i-1)%8*PI*.25)*(.73 if i<=8 else 1.15)
+        if i>0 and level==0 and nav.rooms.at_room(goal)!=nav.rooms.at_room(p): continue
+        if nav.levels.walk.clear(p,level) and not occupied.any(func(o): return p.distance_squared_to(o[0])<.59*.59):
+            return p
+    return goal
+
+func can_spawn(at,claimed):
+    return nav.clear(at) and (not traffic or traffic.space.pedestrian_step(at,at)) and not claimed.any(func(p): return p.distance_squared_to(at)<.58*.58)
+
+func safe_spawn(at,claimed=[]):
+    if can_spawn(at,claimed): return at
+    var centre=nav.restore_point(at)
+    for ring in 24:
+        for i in (1 if ring==0 else ring*8):
+            var p=centre+Vector2.RIGHT.rotated(TAU*i/maxi(1,ring*8))*ring*.30
+            if can_spawn(p,claimed): return p
+    return centre
+
+func walk(id,goal,dst=0,preferred=-1,centre=null):
     var levels = nav.levels
     if dst>0:
         if not levels.contains(goal,dst): return false
         goal=levels.safe_floor(goal,dst)
     elif not nav.clear(goal): return false
+    if dst==0 and not trips.has(id): goal=free_destination(id,goal,dst)
     if trips.has(id) and trips[id].stage=="riding":
         trips[id].next = [goal,dst]
         aims[id]=goal
@@ -130,13 +164,31 @@ func walk(id,goal,dst=0,preferred=-1):
         trips[id]=trip
     else: trips.erase(id)
     paths[id]=path
+    if centre==null: formation.erase(id)
+    else: formation[id]=centre
     aims[id]=goal
     goal_layers[id]=dst
     animate(id,"walk")
     return true
 
-func move_actors(dt):
+func yield_if_idle(id,game,dt):
+    if not id.is_valid_int() or not on_ground(id) or not game.fire.alive(id): return
+    if id==str(game.active) and (game.speaker!="" or game.pending!=""): return
+    if game.fire.fighters[id].armed or not pavement.requests.has(id): return
+    var actor=nodes[id]
+    var at=point(actor)
+    var p=pavement.step_aside(self,id,at,update_clock,minf(.20,dt*1.5))
+    if at==p:
+        animate(id,"idle")
+        return
+    actor.position=place(p)
+    actor.rotation.y=lerp_angle(actor.rotation.y,atan2(p.x-at.x,p.y-at.y),1.-exp(-15.*dt))
+    animate(id,"walk")
+    pavement.set_foot(id,p)
+
+func move_actors(dt,game):
     var arrived = []
+    update_cast_feet()
     for id in nav.levels.advance(dt,trips,nodes):
         var trip=trips[id]
         layers[id]=int(trip.target)
@@ -153,23 +205,55 @@ func move_actors(dt):
         animate(id,"walk")
     for id in nodes:
         var path: PackedVector2Array = paths[id]
-        if path.is_empty(): continue
+        if path.is_empty():
+            yield_if_idle(id,game,dt)
+            continue
         var actor = nodes[id]
         var at = point(actor)
         var remaining = dt*(3.8 if id.is_valid_int() else 2.55)
+        var ground=on_ground(id)
+        var shares_sill=trips.has(id) and at.distance_to(path[-1])<1.8
+        var neighbours=bodies_near(id,at) if ground and not shares_sill else []
         replan[id] = maxf(0.,replan.get(id,0.)-dt)
         while remaining > 0 and not path.is_empty():
             var next = path[0]
             var delta = next-at
             var proposed = at.move_toward(next,remaining)
-            var machine_at = machine.nearest(proposed) if machine and layers[id]==0 else null
-            if machine_at != null and proposed.distance_squared_to(machine_at) <= at.distance_squared_to(machine_at):
-                if replan[id] <= 0.:
-                    var alternate = nav.detour(at,path[-1],machine.bots)
-                    if not alternate.is_empty(): path = alternate
-                    replan[id] = .45
-                break
+            if ground:
+                if not nav.levels.walk.fixtures.open_span(at,proposed): break
+                var machine_at = machine.nearest(proposed) if machine else null
+                var robot_blocks = machine_at!=null and proposed.distance_squared_to(machine_at)<=at.distance_squared_to(machine_at)
+                var car_blocks = traffic and not traffic.space.pedestrian_step(at,proposed)
+                if robot_blocks or car_blocks or pavement.hits(at,proposed,neighbours):
+                    if not trips.has(id) and formation.has(id) and at.distance_to(formation[id])<1.32 and nav.rooms.at_room(at)==nav.rooms.at_room(formation[id]):
+                        path.clear()
+                        break
+                    if not car_blocks: pavement.request_room(id,at,at.direction_to(next),update_clock)
+                    var waited=true
+                    if not car_blocks and not shares_sill:
+                        var passed=pavement.slide(self,at,next,remaining,neighbours)
+                        if passed!=at:
+                            actor.rotation.y=lerp_angle(actor.rotation.y,atan2(passed.x-at.x,passed.y-at.y),1.-exp(-15.*dt))
+                            at=passed
+                            waited=false
+                            animate(id,"walk")
+                    if replan[id]<=0.:
+                        var obstacles=pavement.neighbours(id,at,3.5)
+                        if car_blocks: obstacles.append_array(traffic.nearby_bodies(at))
+                        if machine:
+                            for bot in machine.bots:
+                                if at.distance_squared_to(bot.at)<25.: obstacles.append([bot.at,bot.radius])
+                        var goal=free_destination(id,path[-1],0)
+                        var alternate=nav.avoid(at,goal,obstacles,.35)
+                        if not alternate.is_empty(): path=alternate
+                        replan[id]=.62
+                    if waited: animate(id,"idle")
+                    break
+                if traffic and not traffic.signal_allows(at,proposed):
+                    animate(id,"idle")
+                    break
             if delta.length_squared() > .001:
+                animate(id,"walk")
                 actor.rotation.y = lerp_angle(actor.rotation.y,atan2(delta.x,delta.y),1.-exp(-15.*dt))
             remaining -= at.distance_to(proposed)
             at = proposed
@@ -177,6 +261,7 @@ func move_actors(dt):
             path.remove_at(0)
         paths[id] = path
         actor.position = place(at,layers[id])
+        if ground: pavement.set_foot(id,at)
         if path.is_empty():
             animate(id,"idle")
             if trips.has(id):
@@ -187,6 +272,7 @@ func move_actors(dt):
                 else: trips[id].stage="waiting"
                 continue
             aims.erase(id)
+            formation.erase(id)
             goal_layers.erase(id)
             arrived.append(id)
     return arrived
@@ -211,12 +297,20 @@ func make_crowd():
         batches.append(mm)
     scene.free()
     district_crowds.build(self,mat,batches,nav)
+    update_cast_feet()
     for i in GROUND_COUNT:
         var person=DATA.data.shift[i*2%DATA.data.shift.size()]
         var circuit=circuits[0 if i<48 else 1][i%3]
         var index=i%circuit.size()
         var dest=(index+1)%circuit.size()
-        var start=nav.restore_point(circuit[index].lerp(circuit[dest],fposmod(i*.618,.96)))
+        var start=safe_spawn(circuit[index].lerp(circuit[dest],fposmod(i*.618,.96)))
+        if not pavement.neighbours(i,start,.62).is_empty():
+            for k in range(1,49):
+                var p=start+Vector2.RIGHT.rotated(k*2.39996)*.32*sqrt(k)
+                if nav.clear(p) and pavement.neighbours(i,p,.62).is_empty() and (not traffic or traffic.space.pedestrian_step(p,p)):
+                    start=p
+                    break
+        pavement.set_foot(i,start)
         var path=nav.route(start,circuit[dest])
         var direction=(circuit[dest]-start).normalized()
         var yaw=atan2(direction.x,direction.y)
@@ -254,6 +348,18 @@ func step_walker(w,i,clock):
         w.erase("flee_route")
     w.prev=w.at
     w.covered=0.
+    var aside=pavement.step_aside(self,i,w.at,update_clock,w.pace*STEP)
+    if aside!=w.at:
+        w.covered=w.at.distance_to(aside)
+        w.yaw=atan2(aside.x-w.at.x,aside.y-w.at.y)
+        w.stride+=w.covered/1.35
+        w.at=aside
+        pavement.set_foot(i,aside)
+        w["resume"]=true
+        return
+    if w.get("resume",false):
+        w.path=nav.route(w.at,w.circuit[w.stop])
+        w.erase("resume")
     if w.wait>0.:
         w.wait-=STEP
         return
@@ -272,18 +378,28 @@ func step_walker(w,i,clock):
     while remaining>.0001 and not path.is_empty():
         var aim=path[0]
         var proposed=w.at.move_toward(aim,remaining)
-        if traffic and not traffic.entering(w.at,proposed): break
-        var safe=clear_machine(w.at,proposed)
-        if safe.distance_squared_to(proposed)>.00001:
+        var neighbours=bodies_near(i,w.at)
+        var safe=proposed
+        var vehicle=traffic and not traffic.space.pedestrian_step(w.at,proposed)
+        if traffic and not traffic.signal_allows(w.at,proposed): break
+        if vehicle or pavement.hits(w.at,proposed,neighbours):
+            safe=w.at if vehicle else pavement.slide(self,w.at,aim,remaining,neighbours)
             w.blocked+=STEP
-            if w.blocked>.72 and machine and machine.nearest(proposed)!=null:
-                var detour=nav.detour(w.at,path[-1],machine.bots)
-                if not detour.is_empty(): path=detour
+            if w.blocked>.85:
+                var obstacles=pavement.neighbours(i,w.at,3.)
+                if machine:
+                    for bot in machine.bots:
+                        if w.at.distance_squared_to(bot.at)<16.: obstacles.append([bot.at,bot.radius])
+                if vehicle: obstacles.append_array(traffic.nearby_bodies(w.at))
+                var alternate=nav.avoid(w.at,path[-1],obstacles,.34)
+                if not alternate.is_empty(): path=alternate
                 w.blocked=0.
         else: w.blocked=0.
+        if not nav.levels.walk.fixtures.open_span(w.at,safe): break
         var moved=w.at.distance_to(safe)
         w.covered+=moved
         w.at=safe
+        pavement.set_foot(i,safe)
         remaining-=moved
         if w.at.distance_squared_to(aim)>.00001: break
         path.remove_at(0)
@@ -292,15 +408,17 @@ func step_walker(w,i,clock):
     if direction.length_squared()>.00001: w.yaw=atan2(direction.x,direction.y)
     w.stride+=w.covered/1.35
 
-func update_crowd(dt,clock):
-    var eye=get_viewport().get_camera_3d()
-    if eye: district_crowds.advance(clock,eye.position,nav,false,machine)
+func advance_walkers(dt,clock):
     var elapsed=minf(dt,.25)
     accumulator+=elapsed
     update_clock+=elapsed
     while accumulator>=STEP:
         for i in walkers.size(): step_walker(walkers[i],i,clock)
         accumulator-=STEP
+func update_crowd(dt,clock):
+    var eye=get_viewport().get_camera_3d()
+    if eye: district_crowds.advance(clock,eye.position,nav,false,machine,traffic)
+    var elapsed=minf(dt,.25)
     var alpha=accumulator/STEP
     var turn=1.-exp(-9.*elapsed)
     for i in walkers.size():

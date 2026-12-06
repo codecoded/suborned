@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cr45d2puwas0o"
-path="res://.godot/imported/cell-portraits.webp-5ca4f23f488161ebf7a9ec63161f0c0e.ctex"
+uid="uid://dfnlqooupivw1"
+path="res://.godot/imported/field-enamel.webp-3b0e5ec04711a628a01f8cb923736d45.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://records/ui/cell-portraits.webp"
-dest_files=["res://.godot/imported/cell-portraits.webp-5ca4f23f488161ebf7a9ec63161f0c0e.ctex"]
+source_file="res://records/ui/field-enamel.webp"
+dest_files=["res://.godot/imported/field-enamel.webp-3b0e5ec04711a628a01f8cb923736d45.ctex"]
 
 [params]
 

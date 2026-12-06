@@ -24,7 +24,7 @@ static func open_span(a,b,nav,radius,obstacles):
     var steps=ceili(sqrt(length_sq)/.23)
     for i in range(1,steps+1):
         var p=a+segment*(float(i)/steps)
-        if not nav.clear(p):return false
+        if not nav.clear(p) or nav.levels.walk.fixtures.obstructs(p,radius):return false
         if in_fixture(p,radius):return false
     return true
 
@@ -86,10 +86,6 @@ static func enter_tight_lane(bot,people,close):
     bot.speed=0.
     bot.turn=0.
     if raw.is_empty():return
-    var region=people.nav.levels.walk.region_at(bot.at)
-    var cell=people.nav.levels.walk.grid(region,0).cell_size
-    var grid_centre=(bot.at/cell).round()*cell
-    if bot.at.distance_squared_to(grid_centre)>.000001:raw.insert(0,grid_centre)
     bot.tight_lane=raw
 
 static func tight_step(bot,dt,people,close):
@@ -124,14 +120,14 @@ static func tight_step(bot,dt,people,close):
     else:
         angle=clampf(angle_difference(bot.yaw,atan2(direction.x,direction.y)),-bot.drive.w*dt,bot.drive.w*dt)
     var centre=bot.at+direction*distance
-    if distance<.00001 or in_fixture(centre,bot.radius) or not people.nav.clear(centre) or moving_closer(bot.at,centre,close,bot.radius):
+    if distance<.00001 or in_fixture(centre,bot.radius) or not people.nav.clear(centre) or people.nav.levels.walk.fixtures.obstructs(centre,bot.radius) or moving_closer(bot.at,centre,close,bot.radius):
         bot.speed=0.
         bot.blocked+=dt
         if bot.blocked>1.2:
             enter_tight_lane(bot,people,close)
             bot.blocked=0.
         return
-    if people.traffic and not people.traffic.entering(bot.at,centre):
+    if people.traffic and not people.traffic.entering(bot.at,centre,bot.radius):
         bot.speed=0.
         return
     var yaw=bot.yaw+angle
@@ -175,17 +171,17 @@ static func step(bot,dt,people,close):
     var pace=bot.pace*(1.-smoothstep(.12,1.08,absf(error)))
     var braking=bot.drive.z
     pace=minf(pace,sqrt(2.*braking*minf(stop_distance,free)))
-    var red=people.traffic and not people.traffic.entering(bot.at,bot.at+heading*(.12+bot.speed*bot.speed/(2.*braking)))
+    var red=people.traffic and not people.traffic.entering(bot.at,bot.at+heading*(.12+bot.speed*bot.speed/(2.*braking)),bot.radius)
     if red:pace=0.
     var speed=move_toward(bot.speed,pace,dt*(bot.drive.y if pace>bot.speed else braking))
     var distance=minf(gap,minf(free,(speed+bot.speed)*.5*dt))
     var axle=bot.axle+heading*distance
     var centre=axle-forward(bot.yaw+angle)*bot.drive.x
-    if not people.nav.clear(centre):
+    if not people.nav.clear(centre) or people.nav.levels.walk.fixtures.obstructs(centre,bot.radius):
         enter_tight_lane(bot,people,close)
         return
     var held=moving_closer(bot.at,centre,close,bot.radius) or in_fixture(centre,bot.radius)
-    if held or (people.traffic and not people.traffic.entering(bot.at,centre)):
+    if held or (people.traffic and not people.traffic.entering(bot.at,centre,bot.radius)):
         bot.speed=0.
         bot.turn=0.
     else:

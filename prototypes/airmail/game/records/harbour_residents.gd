@@ -43,7 +43,7 @@ func build(host,paint,meshes,nav):
     matinee.build(host,paint,meshes,nav)
     advance(0.,Vector3.ZERO,nav,true)
 
-func advance(t,camera,nav,force=false,machines=null):
+func advance(t,camera,nav,force=false,machines=null,traffic=null):
     ground_feet.clear()
     var eye=Vector2(camera.x,camera.z)
     if force or matinee.BOX_CENTRE.distance_squared_to(eye)<100.*100.:
@@ -55,16 +55,18 @@ func advance(t,camera,nav,force=false,machines=null):
         d.last=t
         for i in d.people.size():
             var a=d.people[i]
-            var s=fposmod(a.offset+(t-a.get("delay",0.))*a.speed,a.span)
+            var s=fposmod(a.get("distance",a.offset)+dt*a.speed,a.span)
             var p=a.route.sample_baked(s)
             if a.level==0:
                 var obstacle=machines.nearest(p) if machines else null
-                if obstacle!=null and a.has("at") and p.distance_squared_to(a.at)<1. and p.distance_squared_to(obstacle)<a.at.distance_squared_to(obstacle):
-                    a.delay=a.get("delay",0.)+dt
-                    s=fposmod(s-dt*a.speed,a.span)
+                var blocked=obstacle!=null and a.has("at") and p.distance_squared_to(obstacle)<a.at.distance_squared_to(obstacle)
+                if traffic and a.has("at") and not traffic.entering(a.at,p): blocked=true
+                if blocked and a.has("at"):
+                    s=a.get("distance",a.offset)
                     p=a.at
                 a.at=p
                 ground_feet.append(p)
+            a.distance=s
             var ahead=a.route.sample_baked(fposmod(s+.18,a.span))-p
             var height=nav.levels.HEIGHT[a.level] if a.level>0 else nav.floor_height(p)
             var pos=Vector3(p.x-d.centre.x,height+.025,p.y-d.centre.y)

@@ -108,3 +108,11 @@ func hover_contact(g):
         var verb = g.ui.orders.primary(id)[1]
         if verb=="Fire" and not g.fire.selected().any(func(who): return g.fire.fighters[who].armed): verb = "Orders"
         g.hover.text = verb+"  ·  "+g.hover.text
+
+func approach_pad(id,agent,stand,nav):
+    if id=="cabinet" and agent!=2:
+        var yaw=cabinet.service.body.rotation.y
+        var side=Vector2(sin(yaw),cos(yaw)).orthogonal()*.96
+        for pad in [stand+side,stand-side]:
+            if nav.clear(pad): return pad
+    return stand

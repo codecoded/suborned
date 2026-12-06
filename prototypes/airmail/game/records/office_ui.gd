@@ -11,7 +11,7 @@ var journal = preload("res://records/ui/contact_book.gd").new()
 var orders = preload("res://records/ui/street_orders.gd").new()
 var rail_map = preload("res://records/skytrain_map.gd").new()
 var buttons = []
-var weapon_button: Button
+var weapon_button
 var places = MenuButton.new()
 var destinations = []
 var reset_pending = false
@@ -33,6 +33,7 @@ func setup(city):
     dialogue.visibility_changed.connect(update_visibility)
     journal.visibility_changed.connect(update_visibility)
     rail_map.visibility_changed.connect(update_visibility)
+    update_visibility()
     redraw()
     open_requested_outlook()
     if game.mission.met.is_empty():
@@ -41,7 +42,8 @@ func setup(city):
 func update_visibility():
     hud.visible = not journal.visible and not rail_map.visible
     hud.squad.visible = not dialogue.visible
-    hud.scan_key.visible = not dialogue.visible
+    hud.scope.visible = not dialogue.visible and hud.size.y>=550
+    hud.commands.visible = not dialogue.visible
     hud.objective.visible = not dialogue.visible
 
 func redraw():

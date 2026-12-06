@@ -49,6 +49,11 @@ async function checkCamera(page) {
     })
     const reversed = await camera()
     assert.ok(Math.abs(reversed[1]/scrolled[1]-1) < .002, 'WebKit cumulative pinch consumes duplicate wheel input')
+    await page.mouse.click(60,661,{delay:70})
+    assert.equal((await camera())[4], true, 'The street scope recentres the camera')
+    await page.keyboard.down('w')
+    await page.waitForTimeout(180)
+    await page.keyboard.up('w')
     await page.keyboard.press('f')
     assert.equal((await camera())[4], true, 'F resumes follow')
     console.log('OFFICE CAMERA INPUT PASS')
@@ -59,15 +64,23 @@ async function checkOrders(page) {
     const shot = name => page.screenshot({path:path.join(output,name+'.png')})
     const click = (x,y) => page.mouse.click(x,y,{delay:70})
     await shot('arcade-hud')
+    await click(136,673)
+    await page.keyboard.press('j')
+    await page.keyboard.press('j')
+    await page.waitForFunction(()=>window.officeSelection?.all===true)
+    await click(48,127)
+    await page.keyboard.press('j')
+    await page.keyboard.press('j')
+    await page.waitForFunction(()=>window.officeSelection?.all===false && window.officeSelection.active===1)
     await page.keyboard.press('j')
     await shot('journal')
     await page.keyboard.press('Escape')
-    await click(117,38) // The field objective sends the active operative to Inez.
+    await click(1134,678) // The field objective sends the active operative to Inez.
     await page.waitForFunction(()=>window.officeStory?.met.includes('waitress'),null,{timeout:120000})
     await shot('cafe-replies')
     await page.keyboard.press('2') // Keep the till money and take the tray.
     await page.waitForFunction(()=>window.officeStory?.tray===true,null,{timeout:15000})
-    await click(117,38) // Her new objective leads to the dispatch counter.
+    await click(1134,678) // Her new objective leads to the dispatch counter.
     await page.waitForFunction(()=>window.officeStory?.met.includes('clerk'),null,{timeout:120000})
     await shot('conversation')
     await page.keyboard.press('j')
@@ -126,7 +139,7 @@ async function run() {
         page.on('requestfailed', req => {
             if (req.failure()?.errorText !== 'net::ERR_ABORTED') errors.push(req.failure()?.errorText+' '+req.url())
         })
-        const proof = page.waitForEvent('console',{predicate:m=>m.text().includes('OFFICE TEST PASS'),timeout:95000})
+        const proof = page.waitForEvent('console',{predicate:m=>m.text().includes('OFFICE TEST PASS'),timeout:260000})
         await page.goto(base+'?proof')
         await proof
         await page.addInitScript(() => {
@@ -159,6 +172,7 @@ async function run() {
                     const save = JSON.parse(new TextDecoder().decode(entry.contents))
                     window.officeCamera = save.camera
                     window.officeStory = save.story
+                    window.officeSelection = {active:save.active,all:save.all}
                     window.officeSaveCount++
                 }
                 return put.apply(this, arguments)
