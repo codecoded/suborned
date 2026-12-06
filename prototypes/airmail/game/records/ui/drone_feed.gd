@@ -18,6 +18,7 @@ var drive_finger = -1
 var look_finger = -1
 var stick = Vector2.ZERO
 var stick_origin = Vector2.ZERO
+var look_position = Vector2.ZERO
 
 func setup(pilot):
     drone = pilot
@@ -131,14 +132,18 @@ func pointer(e):
             if e.position.x < size.x*.5 and drive_finger==-1:
                 drive_finger=e.index
                 stick_origin=e.position
-            elif look_finger==-1: look_finger=e.index
+            elif e.position.x>=size.x*.5 and look_finger==-1:
+                look_finger=e.index
+                look_position=e.position
         elif e.index==drive_finger:
             drive_finger=-1
             stick=Vector2.ZERO
         elif e.index==look_finger: look_finger=-1
     elif e is InputEventScreenDrag:
         if e.index==drive_finger: stick=((e.position-stick_origin)/54.).limit_length()
-        elif e.index==look_finger: drone.look(e.relative*.004)
+        elif e.index==look_finger:
+            drone.look((e.position-look_position)*.004)
+            look_position=e.position
     elif e is InputEventMouseButton and e.device!=InputEvent.DEVICE_ID_EMULATION:
         if e.button_index not in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT]: return
         if e.pressed:
