@@ -75,7 +75,7 @@ async function checkOrders(page) {
     await click(610,390) // The clerk is the second of the two NEW portraits.
     await page.waitForFunction(()=>window.officeStory?.unread.length===1 && window.officeStory.unread[0]==='waitress',null,{timeout:15000})
     await shot('dossier')
-    await click(586,472) // Ask a favour
+    await click(586,451) // Ask a favour from the shorter tray conversation
     await click(463,405) // Dispatch siding
     await shot('request-preview')
     await click(425,452) // Ask for the hold
