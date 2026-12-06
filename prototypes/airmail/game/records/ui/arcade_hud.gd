@@ -350,6 +350,7 @@ func update_faces():
         ui.buttons[i].show_state(hp>0 and (g.all_selected or i==g.active),i==g.active,hp,max_hp,doing,face,task)
 
 func tick():
+    objective.visible = ui.survey.heard == ""
     var now=Time.get_ticks_msec()
     if now>=face_update:
         face_update=now+100

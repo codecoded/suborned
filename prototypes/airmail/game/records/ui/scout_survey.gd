@@ -145,9 +145,17 @@ func show_line():
     subtitle.size.x = minf(460.,size.x-24.)
     subtitle.text = words[line_index]
     subtitle.size.y = subtitle.get_minimum_size().y
-    subtitle.position = Vector2((size.x-subtitle.size.x)*.5,size.y-subtitle.size.y-92.).round()
+    place_subtitle()
     subtitle.show()
     line_left = clampf(1.5+subtitle.text.length()*.044,2.7,7.)
+
+func place_subtitle():
+    var g = ui.game
+    var at = g.camera.unproject_position(g.people.nodes[heard].global_position+Vector3.UP*1.4)
+    var lower = Vector2((size.x-subtitle.size.x)*.5,size.y-subtitle.size.y-92.)
+    # Keep the listeners' faces and the space between them clear as the player orbits.
+    var covers_people = Rect2(lower,subtitle.size).grow(52.).has_point(at)
+    subtitle.position = Vector2(lower.x,62. if covers_people else lower.y).round()
 
 func cancel():
     heard = ""
@@ -209,6 +217,7 @@ func _process(dt):
             cancel()
             g.feedback("The voices are out of earshot.")
         else:
+            place_subtitle()
             line_left -= dt
             if line_left <= 0.: next_line()
     # Test sight at walking cadence. Two screen positions can still follow the camera every frame.
