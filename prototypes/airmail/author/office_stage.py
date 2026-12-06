@@ -30,7 +30,7 @@ config/version="REVISION"
 boot_splash/bg_color=Color(0.043,0.086,0.082,1)
 boot_splash/show_image=false
 run/main_scene="res://arrival/loader.tscn"
-run/main_scene.web="res://records/office.tscn"
+run/main_scene.web="res://arrival/web_start.tscn"
 config/features=PackedStringArray("4.7","GL Compatibility")
 [display]
 window/size/viewport_width=1280
@@ -48,6 +48,7 @@ lights_and_shadows/directional_shadow/size=2048
 # GDScript preloads inside scripts need explicit selection in a scenes-only export.
 # Collect the transitive art/script dependencies so the separate Parcel Court assets stay out of the player.
 needed = set()
+eager_deps = {}
 def collect(name):
     if name in needed:
         return
@@ -56,7 +57,11 @@ def collect(name):
         raise FileNotFoundError(path)
     needed.add(name)
     if path.suffix in (".tres", ".tscn", ".gd", ".gdshader", ".gdshaderinc"):
-        for ref in re.findall(r'"res://([^"]+)"',path.read_text()):
+        text = path.read_text()
+        refs = re.findall(r'"res://([^"]+)"', text)
+        # Keep review-only or deliberately lazy load() calls out of the opening.
+        eager_deps[name] = re.findall(r'\bpreload\s*\(\s*"res://([^"]+)"', text) if path.suffix == ".gd" else refs
+        for ref in refs:
             collect(ref)
     elif path.suffix == ".glb":
         with path.open("rb") as stream:
@@ -64,8 +69,11 @@ def collect(name):
             data = json.loads(stream.read(struct.unpack_from("<I",header,12)[0]))
         for img in data.get("images",[]):
             if "uri" in img:
-                collect(str(Path(name).parent / img["uri"]))
+                ref = str(Path(name).parent / img["uri"])
+                eager_deps.setdefault(name, []).append(ref)
+                collect(ref)
 collect("records/office.tscn")
+collect("arrival/web_start.tscn")
 collect("arrival/OFL-Jost.txt")
 collect("records/ui/OFL-CrimsonText.txt")
 web_resources = sorted(needed)
@@ -90,6 +98,23 @@ for name in needed:
             settings = target.read_text().partition("[params]")[0]+"[params]"+settings.partition("[params]")[2]
         if not target.is_file() or target.read_text() != settings:
             target.write_text(settings)
+# Hold the existing resource dependencies in their load order and let the Web
+# entry open them over several browser frames. Godot reuses these same resources
+# when it loads the mission. The native loader already uses a background thread.
+opening = []
+seen = set()
+def add_opening(name):
+    if name in seen:
+        return
+    seen.add(name)
+    for ref in eager_deps.get(name, []):
+        add_opening(ref)
+    if Path(name).suffix in {".glb", ".scn", ".tres", ".png", ".jpg", ".webp", ".ogg", ".wav", ".ttf"}:
+        opening.append(json.dumps("res://" + name))
+add_opening("records/office.tscn")
+web_entry = project / "arrival/web_start.tscn"
+with web_entry.open("a") as entry:
+    entry.write("opening_assets = PackedStringArray(" + ", ".join(opening) + ")\n")
 preset = '''[preset.0]
 name="macOS"
 platform="macOS"

@@ -50,15 +50,24 @@ const harbourArrival = (() => {
         if (finished) return;
         lighting = true;
         stage('City lighting');
+        fill.style.width = '0%';
     }, {once:true});
+    window.addEventListener('harbour-graphics-progress', event => {
+        if (finished || !lighting) return;
+        const value = Math.min(100, Math.max(0, event.detail));
+        fill.style.width = value + '%';
+        percent.textContent = value + '%';
+        bar.setAttribute('aria-valuenow', String(value));
+        if (value === 100) stage('Opening street');
+    });
     window.addEventListener('harbour-graphics-ready', () => {
         drawn = true;
         handoff();
     }, {once:true});
-    function engineReady(waitForDraw) {
+    window.addEventListener('harbour-load-failed', () => fail('The Harbour district could not be opened. Try loading it again.'), {once:true});
+    function engineReady() {
         if (finished) return;
         started = true;
-        if (!waitForDraw) drawn = true;
         if (!drawn && !lighting) stage('Opening district');
         handoff();
     }

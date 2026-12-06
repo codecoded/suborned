@@ -60,7 +60,7 @@ async function enter() {
     if (missing.length) throw new Error('This browser needs ' + missing.join(', ') + ' to open the Harbour.');
     if (typeof DecompressionStream === 'undefined') throw new Error('This browser cannot unpack the Harbour. Open the game in a browser with gzip stream support.');
     await engine.startGame({onProgress:harbourArrival.progress});
-    harbourArrival.engineReady(GODOT_CONFIG.args.includes('--prepare-graphics'));
+    harbourArrival.engineReady();
 }
 enter().catch(harbourArrival.fail);
 '''

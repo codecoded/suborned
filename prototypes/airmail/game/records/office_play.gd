@@ -94,7 +94,9 @@ func _ready():
                     yaw=deg_to_rad(25.)
                     pitch=deg_to_rad(22.05)
     camera_at(1.)
-    fire.effects.bursts.warm(self)
+    var web_arrival = OS.has_feature("web") and "--prepare-graphics" in OS.get_cmdline_user_args()
+    if not web_arrival: fire.effects.bursts.warm(self)
+    if OS.has_feature("web") and not web_arrival: RenderingServer.frame_post_draw.connect(preload("res://records/harbour_graphics.gd").notify_ready, CONNECT_ONE_SHOT)
     add_child(ui)
     ui.setup(self)
     add_child(sound)
@@ -109,7 +111,7 @@ func _ready():
         preload("res://records/occupancy_benchmark.gd").run.call_deferred(self)
     elif benchmark:
         preload("res://records/combat/quay_benchmark.gd").run.call_deferred(self)
-    elif OS.has_feature("web") and "--prepare-graphics" in OS.get_cmdline_user_args():
+    elif web_arrival:
         preload("res://records/harbour_graphics.gd").prepare(self)
 
 func silence():

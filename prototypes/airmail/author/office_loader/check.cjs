@@ -4,6 +4,17 @@ const path = require('node:path')
 
 async function checkArrival(browser, base, output) {
     const context = await browser.newContext({ viewport:{width:1920,height:1080}, deviceScaleFactor:1, reducedMotion:'reduce' })
+    await context.addInitScript(() => {
+        const state = window.harbourLoadCheck = {last:-1, ordered:true, turns:0};
+        let pending = false;
+        window.addEventListener('harbour-graphics-progress', ({detail}) => {
+            state.ordered &&= detail > state.last && detail <= 100;
+            state.last = detail;
+            if (pending) return;
+            pending = true;
+            setTimeout(() => { state.turns++; pending = false; }, 0);
+        });
+    })
     const page = await context.newPage()
     let releaseChunk
     const gate = new Promise(resolve => { releaseChunk = resolve })
@@ -43,6 +54,8 @@ async function checkArrival(browser, base, output) {
         await page.locator('#status').waitFor({state:'detached',timeout:75000})
         assert.ok(await page.evaluate(() => performance.getEntriesByName('harbour-prepare-graphics').length > 0 &&
             !document.querySelector('canvas').inert && document.activeElement.id === 'canvas'))
+        const loading = await page.evaluate(() => window.harbourLoadCheck)
+        assert.ok(loading.ordered && loading.last === 100 && loading.turns > 1, 'Chrome must be able to run other tasks while the street is prepared')
 
         // A real engine-script network failure must keep the route and offer a working retry.
         await page.route('**/index.js',route=>route.abort(),{times:1})
