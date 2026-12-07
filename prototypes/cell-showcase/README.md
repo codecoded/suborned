@@ -23,3 +23,5 @@ CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
 ```
 
 The export checks playback and seeking on every imported operative and take. The browser check also accepts a hosted URL in place of the site directory. Set `SCOUT_STUDY_HTML` to an existing private study to exercise the optional file picker.
+
+Pass `--film /path/to/cell-actions.mp4` to include the phone player. It uses native video controls and loads the MP4 independently of Godot.

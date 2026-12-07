@@ -79,7 +79,7 @@ def stage(project,captures):
     return lengths
 
 
-def build(output, template, motion_library):
+def build(output, template, motion_library, film):
     output.mkdir(parents=True, exist_ok=True)
     old_manifest = output / "asset-map.json"
     previous = json.loads(old_manifest.read_text()) if old_manifest.is_file() else {}
@@ -118,6 +118,13 @@ def build(output, template, motion_library):
         (output / "stage.html").write_text(child)
         inventory = dict(CATALOG, lengths=lengths, revision=files["index.pck"]["sha256"][:10])
         html = (HERE / "index.html").read_text().replace("__CATALOG__", json.dumps(inventory))
+        if film:
+            if film.resolve() != (output/"cell-actions.mp4").resolve():
+                shutil.copyfile(film,output/"cell-actions.mp4")
+            shutil.copyfile(HERE/"action-film.html",output/"action-film.html")
+            subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(film),"-vf","thumbnail=120",
+                            "-frames:v","1","-q:v","4",str(output/"cell-actions.jpg")],check=True)
+            html=html.replace("<!--ACTION_FILM-->",'<a href="action-film.html">Watch the action film</a>')
         (output / "index.html").write_text(html)
         for name in ("style.css", "responsive.css", "controls.js", "notes.js"):
             shutil.copyfile(HERE / name, output / name)
@@ -154,5 +161,6 @@ if __name__ == "__main__":
     parser.add_argument("--web-template", type=Path, help="Matching Godot web_nothreads_release.zip")
     parser.add_argument("--motion-library",type=Path,default=Path.home()/"Projects/Tools/Anim/mixamo_library",
                         help="Directory containing the named Mixamo FBX takes used by the showcase")
+    parser.add_argument("--film",type=Path,help="Include the recorded cell-action MP4 and its native phone player (requires ffmpeg)")
     args = parser.parse_args()
-    build(args.output.resolve(), args.web_template, args.motion_library)
+    build(args.output.resolve(), args.web_template, args.motion_library, args.film)
