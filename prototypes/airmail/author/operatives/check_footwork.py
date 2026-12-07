@@ -19,6 +19,7 @@ def shoe_motion(rig, side, poses, vertices):
     cosine = (shin*sole).sum(1)/(np.linalg.norm(sole,axis=1)*np.linalg.norm(shin,axis=1))
     return dict(angle=np.rad2deg(np.arccos(np.clip(cosine,-1.,1.))),
                 outsole=vertices[:,:,1].min(1),
+                heel=vertices[:,heel,1].min(1), forefoot=vertices[:,ball,1].min(1),
                 knee=np.array([p.xyz[knee] for p in poses]),
                 thigh_pitch=np.rad2deg(np.arctan2(femur[:,2],-femur[:,1])),
                 pitch=np.rad2deg(np.arctan2(sole[:,1],np.linalg.norm(sole[:,[0,2]],axis=1))),
@@ -48,6 +49,16 @@ def check_stride(role, kind, feet):
         reach = max(f["reach"].max() for f in feet)
         shin = max(f["extension"].max() for f in feet)
         assert reach<.35 and shin<.11, (role,"walking foot extends ahead of the knee",reach,shin)
+        for f in feet:
+            strike = np.flatnonzero((np.roll(f["outsole"],1)>.01)&(f["outsole"]<=.01))
+            passing = np.flatnonzero((np.roll(f["reach"],1)<0.)&(f["reach"]>=0.))
+            assert len(strike)==len(passing)==1, (role,"walking contact or passing step")
+            lift = f["forefoot"][strike[0]]-f["heel"][strike[0]]
+            assert .025<lift<.075, (role,"walk must land on the heel",lift)
+            flat = (f["heel"]<.012)&(f["forefoot"]<.012)
+            assert flat.mean()>.25, (role,"sole stays on the forefoot",flat.mean())
+            assert abs(f["pitch"][passing[0]])<4., (role,"toe points down or up at passing")
+            assert .025<f["outsole"].max()<.10, (role,"swinging boot clearance")
     elif role=="fixer":
         for f in feet:
             assert f["pitch"].min()>-45. and f["pitch"].max()<14., ("shoe over-rotates",f["pitch"])

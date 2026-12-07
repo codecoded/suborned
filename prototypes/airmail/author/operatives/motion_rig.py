@@ -119,6 +119,19 @@ class Asset:
                 samplers.append({"input": self.put(key_times, "SCALAR"), "output": target})
         self.doc["animations"].append({"name": name, "channels": channels, "samplers": samplers})
 
+    def copy_baked_animation(self, previous, clip):
+        """Copy a baker-authored clip from the same rig while compacting its buffers."""
+        samplers = []
+        for sampler in clip["samplers"]:
+            copied = sampler.copy()
+            for key in ("input", "output"):
+                idx = sampler[key]
+                if idx >= self.base["accessors"]:
+                    kind = previous.doc["accessors"][idx]["type"]
+                    copied[key] = self.put(previous.array_view(idx), kind)
+            samplers.append(copied)
+        self.doc["animations"].append({**clip, "samplers": samplers})
+
     def save(self):
         self.doc.setdefault("extras", {})["cellMotionBase"] = self.base
         self.doc["buffers"][0]["byteLength"] = len(self.bin)

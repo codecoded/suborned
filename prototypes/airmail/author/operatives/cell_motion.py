@@ -74,15 +74,21 @@ def gesture(rig, kind, t):
     return p
 
 
-def bake(path, role):
+def bake(path, role, *, walk_only=False):
     asset = Asset(path)
+    if walk_only:
+        previous = Asset(path, authoring=False)
+        baked = previous.doc["animations"][asset.base["animations"]:]
+        if not {"stride_walk", "stride_walk_armed"} <= {clip["name"] for clip in baked}:
+            raise ValueError(f"{path} needs a full motion bake before updating individual walks")
     if role == "fixer":
         fit_trousers(asset)
         fit_boots(asset)
         fit_standing_pose(asset)
     rig = Rig(asset,role)
     walk = FixerWalk(rig) if role=="fixer" else CapturedStride(rig,"walk")
-    for kind in ("walk","run","step_up","step_down"):
+    kinds = ("walk",) if walk_only else ("walk","run","step_up","step_down")
+    for kind in kinds:
         if kind=="walk":
             take = walk
         elif kind=="run":
@@ -95,6 +101,15 @@ def bake(path, role):
             poses = [take.pose(phase,armed) for phase in samples]
             name = ("stride_walk" if kind=="walk" else kind)+("_armed" if armed else "")
             asset.animation(name,poses,samples*period)
+    if walk_only:
+        # Stair poses take their upper body from the walk. Re-solving them can
+        # also twist a planted calf, even when the foot target is identical.
+        # Carry the approved samples into the compacted buffer verbatim.
+        for clip in baked:
+            if clip["name"] not in ("stride_walk", "stride_walk_armed"):
+                asset.copy_baked_animation(previous, clip)
+        asset.save()
+        return
     gestures = {"open_door": .84, "watch": 2.6, "listen": 2.15, "talk": 1.48,"hit": .34, "pass_item": .85}
     if role=="tech": gestures["work_panel"] = 1.7
     if role=="enforcer": gestures["take_charge"] = .95
@@ -117,6 +132,8 @@ def bake(path, role):
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--assets",type=Path,default=ROOT)
+    parser.add_argument("--walk-only",action="store_true",help="Update level walking on a previously baked rig.")
+    parser.add_argument("--roles",nargs="+",choices=list(PROFILES),default=list(PROFILES))
     args=parser.parse_args()
-    for role in PROFILES:
-        bake(args.assets/(role+".glb"),role)
+    for role in args.roles:
+        bake(args.assets/(role+".glb"),role,walk_only=args.walk_only)

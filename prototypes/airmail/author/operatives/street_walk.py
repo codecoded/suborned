@@ -69,16 +69,25 @@ class Footfall:
         if role!="enforcer":
             arch = arch*(1.-.62*swing)
         self.clearance = .021*free + arch*np.sin(np.pi*swing)**1.5
-        self.forward_reach = {"enforcer": .36, "scout": .31, "tech": .30}[role]
+        self.forward_reach = {"enforcer": .36, "scout": .36, "tech": .34}[role]
         self.strike = strike
         # The fitted boot carries the middle of the step on its sole. Release
         # pressure over the ball, then return the heel to the next print.
-        times = [0., .085, .29, .45, self.stance, .65, .75, .84, .95, 1.]
-        angles = {
-            "enforcer": [-11., 0., 0., 16., 45., 59., 39., 8., -11., -11.],
-            "scout": [-7., 0., 0., 13., 38., 43., 20., 3., -7., -7.],
-            "tech": [-6., 0., 0., 11., 32., 39., 17., 2., -6., -6.],
-        }[role]
+        if role=="enforcer":
+            times = [0., .085, .29, .45, self.stance, .65, .75, .84, .95, 1.]
+            angles = [-11., 0., 0., 16., 45., 59., 39., 8., -11., -11.]
+            self.loading_bend = None
+        else:
+            # Heel strike, flat-foot load, late roll over the ball, then lift
+            # the toes as the swinging boot travels underneath the body.
+            times = [0., .075, .33, self.stance-.065, self.stance+.012, .64, .75, .84, .97, 1.]
+            angles = ([-15.,0.,0.,8.,33.,16.,2.,-4.,-15.,-15.] if role=="scout"
+                      else [-13.,0.,0.,7.,30.,13.,2.,-3.,-13.,-13.])
+            # Take weight on a soft, lengthened leg. The knee yields, extends
+            # over the planted shoe and folds as the other heel takes the load.
+            supports = [0., .105, .30, .425, self.stance, .78, .94, 1.]
+            self.loading_bend = np.deg2rad(PchipInterpolator(
+                supports,[13.,23.,11.,16.,32.,48.,15.,13.])(self.time))
         self.pitch = np.deg2rad(PchipInterpolator(times, angles)(self.time))
 
     def fit_track(self, track, roll, hips, leg_length, travel, swing_z=None):

@@ -46,6 +46,8 @@ The walk fit levels each boot against its heel and forefoot and rolls the toes a
 
 Each runner uses paired steps from their own take. The planted foot rolls against the ground. After toe-off, the captured thigh and shin put the heel behind the hip, then carry it low through the forward swing. The sole sets the minimum ground clearance. Scout and Tech take shorter walking steps at the same travel speed, with the ribs and neck fitted to each rig. Fixer's hard heel follows the foot bone, the sole bends at the ball, and the soft collar follows the shin.
 
+Scout and Tech fit their level walking contacts to the undeformed boots. Each heel lands first, the sole bears weight, and the toe lifts as the other boot passes. To revise their walks on the existing rigs, run `python3 prototypes/airmail/author/operatives/cell_motion.py --walk-only --roles scout tech`. This carries the approved tracks for all other actions into the export.
+
 The export check skins the actual boot vertices on both feet. It measures how far the load-bearing rubber travels across the ground during a step, minimum ankle separation, knee flexion, shoulder carriage and hand position. It compares the two running steps for sole height, ankle angle and knee clearance, and checks Fixer's heel block across all 23 clips. For Fixer it also checks walking heel-contact timing and measures both ponytail strands against the original take. The normal Godot `--office-test` sends all four operatives twenty metres along the Exchange gallery on one frame and checks their arrival order. It also exercises the Dispatch door, the Records stairs and the moving weapon draw.
 
 ## Rebuild

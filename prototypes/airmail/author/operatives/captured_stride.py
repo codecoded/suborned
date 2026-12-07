@@ -94,8 +94,9 @@ class CapturedStride:
         self.travel = self.period*stride_speed(rig.role, kind)
         self.fore_aft = self.travel/recorded_distance
         self.phase = np.arange(len(pts))/len(pts)
-        if kind=="run":
-            # Keep the paired heel strikes and recovery keys on both sides.
+        if kind=="run" or rig.role in ("scout","tech"):
+            # Preserve the heel strike, sole plant and toe-off keys on both
+            # shoes. Coarser resampling slides the tread between contacts.
             self.key_phases = np.r_[self.phase,1.]
         self.curve = self.periodic(pts)
         names = lambda suffix: [pts[:, INDEX[side+suffix]] for side in SIDES]
