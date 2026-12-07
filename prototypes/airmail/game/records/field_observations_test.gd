@@ -21,7 +21,21 @@ func run(t):
     g.select(1,false)
     order.commit("driver","listen")
     g.select(3,false)
+    var watcher = people.nodes["3"]
+    var guard = people.nodes["guard"]
+    var guard_at = guard.position
+    watcher.rotation.y = -.9
     order.commit("guard","watch")
+    t.expect(is_equal_approx(watcher.rotation.y, -.9), "Watch keeps the standing pose as the glance begins")
+    # Let the subject cross the line of sight between two observation checks.
+    guard.position = watcher.position + Vector3(0., 0., .8)
+    field.advance(.04)
+    var rightward = watcher.rotation.y
+    guard.position = watcher.position + Vector3(-.8, 0., -.8)
+    field.advance(.04)
+    t.expect(rightward > -.9 and rightward < 0. and watcher.rotation.y < rightward,
+        "The watcher eases toward a moving subject and can reverse the turn")
+    guard.position = guard_at
     g.ui.hud.update_faces()
     t.expect(field.jobs.size()==3 and g.ui.buttons[2].status_line()=="Listening" and g.ui.buttons[3].status_line()=="Watching","Three independent orders show on their own portraits")
     t.expect(not g.ui.survey.subtitle.visible,"Selecting a watcher hides unrelated conversations")

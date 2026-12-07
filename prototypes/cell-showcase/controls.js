@@ -122,6 +122,7 @@ function paint() {
     $("prop-option").hidden=state.move!=="open_door" && !(state.move==="special"&&(state.compare||state.role===2));
     const fixerWalk=!state.compare && catalog.roles[state.role]==="Fixer" && ["walk","stride_walk"].includes(state.move);
     $("take-info").textContent=fixerWalk?"Adobe Mixamo · Standard Walk":
+        state.move==="watch"?"Discreetly follow someone with your gaze.":
         ["walk","walk_armed"].includes(state.move)?"Original rig take.":
         state.move==="special"&&state.role===3?"Enforcer’s take-hold gesture.": "Handover game clips";
     paintCamera();paintPlay();

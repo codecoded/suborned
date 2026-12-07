@@ -2,6 +2,8 @@ extends RefCounted
 
 # Orders belong to the operative in the street. Selection only chooses which
 # conversation the player hears. Completed observations belong to the cell.
+# The baked glance looks across the operative's shoulder at about minus 38 degrees of yaw.
+const WATCH_STANCE_ANGLE = deg_to_rad(36.)
 var game
 var jobs = {}
 var check_in = 0.
@@ -39,8 +41,9 @@ func begin(agent, role, verb):
     game.people.aims.erase(actor)
     game.people.formation.erase(actor)
     game.people.motion.activity(game.people,actor,verb)
-    var direction=game.people.point(game.people.nodes[role])-game.people.point(game.people.nodes[actor])
-    if direction.length_squared()>.01: game.people.nodes[actor].rotation.y=atan2(direction.x,direction.y)
+    if verb == "listen":
+        var direction = game.people.point(game.people.nodes[role]) - game.people.point(game.people.nodes[actor])
+        if direction.length_squared() > .01: game.people.nodes[actor].rotation.y = atan2(direction.x,direction.y)
     jobs[agent] = {"role": role, "verb": verb, "lines": lines, "index": 0,
         "left": line_seconds(lines[0]) if verb == "listen" else float(game.mission.DATA.data.watch_seconds)}
     if jobs.size() == 1: check_in = 0.
@@ -59,6 +62,16 @@ func cancel(agent):
 
 func advance(dt):
     if jobs.is_empty(): return
+    for agent in jobs:
+        var job = jobs[agent]
+        if job.verb != "watch": continue
+        var fighter = game.fire.fighters[str(agent)]
+        if fighter.order != "": continue
+        var actor = game.people.nodes[str(agent)]
+        var direction = game.people.point(game.people.nodes[job.role]) - game.people.point(actor)
+        if direction.length_squared() > .01:
+            var stance = 0. if fighter.armed else WATCH_STANCE_ANGLE
+            actor.rotation.y = lerp_angle(actor.rotation.y, atan2(direction.x, direction.y) + stance, 1. - exp(-5. * dt))
     check_in += dt
     if check_in < .12: return
     var elapsed = check_in

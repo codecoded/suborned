@@ -13,6 +13,7 @@ from fixer_knees import fit_trousers
 from fixer_boot import fit_boots, fit_standing_pose
 from fixer_holster import bake_holster
 from stair_stride import StairStride
+from watch_gesture import bake_watch
 
 X, Y, Z = AXES
 ROOT = Path(__file__).resolve().parents[2]/"game"/"assets"
@@ -27,7 +28,7 @@ def gesture(rig, kind, t):
     idle = rig.idle
     p = idle.clone()
     chest, head = rig.chest,rig.head
-    loops = kind in ("watch","listen","talk","work_panel","receiver")
+    loops = kind in ("listen","talk","work_panel","receiver")
     # Loops meet at the exact same pose. One-shots end back in the neutral stance.
     beat = np.sin(TAU*t)
     reach = 1. if loops else envelope(t/.36)*(1.-envelope((t-.66)/.34))
@@ -36,7 +37,7 @@ def gesture(rig, kind, t):
         p.orient(chest,turn(X,-.26*force)@turn(Z,.11*force)@p.basis[chest])
         p.orient(head,turn(X,.14*force)@p.basis[head])
         return p
-    facing = {"watch": .1+.17*beat, "listen": -.36+.035*beat, "talk":.055*beat}
+    facing = {"listen": -.36+.035*beat, "talk":.055*beat}
     p.orient(chest,turn(X,(.065 if kind!="take_charge" else -.08)*reach)@p.basis[chest])
     p.orient(head,turn(Y,facing.get(kind,0.)*reach)@turn(Z,(.12 if kind=="listen" else 0.)*reach)@p.basis[head])
     if kind=="receiver": p.orient(head,turn(X,.31) @ p.basis[head])
@@ -44,12 +45,10 @@ def gesture(rig, kind, t):
     for i, chain in enumerate(rig.arms):
         a,b,c = chain
         sign = 1 if i==0 else -1
-        if kind in ("watch","listen","open_door","talk","pass_item","persuade") and i==0:
+        if kind in ("listen","open_door","talk","pass_item","persuade") and i==0:
             continue
         if kind == "open_door":
             offset = [-.035,-.32,.305+.12*envelope((t-.32)/.31)]
-        elif kind == "watch":
-            offset = [-.022,.115,.17]
         elif kind == "listen":
             # An unarmed observer inclines their head; the hand stays off the ear.
             offset = [-.055,-.41,.13]
@@ -69,7 +68,6 @@ def gesture(rig, kind, t):
         p.limb(chain,target,sign*.65*X-Z-.12*Y)
         axis=unit(p.xyz[c]-p.xyz[b])-.12*Y
         if kind=="open_door": axis=.86*Y+.50*Z
-        elif kind=="watch": axis=.90*X+.18*Z
         elif kind=="receiver": axis=.82*Z-sign*.46*X+.10*Y
         elif kind=="work_panel": axis=.84*Z+.30*Y
         rig.hand(p,i,axis,reach)
@@ -139,12 +137,15 @@ def bake(path, role, *, walk_only=False):
                 asset.copy_baked_animation(previous, clip)
         asset.save()
         return
-    gestures = {"open_door": .84, "watch": 2.6, "listen": 2.15, "talk": 1.48,"hit": .34, "pass_item": .85}
+    gestures = {"open_door": .84, "watch": None, "listen": 2.15, "talk": 1.48,"hit": .34, "pass_item": .85}
     if role=="tech": gestures["work_panel"] = 1.7
     if role=="enforcer": gestures["take_charge"] = .95
     if role=="fixer": gestures["persuade"] = 1.15
     if role=="scout": gestures["receiver"] = 1.50
     for name, duration in gestures.items():
+        if name == "watch":
+            bake_watch(rig)
+            continue
         samples = np.linspace(0.,1.,round(duration*22)+1)
         asset.animation(name,[gesture(rig,name,t) for t in samples],samples*duration)
     asset.save()
