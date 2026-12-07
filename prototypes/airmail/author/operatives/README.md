@@ -23,7 +23,7 @@ Fixer uses the walk embedded on her original v158 skin. Scout, Tech and Enforcer
 | --- | --- | --- | --- |
 | Scout | Mixamo Standard Walk (c9ccc2e9) | 78_12 | 4.80 m/s |
 | Tech | Mixamo Standard Walk | 16_45 | 4.15 m/s |
-| Fixer | v158 embedded walk | 09_01 | 4.00 m/s |
+| Fixer | v158 embedded walk with CMU 35_14 weight transfer and arm swing | 09_01 | 4.00 m/s |
 | Enforcer | Mixamo Standard Walk | 104_37 | 3.35 m/s |
 
 Motion capture comes from the Carnegie Mellon University Graphics Lab, supported by NSF EIA-0196217. The BVH conversion is by Bruce Hahne. [CMU usage terms](http://mocap.cs.cmu.edu/faqs.php) · [pinned BVH source](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871/data).
@@ -44,7 +44,7 @@ The stair climbs and descents come from separate transfers in CMU take 113_20. O
 
 A complete cycle covers two treads. The game samples it from distance along the actual flight, so a shorter tread changes travel speed while the operative keeps their cadence. The export check measures the skinned soles on the Records steps and both extremes of the gallery geometry. The mission check also measures the planted ankle in world coordinates on both kinds of flight.
 
-The walk fit levels each boot against its heel and forefoot and rolls the toes as the rear foot leaves the ground. Fixer sets her heels down on a narrow runway line. Her v158 take supplies the arm swing, fingers, shoulder turn and ponytail. The baker balances pelvis and leg motion across the two recorded steps, then fits each skinned boot to the pavement over the 1.08 s stride. Enforcer plants his feet farther apart under his coat. Fixer, Enforcer and Tech turn their shoulders against the leading foot, with a smaller turn when holding a weapon. Tech’s walking fit accounts for leg length, boot soles and clearance around his clothing. The baker measures the dressed mesh and writes ordinary joint rotations into the clips. Tech’s running take was recorded at 3.98 m/s, close to his 4.15 m/s game pace.
+The walk fit levels each boot against its heel and forefoot and rolls the toes as the rear foot leaves the ground. Fixer sets her heels down on a narrow runway line. CMU walk 35_14 supplies the changes in forward speed and sideways weight transfer within her 1.105 s stride. Her v158 shoulders turn against her hips, her elbows follow the swinging arms, and her fingers and ponytail keep their original motion. The baker fits each glove past the actual coat. Enforcer plants his feet farther apart under his coat. Fixer, Enforcer and Tech turn their shoulders against the leading foot, with a smaller turn when holding a weapon. Tech’s walking fit accounts for leg length, boot soles and clearance around his clothing. The baker measures the dressed mesh and writes ordinary joint rotations into the clips. Tech’s running take was recorded at 3.98 m/s, close to his 4.15 m/s game pace.
 
 Each runner uses paired steps from their own take. The planted foot rolls against the ground. After toe-off, the captured thigh and shin put the heel behind the hip, then carry it low through the forward swing. The sole sets the minimum ground clearance. Fixer's hard heel follows the foot bone, the sole bends at the ball, and the soft collar follows the shin.
 

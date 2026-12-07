@@ -124,7 +124,8 @@ class Asset:
         samplers = []
         for sampler in clip["samplers"]:
             copied = sampler.copy()
-            for key in ("input", "output"):
+            # Match animation(): it writes joint samples before their time keys.
+            for key in ("output", "input"):
                 idx = sampler[key]
                 if idx >= self.base["accessors"]:
                     kind = previous.doc["accessors"][idx]["type"]

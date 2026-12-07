@@ -128,6 +128,29 @@ def heel_strikes(sole):
     return np.flatnonzero((sole<=.01) & (np.roll(sole,1)>.01))
 
 
+def fixer_walk_phrasing(rig, poses, seconds):
+    joints = np.stack([p.xyz for p in poses])
+    def yaw(chains):
+        line = joints[:, chains[0][0]] - joints[:, chains[1][0]]
+        return np.arctan2(line[:,2], line[:,0])
+    # The shoulders finish their counter-turn after the pelvis. Feet may be
+    # planted correctly even when the rest of the body moves in lockstep.
+    hip, shoulder = yaw(rig.legs), yaw(rig.arms)
+    offsets = np.arange(-len(poses)//4, len(poses)//4 + 1)
+    match = [np.corrcoef(np.roll(-hip, k), shoulder)[0,1] for k in offsets]
+    lag = offsets[np.argmax(match)] / len(poses)
+    recoil = np.ptp(joints[:, rig.hip, 2])
+    minimum_elbow_bends = []
+    for arm, elbow, wrist in rig.arms:
+        upper, lower = joints[:,elbow]-joints[:,arm], joints[:,wrist]-joints[:,elbow]
+        cosine = (upper * lower).sum(1) / (np.linalg.norm(upper, axis=1) * np.linalg.norm(lower, axis=1))
+        minimum_elbow_bends.append(np.degrees(np.arccos(np.clip(cosine.max(), -1., 1.))))
+    assert .02 < lag < .14 and .010 < recoil < .05, ("Fixer walking weight transfer", lag, recoil)
+    assert min(minimum_elbow_bends) > 10., ("Fixer locks her elbows", minimum_elbow_bends)
+    return dict(shoulder_follow_ms=round(lag*seconds*1000), hip_fore_aft_cm=round(recoil*100,1),
+                minimum_elbow_bend_deg=round(min(minimum_elbow_bends),1))
+
+
 def check_glove_gap(rig, poses):
     clearance = WalkClearance(rig)
     gap = min(clearance.gap(section, side) for section in map(clearance.section, poses) for side in (0, 1))
@@ -356,6 +379,7 @@ def inspect(role):
             if role=="fixer":
                 hip_sway, head_sway = np.ptp([p.xyz[[rig.hip,rig.head],0] for p in poses],axis=0)
                 valid = valid and .045<hip_sway<.08 and head_sway<.82*hip_sway
+                values.update(fixer_walk_phrasing(rig, poses, seconds))
         if kind=="walk" and role=="fixer":
             reach = max(p.xyz[ankle,2]-p.xyz[thigh,2] for p in poses for thigh,_,ankle in rig.legs)
             values["leading_ankle_cm"] = round(100*reach,1)

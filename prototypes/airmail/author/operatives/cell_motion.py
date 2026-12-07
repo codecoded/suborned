@@ -89,9 +89,16 @@ def bake(path, role, *, walk_only=False):
         fit_standing_pose(asset)
         if not walk_only:
             bake_holster(asset)
+    if walk_only:
+        # Keep earlier actions, including Fixer's holster, in their full-bake
+        # order so updating her walk also preserves animation indices.
+        first_walk = next(i for i, clip in enumerate(baked) if clip["name"] in ("stride_walk", "stride_walk_armed"))
+        for clip in baked[:first_walk]:
+            asset.copy_baked_animation(previous, clip)
+        baked = baked[first_walk:]
     rig = Rig(asset,role)
     walk = FixerWalk(rig) if role == "fixer" else MixamoWalk(rig)
-    walk_credit = "Fixer v158 original walk" if role == "fixer" else "Adobe Mixamo Standard Walk, c9ccc2e9"
+    walk_credit = "Fixer v158 walk with CMU 35_14 weight transfer and arm swing" if role == "fixer" else "Adobe Mixamo Standard Walk, c9ccc2e9"
     credit = asset.doc["asset"].setdefault("extras", {}).setdefault("locomotionCredit", {})
     credit.update({
         "source": "Carnegie Mellon University Graphics Lab Motion Capture Database, NSF EIA-0196217",

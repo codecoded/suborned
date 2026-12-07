@@ -1,12 +1,16 @@
 """Fit the walk embedded on Fixer's v158 skin to the pavement in Handover."""
+from pathlib import Path
+
 import numpy as np
 from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation
 
 from captured_stride import PERIOD, stride_speed
+from capture_cycle import INDEX, SIDES
 from ground_stride import SoleFrame, smooth
-from motion_rig import AXES, turn, unit
+from motion_rig import AXES, align, turn, unit
+from walk_clearance import WalkClearance
 from street_walk import rolling_contact
 
 X, Y, Z = AXES
@@ -111,11 +115,70 @@ class HeelTrack:
         self.curve = cycle(self.target)
 
 
+class FixerCarriage:
+    """Fit the weight transfer and relaxed arms of CMU 35_14 to the v158 costume."""
+
+    def __init__(self):
+        with np.load(Path(__file__).with_name("cmu_strides.npz")) as archive:
+            points = archive["fixer_walk"].astype(float)
+        hips = points[:, INDEX["Hips"]]
+        # Navigation supplies the mean forward speed. Keep the brief check in
+        # speed as the heel lands, and the push as weight passes onto that shoe.
+        travel = hips[:, [0, 2]] - hips[:, [0, 2]].mean(axis=0)
+        across = points[:, INDEX["LeftUpLeg"]] - points[:, INDEX["RightUpLeg"]]
+        roll = np.arctan2(across[:, 1], across[:, 0])
+        columns = [1.55 * travel[:, 0], .56 * travel[:, 1], roll - roll.mean()]
+        for side in SIDES:
+            upper = points[:, INDEX[side+"ForeArm"]] - points[:, INDEX[side+"Arm"]]
+            lower = points[:, INDEX[side+"Hand"]] - points[:, INDEX[side+"ForeArm"]]
+            pitch = np.arctan2(upper[:, 2], -upper[:, 1])
+            cosine = (upper * lower).sum(1) / (np.linalg.norm(upper, axis=1) * np.linalg.norm(lower, axis=1))
+            columns.extend((pitch, np.arccos(np.clip(cosine, -1., 1.))))
+        self.curve = cycle(gaussian_filter1d(np.column_stack(columns), .8, axis=0, mode="wrap"))
+
+    def sample(self, phase):
+        # The archive starts at maximum left heel reach, just before heel strike.
+        return self.curve((phase + .04) % 1.)
+
+    @staticmethod
+    def pelvis(rig, pose, roll):
+        spine = pose.basis[rig.spine].copy()
+        pose.orient(rig.hip, turn(Z, .50 * roll) @ pose.basis[rig.hip])
+        pose.orient(rig.spine, spine)
+
+    def arms(self, rig, pose, phase):
+        capture = self.sample(phase)
+        # Let the forearm finish its swing after the shoulder reverses. Preserve
+        # the wrist, glove and finger rotations from the take on this costume.
+        follow = self.sample(phase - .035)
+        for side, (arm, elbow, wrist) in enumerate(rig.arms):
+            index = 3 + 2 * side
+            upper = unit(pose.xyz[elbow] - pose.xyz[arm])
+            pitch = np.arctan2(upper[2], -upper[1])
+            pose.orient(arm, turn(X, .29 * (pitch - capture[index])) @ pose.basis[arm])
+            upper = unit(pose.xyz[elbow] - pose.xyz[arm])
+            lower = unit(pose.xyz[wrist] - pose.xyz[elbow])
+            cosine = np.clip(upper @ lower, -1., 1.)
+            bend = .48 * np.arccos(cosine) + .52 * follow[index+1] + np.radians(4.)
+            # Soften the elbow in its own plane, preserving the bend in the
+            # side view and the orientation of her palm next to the coat.
+            tangent = unit(lower - cosine * upper)
+            direction = np.cos(bend) * upper + np.sin(bend) * tangent
+            pose.orient(elbow, align(lower, direction) @ pose.basis[elbow])
+
+    def fit_gloves(self, rig, poses):
+        self.clearance = cycle(WalkClearance(rig).swing_planes(rig, poses))
+
+    def pass_coat(self, rig, pose, phase):
+        for (joint, _, _), angle, sign in zip(rig.arms, self.clearance(phase % 1.), (1., -1.)):
+            pose.orient(joint, turn(Z, sign * angle) @ pose.basis[joint])
+
+
 class FixerWalk:
     def __init__(self, rig, *, stair_approach=False):
         self.rig = rig
         self.period = 1.08 if stair_approach else PERIOD["fixer"]["walk"]
-        self.flat_ground = not stair_approach
+        self.carriage = None if stair_approach else FixerCarriage()
         self.take = PairedSteps(rig)
         phase = np.arange(96)/96
         poses = [self.take.pose(t) for t in phase]
@@ -131,7 +194,15 @@ class FixerWalk:
         root = np.array([p.xyz[rig.hip] for p in poses])
         # The original hips turn with each advancing foot but travel sideways
         # less than a millimetre. Transfer weight over the supporting heel.
-        root[:,0] += .025*np.sin(2.*np.pi*(phase-self.start))
+        if self.carriage:
+            weight = self.carriage.sample(phase-self.start)
+            root[:,0] += weight[:,0]
+            # Centre the transfer over the high heels so the leading knee can yield.
+            root[:,2] += weight[:,1] + .015
+            for p, roll in zip(poses, weight[:,2]):
+                self.carriage.pelvis(rig, p, roll)
+        else:
+            root[:,0] += .025*np.sin(2.*np.pi*(phase-self.start))
         heights, caps = [], []
         for (thigh,knee,ankle), foot in zip(rig.legs,self.feet):
             socket = np.array([p.xyz[thigh]-p.xyz[rig.hip] for p in poses])
@@ -151,13 +222,25 @@ class FixerWalk:
         root[:,1] -= np.maximum.reduce([np.roll(excess,j)-.0018*abs(j) for j in range(-9,10)])
         self.root = cycle(root)
         self.centre_chest = Rotation.from_matrix([p.basis[rig.chest] for p in poses]).mean().as_matrix()
+        if self.carriage:
+            chest = np.stack([p.basis[rig.chest] for p in poses])
+            self.chest_turn = cycle(Rotation.from_matrix(chest @ self.centre_chest.T).as_rotvec()[:,1])
         self.collars = [rig.asset.names[side+"Shoulder"] for side in ("Left","Right")]
         self.grip_joints = []
         for joint in rig.asset.order:
             if joint in self.collars or rig.asset.parent.get(joint) in self.grip_joints:
                 self.grip_joints.append(joint)
+        if self.carriage:
+            samples = np.arange(48)/48
+            self.carriage.fit_gloves(rig, [self._pose(t, False) for t in samples])
 
     def pose(self, phase, armed):
+        p = self._pose(phase, armed)
+        if self.carriage and not armed:
+            self.carriage.pass_coat(self.rig, p, phase)
+        return p
+
+    def _pose(self, phase, armed):
         rig = self.rig
         q = (phase+self.start)%1.
         p = self.take.pose(q)
@@ -165,9 +248,13 @@ class FixerWalk:
         chest = p.basis[rig.chest].copy()
         root = self.root(q)
         p.move(rig.hip,root-p.xyz[rig.hip])
+        roll = self.carriage.sample(phase)[2] if self.carriage else 0.
+        if self.carriage:
+            self.carriage.pelvis(rig, p, roll)
         # Distribute the lateral balance below the rib cage and keep the face
         # level. The arm arcs, individual fingers and hair retain their own keys.
-        p.orient(rig.spine,turn(Z,2.64*root[0]) @ turn(X,.11) @ p.basis[rig.spine])
+        lean = .18 if self.carriage and not armed else .11
+        p.orient(rig.spine,turn(Z,2.64*root[0]) @ turn(X,lean) @ p.basis[rig.spine])
         if armed:
             movement = Rotation.from_matrix(chest @ self.centre_chest.T).as_rotvec()
             p.orient(rig.chest,Rotation.from_rotvec(.30*movement).as_matrix() @ rig.aim.basis[rig.chest])
@@ -177,11 +264,20 @@ class FixerWalk:
                 p.subtree(collar)
         else:
             relative = Rotation.from_matrix(chest @ self.centre_chest.T).as_rotvec()
-            p.orient(rig.chest,turn(Y,.15*relative[1]) @ turn(X,.028) @ chest)
-            if self.flat_ground:
-                # Swing past the tailored coat while keeping the take's wrists and fingers.
-                for (upper, _, _), angle in zip(rig.arms, (5.8, -5.3), strict=True):
-                    p.orient(upper, turn(Z, np.radians(angle)) @ p.basis[upper])
+            twist = .15*relative[1]
+            if self.carriage:
+                # The pelvis changes direction first; let the shoulders finish
+                # their own recorded arc before they follow the next step.
+                twist = 1.15*self.chest_turn((q-.047)%1.) - relative[1]
+            ribs = turn(Y,twist) @ turn(X,.028) @ chest
+            if self.carriage:
+                ribs = turn(Z, -.39 * roll) @ turn(X, .025) @ ribs
+            p.orient(rig.chest, ribs)
+            if self.carriage:
+                # Keep her gaze settled over the step as the ribs move beneath it.
+                neck = rig.asset.names["Neck"]
+                p.orient(neck, turn(Z, .95 * root[0]) @ turn(X, -.055) @ p.basis[neck])
+                self.carriage.arms(rig, p, phase)
         p.orient(rig.head,head)
         for chain, foot in zip(rig.legs,self.feet):
             p.limb(chain,foot.curve(q),foot.pole(q))
