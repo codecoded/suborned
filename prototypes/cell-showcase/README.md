@@ -10,6 +10,12 @@ Choose **Ascend stairs** or **Descend stairs** and the side camera to see heel a
 
 Scout uses the mission receiver, and Tech works at the open Records cabinet using the real hand-contact modifier. Scout’s separate traversal prototype can be opened from its private, self-contained **Scout movement lab.html** on the Air. The file is read on the device.
 
+## The blue docket
+
+The Fixer asks Kjersti for a pickup. Kjersti signs the docket and gives it to Cyril, who carries it to Lukac. The driver reads it and calls Records. This standalone Handover study shortens the walk between Dispatch and the motor pool so the whole exchange fits in one uninterrupted squad shot. It uses the mission’s starting camera angle, distance and lens. Cyril wears a dispatch satchel and Lukac wears a blue motor-pool jacket so their shared worker model reads as two people.
+
+Use **Follow the docket** to inspect the signature, the handoffs or the receiver. Switching cameras preserves the current pose. The chapter buttons and frame controls let you inspect either side of a handoff. The phone film plays the full encounter from each camera. [Interactive study](https://cell-showcase.suborned-controls.pages.dev/docket.html) · [Phone film](https://cell-showcase.suborned-controls.pages.dev/docket-film.html)
+
 ## Build and check
 
 From the repository root, use Blender, Python with Pillow, NumPy and SciPy, Godot matching Handover, and its single-threaded Web release template. The builder reads the original FBXs from `~/Projects/Tools/Anim/mixamo_library`. Set `--motion-library` to use another location. Source take names and hashes are recorded in `motion/extract.py`. The browser download contains the fitted game rigs. The optional template flag overrides the installed export template.
@@ -25,3 +31,12 @@ CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
 The export checks playback and seeking on every imported operative and take. The browser check also accepts a hosted URL in place of the site directory. Set `SCOUT_STUDY_HTML` to an existing private study to exercise the optional file picker.
 
 Pass `--film /path/to/cell-actions.mp4` to include the phone player. It uses native video controls and loads the MP4 independently of Godot.
+
+The builder checks both handoffs, the pen and receiver contacts, the counter surfaces and backward seeking. To check the web controls or record the film, use the same browser environment as above.
+
+```sh
+node prototypes/cell-showcase/docket-review.cjs "$q/site" "$q/docket-proof"
+node prototypes/cell-showcase/docket-review.cjs "$q/site" "$q/docket-film" --film
+```
+
+Pass `--docket-film "$q/docket-film/blue-docket.mp4"` on the next build to publish its native phone player.

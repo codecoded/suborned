@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d292b"><title>The blue docket · The Suborned</title>
+<link rel="icon" href="index.icon.png"><link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100svh}.docket{max-width:1000px;margin:auto;padding:0 clamp(12px,3vw,32px) 24px}
+.docket header,.docket nav,.docket .playbar,.docket .modes{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.docket header{margin:14px 0}.docket header img{width:110px;height:auto}.docket h1{margin:0;font-size:clamp(26px,4vw,40px)}
+.docket nav{justify-content:flex-start;margin:14px 0}.docket a{color:#efcf92;text-underline-offset:4px}
+.docket .frame{position:relative;aspect-ratio:16/9;background:#273333;border:1px solid #536266;overflow:hidden}
+.docket iframe{width:100%;height:100%;border:0;display:block}.docket .frame p{position:absolute;inset:0;margin:0;display:grid;place-content:center;text-align:center;background:#273333}
+.docket .frame p[hidden]{display:none}.docket .transport{padding:.65rem 0}.docket input{width:100%}
+.docket button,.docket select{min-height:40px;padding:6px 12px}.docket .playbar{margin-top:7px;justify-content:flex-start}
+.docket output{font-variant-numeric:tabular-nums}.docket .modes{justify-content:flex-start;margin-top:9px}
+.docket label,.docket summary{color:#e5d9c5}.docket .modes button[aria-pressed=true]{border-color:#ddbb78;color:#ffdda3}
+.docket details{margin:14px 0}.docket summary{cursor:pointer}.docket .chapters{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+@media(max-width:550px){.docket .frame{aspect-ratio:4/3}.docket header img{width:84px}.docket button{padding:6px 9px}.docket .playbar{gap:6px}.docket h1{font-size:26px}}
+</style></head>
+<body><main class="docket">
+<header><h1>The blue docket</h1><img src="wordmark.png" alt="The Suborned"></header>
+<div class="frame"><iframe id="stage" title="Harbour Dispatch animation, without a game HUD"></iframe><p id="loading" role="status">Loading Harbour Dispatch…</p></div>
+<div class="transport"><input id="time" type="range" min="0" max="21.5" step="0.01" value="0" aria-label="Animation time">
+<div class="playbar"><button id="play" type="button">Play</button><button id="back" aria-label="Previous frame">❮</button><button id="next" aria-label="Next frame">❯</button><output id="clock" for="time">0.0 s</output>
+<label>Speed <select id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></label></div></div>
+<div class="modes" role="group" aria-label="Camera"><button id="squad" aria-pressed="true">Squad camera</button><button id="close" aria-pressed="false">Follow the docket</button></div>
+<details><summary>Jump to a moment</summary><div class="chapters"><button data-time="0.45">The request</button><button data-time="3.6">Signature</button><button data-time="6.42">First handoff</button><button data-time="9.9">In transit</button><button data-time="13.88">Delivery</button><button data-time="18.6">The call</button></div></details>
+<nav><!--DOCKET_FILM--><a href="./">Cell movement showcase</a></nav>
+</main><script type="module" src="docket.js"></script></body></html>

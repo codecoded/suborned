@@ -10,6 +10,7 @@ import tempfile
 from PIL import Image
 from motion.fit import bake, TAKES
 from motion.check import verify_actions
+from docket_stock import dispatch_assets
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -70,6 +71,7 @@ def stage(project,captures):
         copy("records/" + name)
     for name in ("contacts.json", "review_car.glb"):
         shutil.copyfile(HERE / "motion" / name, project / name)
+    dispatch_assets(HERE,GAME,project,copy)
     shutil.copyfile(AUTHOR / "operatives/motion_review.gd", project / "review.gd")
     for name in ("showcase.gd", "fixtures.gd", "action_props.gd", "review.tscn", "project.godot", "moves.json", "stage_floor.gdshader"):
         shutil.copyfile(HERE / name, project / name)
@@ -79,7 +81,18 @@ def stage(project,captures):
     return lengths
 
 
-def build(output, template, motion_library, film):
+def publish_film(output, film, stem, player, title, description, stage_url, aspect, poster_time):
+    if film.resolve()!=(output/(stem+".mp4")).resolve():
+        shutil.copyfile(film,output/(stem+".mp4"))
+    shell=(HERE/"action-film.html").read_text()
+    for token,value in (("TITLE",title),("DESCRIPTION",description),("STEM",stem),("STAGE",stage_url),("ASPECT",aspect)):
+        shell=shell.replace("__"+token+"__",value)
+    (output/player).write_text(shell)
+    subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-ss",str(poster_time),"-i",str(film),
+                    "-frames:v","1","-q:v","4",str(output/(stem+".jpg"))],check=True)
+
+
+def build(output, template, motion_library, film, docket_film=None):
     output.mkdir(parents=True, exist_ok=True)
     old_manifest = output / "asset-map.json"
     previous = json.loads(old_manifest.read_text()) if old_manifest.is_file() else {}
@@ -104,6 +117,11 @@ def build(output, template, motion_library, film):
         if checked.returncode or "SHOWCASE TEST PASS" not in checked.stdout or "SCRIPT ERROR" in checked.stderr:
             raise RuntimeError(checked.stdout + checked.stderr)
         print(checked.stdout, end="")
+        docket = subprocess.run(engine + ["res://docket/stage.tscn","--","--docket-test"],
+                                capture_output=True,text=True,timeout=45)
+        if docket.returncode or "DOCKET PASS" not in docket.stdout or "SCRIPT ERROR" in docket.stderr:
+            raise RuntimeError(docket.stdout + docket.stderr)
+        print(docket.stdout,end="")
         subprocess.run(engine + ["--export-release", "Web", str(export / "index.html")], check=True)
         subprocess.run(["python3", str(AUTHOR / "office_web.py"), str(export), str(packed)], check=True)
         # Reuse the game's streaming decompressor and native web template. Only the
@@ -119,14 +137,18 @@ def build(output, template, motion_library, film):
         inventory = dict(CATALOG, lengths=lengths, revision=files["index.pck"]["sha256"][:10])
         html = (HERE / "index.html").read_text().replace("__CATALOG__", json.dumps(inventory))
         if film:
-            if film.resolve() != (output/"cell-actions.mp4").resolve():
-                shutil.copyfile(film,output/"cell-actions.mp4")
-            shutil.copyfile(HERE/"action-film.html",output/"action-film.html")
-            subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(film),"-vf","thumbnail=120",
-                            "-frames:v","1","-q:v","4",str(output/"cell-actions.jpg")],check=True)
+            publish_film(output,film,"cell-actions","action-film.html","Cell in motion",
+                         "The four operatives firing on the move, driving, sitting and taking cover",
+                         "./#role=fixer&amp;move=enter_car&amp;sequence=1","4/5",3.9)
             html=html.replace("<!--ACTION_FILM-->",'<a href="action-film.html">Watch the action film</a>')
+        docket_page=(HERE/"docket.html").read_text()
+        if docket_film:
+            publish_film(output,docket_film,"blue-docket","docket-film.html","The blue docket",
+                         "A blue dispatch docket passes from Kjersti through Cyril to Lukac","docket.html","4/5",5.8)
+            docket_page=docket_page.replace("<!--DOCKET_FILM-->",'<a href="docket-film.html">Watch the phone film</a>')
+        (output/"docket.html").write_text(docket_page)
         (output / "index.html").write_text(html)
-        for name in ("style.css", "responsive.css", "controls.js", "notes.js"):
+        for name in ("style.css", "responsive.css", "controls.js", "notes.js", "docket.js"):
             shutil.copyfile(HERE / name, output / name)
         for name in ("wordmark.png", "OFL-Jost.txt"):
             shutil.copyfile(GAME / "arrival" / name, output / name)
@@ -145,7 +167,7 @@ def build(output, template, motion_library, film):
         (output / "motion-credits.txt").write_text(legal)
         # The static host caches the hashed bytes; shell and sibling modules advance together.
         with (output / "_headers").open("a") as headers:
-            for route in ("stage.html", "controls.js", "notes.js", "style.css", "responsive.css"):
+            for route in ("stage.html", "controls.js", "notes.js", "style.css", "responsive.css", "docket.html", "docket.js"):
                 headers.write(f"/{route}\n  Cache-Control: no-cache\n")
         current_parts = {part for asset in files.values() for part in asset["files"]}
         for asset in previous.values():
@@ -162,5 +184,6 @@ if __name__ == "__main__":
     parser.add_argument("--motion-library",type=Path,default=Path.home()/"Projects/Tools/Anim/mixamo_library",
                         help="Directory containing the named Mixamo FBX takes used by the showcase")
     parser.add_argument("--film",type=Path,help="Include the recorded cell-action MP4 and its native phone player (requires ffmpeg)")
+    parser.add_argument("--docket-film",type=Path,help="Include the rendered blue-docket MP4 and phone player")
     args = parser.parse_args()
-    build(args.output.resolve(), args.web_template, args.motion_library, args.film)
+    build(args.output.resolve(), args.web_template, args.motion_library, args.film, args.docket_film)

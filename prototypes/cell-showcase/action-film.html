@@ -1,23 +1,23 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#19252a"><title>Cell in motion · The Suborned</title>
+<meta name="theme-color" content="#19252a"><title>__TITLE__ · The Suborned</title>
 <style>
 @font-face{font-family:Jost;src:url(jost.ttf)}*{box-sizing:border-box}
 html{background:#19252a;color:#ffecd1;font:16px/1.4 Jost,system-ui,sans-serif}
 body{max-width:650px;margin:auto;padding:12px max(14px,env(safe-area-inset-right)) 18px max(14px,env(safe-area-inset-left))}
 header,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font-size:1.55rem;font-weight:600;margin:0}header{margin-bottom:9px}header img{width:102px;height:auto}
-video{display:block;width:100%;max-height:76svh;aspect-ratio:4/5;object-fit:contain;background:#263337}
+video{display:block;width:100%;max-height:76svh;aspect-ratio:__ASPECT__;object-fit:contain;background:#263337}
 a,button{color:#efcc89;text-underline-offset:4px}nav{padding:13px 0;flex-wrap:wrap}
 button{font:inherit;background:transparent;border:1px solid currentColor;padding:4px 11px}
 p{margin:8px 0}p:empty{display:none}
 </style>
-<header><h1>Cell in motion</h1><img src="wordmark.png" alt="The Suborned"></header>
+<header><h1>__TITLE__</h1><img src="wordmark.png" alt="The Suborned"></header>
 <main>
-<video id="film" controls playsinline muted preload="metadata" poster="cell-actions.jpg" aria-label="The four operatives firing on the move, driving, sitting and taking cover"></video>
+<video id="film" controls playsinline muted preload="metadata" poster="__STEM__.jpg" aria-label="__DESCRIPTION__"></video>
 <p id="status" role="status">Loading the film…</p><button id="retry" type="button" hidden>Retry film</button>
-<nav><a href="./#role=fixer&amp;move=enter_car&amp;sequence=1">Open the interactive showcase</a><a href="cell-actions.mp4" download="Suborned cell in motion.mp4">Save MP4</a></nav>
+<nav><a href="__STAGE__">Open the interactive showcase</a><a href="__STEM__.mp4" download="__TITLE__.mp4">Save MP4</a></nav>
 </main>
 <script>
 const video=document.getElementById('film'),status=document.getElementById('status'),retry=document.getElementById('retry');
@@ -26,7 +26,7 @@ function failed(){status.textContent='The film could not load.';retry.hidden=fal
 async function load(){
   retry.hidden=true;status.textContent='Loading the film…';
   try{
-    const response=await fetch('cell-actions.mp4');
+    const response=await fetch('__STEM__.mp4');
     if(!response.ok)throw Error(response.status);
     const content=await response.blob();
     if(asset)URL.revokeObjectURL(asset);

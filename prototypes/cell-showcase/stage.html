@@ -19,6 +19,7 @@ addEventListener('message',e=>{
 <script>
 async function enter() {
     const config=__CONFIG__;
+    if(new URLSearchParams(location.search).get('study')==='docket')config.args.push('--','--blue-docket');
     const missing=Engine.getMissingFeatures({threads:false});
     if(missing.length) throw Error('This browser is missing '+missing.join(', ')+'.');
     const instance=new Engine({...config,focusCanvas:false});

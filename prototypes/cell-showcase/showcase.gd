@@ -23,6 +23,9 @@ var bridge
 
 func _ready():
     caption.free()
+    if "--blue-docket" in OS.get_cmdline_user_args():
+        get_tree().change_scene_to_file.call_deferred("res://docket/stage.tscn")
+        return
     for i in ROLES.size():
         panel(i)
         var v=views[i]
