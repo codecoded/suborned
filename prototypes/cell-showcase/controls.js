@@ -120,8 +120,9 @@ function paint() {
     $("match-option").hidden=!state.compare;
     $("props").checked=state.props;
     $("prop-option").hidden=state.move!=="open_door" && !(state.move==="special"&&(state.compare||state.role===2));
-    $("take-info").textContent=["walk","walk_armed"].includes(state.move)?
-        "Original rig take. In Handover, a short move order plays the newer Walk.":
+    const fixerWalk=!state.compare && catalog.roles[state.role]==="Fixer" && ["walk","stride_walk"].includes(state.move);
+    $("take-info").textContent=fixerWalk?"Adobe Mixamo · Standard Walk":
+        ["walk","walk_armed"].includes(state.move)?"Original rig take.":
         state.move==="special"&&state.role===3?"Enforcer’s take-hold gesture.": "Handover game clips";
     paintCamera();paintPlay();
 }
