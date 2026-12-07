@@ -5,6 +5,8 @@ from pathlib import Path
 import numpy as np
 from motion_rig import Asset, AXES, turn, unit
 from stride import PROFILES, Rig, TAU
+from captured_stride import CapturedStride
+from capture_cycle import TAKES
 
 X, Y, Z = AXES
 ROOT = Path(__file__).resolve().parents[2]/"game"/"assets"
@@ -72,10 +74,12 @@ def bake(path, role):
     asset = Asset(path)
     rig = Rig(asset,role)
     for kind in ("walk","run","step_up","step_down"):
+        captured = CapturedStride(rig, kind) if kind in ("walk", "run") else None
         for armed in (False, True):
-            period = rig.period(kind)
+            period = captured.period if captured else rig.stair_period
             samples = np.linspace(0.,1.,round(period*30)+1)
-            poses = [rig.stride(kind,armed,phase) for phase in samples]
+            poses = ([captured.pose(phase, armed) for phase in samples] if captured else
+                     [rig.stair_pose(kind, armed, phase) for phase in samples])
             name = ("stride_walk" if kind=="walk" else kind)+("_armed" if armed else "")
             asset.animation(name,poses,samples*period)
     gestures = {"open_door": .84, "watch": 2.6, "listen": 2.15, "talk": 1.48,"hit": .34, "pass_item": .85}
@@ -86,6 +90,12 @@ def bake(path, role):
     for name, duration in gestures.items():
         samples = np.linspace(0.,1.,round(duration*22)+1)
         asset.animation(name,[gesture(rig,name,t) for t in samples],samples*duration)
+    asset.doc["asset"].setdefault("extras", {})["locomotionCredit"] = {
+        "source": "Carnegie Mellon University Graphics Lab Motion Capture Database, NSF EIA-0196217",
+        "bvhConversion": "Bruce Hahne",
+        "walk": TAKES[role+"_walk"],
+        "run": TAKES[role+"_run"],
+    }
     asset.save()
     print(role, len(asset.doc["animations"]), path.stat().st_size, flush=True)
 

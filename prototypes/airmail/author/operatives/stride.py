@@ -8,22 +8,20 @@ TAU = 2*np.pi
 
 
 @dataclass(frozen=True)
-class Gait:
-    walk: float          # Seconds per full left/right stride at the reference velocity
-    run: float
+class StairGait:
+    cadence: float       # Reference before the stair timing adjustment
     width: float         # Half the distance between heels
     lean: float          # Forward chest angle in degrees
     bob: float           # Pelvis excursion in metres
     swing: float         # Fore/aft hand excursion in metres
     turnout: float       # Degrees
-    stance: float        # Fraction of the running cycle with the foot planted
 
 
 PROFILES = {
-    "scout": Gait(.84, .56, .089, 9., .034, .205, 2., .35),
-    "fixer": Gait(1.04, .69, .083, 2., .021, .144, 3., .345),
-    "tech": Gait(.91, .62, .094, 12., .026, .142, 6., .365),
-    "enforcer": Gait(1.12, .74, .149, 5., .047, .190, 9., .35),
+    "scout": StairGait(.84, .089, 9., .034, .205, 2.),
+    "fixer": StairGait(1.04, .083, 2., .021, .144, 3.),
+    "tech": StairGait(.91, .094, 12., .026, .142, 6.),
+    "enforcer": StairGait(1.12, .149, 5., .047, .190, 9.),
 }
 SPEED = {"walk": 1.65, "run": 3.8, "step_up": 1.33, "step_down": 1.42}
 
@@ -80,13 +78,16 @@ class Rig:
         direction=unit((1.-weight)*fingers+weight*unit(axis))
         p.orient(wrist,align(fingers,direction) @ p.basis[wrist])
 
-    def stride(self, kind, armed, phase):
+    @property
+    def stair_period(self):
+        return self.gait.cadence*1.02
+
+    def stair_pose(self, kind, armed, phase):
         gait, idle = self.gait, self.idle
         p = (self.aim if armed else idle).clone()
-        run, stairs = kind=="run", kind.startswith("step")
-        period = self.period(kind)
-        stance = gait.stance if run else .595
-        grade = .34 if kind=="step_up" else (-.34 if kind=="step_down" else 0.)
+        period = self.stair_period
+        stance = .595
+        grade = .34 if kind=="step_up" else -.34
         angle = phase*TAU
         # Ankle passes behind the planted shoe at constant world speed. The swing
         # starts and ends with the same derivative, avoiding a hitch at contact.
@@ -99,16 +100,16 @@ class Rig:
             u = max(0., (t-stance)/(1-stance))
             h = np.sin(np.pi*u)**2
             z = excursion*(.5-t/stance) if t <= stance else (cycle*(3*u*u-2*u*u*u)-cycle*(1-stance)*u-excursion*.5)
-            lift = (.23 if run else (.195 if stairs else .093))*h
+            lift = .195*h
             roll = t/stance
             if t <= stance:
                 heel = max(0.,1.-roll/.22)**2
                 toe = (np.clip((roll-.64)/.36,0.,1.))**2
-                pitch = (.41 if run else .26)*toe-(.105 if run else .075)*heel
+                pitch = .26*toe-.075*heel
             else:
                 # Match the outgoing toe roll, tuck the recovery foot and present the heel.
-                pitch = (.41 if run else .26)*(1.-u)**3 + (.45 if run else .25)*np.sin(TAU*u)*h
-                pitch -= (.105 if run else .075)*u**3
+                pitch = .26*(1.-u)**3 + .25*np.sin(TAU*u)*h
+                pitch -= .075*u**3
             # Pitch about the boot itself; compensate the real underside of the rotated shoe.
             foot = leg[-1]
             base = idle.xyz[foot]
@@ -121,7 +122,7 @@ class Rig:
             targets.append(np.array([idle.xyz[self.hip,0]+sign*gait.width, .004-floor+lift+grade*z, idle.xyz[self.hip,2]+z+pivot_shift]))
             orientations.append(swivel @ idle.basis[foot])
         hip = self.hip
-        p.move(hip, idle.xyz[hip]-p.xyz[hip]+np.array([.018*np.sin(angle), -.049+(gait.bob*(1.45 if run else 1.))*np.cos(2*angle-1.1), 0.]))
+        p.move(hip, idle.xyz[hip]-p.xyz[hip]+np.array([.018*np.sin(angle), -.049+gait.bob*np.cos(2*angle-1.1), 0.]))
         p.orient(hip, turn(Y, .070*np.cos(angle)) @ turn(Z,.033*np.sin(angle)) @ idle.basis[hip])
         # Lower the pelvis just enough to keep long strides and stair contacts reachable.
         limit = 0.
@@ -133,8 +134,8 @@ class Rig:
         for i, chain in enumerate(self.legs):
             p.limb(chain,targets[i],Z+(.09 if i==0 else -.09)*X)
             p.orient(chain[-1], orientations[i])
-        p.orient(self.spine,turn(X,np.radians(5.+gait.lean*.65 if run else gait.lean*.22)) @ p.basis[self.spine])
-        p.orient(self.chest, turn(X,np.radians(gait.lean*(.74 if run else .40))) @ turn(Y,-.085*np.cos(angle)) @ p.basis[self.chest])
+        p.orient(self.spine,turn(X,np.radians(gait.lean*.22)) @ p.basis[self.spine])
+        p.orient(self.chest, turn(X,np.radians(gait.lean*.40)) @ turn(Y,-.085*np.cos(angle)) @ p.basis[self.chest])
         p.orient(self.head, turn(Y,-.026*np.cos(angle)) @ (self.aim if armed else idle).basis[self.head])
         if not armed:
             for i, (a,b,c) in enumerate(self.arms):
@@ -144,14 +145,9 @@ class Rig:
                 forward = -sign*np.cos(angle-.14)
                 compact = .075 if self.role=="tech" else 0.
                 goal = p.xyz[a] + sign*X*(.045 if self.role!="enforcer" else .084)
-                goal += Z*((.18 if run else .028) + compact + gait.swing*(1.25 if run else .79)*forward)
-                goal -= Y*((upper+lower)*(.54 if run else .89)-compact-(.073*forward if run else 0.))
+                goal += Z*(.028 + compact + gait.swing*.79*forward)
+                goal -= Y*((upper+lower)*.89-compact)
                 p.limb((a,b,c), goal, -Z+.23*sign*X)
                 # Carry the wrist along the forearm through the swing, with a relaxed finger drop.
                 self.hand(p,i,unit(p.xyz[c]-p.xyz[b])-.22*Y)
         return p
-
-    def period(self, kind):
-        if kind=="run":
-            return self.gait.run
-        return self.gait.walk*(1.02 if kind.startswith("step") else 1.)

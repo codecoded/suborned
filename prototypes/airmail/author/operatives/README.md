@@ -13,14 +13,25 @@ For the Fixer, retain all 12,370 face triangles and the separate ponytail skin. 
 
 ## Movement in Handover
 
-Scout has a quick, springy stride. Fixer stays upright over a longer stride. Tech leans in and keeps his elbows close. Enforcer takes a wider stance and settles more weight onto each foot. A short click walks, an order at least 5.5 m along the route runs, and steps choose their own uphill or downhill gait. The tread heights come from the Harbour plan. The stair solver runs on the cell members using that flight.
+Flat-ground walks and runs use eight human motion-capture takes, retargeted to the four final skins. At the 1.65 m/s walk the Fixer has the longest stride. At the 3.8 m/s run the Scout folds the trailing leg high, the Tech takes quick steps and the Enforcer has the longest stride. A short click walks. A route of at least 5.5 m runs. The stair poses still use the measured Harbour treads.
 
-Each rig has eight original clips and fifteen new clips. The original draw, firing and holster use the fitted weapon sockets. The new curves are authored on each playable skeleton. The Scout's private HY vault study reads her unarmed run from this same asset. Rebuild the four game assets after a model re-export and check their loop seams and planted boots with Python, NumPy and SciPy.
+| Operative | CMU walk | CMU run |
+| --- | --- | --- |
+| Scout | 07_01 | 09_03 |
+| Fixer | 08_03 | 35_17 |
+| Tech | 16_15 | 02_03 |
+| Enforcer | 02_01 | 16_35 |
+
+Motion capture comes from the Carnegie Mellon University Graphics Lab, supported by NSF EIA-0196217. The BVH conversion is by Bruce Hahne. [CMU usage terms](http://mocap.cs.cmu.edu/faqs.php) · [pinned BVH source](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871/data).
+
+Each game rig contains 23 standard clips. The authored stride landmarks in `cmu_strides.npz` stay with the offline baker. Rebuild the four GLBs and verify the exported clips with Python, NumPy and SciPy.
 
 ```sh
 python3 prototypes/airmail/author/operatives/cell_motion.py
 python3 prototypes/airmail/author/operatives/check_gaits.py
 ```
+
+To reproduce the landmark archive, put the eight BVHs above in one directory and run `capture_cycle.py <bvh-directory> cmu_strides.npz` from this folder. The extractor prints the chosen source frames for each take. The Scout’s private HY vault study reads its approach run from the same Scout GLB.
 
 The normal Godot `--office-test` also exercises the Dispatch door, the Records and gallery stairs, the four run cadences and the transition from a moving weapon draw into firing.
 
