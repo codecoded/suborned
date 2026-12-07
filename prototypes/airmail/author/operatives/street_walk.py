@@ -57,7 +57,7 @@ def rolling_contact(points, time, progress):
 class Footfall:
     def __init__(self, phase, strike, role):
         self.time = (phase-phase[strike]) % 1.
-        self.stance = .565
+        self.stance = {"scout":.53,"tech":.55,"enforcer":.565}[role]
         swing = np.clip((self.time-self.stance)/(1.-self.stance), 0., 1.)
         # The print is fixed during stance. In flight its world position advances
         # monotonically to the next print with zero velocity at release and contact.
@@ -66,8 +66,10 @@ class Footfall:
         heel_down = np.clip((1.-swing)/.12, 0., 1.)
         free = toe_up**2*(3.-2.*toe_up)*heel_down**2*(3.-2.*heel_down)
         arch = {"enforcer": .050, "scout": .041, "tech": .035}[role]
+        if role!="enforcer":
+            arch = arch*(1.-.62*swing)
         self.clearance = .021*free + arch*np.sin(np.pi*swing)**1.5
-        self.forward_reach = {"enforcer": .36, "scout": .33, "tech": .30}[role]
+        self.forward_reach = {"enforcer": .36, "scout": .31, "tech": .30}[role]
         self.strike = strike
         # The fitted boot carries the middle of the step on its sole. Release
         # pressure over the ball, then return the heel to the next print.
@@ -79,13 +81,21 @@ class Footfall:
         }[role]
         self.pitch = np.deg2rad(PchipInterpolator(times, angles)(self.time))
 
-    def fit_track(self, track, roll, hips, leg_length, travel):
+    def fit_track(self, track, roll, hips, leg_length, travel, swing_z=None):
         track[:,2] = (hips[self.strike,2]+self.forward_reach*leg_length
                       + travel*(self.progress-self.time)+roll[:,2])
         # Keep the performer's lateral swing while the foot is off the ground.
         lateral = track[:,0].copy()
-        swing = np.sin(np.pi*np.clip((self.time-self.stance)/(1.-self.stance),0.,1.))**2
-        track[:,0] = lateral[self.strike]+roll[:,0]+swing*(lateral-lateral[self.strike])
+        flight = np.clip((self.time-self.stance)/(1.-self.stance),0.,1.)
+        weight = np.sin(np.pi*flight)**2
+        track[:,0] = lateral[self.strike]+roll[:,0]+weight*(lateral-lateral[self.strike])
+        if swing_z is not None:
+            # Keep the heel behind the hip as the foot first leaves the ground.
+            # At both ends of swing the rolling shoe still lands on its print.
+            release = np.clip(flight/.22,0.,1.)
+            land = np.clip((1.-flight)/.25,0.,1.)
+            blend = .75*(release*release*(3.-2.*release))*(land*land*(3.-2.*land))
+            track[:,2] += blend*(hips[:,2]+swing_z-track[:,2])
 
 
 def pitch_segment(pose, joint, end, angle):

@@ -15,10 +15,12 @@ def shoe_motion(rig, side, poses, vertices):
     heel,ball = contact_patches(rig.shoes[side].vertices(bind))
     sole = vertices[:,ball].mean(1)-vertices[:,heel].mean(1)
     shin = np.array([p.xyz[knee]-p.xyz[ankle] for p in poses])
+    femur = np.array([p.xyz[knee]-p.xyz[thigh] for p in poses])
     cosine = (shin*sole).sum(1)/(np.linalg.norm(sole,axis=1)*np.linalg.norm(shin,axis=1))
     return dict(angle=np.rad2deg(np.arccos(np.clip(cosine,-1.,1.))),
                 outsole=vertices[:,:,1].min(1),
                 knee=np.array([p.xyz[knee] for p in poses]),
+                thigh_pitch=np.rad2deg(np.arctan2(femur[:,2],-femur[:,1])),
                 pitch=np.rad2deg(np.arctan2(sole[:,1],np.linalg.norm(sole[:,[0,2]],axis=1))),
                 reach=np.array([p.xyz[ankle,2]-p.xyz[thigh,2] for p in poses]),
                 extension=np.array([p.xyz[ankle,2]-p.xyz[knee,2] for p in poses]))
@@ -26,6 +28,12 @@ def shoe_motion(rig, side, poses, vertices):
 
 def check_stride(role, kind, feet):
     if kind=="run":
+        for f in feet:
+            forward = f["reach"]>=0.
+            # A tucked rear heel is part of a running stride. Carrying that
+            # height under the leading knee turns the run into a high-step drill.
+            assert f["thigh_pitch"].max()<55., (role,"high leading knee",f["thigh_pitch"].max())
+            assert f["outsole"][forward].max()<.15, (role,"high leading boot")
         half = len(feet[0]["angle"])//2
         def mismatch(key):
             return np.abs(feet[0][key]-np.roll(feet[1][key],half)).max()
@@ -44,6 +52,17 @@ def check_stride(role, kind, feet):
         for f in feet:
             assert f["pitch"].min()>-45. and f["pitch"].max()<14., ("shoe over-rotates",f["pitch"])
             assert .04<f["outsole"].max()<.09, ("swing clears the other shoe",f["outsole"].max())
+
+
+def check_walking_carriage(rig, poses):
+    neck = rig.asset.names["Neck"]
+    for p in poses:
+        shoulders = .5*(p.xyz[rig.arms[0][0]]+p.xyz[rig.arms[1][0]])
+        trunk = shoulders-p.xyz[rig.hip]
+        head = p.xyz[rig.head]-p.xyz[neck]
+        assert abs(np.degrees(np.arctan2(trunk[2],trunk[1])))<6., (rig.role,"waist lean")
+        assert abs(np.degrees(np.arctan2(head[2],head[1])))<16., (rig.role,"neck lean")
+        assert abs(p.xyz[rig.head,2]-shoulders[2])<.075, (rig.role,"head ahead of shoulders")
 
 
 def check_fixer_heels(rig):

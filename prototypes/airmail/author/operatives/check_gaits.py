@@ -3,7 +3,7 @@ import numpy as np
 
 from captured_stride import PERIOD, stride_speed
 from cell_motion import ROOT
-from check_footwork import check_fixer_heels, check_stride, shoe_motion
+from check_footwork import check_fixer_heels, check_stride, check_walking_carriage, shoe_motion
 from motion_rig import AXES, Asset, unit
 from stride import Rig
 
@@ -182,6 +182,9 @@ def inspect(role):
         assert abs(seconds-PERIOD[role][kind]) < .0001
         phases = np.arange(SAMPLES)/SAMPLES
         poses = [asset.pose(clip, seconds*q) for q in phases]
+        inspect_carriage = kind=="walk" and role in ("scout","tech")
+        if inspect_carriage:
+            check_walking_carriage(rig,poses)
         end = asset.pose(clip, seconds)
         seam = np.max(np.linalg.norm(poses[0].xyz-end.xyz, axis=1))
         legs = [leg_metrics(rig, poses, i, stride_speed(role, kind), seconds) for i in (0, 1)]
@@ -200,6 +203,8 @@ def inspect(role):
         grip=rig.aim.basis[right].T @ (rig.aim.xyz[left]-rig.aim.xyz[right])
         for j in range(0, SAMPLES, 5):
             armed = asset.pose(clip+"_armed", seconds*phases[j])
+            if inspect_carriage:
+                check_walking_carriage(rig,[armed])
             grip_error=max(grip_error,np.linalg.norm(armed.basis[right].T @ (armed.xyz[left]-armed.xyz[right])-grip))
             for chain in rig.legs:
                 armed_error = max(armed_error, np.linalg.norm(armed.xyz[list(chain)]-poses[j].xyz[list(chain)], axis=1).max())

@@ -9,7 +9,7 @@ from scipy.spatial.transform import Rotation
 from capture_cycle import INDEX, SIDES
 from ground_stride import GroundStride
 from motion_rig import AXES, align, turn, unit
-from street_walk import WalkCarriage, carry_torso
+from street_walk import WalkCarriage, carry_torso, pitch_segment
 
 X, Y, Z = AXES
 CONFIG = json.loads((Path(__file__).resolve().parents[2]/"game/records/cell_gaits.json").read_text())
@@ -212,13 +212,22 @@ class CapturedStride:
         pitch = np.arctan2(axis[2], axis[1])
         if self.street_walk:
             carry_torso(rig,p,pitch,self.mean_pitch,armed)
+        elif self.kind=="walk":
+            # These rigs have different collar and neck pivots. Level the ribs
+            # and carry the head over them independently of the shoulder sockets.
+            sway = .60*(pitch-self.mean_pitch)
+            neck = rig.asset.names["Neck"]
+            chest_angle = -5. if rig.role=="scout" else 3.
+            pitch_segment(p,rig.chest,neck,np.deg2rad(chest_angle)+sway)
+            self.fit_shoulder_line(p,armed,np.deg2rad(1.8)+sway)
+            pitch_segment(p,neck,rig.head,np.deg2rad(7.)+.3*sway)
         else:
-            self.fit_shoulder_line(p,armed,pitch)
+            self.fit_shoulder_line(p,armed,np.clip(pitch,.12,.30))
         if self.carriage:
             self.carriage.shoulders(rig,p,phase,armed)
         neck_axis = at("Head")-at("Neck")
         nod = np.clip(np.arctan2(neck_axis[2], neck_axis[1]), -.23, .35)
-        p.orient(rig.head, turn(X, nod*(.16 if self.street_walk else .45)) @ neutral.basis[rig.head])
+        p.orient(rig.head, turn(X,nod*(.16 if self.kind=="walk" else .45)) @ neutral.basis[rig.head])
         self.ground.place(p,phase)
         if armed:
             return p
@@ -236,11 +245,6 @@ class CapturedStride:
 
     def fit_shoulder_line(self,p,armed,pitch):
         rig, hip = self.rig, self.rig.hip
-        if self.kind == "walk":
-            carriage = {"scout":4.5, "tech":4.}[rig.role]
-            pitch = np.deg2rad(carriage)+.75*(pitch-self.mean_pitch)
-        else:
-            pitch = np.clip(pitch, .12, .30)
         pitch *= .55 if armed else 1.
         shoulders = .5*(p.xyz[rig.arms[0][0]]+p.xyz[rig.arms[1][0]])
         dy, dz = (p.xyz[rig.spine]-p.xyz[hip])[1:]
