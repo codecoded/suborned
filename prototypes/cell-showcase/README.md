@@ -1,6 +1,8 @@
 # Cell movement
 
-An interactive Godot Web showcase of the four playable Handover operatives. The builder reads their shipping GLBs and refuses to export if a take is missing from the move library. Each operative has 23 clips. The original walk captures appear under **Original takes**. **Walk** plays the current game animation.
+An interactive Godot Web showcase of the four playable Handover operatives. Each has 23 shipping clips and 14 showcase studies. The builder fits the studies to staged copies of the game rigs and checks the full catalogue before export. **Walk** plays the current game animation.
+
+**Walk and fire** and **Run and fire** layer each operative’s recoil onto their moving legs. Choose **Getaway car**, **Chair**, **Cover** or **Low cover** and press **Play sequence** to follow a complete transition. The open-cabin getaway sedan exposes the driver’s hands and feet. The chair comes from the Harbour café terrace. Toggle **Show fixture** to inspect the pose from behind the prop.
 
 Choose **Compare all** to see the same action at each operative’s natural cadence. **Match cycle phase** lines up equivalent poses. Selecting a role action in comparison shows each operative’s own action. Use the camera buttons or drag to orbit. The frame buttons advance by 1/30 second. **Copy pose link** or **Note this frame** preserves the camera, operative, move and playback position. Review notes are stored locally and can be downloaded. **Play all moves** tours the entire library.
 
@@ -10,7 +12,7 @@ Scout uses the mission receiver, and Tech works at the open Records cabinet usin
 
 ## Build and check
 
-From the repository root, use Python with Pillow, Godot matching Handover, and its single-threaded Web release template. The optional template flag overrides the installed export template.
+From the repository root, use Blender, Python with Pillow, NumPy and SciPy, Godot matching Handover, and its single-threaded Web release template. The builder reads the original FBXs from `~/Projects/Tools/Anim/mixamo_library`. Set `--motion-library` to use another location. Source take names and hashes are recorded in `motion/extract.py`. The browser download contains the fitted game rigs. The optional template flag overrides the installed export template.
 
 ```sh
 q="$PWD/out/scratch/aster/cell-showcase"

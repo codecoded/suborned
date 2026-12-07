@@ -8,6 +8,8 @@ import struct
 import subprocess
 import tempfile
 from PIL import Image
+from motion.fit import bake, TAKES
+from motion.check import verify_actions
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -22,7 +24,7 @@ def gltf(path):
         return json.loads(stream.read(struct.unpack_from("<I", header, 12)[0]))
 
 
-def stage(project):
+def stage(project,captures):
     project.mkdir()
     visited = set()
 
@@ -49,19 +51,27 @@ def stage(project):
     lengths = {}
     for role, (special, _) in zip(CATALOG["roles"], CATALOG["specials"], strict=True):
         name = f"assets/{role.lower()}.glb"
-        doc = gltf(GAME / name)
+        copy(name)
+        expected = set(common + [special])
+        studies = set(TAKES) | {"walk_fire", "run_fire"}
+        shipping = {a["name"] for a in gltf(GAME / name)["animations"]}
+        if expected - studies != shipping:
+            raise ValueError(f"{role}: catalogue and shipping clips differ: {(expected - studies) ^ shipping}")
+        bake(project / name,role,captures)
+        verify_actions(project / name,role)
+        doc = gltf(project / name)
         durations = {clip["name"]: max(doc["accessors"][s["input"]]["max"][0] for s in clip["samplers"])
                      for clip in doc["animations"]}
-        expected = set(common + [special])
         if expected != set(durations):
-            raise ValueError(f"{role}: catalogue and shipping clips differ: {expected ^ set(durations)}")
+            raise ValueError(f"{role}: showcase clips differ: {expected ^ set(durations)}")
         lengths[role] = durations
-        copy(name)
     for name in ("cell_gaits.json", "cell_rules.json", "harbour_floor_light.json", "operative_motion.gd", "scout_receiver.gd", "stair_feet.gd",
-                 "records_control.glb", "records_control.tres", "records_service.gd"):
+                 "records_control.glb", "records_control.tres", "records_service.gd", "cafe_terrace.glb", "combat/presentation.gd"):
         copy("records/" + name)
+    for name in ("contacts.json", "review_car.glb"):
+        shutil.copyfile(HERE / "motion" / name, project / name)
     shutil.copyfile(AUTHOR / "operatives/motion_review.gd", project / "review.gd")
-    for name in ("showcase.gd", "fixtures.gd", "review.tscn", "project.godot", "moves.json", "stage_floor.gdshader"):
+    for name in ("showcase.gd", "fixtures.gd", "action_props.gd", "review.tscn", "project.godot", "moves.json", "stage_floor.gdshader"):
         shutil.copyfile(HERE / name, project / name)
     with Image.open(GAME / "assets/paving_course.jpg") as courses:
         w,h = courses.size
@@ -69,14 +79,20 @@ def stage(project):
     return lengths
 
 
-def build(output, template):
+def build(output, template, motion_library):
     output.mkdir(parents=True, exist_ok=True)
     old_manifest = output / "asset-map.json"
     previous = json.loads(old_manifest.read_text()) if old_manifest.is_file() else {}
     with tempfile.TemporaryDirectory(prefix="cell-showcase-", dir=output.parent) as work:
         work = Path(work)
         project, export, packed = work / "project", work / "export", work / "packed"
-        lengths = stage(project)
+        blender = shutil.which("blender") or "/Applications/Blender.app/Contents/MacOS/Blender"
+        if not Path(blender).is_file() or not motion_library.is_dir():
+            raise FileNotFoundError("The movement studies need Blender and the local Mixamo FBX library. Set --motion-library to its directory.")
+        captures = work / "performances.npz"
+        subprocess.run([blender,"-b","-noaudio","--python-exit-code","1","-P",str(HERE/"motion/extract.py"),
+                        "--",str(motion_library.resolve()),str(captures)],check=True)
+        lengths = stage(project,captures)
         preset = (HERE / "export_presets.cfg").read_text()
         if template:
             preset += 'custom_template/release=' + json.dumps(str(template.resolve(strict=True))) + '\n'
@@ -115,7 +131,10 @@ def build(output, template):
         legal = ("Locomotion uses Carnegie Mellon University Graphics Lab motion capture, supported by NSF "
                  "EIA-0196217. BVH conversion by Bruce Hahne. Stair ascent and descent use take 113_20. "
                  "The cell use Adobe Mixamo’s Standard Walk. Fixer plays the original take on her v158 rig. "
-                 "Watch uses one glance from Adobe Mixamo’s Unarmed Idle Looking Ver. 2.\n")
+                 "Watch uses one glance from Adobe Mixamo’s Unarmed Idle Looking Ver. 2. "
+                 "The car, chair and cover studies use Adobe Mixamo’s Entering Car, Driving, Exiting Car, "
+                 "Stand To Sit, Sitting Idle, Sit To Stand, Taking Cover, Taking Cover Idle, Stand To Cover, "
+                 "Cover Idle and Cover To Stand.\n")
         (output / "motion-credits.txt").write_text(legal)
         # The static host caches the hashed bytes; shell and sibling modules advance together.
         with (output / "_headers").open("a") as headers:
@@ -133,5 +152,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
     parser.add_argument("--web-template", type=Path, help="Matching Godot web_nothreads_release.zip")
+    parser.add_argument("--motion-library",type=Path,default=Path.home()/"Projects/Tools/Anim/mixamo_library",
+                        help="Directory containing the named Mixamo FBX takes used by the showcase")
     args = parser.parse_args()
-    build(args.output.resolve(), args.web_template)
+    build(args.output.resolve(), args.web_template, args.motion_library)

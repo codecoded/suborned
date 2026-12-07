@@ -8,9 +8,13 @@
       ["watch", "Watch"], ["listen", "Listen"], ["talk", "Talk"], ["pass_item", "Pass an item"], ["open_door", "Open the door"], ["special", "Role action"]
     ]],
     ["Equipment", [
-      ["draw", "Draw"], ["aim", "Aim"], ["fire", "Fire"], ["holster", "Holster"],
+      ["draw", "Draw"], ["aim", "Aim"], ["fire", "Fire standing"], ["walk_fire", "Walk and fire"], ["run_fire", "Run and fire"], ["holster", "Holster"],
       ["stride_walk_armed", "Walk with weapon"], ["run_armed", "Run with weapon"], ["step_up_armed", "Ascend with weapon"], ["step_down_armed", "Descend with weapon"]
     ]],
+    ["Getaway car", [["enter_car", "Get in"], ["drive", "Drive"], ["exit_car", "Get out"]]],
+    ["Chair", [["sit_down", "Sit down"], ["seated", "Stay seated"], ["stand_up", "Stand up"]]],
+    ["Cover", [["take_cover", "Move into cover"], ["in_cover", "Hold cover"], ["leave_cover", "Leave cover"]]],
+    ["Low cover", [["low_enter", "Duck into cover"], ["low_hold", "Hold low cover"], ["low_leave", "Rise from cover"]]],
     ["Reactions", [["hit", "Take a hit"], ["down", "Fall"]]],
     ["Original takes", [["walk", "Original walk"], ["walk_armed", "Original armed walk"]]]
   ],

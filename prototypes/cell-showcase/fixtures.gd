@@ -9,6 +9,8 @@ const Daylight = preload("res://records/harbour_floor_light.json")
 const GAITS = preload("res://records/cell_gaits.json")
 const GEAR = preload("res://records/cell_rules.json")
 
+const Props = preload("res://action_props.gd")
+var actions = Props.new()
 var view: Dictionary
 var feet
 var cabinet
@@ -18,7 +20,7 @@ var rig
 var boot_ids=[]
 var stone=ShaderMaterial.new()
 
-func setup(v, tech: bool):
+func setup(v, index: int):
     view=v
     rig=v.rig.find_children("*","Skeleton3D",true,false).filter(func(r): return r.find_bone("Hips")>=0)[0]
     for side in ["Left","Right"]: boot_ids.append(rig.find_bone(side+"Foot"))
@@ -58,7 +60,8 @@ func setup(v, tech: bool):
     feet.actor=v.rig
     feet.active=false
     rig.add_child(feet)
-    if tech:
+    actions.setup(root,rig,index,v.player,v.camera)
+    if index==2:
         cabinet=Cabinet.instantiate()
         v.rig.get_parent().add_child(cabinet)
         cabinet.rotation.y=PI
@@ -74,7 +77,7 @@ func setup(v, tech: bool):
         op.active=false
         rig.add_child(op)
 
-func pose(verb: String, seconds: float, distance: float, fraction: float, props: bool):
+func pose(verb: String, seconds: float, distance: float, fraction: float, props: bool, speed: float):
     var stairs=verb.begins_with("step_")
     var down=verb.begins_with("step_down")
     view.rig.rotation.y=PI if down else 0.
@@ -101,7 +104,8 @@ func pose(verb: String, seconds: float, distance: float, fraction: float, props:
     if view.receiver:
         view.receiver.held(verb=="receiver")
         if verb=="receiver": view.receiver.follow_hands()
-    var equipped=verb.ends_with("_armed") or verb in ["draw","aim","fire"] or (verb=="holster" and seconds<GEAR.data["holster-ticks"]*.1)
+    actions.pose(verb,seconds,fraction,props,speed)
+    var equipped=verb in Props.FIRING or verb in Props.COVER or verb.ends_with("_armed") or verb in ["draw","aim"] or (verb=="holster" and seconds<GEAR.data["holster-ticks"]*.1)
     for part in view.gear: part.visible=equipped
     if not cabinet: return
     var working=verb=="work_panel"

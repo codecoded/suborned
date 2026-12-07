@@ -28,7 +28,7 @@ func _ready():
         var v=views[i]
         v.label.hide()
         var kit=Fixture.new()
-        kit.setup(v,i==2)
+        kit.setup(v,i)
         kits.append(kit)
         # The light, inspection flight, door and surfaces are the existing cell
         # proof stage. The production animation players stay in manual sampling mode.
@@ -74,9 +74,10 @@ func configure_duration():
 func local_time(i, clock, length):
     if matched and compare:
         return clock/duration*length
-    if compare and repeating and i!=selected and move_id.trim_suffix("_armed") in Motion.STRIDES:
+    var moving_shot=move_id in ["walk_fire","run_fire"]
+    if compare and repeating and i!=selected and (moving_shot or move_id.trim_suffix("_armed") in Motion.STRIDES):
         var delta_phase=float(GAITS.data.operatives[i].entry_phase)-float(GAITS.data.operatives[selected].entry_phase)
-        return clock+delta_phase*length
+        return clock+delta_phase*length*(.5 if moving_shot else 1.)
     return clock
 
 func draw_pose():
@@ -86,7 +87,7 @@ func draw_pose():
         var verb=verb_for(i)
         var player:AnimationPlayer=v.player
         var length=clip_length(i)
-        var cycle=verb in Motion.LOOPS
+        var cycle=verb in Motion.LOOPS or verb in ["drive","seated","in_cover","low_hold","walk_fire","run_fire"]
         var at_end=not playing and is_equal_approx(elapsed,duration)
         var clock=elapsed if cycle else fposmod(elapsed,duration)
         if at_end or not repeating: clock=minf(elapsed,duration)
@@ -101,12 +102,23 @@ func draw_pose():
         var speed=0.
         if base in ["step_up","step_down"]: speed=2.*GAITS.data.stairs.tread/length
         if base in ["walk","stride_walk"]: speed=gait.get("walk_speed",GAITS.data.walk_speed)
-        if base=="run": speed=gait.run_speed
-        kits[i].pose(verb,t,local*speed,t/length,props)
+        if verb=="walk_fire": speed=gait.get("walk_speed",GAITS.data.walk_speed)
+        if base=="run" or verb=="run_fire": speed=gait.run_speed
+        if verb=="drive": speed=TAU*8.*.315/length
+        kits[i].pose(verb,t,local*speed,t/length,props,speed)
         var yaw=deg_to_rad(heading)+v.rig.rotation.y
         var pitch=deg_to_rad(elevation)
         var at=Vector3(0,.94,0)
-        v.camera.size=2.36/zoom
+        var height=2.36
+        if verb in Fixture.Props.CARS or verb in Fixture.Props.COVER:
+            var skeleton=kits[i].rig
+            var hips=skeleton.to_global(skeleton.get_bone_global_pose(skeleton.find_bone("Hips")).origin)
+            if verb in Fixture.Props.CARS:
+                at=Vector3(lerpf(.38,hips.x,.62),.83,0)
+                height=2.64
+            else:
+                at=Vector3(hips.x*.74,.87,hips.z*.55)
+        v.camera.size=height/zoom
         if v.panel.size.x/maxf(v.panel.size.y,1.)<.85: v.camera.size/=maxf(.66,v.panel.size.x/v.panel.size.y/.85)
         v.camera.position=at+5.*Vector3(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch))
         v.camera.look_at(at)
@@ -190,6 +202,21 @@ func test_library():
         apply_command({"role":1,"move":"holster","compare":false,"time":at,"play":false})
         if not views[1].gear.all(func(piece): return piece.visible==(at<release)):
             failures.append("Fixer holster contact when scrubbing at "+str(at))
+    for i in ROLES.size():
+        var scene_props=kits[i].actions
+        for sample in [[.52,true],[.03,false],[.52,true]]:
+            apply_command({"role":i,"move":"enter_car","time":clip_time(i,"enter_car",sample[0]),"props":true,"play":false})
+            if not scene_props.car.visible or (absf(scene_props.door.rotation.y)>1.)!=sample[1]:
+                failures.append(ROLES[i]+" door pose")
+        apply_command({"move":"drive","time":clip_time(i,"drive",.25)})
+        if absf(scene_props.wheel.rotation_degrees.z-Fixture.Props.CONTACTS.data.steer_degrees)>.01:
+            failures.append(ROLES[i]+" wheel")
+        apply_command({"move":"seated","props":false})
+        if scene_props.car.visible or scene_props.chair.visible: failures.append(ROLES[i]+" hidden fixture")
+        for sample in [[.14,true],[.12,false],[.14,true]]:
+            apply_command({"move":"run_fire","time":clip_time(i,"run_fire",sample[0]),"props":true})
+            if (scene_props.shot_age>=0.)!=sample[1] or not views[i].gear.all(func(piece): return piece.visible):
+                failures.append(ROLES[i]+" moving discharge")
     apply_command({"compare":true,"move":"special","time":.4})
     for i in ROLES.size():
         if not views[i].panel.visible or views[i].player.assigned_animation!=SPECIAL[i]: failures.append("Compare "+ROLES[i])
@@ -197,3 +224,6 @@ func test_library():
         print("SHOWCASE TEST PASS · ",count," imported character clips, scrubbing and four role actions")
     else: printerr(failures)
     get_tree().quit(0 if failures.is_empty() else 1)
+
+func clip_time(role: int, verb: String, phase: float) -> float:
+    return views[role].player.get_animation(verb).length*phase

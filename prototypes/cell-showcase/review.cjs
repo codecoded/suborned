@@ -71,6 +71,16 @@ async function review() {
         await page.locator('#scrub').fill('0.3');
         await page.waitForFunction(()=>window.reviewSample.move==='step_down'&&Math.abs(window.reviewSample.time-.3)<.005);
         await page.screenshot({path:path.join(output,'phone.jpg'),type:'jpeg',quality:88});
+        await page.locator('#move-select').selectOption('enter_car');
+        await page.locator('#speed').selectOption('2');
+        await page.locator('#sequence').click();
+        await page.waitForFunction(()=>window.reviewSample?.move==='drive'&&window.reviewSample.playing);
+        await page.screenshot({path:path.join(output,'driver.jpg'),type:'jpeg',quality:90});
+        await page.waitForFunction(()=>window.reviewSample?.move==='exit_car'&&!window.reviewSample.playing&&Math.abs(window.reviewSample.time-window.reviewSample.duration)<.01);
+        assert.equal(await page.locator('#sequence').textContent(),'Play sequence');
+        await page.locator('#move-select').selectOption('walk_fire');
+        await page.locator('#scrub').fill('0.2');
+        await page.waitForFunction(()=>window.reviewSample?.move==='walk_fire'&&Math.abs(window.reviewSample.time-.2)<.005);
         for(const width of [320,390,768]){
             await page.setViewportSize({width,height:800});
             assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Horizontal overflow at '+width);

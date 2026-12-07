@@ -3,6 +3,9 @@ import { bindReview } from "./notes.js";
 const $ = id => document.getElementById(id);
 const catalog = JSON.parse($("catalog").textContent);
 const moves = catalog.groups.flatMap(([,entries]) => entries);
+const sequences = catalog.groups.filter(([label])=>["Getaway car","Chair","Cover","Low cover"].includes(label))
+    .map(([,entries])=>entries.map(([id])=>id));
+function sequenceFor(id) { return sequences.find(group=>group.includes(id)); }
 const cameras = { "Three-quarter":[38,11], "Front":[0,7], "Side":[90,6], "Rear":[180,8], "Squad":[32,38] };
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const initial = { role:1, move:"stride_walk", compare:false, matched:false, props:true, loop:true,
@@ -10,8 +13,15 @@ const initial = { role:1, move:"stride_walk", compare:false, matched:false, prop
 const stage = $("engine");
 let state, ready=false, desiredTime=0, currentTime=0, currentTotal=0, duration=1, touring=false, tourCount=0;
 let toastTimer, loadingTimeout, resumeOnVisible=false, scrubbing=false;
+let sequence=null;
 
 function angles(name,s) {
+    if(name==="Three-quarter" && s.props){
+        const first=sequenceFor(s.move)?.[0];
+        if(first==="enter_car")return [58,24];
+        if(first==="sit_down")return [54,12];
+        if(first==="take_cover" || first==="low_enter")return [30,13];
+    }
     const working=s.props && (s.move==="open_door" || (s.move==="special" && (s.role===2||s.compare)));
     return name==="Three-quarter" && working ? [132,15] : cameras[name];
 }
@@ -77,7 +87,9 @@ function showTime(time) {
     $("clock").value=currentTime.toFixed(2)+" / "+duration.toFixed(2)+" s";
 }
 function stopTour() {
-    if(touring)send({loop:state.loop});
+    if(touring || sequence)send({loop:state.loop});
+    sequence=null;
+    $("sequence").textContent="Play sequence";
     touring=false;
     $("tour").setAttribute("aria-pressed","false");
     $("tour").textContent="▷  Play all moves";
@@ -119,9 +131,12 @@ function paint() {
     $("matched").checked=state.matched;
     $("match-option").hidden=!state.compare;
     $("props").checked=state.props;
-    $("prop-option").hidden=state.move!=="open_door" && !(state.move==="special"&&(state.compare||state.role===2));
+    $("sequence").hidden=!sequenceFor(state.move);
+    $("prop-option").hidden=!sequenceFor(state.move) && state.move!=="open_door" && !(state.move==="special"&&(state.compare||state.role===2));
     const fixerWalk=!state.compare && catalog.roles[state.role]==="Fixer" && ["walk","stride_walk"].includes(state.move);
     $("take-info").textContent=fixerWalk?"Adobe Mixamo · Standard Walk":
+        sequenceFor(state.move)?"Showcase study · Adobe Mixamo":
+        ["walk_fire","run_fire"].includes(state.move)?"Showcase study · Handover stride and recoil":
         state.move==="watch"?"Discreetly follow someone with your gaze.":
         ["walk","walk_armed"].includes(state.move)?"Original rig take.":
         state.move==="special"&&state.role===3?"Enforcer’s take-hold gesture.": "Handover game clips";
@@ -199,6 +214,7 @@ function loadStage() {
 }
 function runTour() {
     if(touring){stopTour();return;}
+    stopTour();
     touring=true;tourCount=0;
     $("tour").setAttribute("aria-pressed","true");$("tour").textContent="■  Stop tour";
     select({move:moves[0][0],time:0,play:true},{tour:true});
@@ -207,7 +223,7 @@ function runTour() {
 function nextTourMove() {
     tourCount++;
     if(tourCount>=moves.length){
-        stopTour();select({play:false,time:duration,loop:state.loop});toast("All 23 moves reviewed.");return;
+        stopTour();select({play:false,time:duration,loop:state.loop});toast("All "+moves.length+" moves reviewed.");return;
     }
     select({move:moves[tourCount][0],play:true,time:0},{tour:true});
     send({loop:true});
@@ -225,18 +241,32 @@ addEventListener("message",event=>{
     const d=event.data;
     if(d?.type==="stage-ready"){
         clearTimeout(loadingTimeout);ready=true;$("loading").hidden=true;
-        send({...state,time:desiredTime,play:state.play&&!document.hidden,loop:touring||state.loop});
+        send({...state,time:desiredTime,play:state.play&&!document.hidden,loop:sequence?false:touring||state.loop});
     }else if(d?.type==="stage-progress"&&!ready){
         if(d.fraction>0){$("progress").value=Math.min(1,d.fraction);$("loading-info").textContent=d.fraction>=.995?"Preparing the characters…":Math.round(d.fraction*100)+"% downloaded";}
     }else if(d?.type==="stage-error")fail(d.message);
     else if(d?.type==="pose" && d.move===state.move && d.role===state.role){
         duration=d.duration;
         if(!scrubbing){showTime(d.time);desiredTime=currentTime;currentTotal=d.total;}
+        if(d.ended && sequence){
+            const next=sequence[sequence.indexOf(state.move)+1];
+            if(next){select({move:next,time:0,play:true},{tour:true});return;}
+            stopTour();
+        }
         if(d.ended){state.play=false;paintPlay();}
         if(touring && d.playing && d.total>=duration*Math.ceil(2.2/duration))nextTourMove();
     }
 });
 function togglePlay(){select({play:!state.play});}
+$("sequence").onclick=()=>{
+    if(sequence){select({play:false});return;}
+    stopTour();
+    sequence=sequenceFor(state.move);
+    if(!sequence)return;
+    $("sequence").textContent="Stop sequence";
+    select({move:sequence[0],time:0,play:true},{tour:true});
+    send({loop:false});
+};
 $("tour").onclick=runTour;$("retry").onclick=loadStage;$("play").onclick=togglePlay;
 $("solo").onclick=()=>select({compare:false});$("compare").onclick=()=>select({compare:true});
 $("move-select").onchange=e=>select({move:e.target.value,time:0});
@@ -276,5 +306,7 @@ $("copy").onclick=async()=>{
 };
 bindReview({$,toast,openPose,poseLink,pause:()=>select({time:currentTime,absolute:currentTotal,play:false},{save:false}),
     context:()=>({role:catalog.roles[state.role],move:label(),time:currentTime,compare:state.compare,revision:catalog.revision})});
-if(new URLSearchParams(location.hash.slice(1)).get("tour")==="1")runTour();
+const entry=new URLSearchParams(location.hash.slice(1));
+if(entry.get("tour")==="1")runTour();
+else if(entry.get("sequence")==="1" && state.play && sequenceFor(state.move))$("sequence").click();
 loadStage();
