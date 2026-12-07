@@ -11,18 +11,27 @@ SAMPLES = 120
 
 def leg_metrics(rig, poses, side, speed, seconds):
     thigh, knee, ankle = rig.legs[side]
-    rest = (rig.feet[side]-rig.idle.xyz[ankle]) @ rig.idle.basis[ankle]
     flat = rig.feet[side]
-    ball = rest[(flat[:, 2]>np.quantile(flat[:, 2], .65)) & (flat[:, 1]<np.quantile(flat[:, 1], .38))].mean(axis=0)
-    floor, contact_point, bend = [], [], []
+    forefoot = ((flat[:,2]>np.quantile(flat[:,2],.65)) & (flat[:,1]<np.quantile(flat[:,1],.38)))
+    vertices = np.asarray([rig.shoes[side].vertices(pose) for pose in poses])
+    sole = vertices[:,:,1].min(axis=1)
+    contact_point = vertices[:,forefoot].mean(axis=1)
+    # Evaluate the vertex patches that actually bear on the floor, including
+    # toes. Compare the same vertices at consecutive times in world space.
+    next_vertices = np.roll(vertices,-1,axis=0)
+    y = .5*(vertices[:,:,1]+next_vertices[:,:,1])
+    pressure = np.exp(-(y-y.min(axis=1)[:,None])/.002)
+    pressure /= pressure.sum(axis=1)[:,None]
+    step = (next_vertices-vertices)[:,:,[0,2]]
+    step[:,:,1] += speed*seconds/len(poses)
+    displacement = np.linalg.norm((pressure[:,:,None]*step).sum(axis=1),axis=1)
+    contact_slip = displacement[y.min(axis=1)<.014].sum()
+    bend = []
     for p in poses:
-        floor.append((rest @ p.basis[ankle].T+p.xyz[ankle])[:, 1].min())
-        contact_point.append(p.basis[ankle] @ ball+p.xyz[ankle])
         upper = p.xyz[knee]-p.xyz[thigh]
         lower = p.xyz[ankle]-p.xyz[knee]
         cosine = np.dot(upper, lower)/(np.linalg.norm(upper)*np.linalg.norm(lower))
         bend.append(np.degrees(np.arccos(np.clip(cosine, -1., 1.))))
-    sole = np.asarray(floor)
     # A continuous eighth of a stride carrying weight on the same part of the shoe.
     # World coordinates include the actor's actual navigation displacement.
     world = np.tile(np.asarray(contact_point)[:, [0, 2]], (2, 1))
@@ -31,7 +40,7 @@ def leg_metrics(rig, poses, side, speed, seconds):
     duration = len(poses)//8
     slip = min((np.linalg.norm(np.ptp(world[i:i+duration], axis=0)) for i in range(len(poses))
                 if low[i:i+duration].max()<.017), default=np.inf)
-    return sole, max(bend), slip, np.median(np.array(bend)[sole<.012])
+    return sole, max(bend), slip, np.median(np.array(bend)[sole<.012]), contact_slip, min(bend)
 
 
 def upper_body(rig, poses):
@@ -108,6 +117,11 @@ def inspect(role):
         values.update(upper_body(rig,poses))
         supported_knee=max(leg[3] for leg in legs)
         values["support_knee_deg"]=round(supported_knee,1)
+        separation = min(p.xyz[rig.legs[0][2],0]-p.xyz[rig.legs[1][2],0] for p in poses)
+        contact_slip = max(leg[4] for leg in legs)
+        knee_min = min(leg[5] for leg in legs)
+        values.update(ankle_separation_cm=round(100*separation,1),
+                      whole_contact_drift_cm=round(100*contact_slip,1),minimum_knee_deg=round(knee_min,1))
         results[kind] = values
         valid = (seam<.001 and soles.min()>-.016 and slip<.034 and armed_error<.004 and grip_error<.002
                  and max(correlations)<-.40 and max(knee_peaks)<6.6
@@ -115,6 +129,8 @@ def inspect(role):
                  and values["palm_roll_deg"]<26. and values["hand_swing_cm"]>22. and 16.<values["finger_flex_deg"]<62.
                  and ((kind=="walk" and flight<.025 and bend>42. and supported_knee<34. and np.ptp(crown)<.095)
                       or (kind=="run" and .04<flight<.60 and bend>68.)))
+        if kind=="walk" or role in ("fixer","tech"):
+            valid = valid and separation>.065 and contact_slip<.045 and knee_min>6.
         if not valid:
             raise ValueError(f"{role} {kind}: {values}")
     return results

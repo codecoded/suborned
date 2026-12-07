@@ -3,6 +3,24 @@ extends RefCounted
 func playing(g,id):
     return String(g.people.animations[id].current_animation).get_file()
 
+func check_boot_tracks(t,id,clip):
+    var people=t.g.people
+    var skeleton=people.motion.feet[id].get_skeleton()
+    var left=skeleton.find_bone("LeftFoot")
+    var right=skeleton.find_bone("RightFoot")
+    # All four models face actor +Z. Tech's bind pelvis is already turned,
+    # so measure perpendicular to travel in metres on the gallery.
+    var across=people.nodes[id].global_basis.x.normalized()
+    var player=people.animations[id]
+    player.play(people.clips[id][clip],0.)
+    var narrowest=INF
+    for i in 32:
+        player.seek(player.current_animation_length*i/32.,true)
+        var feet=skeleton.get_bone_global_pose(left).origin-skeleton.get_bone_global_pose(right).origin
+        # Imported armatures can carry their metre scale above the skeleton.
+        narrowest=minf(narrowest,(skeleton.global_basis*feet).dot(across))
+    t.expect(narrowest>.06,"%s %s keeps left and right boots on separate tracks"%[t.g.L.CREW[int(id)],clip])
+
 func run_together(t):
     var people=t.g.people
     var finishes={}
@@ -43,6 +61,8 @@ func run(t):
             t.expect(people.clips[id].has(verb),"%s can play %s"%[g.L.CREW[i],verb])
         var run_clip=people.animations[id].get_animation(people.clips[id].run)
         durations[roundi(run_clip.length*1000.)]=true
+        check_boot_tracks(t,id,"stride_walk")
+        if id in ["1","2"]: check_boot_tracks(t,id,"run")
     t.expect(durations.size()==4,"Four individual run cadences survive Godot import")
     t.reset()
     run_together(t)

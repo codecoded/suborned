@@ -18,8 +18,8 @@ METRES = .0254 / .45
 # BVH conversion of the CMU recordings by Bruce Hahne.
 TAKES = {
     "scout_walk": "07_02", "scout_run": "78_12",
-    "fixer_walk": "08_03", "fixer_run": "104_48",
-    "tech_walk": "07_01", "tech_run": "141_01",
+    "fixer_walk": "35_14", "fixer_run": "09_01",
+    "tech_walk": "35_07", "tech_run": "16_45",
     "enforcer_walk": "02_01", "enforcer_run": "104_37",
 }
 

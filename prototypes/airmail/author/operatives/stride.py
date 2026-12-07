@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 import numpy as np
 from motion_rig import AXES, align, turn, unit
+from shoe_skin import ShoeSkin
 
 X, Y, Z = AXES
 TAU = 2*np.pi
@@ -26,36 +27,6 @@ PROFILES = {
 SPEED = {"step_up": 1.33, "step_down": 1.42}
 
 
-def foot_vertices(asset, pose):
-    """Sample the actual weighted boots. FK ankle height alone loses the Fixer's heels."""
-    result = [[], []]
-    for node in asset.nodes:
-        if "skin" not in node or "mesh" not in node:
-            continue
-        skin = asset.doc["skins"][node["skin"]]
-        joints = np.array(skin["joints"])
-        inv = asset.array(skin["inverseBindMatrices"]).reshape(-1,4,4).transpose(0,2,1)
-        world = np.repeat(np.eye(4)[None], len(joints), axis=0)
-        world[:, :3, :3] = pose.basis[joints]*pose.size[joints, None, :]
-        world[:, :3, 3] = pose.xyz[joints]
-        skin_matrices = world @ inv
-        for prim in asset.doc["meshes"][node["mesh"]]["primitives"]:
-            attrs = prim["attributes"]
-            if "JOINTS_0" not in attrs:
-                continue
-            slots, weights = asset.array(attrs["JOINTS_0"]), asset.array(attrs["WEIGHTS_0"])
-            weights = weights/np.maximum(weights.sum(1)[:, None], .0001)
-            vertices = asset.array(attrs["POSITION"])
-            deformed = np.einsum("njik,nk,nj->ni", skin_matrices[slots], np.c_[vertices,np.ones(len(vertices))], weights)[:, :3]
-            for s, side in enumerate(("Left","Right")):
-                ids = [i for i, joint in enumerate(joints) if asset.nodes[joint].get("name","").startswith((side+"Foot", side+"Toe"))]
-                mask = (np.isin(slots, ids)*weights).sum(1) > .48
-                result[s].extend(deformed[mask])
-    if any(len(v)<8 for v in result):
-        raise ValueError("Skin has no weighted boot on one side")
-    return [np.asarray(v) for v in result]
-
-
 class Rig:
     def __init__(self, asset, role):
         self.asset, self.role, self.gait = asset, role, PROFILES[role]
@@ -64,7 +35,8 @@ class Rig:
         self.spine = n["Spine"]
         self.hip, self.chest, self.head = n["Hips"], n.get("Chest", n.get("Spine2")), n["Head"]
         self.legs, self.arms, self.knuckles = [], [], []
-        self.feet = foot_vertices(asset, self.idle)
+        self.shoes = ShoeSkin.pair(asset)
+        self.feet = [shoe.vertices(self.idle) for shoe in self.shoes]
         for side in ("Left","Right"):
             def part(a, b):
                 return n.get(side+a, n.get(side+b))
