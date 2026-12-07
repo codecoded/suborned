@@ -150,11 +150,11 @@ def running_ankle(upper, lower, lengths, role):
 
 
 class GroundStride:
-    def __init__(self, take, sample):
+    def __init__(self, take, sample, shoes):
         rig, kind, phase = take.rig, take.kind, take.phase
         idle, count = rig.idle, len(phase)
         self.rig = rig
-        self.shoes = [Shoe(rig,i,sample,phase,kind) for i in range(2)]
+        self.shoes = shoes
         tracks, recovery, directions, lengths, anchors = [], [], [], [], []
         nav = np.array([take.scale,take.scale,take.fore_aft])
         root = sample[:,INDEX["Hips"]]*nav
@@ -229,7 +229,12 @@ class GroundStride:
             hip = root+anchors[i]
             dx,dz = (tracks[i]-hip)[:,[0,2]].T
             a,b = lengths[i]
-            cap2 = a*a+b*b+2*a*b*np.cos(np.deg2rad(12.))
+            knee_limit = np.deg2rad(12.)
+            if shoe.walk and shoe.walk.loading_bend is not None:
+                # Both legs share the low point of double support. Leave the
+                # trailing knee room to fold while its toe still holds the floor.
+                knee_limit = np.maximum(knee_limit, shoe.walk.loading_bend)
+            cap2 = a*a+b*b+2*a*b*np.cos(knee_limit)
             excess = hip[:,1]-np.sqrt(np.maximum(.01,cap2-dx*dx-dz*dz))-shoe.floor
             drop = np.maximum(drop,shoe.support*excess)
         root[:,1] -= np.maximum.reduce([np.roll(drop,j)-abs(j)*.002 for j in range(-6,7)])

@@ -6,6 +6,7 @@ from cell_motion import ROOT
 from check_footwork import check_fixer_heels, check_stride, check_walking_carriage, shoe_motion
 from motion_rig import AXES, Asset, unit
 from stride import Rig
+from walk_clearance import WalkClearance
 
 SAMPLES = 120
 
@@ -154,6 +155,20 @@ def step_balance(legs, pelvis_height, seconds):
     return knee_gap, sole_gap, hip_gap, beat_error
 
 
+def check_walking_transfer(rig, poses, legs, seconds):
+    pelvis = np.array([pose.xyz[rig.hip, 1] for pose in poses])
+    knees, soles, hips, beat = step_balance(legs, pelvis, seconds)
+    assert knees < 5. and soles < .007 and hips < .009 and beat < .013, (
+        rig.role, "alternating step", knees, soles, hips, beat)
+    for leg in legs:
+        strike, = heel_strikes(leg[0])
+        phase = (np.arange(len(poses)) - strike) % len(poses) / len(poses)
+        passing = leg[6][(.25 <= phase) & (phase <= .38)]
+        release = leg[6][(.55 <= phase) & (phase <= .60)]
+        assert release.min() > passing.min() + 9., (rig.role, "trailing knee stays straight")
+    return dict(alternating_knee_gap_deg=round(knees, 1), heel_beat_error_ms=round(beat*1000, 1))
+
+
 def tail_motion_retained(asset, clip):
     # Quaternion signs are interchangeable. Compare the full angular range
     # of each authored ponytail joint, independent of the clip's start phase.
@@ -186,8 +201,16 @@ def inspect(role):
         if inspect_carriage:
             check_walking_carriage(rig,poses)
             equipped = [asset.pose(clip+"_armed",seconds*q) for q in phases]
-            boots = [np.array([shoe.vertices(p) for p in equipped]) for shoe in rig.shoes]
-            check_stride(role,kind,[shoe_motion(rig,i,equipped,v) for i,v in enumerate(boots)])
+            check_walking_carriage(rig, equipped, armed=True)
+            equipped_legs = [leg_metrics(rig, equipped, i, stride_speed(role,kind), seconds) for i in (0, 1)]
+            check_stride(role, kind, [leg[7] for leg in equipped_legs])
+            check_walking_transfer(rig, equipped, equipped_legs, seconds)
+            clearance = WalkClearance(rig)
+            hand_gap = np.inf
+            for p in poses + equipped:
+                section = clearance.section(p)
+                hand_gap = min(hand_gap, *(clearance.gap(section, side) for side in (0, 1)))
+            assert hand_gap > .012, (role, "hand brushes clothing", hand_gap)
         end = asset.pose(clip, seconds)
         seam = np.max(np.linalg.norm(poses[0].xyz-end.xyz, axis=1))
         legs = [leg_metrics(rig, poses, i, stride_speed(role, kind), seconds) for i in (0, 1)]
@@ -206,8 +229,6 @@ def inspect(role):
         grip=rig.aim.basis[right].T @ (rig.aim.xyz[left]-rig.aim.xyz[right])
         for j in range(0, SAMPLES, 5):
             armed = asset.pose(clip+"_armed", seconds*phases[j])
-            if inspect_carriage:
-                check_walking_carriage(rig,[armed])
             grip_error=max(grip_error,np.linalg.norm(armed.basis[right].T @ (armed.xyz[left]-armed.xyz[right])-grip))
             for chain in rig.legs:
                 armed_error = max(armed_error, np.linalg.norm(armed.xyz[list(chain)]-poses[j].xyz[list(chain)], axis=1).max())
@@ -230,6 +251,9 @@ def inspect(role):
                       hip_travel_cm=round(np.ptp(crown)*100, 1),
                       peak_knee_speed_mps=round(max(knee_peaks), 2))
         values.update(upper_body(rig,poses))
+        if inspect_carriage:
+            values.update(check_walking_transfer(rig, poses, legs, seconds))
+            values["hand_clearance_mm"] = round(hand_gap*1000, 1)
         supported_knee=max(leg[3] for leg in legs)
         values["support_knee_deg"]=round(supported_knee,1)
         separation = min(p.xyz[rig.legs[0][2],0]-p.xyz[rig.legs[1][2],0] for p in poses)

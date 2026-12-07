@@ -76,7 +76,7 @@ class Footfall:
         if role!="enforcer":
             arch = arch*(1.-.62*swing)
         self.clearance = .021*free + arch*np.sin(np.pi*swing)**1.5
-        self.forward_reach = {"enforcer": .36, "scout": .36, "tech": .34}[role]
+        self.forward_reach = {"enforcer": .36, "scout": .375, "tech": .365}[role]
         self.strike = strike
         # The fitted boot carries the middle of the step on its sole. Release
         # pressure over the ball, then return the heel to the next print.

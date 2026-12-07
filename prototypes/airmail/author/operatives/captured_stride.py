@@ -7,9 +7,10 @@ from scipy.interpolate import CubicSpline
 from scipy.spatial.transform import Rotation
 
 from capture_cycle import INDEX, SIDES
-from ground_stride import GroundStride
+from ground_stride import GroundStride, Shoe
 from motion_rig import AXES, align, turn, unit
 from street_walk import WalkCarriage, carry_torso, pitch_segment
+from walk_clearance import WalkClearance
 
 X, Y, Z = AXES
 CONFIG = json.loads((Path(__file__).resolve().parents[2]/"game/records/cell_gaits.json").read_text())
@@ -36,8 +37,8 @@ def palm_frame(across, fingers):
     return frame(across-axis*np.dot(across,axis), axis)
 
 
-def paired_run(sample):
-    """Fit both steps of this runner to the same track, half a cycle apart."""
+def paired_steps(sample):
+    """Fit both legs of one performer to alternating steps, retaining the recorded upper body."""
     paired = sample.copy()
     centre = sample[:, INDEX["Hips"]]
     mirror = np.array([-1., 1., 1.])
@@ -89,8 +90,9 @@ class CapturedStride:
         with np.load(Path(__file__).with_name("cmu_strides.npz")) as archive:
             pts = archive[key].astype(float)
             recorded_distance = float(archive[key+"_metres"])
-        if kind == "run":
-            pts = paired_run(pts)
+        fitted_walk = kind == "walk" and rig.role in ("scout", "tech")
+        if kind == "run" or fitted_walk:
+            pts = paired_steps(pts)
         self.travel = self.period*stride_speed(rig.role, kind)
         self.fore_aft = self.travel/recorded_distance
         self.phase = np.arange(len(pts))/len(pts)
@@ -106,6 +108,16 @@ class CapturedStride:
         a, b, c = rig.legs[0]
         self.scale = (np.linalg.norm(idle.xyz[b]-idle.xyz[a])+np.linalg.norm(idle.xyz[c]-idle.xyz[b]))/src_leg
         self.relaxed = idle.clone()
+        self.walk_shoulder_height = None
+        if fitted_walk:
+            # The idle poses hold one shoulder about 6 cm higher. Fitting both
+            # sockets from that pose banks the entire torso throughout a walk.
+            bind = rig.asset.pose(None)
+            for side in SIDES:
+                collar = rig.asset.names[side+"Shoulder"]
+                self.relaxed.rot[collar] = bind.rot[collar]
+                self.relaxed.subtree(collar)
+            self.walk_shoulder_height = (names("Arm")[0][:, 1] - names("Arm")[1][:, 1]).mean()
         for side in SIDES:
             relax_fingers(rig,self.relaxed,side,kind)
         self.palms = []
@@ -117,6 +129,8 @@ class CapturedStride:
             rest = palm_frame(knuckles[0]-knuckles[1], knuckles.mean(axis=0)-self.relaxed.xyz[wrist])
             self.palms.append((ii, pinky, rest.T @ self.relaxed.basis[wrist]))
         self.rest_torso = frame(idle.xyz[rig.arms[0][0]]-idle.xyz[rig.arms[1][0]], idle.xyz[rig.chest]-idle.xyz[rig.hip])
+        self.unarmed_torso = frame(self.relaxed.xyz[rig.arms[0][0]] - self.relaxed.xyz[rig.arms[1][0]],
+                                  idle.xyz[rig.chest] - idle.xyz[rig.hip])
         self.rest_hip = frame(idle.xyz[rig.legs[0][0]]-idle.xyz[rig.legs[1][0]], Y)
         axis = pts[:,INDEX["Neck"]] - pts[:,INDEX["Hips"]]
         self.mean_pitch = np.arctan2(axis[:,2],axis[:,1]).mean()
@@ -138,7 +152,22 @@ class CapturedStride:
                     # unarmed walk the arms can swing past the coat on the way back.
                     correction += .095
                 self.arm_arcs.append(self.periodic(np.clip(correction,-.27,.30)))
-        self.ground = GroundStride(self,pts)
+        shoes = [Shoe(rig, side, pts, self.phase, kind) for side in range(2)]
+        if fitted_walk:
+            # One of Tech's legs is longer. Fit the socket line to the distance
+            # from each hip to the tread so his belt rises evenly on both steps.
+            heights = []
+            for leg, shoe in zip(rig.legs, shoes):
+                spans = np.diff(idle.xyz[list(leg)], axis=0)
+                heights.append(np.linalg.norm(spans, axis=1).sum() - shoe.neutral[:, 1].min())
+            width = np.linalg.norm(idle.xyz[rig.legs[0][0]] - idle.xyz[rig.legs[1][0]])
+            roll = np.arcsin(np.clip((heights[0] - heights[1]) / width, -.15, .15))
+            self.rest_hip = self.rest_hip @ turn(Z, -roll)
+        self.ground = GroundStride(self, pts, shoes)
+        self.walk_arm_plane = None
+        if fitted_walk:
+            poses = [self.pose(phase, False) for phase in self.phase]
+            self.walk_arm_plane = self.periodic(WalkClearance(rig).swing_planes(rig, poses))
 
     def periodic(self, values):
         return CubicSpline(np.r_[self.phase, 1.], np.concatenate((values, values[:1])), bc_type="periodic")
@@ -152,7 +181,7 @@ class CapturedStride:
             upright = turn(X, .78*pitch) @ Y
         return frame(lateral, upright)
 
-    def place_hand(self, p, i, at):
+    def place_hand(self, p, i, at, swing_plane):
         side = SIDES[i]
         shoulder, elbow, wrist = self.rig.arms[i]
         # A short arm and a wide coat need a different swing plane on the same take.
@@ -169,6 +198,8 @@ class CapturedStride:
         if extra:
             angle = min(.34,extra/max(.18,p.xyz[shoulder,1]-palm[1]))
             p.orient(shoulder, turn(Z,sign*angle) @ p.basis[shoulder])
+        if swing_plane:
+            p.orient(shoulder, turn(Z, sign*swing_plane) @ p.basis[shoulder])
         index, pinky, bind = self.palms[i]
         forearm = unit(p.xyz[wrist]-p.xyz[elbow])
         fingers = unit(at(side+"HandIndex1")-at(side+"Hand"))
@@ -195,13 +226,17 @@ class CapturedStride:
         at = lambda name: sample[INDEX[name]]
         hip = rig.hip
         pelvis = self.pelvis_frame(sample)
-        ribs = frame(at("LeftArm")-at("RightArm"), at("Neck")-at("Hips"))
+        shoulders = at("LeftArm")-at("RightArm")
+        if not armed and self.walk_shoulder_height is not None:
+            shoulders[1] -= self.walk_shoulder_height
+        ribs = frame(shoulders, at("Neck")-at("Hips"))
         root = self.ground.root(phase)
         p.move(hip, root-p.xyz[hip])
         p.orient(hip, pelvis @ self.rest_hip.T @ idle.basis[hip])
         # Share the recorded trunk inclination along the spine. Preserve the original
         # two-handed grip and view direction when the weapon is out.
-        change = ribs @ self.rest_torso.T
+        rest_torso = self.rest_torso if armed else self.unarmed_torso
+        change = ribs @ rest_torso.T
         delta = Rotation.from_matrix(change).as_rotvec()
         strength = .40 if armed else 1.
         lumbar = .85 if self.kind == "run" else .45
@@ -214,14 +249,15 @@ class CapturedStride:
         if self.street_walk:
             carry_torso(rig,p,pitch,self.mean_pitch,armed)
         elif self.kind=="walk":
-            # These rigs have different collar and neck pivots. Level the ribs
-            # and carry the head over them independently of the shoulder sockets.
+            # Carry the chest slightly ahead of the belt as weight comes onto
+            # the forward foot. Fit the neck separately to keep the gaze level.
             sway = .60*(pitch-self.mean_pitch)
             neck = rig.asset.names["Neck"]
-            chest_angle = -5. if rig.role=="scout" else 3.
+            scout = rig.role == "scout"
+            chest_angle = 0. if scout else 5.
             pitch_segment(p,rig.chest,neck,np.deg2rad(chest_angle)+sway)
-            self.fit_shoulder_line(p,armed,np.deg2rad(1.8)+sway)
-            pitch_segment(p,neck,rig.head,np.deg2rad(7.)+.3*sway)
+            self.fit_shoulder_line(p,armed,np.deg2rad(8. if scout else 6.5)+sway)
+            pitch_segment(p,neck,rig.head,np.deg2rad(5.)+.3*sway)
         else:
             self.fit_shoulder_line(p,armed,np.clip(pitch,.12,.30))
         if self.carriage:
@@ -241,7 +277,8 @@ class CapturedStride:
                 upper_ray,lower_ray = swing @ upper_ray,swing @ lower_ray
             aim_segment(p, upper, elbow, upper_ray)
             aim_segment(p, elbow, wrist, lower_ray)
-            self.place_hand(p, i, at)
+            angle = self.walk_arm_plane(phase)[i] if self.walk_arm_plane is not None else 0.
+            self.place_hand(p, i, at, angle)
         return p
 
     def fit_shoulder_line(self,p,armed,pitch):

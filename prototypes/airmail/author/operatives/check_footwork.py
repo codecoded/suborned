@@ -87,15 +87,27 @@ def check_stride(role, kind, feet):
             assert .04<f["outsole"].max()<.09, ("swing clears the other shoe",f["outsole"].max())
 
 
-def check_walking_carriage(rig, poses):
+def check_walking_carriage(rig, poses, armed=False):
     neck = rig.asset.names["Neck"]
+    side_lean, head_offset = [], []
     for p in poses:
         shoulders = .5*(p.xyz[rig.arms[0][0]]+p.xyz[rig.arms[1][0]])
         trunk = shoulders-p.xyz[rig.hip]
         head = p.xyz[rig.head]-p.xyz[neck]
-        assert abs(np.degrees(np.arctan2(trunk[2],trunk[1])))<6., (rig.role,"waist lean")
+        lean = np.degrees(np.arctan2(trunk[2], trunk[1]))
+        low, high = (2., 6.5) if armed else (4., 11.)
+        assert low < lean < high, (rig.role, "walking chest over belt", lean)
         assert abs(np.degrees(np.arctan2(head[2],head[1])))<16., (rig.role,"neck lean")
         assert abs(p.xyz[rig.head,2]-shoulders[2])<.075, (rig.role,"head ahead of shoulders")
+        hips = .5*(p.xyz[rig.legs[0][0]] + p.xyz[rig.legs[1][0]])
+        axis = shoulders - hips
+        side_lean.append(np.degrees(np.arctan2(axis[0], axis[1])))
+        head_offset.append(p.xyz[rig.head, 0] - hips[0])
+    if not armed:
+        assert min(side_lean) < 0. < max(side_lean) and abs(np.mean(side_lean)) < 1.5, (
+            rig.role, "chest stays over one leg")
+        assert abs(np.mean(head_offset)) < .015 and np.max(np.abs(head_offset)) < .04, (
+            rig.role, "head carried to one side")
 
 
 def check_fixer_heels(rig):
