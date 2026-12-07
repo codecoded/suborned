@@ -114,8 +114,7 @@ def build(output, template):
             shutil.copyfile(GAME / "assets" / name, output / name)
         legal = ("Locomotion uses Carnegie Mellon University Graphics Lab motion capture, supported by NSF "
                  "EIA-0196217. BVH conversion by Bruce Hahne. Stair ascent and descent use take 113_20. "
-                 "Scout, Tech and Enforcer use Adobe Mixamo’s Standard Walk. Fixer’s street walk uses two straight steps "
-                 "from Adobe Mixamo’s Catwalk Walk, fitted to her v158 rig.\n")
+                 "The cell use Adobe Mixamo’s Standard Walk. Fixer plays the original take on her v158 rig.\n")
         (output / "motion-credits.txt").write_text(legal)
         # The static host caches the hashed bytes; shell and sibling modules advance together.
         with (output / "_headers").open("a") as headers:

@@ -7,7 +7,7 @@ from motion_rig import Asset, AXES, turn, unit
 from stride import PROFILES, Rig, TAU
 from captured_stride import CapturedStride
 from capture_cycle import TAKES
-from fixer_walk import FixerWalk
+from fixer_walk import FixerStairApproach
 from mixamo_walk import MixamoWalk
 from fixer_knees import fit_trousers
 from fixer_boot import fit_boots, fit_standing_pose
@@ -97,25 +97,29 @@ def bake(path, role, *, walk_only=False):
             asset.copy_baked_animation(previous, clip)
         baked = baked[first_walk:]
     rig = Rig(asset,role)
-    walk = FixerWalk(rig) if role == "fixer" else MixamoWalk(rig)
-    walk_credit = "Adobe Mixamo Catwalk Walk, c9c7a6d6, straight section frames 80–115 on Fixer v158" if role == "fixer" else "Adobe Mixamo Standard Walk, c9ccc2e9"
+    walk_credit = "Adobe Mixamo Standard Walk, original Fixer v158 take" if role == "fixer" else "Adobe Mixamo Standard Walk, c9ccc2e9"
     credit = asset.doc["asset"].setdefault("extras", {}).setdefault("locomotionCredit", {})
     credit.update({
         "source": "Carnegie Mellon University Graphics Lab Motion Capture Database, NSF EIA-0196217",
         "bvhConversion": "Bruce Hahne", "walk": walk_credit,
         "run": TAKES[role+"_run"], "stairs": "CMU 113_20, separate ascent and descent transfers",
     })
-    stair_walk = walk
     if not walk_only:
         # Stair approach poses were authored at these cadences on the measured flights.
         if role == "fixer":
-            stair_walk = FixerWalk(rig, stair_approach=True)
+            stair_walk = FixerStairApproach(rig)
         else:
             stair_walk = CapturedStride(rig, "walk", period={"scout": .91, "tech": .97, "enforcer": 1.03}[role])
     kinds = ("walk",) if walk_only else ("walk","run","step_up","step_down")
     for kind in kinds:
+        if kind == "walk" and role == "fixer":
+            # Both street actions play the take already rigged for this costume.
+            # Share its original samplers, including the timing and ponytail keys.
+            for source in ("walk", "walk_armed"):
+                asset.doc["animations"].append({**asset.clips[source], "name": "stride_" + source})
+            continue
         if kind=="walk":
-            take = walk
+            take = MixamoWalk(rig)
         elif kind=="run":
             take = CapturedStride(rig,"run")
         else:

@@ -3,6 +3,28 @@ extends RefCounted
 func playing(g,id):
     return String(g.people.animations[id].current_animation).get_file()
 
+func check_fixer_source_walk(t,source):
+    var people=t.g.people
+    var player=people.animations["1"]
+    var skeleton=people.motion.feet["1"].get_skeleton()
+    var native_key=people.clips["1"][source]
+    var street_key=people.clips["1"]["stride_"+source]
+    var duration=player.get_animation(native_key).length
+    t.expect(is_equal_approx(duration,player.get_animation(street_key).length),"Fixer keeps the source timing for "+source)
+    for frame in 36:
+        var at=duration*frame/35.
+        player.play(native_key,0.)
+        player.seek(at,true)
+        var original:Array[Transform3D]=[]
+        for bone in skeleton.get_bone_count():
+            original.append(skeleton.get_bone_pose(bone))
+        player.play(street_key,0.)
+        player.seek(at,true)
+        for bone in skeleton.get_bone_count():
+            if not original[bone].is_equal_approx(skeleton.get_bone_pose(bone)):
+                t.expect(false,"Fixer source mismatch in %s at frame %d on %s"%[source,frame,skeleton.get_bone_name(bone)])
+                return
+
 func check_boot_tracks(t,id,clip):
     var people=t.g.people
     var skeleton=people.motion.feet[id].get_skeleton()
@@ -11,12 +33,9 @@ func check_boot_tracks(t,id,clip):
     # All four models face actor +Z. Tech's bind pelvis is already turned,
     # so measure perpendicular to travel in metres on the gallery.
     var across=people.nodes[id].global_basis.x.normalized()
-    var forward=people.nodes[id].global_basis.z.normalized()
     var player=people.animations[id]
     player.play(people.clips[id][clip],0.)
     var narrowest=INF
-    var passing=INF
-    var heights=PackedVector2Array()
     const SAMPLES_PER_STEP=16
     for i in 2*SAMPLES_PER_STEP:
         player.seek(player.current_animation_length*i/(2.*SAMPLES_PER_STEP),true)
@@ -24,18 +43,8 @@ func check_boot_tracks(t,id,clip):
         var l_foot=skeleton.global_basis*skeleton.get_bone_global_pose(left).origin
         var r_foot=skeleton.global_basis*skeleton.get_bone_global_pose(right).origin
         var span=l_foot-r_foot
-        heights.append(Vector2(l_foot.y,r_foot.y))
         narrowest=minf(narrowest,span.dot(across))
-        if absf(span.dot(forward))<.13: passing=minf(passing,span.dot(across))
-    if id=="1" and clip.begins_with("stride_walk"):
-        t.expect(narrowest>0. and narrowest<.06 and passing>.075 and passing<INF,
-            "Fixer plants her heels on a narrow line and makes room for the passing boot")
-        var height_gap=0.
-        for i in heights.size():
-            height_gap=maxf(height_gap,absf(heights[i].x-heights[(i+SAMPLES_PER_STEP)%heights.size()].y))
-        t.expect(height_gap<.015,"Fixer carries both boots through the same arc on alternating steps")
-    else:
-        t.expect(narrowest>.06,"%s %s keeps left and right boots on separate tracks"%[t.g.L.CREW[int(id)],clip])
+    t.expect(narrowest>.06,"%s %s keeps left and right boots on separate tracks"%[t.g.L.CREW[int(id)],clip])
 
 func check_street_walk(t,id):
     var people=t.g.people
@@ -70,7 +79,7 @@ func check_street_walk(t,id):
     heights.sort()
     t.expect(heights[-1]-heights[0]<.055,"%s keeps the head steady through a complete walking stride"%role)
     angles.sort()
-    t.expect(angles[-1]-angles[0]>(16. if id=="1" else 9.),"%s turns the shoulders through the walking stride"%role)
+    t.expect(angles[-1]-angles[0]>9.,"%s turns the shoulders through the walking stride"%role)
     t.reset()
 
 func run_together(t):
@@ -113,8 +122,11 @@ func run(t):
             t.expect(people.clips[id].has(verb),"%s can play %s"%[g.L.CREW[i],verb])
         var run_clip=people.animations[id].get_animation(people.clips[id].run)
         durations[roundi(run_clip.length*1000.)]=true
-        check_boot_tracks(t,id,"stride_walk")
-        if id=="1": check_boot_tracks(t,id,"stride_walk_armed")
+        if id=="1":
+            check_fixer_source_walk(t,"walk")
+            check_fixer_source_walk(t,"walk_armed")
+        else:
+            check_boot_tracks(t,id,"stride_walk")
         if id in ["1","2"]: check_boot_tracks(t,id,"run")
     t.expect(durations.size()==4,"Four individual run cadences survive Godot import")
     t.reset()

@@ -1,18 +1,21 @@
-"""Fit level walking and the original stair approach to Fixer’s heeled boots."""
+"""Pose Fixer's heeled boots for the approach to a stair tread."""
 import numpy as np
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation
 
-from captured_stride import PERIOD, stride_speed
-from fixer_catwalk import CatwalkTake, cycle
+from captured_stride import stride_speed
 from ground_stride import SoleFrame, smooth
 from motion_rig import AXES, turn, unit
-from walk_clearance import WalkClearance
 from street_walk import rolling_contact
 
 X, Y, Z = AXES
 MIRROR = np.diag([-1.,1.,1.])
+
+
+def cycle(values):
+    count = len(values)
+    return CubicSpline(np.arange(count + 1) / count, np.concatenate((values, values[:1])), bc_type="periodic")
 
 
 class PairedSteps:
@@ -20,8 +23,7 @@ class PairedSteps:
     def __init__(self, rig):
         self.rig = rig
         self.bind = rig.asset.pose(None)
-        self.keys = np.unique(np.concatenate([times for times,_ in rig.asset.tracks("walk").values()])).astype(float)
-        self.duration = self.keys[-1]
+        self.duration = float(max(times[-1] for times, _ in rig.asset.tracks("walk").values()))
         names = rig.asset.names
         # Halfway between opposite steps for load-bearing joints. Keep more of
         # the performer's individual shoulder and arm phrasing above the waist.
@@ -57,16 +59,12 @@ class PairedSteps:
 
 
 class HeelTrack:
-    def __init__(self, rig, side, poses, travel, *, catwalk=False):
+    def __init__(self, rig, side, poses, travel):
         count = len(poses)
         thigh, knee, ankle = rig.legs[side]
         ankle_path = np.array([p.xyz[ankle] for p in poses])
         hips = np.array([p.xyz[rig.hip] for p in poses])
         relative = ankle_path[:,2]-hips[:,2]
-        if catwalk:
-            opposing = rig.legs[1-side]
-            other = np.array([p.xyz[opposing[-1],2] - p.xyz[rig.hip,2] for p in poses])
-            relative = .5 * (relative + np.roll(other, count//2))
         # The shoe starts taking weight just after reaching forward; the toes
         # leave the pavement as the ankle reaches its furthest point behind.
         self.strike = (int(np.argmax(relative))+round(.04*count)) % count
@@ -97,7 +95,7 @@ class HeelTrack:
         # lower the heel once as the next step takes weight.
         arch = smooth(swing/.38)*(1.-smooth((swing-.38)/.62))
         lift = smooth(swing/.14)*smooth((1.-swing)/.14)*(.019+.041*arch)
-        origin = hips[:,2].mean()+.267 if catwalk else hips[self.strike,2]+.279
+        origin = hips[self.strike,2]+.279
         self.target = np.column_stack((
             (1. if side==0 else -1.)*(.017+.050*np.sin(np.pi*swing)**2)-heel_centre+roll[:,0],
             .002-sole+lift,
@@ -106,11 +104,6 @@ class HeelTrack:
         upper = np.array([unit(p.xyz[knee]-p.xyz[thigh]) for p in poses])
         lower = np.array([unit(p.xyz[ankle]-p.xyz[knee]) for p in poses])
         self.flex = np.arccos(np.clip((upper*lower).sum(1),-1.,1.))
-        if catwalk:
-            a, b, c = opposing
-            other_flex = [np.arccos(np.clip(unit(p.xyz[b]-p.xyz[a]) @ unit(p.xyz[c]-p.xyz[b]), -1., 1.))
-                          for p in poses]
-            self.flex = .5 * (self.flex + np.roll(other_flex, count//2))
         # The knee still faces along the performer's path when close to extension.
         bend = upper-lower
         self.pole = cycle(np.column_stack((np.clip(bend[:,0]/np.maximum(.24,bend[:,2]),-.36,.36),
@@ -118,27 +111,17 @@ class HeelTrack:
         self.curve = cycle(self.target)
 
 
-class FixerWalk:
-    def __init__(self, rig, *, stair_approach=False):
+class FixerStairApproach:
+    def __init__(self, rig):
         self.rig = rig
-        self.period = 1.08 if stair_approach else PERIOD["fixer"]["walk"]
-        self.stair_approach = stair_approach
-        self.take = PairedSteps(rig) if stair_approach else CatwalkTake(rig)
+        self.take = PairedSteps(rig)
         phase = np.arange(96)/96
         poses = [self.take.pose(t) for t in phase]
-        self.feet = [HeelTrack(rig,i,poses,self.period*stride_speed("fixer","walk"),catwalk=not stair_approach)
-                     for i in range(2)]
+        travel = 1.08 * stride_speed("fixer", "walk")
+        self.feet = [HeelTrack(rig,i,poses,travel) for i in range(2)]
         self.start = self.feet[0].strike/len(poses)
-        # The body and hair were keyed at different rates. Keep both clocks
-        # when moving the start of the loop to the first heel strike.
-        source_phase = self.take.keys[:-1]/self.take.duration-self.start
-        # Opposite-step keys also drive the fit. Merge timestamps that differ
-        # only by floating-point rounding in the original glTF time channel.
-        both_steps = np.r_[source_phase,source_phase+.5]%1.
-        self.key_phases = np.unique(np.r_[0.,np.round(both_steps,6),1.])
         root = np.array([p.xyz[rig.hip] for p in poses])
-        if stair_approach:
-            root[:,0] += .025*np.sin(2.*np.pi*(phase-self.start))
+        root[:,0] += .025*np.sin(2.*np.pi*(phase-self.start))
         heights, caps = [], []
         for (thigh,knee,ankle), foot in zip(rig.legs,self.feet):
             socket = np.array([p.xyz[thigh]-p.xyz[rig.hip] for p in poses])
@@ -151,19 +134,10 @@ class FixerWalk:
             caps.append(pelvis_height(np.deg2rad(10.)))
         load = np.array([foot.loaded for foot in self.feet])
         support_height = np.average(heights,axis=0,weights=load)
-        if not stair_approach:
-            # Preserve the recorded rise through midstance on both heels. A
-            # uniform climb from one foot to the next reads as a limp on this rig.
-            rise = root[:,1] - root[:,1].mean()
-            rise = .5*(rise+np.roll(rise,len(rise)//2))
-            support_height = .5*(support_height+np.roll(support_height,len(rise)//2))
-            support_height += .30*rise + .008
         root[:,1] = gaussian_filter1d(support_height,1.8,mode="wrap")
         # Both legs must reach through double support. Ease into the height
         # limit before full extension so the knee doesn't pop straight for a frame.
         cap = np.min(caps,axis=0)
-        if not stair_approach:
-            cap = np.minimum(cap,np.roll(cap,len(cap)//2))
         excess = np.maximum(0.,root[:,1]-cap)
         root[:,1] -= np.maximum.reduce([np.roll(excess,j)-.0018*abs(j) for j in range(-9,10)])
         self.root = cycle(root)
@@ -173,19 +147,8 @@ class FixerWalk:
         for joint in rig.asset.order:
             if joint in self.collars or rig.asset.parent.get(joint) in self.grip_joints:
                 self.grip_joints.append(joint)
-        if not stair_approach:
-            samples = np.arange(48)/48
-            frames = [self._pose(t, False) for t in samples]
-            self.clearance = cycle(WalkClearance(rig).swing_planes(rig, frames))
 
     def pose(self, phase, armed):
-        p = self._pose(phase, armed)
-        if not self.stair_approach and not armed:
-            for (joint, _, _), angle, sign in zip(self.rig.arms, self.clearance(phase % 1.), (1., -1.)):
-                p.orient(joint, turn(Z, sign * angle) @ p.basis[joint])
-        return p
-
-    def _pose(self, phase, armed):
         rig = self.rig
         q = (phase+self.start)%1.
         p = self.take.pose(q)
@@ -193,8 +156,7 @@ class FixerWalk:
         chest = p.basis[rig.chest].copy()
         root = self.root(q)
         p.move(rig.hip,root-p.xyz[rig.hip])
-        if self.stair_approach:
-            p.orient(rig.spine,turn(Z,2.64*root[0]) @ turn(X,.11) @ p.basis[rig.spine])
+        p.orient(rig.spine,turn(Z,2.64*root[0]) @ turn(X,.11) @ p.basis[rig.spine])
         if armed:
             movement = Rotation.from_matrix(chest @ self.centre_chest.T).as_rotvec()
             p.orient(rig.chest,Rotation.from_rotvec(.30*movement).as_matrix() @ rig.aim.basis[rig.chest])
@@ -202,11 +164,10 @@ class FixerWalk:
             p.rot[joints],p.pos[joints],p.scale[joints] = rig.aim.rot[joints],rig.aim.pos[joints],rig.aim.scale[joints]
             for collar in self.collars:
                 p.subtree(collar)
-        elif self.stair_approach:
+        else:
             relative = Rotation.from_matrix(chest @ self.centre_chest.T).as_rotvec()
             p.orient(rig.chest, turn(Y,.15*relative[1]) @ turn(X,.028) @ chest)
-        if armed or self.stair_approach:
-            p.orient(rig.head,head)
+        p.orient(rig.head,head)
         for chain, foot in zip(rig.legs,self.feet):
             p.limb(chain,foot.curve(q),foot.pole(q))
             tilt, hinge = foot.angles(q)

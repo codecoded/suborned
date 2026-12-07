@@ -1,6 +1,4 @@
 """Verify weight transfer, knee recovery, contact and phase on the exported playable skins."""
-from pathlib import Path
-
 import numpy as np
 
 from captured_stride import PERIOD, stride_speed
@@ -9,7 +7,6 @@ from check_footwork import check_fixer_heels, check_stride, shoe_motion
 from motion_rig import AXES, Asset, unit
 from stride import Rig
 from walk_clearance import WalkClearance
-from fixer_catwalk import cycle
 
 SAMPLES = 120
 
@@ -127,85 +124,11 @@ def heel_tracks(rig, poses):
     return prints[0]-prints[1], clearance
 
 
-def heel_strikes(sole):
-    return np.flatnonzero((sole<=.01) & (np.roll(sole,1)>.01))
-
-
-def fixer_walk_phrasing(rig, poses):
-    joints = np.stack([p.xyz for p in poses])
-    fitted = np.stack([joints[:,c[0][0]] - joints[:,c[1][0]] for c in (rig.legs, rig.arms)], axis=1)
-    # Compare to landmarks on the actual FBX. Its shoulders anticipate the
-    # change of direction in her hips. A generic sinusoid can pass a range test.
-    with np.load(Path(__file__).with_name("fixer_catwalk_take.npz")) as take:
-        source = cycle(take["across"])(np.arange(len(poses))/len(poses))
-    raw, street = [np.arctan2(v[:,:,2], v[:,:,0]) for v in (source, fitted)]
-    offsets = range(-len(poses)//8, len(poses)//8+1)
-    def match(k, column):
-        return np.corrcoef(np.roll(raw[:,column],k), street[:,column])[0,1]
-    shift = max(offsets, key=lambda k: match(k,0))
-    fidelity = min(match(shift,j) for j in (0,1))
-    roll = [np.ptp(np.arctan2(v[:,0,1], v[:,0,0])) for v in (source,fitted)]
-    assert fidelity > .94 and .50 < roll[1]/roll[0] < .78, ("Catwalk Walk transfer", fidelity, roll)
-    recoil = np.ptp(joints[:, rig.hip, 2])
-    minimum_elbow_bends = []
-    for arm, elbow, wrist in rig.arms:
-        upper, lower = joints[:,elbow]-joints[:,arm], joints[:,wrist]-joints[:,elbow]
-        cosine = (upper * lower).sum(1) / (np.linalg.norm(upper, axis=1) * np.linalg.norm(lower, axis=1))
-        minimum_elbow_bends.append(np.degrees(np.arccos(np.clip(cosine.max(), -1., 1.))))
-    assert .010 < recoil < .05, ("Fixer walking weight transfer", recoil)
-    assert min(minimum_elbow_bends) > 10., ("Fixer locks her elbows", minimum_elbow_bends)
-    return dict(catwalk_turn_correlation=round(fidelity,3), source_hip_roll_deg=round(np.degrees(roll[0]),1),
-                fitted_hip_roll_deg=round(np.degrees(roll[1]),1), hip_fore_aft_cm=round(recoil*100,1),
-                minimum_elbow_bend_deg=round(min(minimum_elbow_bends),1))
-
-
 def check_glove_gap(rig, poses):
     clearance = WalkClearance(rig)
     gap = min(clearance.gap(section, side) for section in map(clearance.section, poses) for side in (0, 1))
     assert gap > .008, (rig.role, "glove intersects uniform", gap)
     return round(1000*gap, 1)
-
-
-def heel_loading(sole, bend):
-    # A heel accepts the body's weight, then its knee straightens as the
-    # pelvis travels over the shoe. Measure both events from actual contact.
-    strikes = heel_strikes(sole)
-    if len(strikes)!=1:
-        return 0.
-    age = ((np.arange(len(sole))-strikes[0]) % len(sole))/len(sole)
-    return bend[(age>=.055)&(age<=.20)].max()-bend[(age>=.25)&(age<=.40)].min()
-
-
-def step_balance(legs, pelvis_height, seconds):
-    left, right = legs
-    count = len(pelvis_height)
-    half = count//2
-    # Compare at the same point in alternating steps, including the approach
-    # to toe-off. Identical peak bends alone can hide a late push from one leg.
-    knee_gap = np.max(abs(left[6]-np.roll(right[6],half)))
-    sole_gap = np.max(abs(left[0]-np.roll(right[0],half)))
-    hip_gap = np.max(abs(pelvis_height-np.roll(pelvis_height,half)))
-    strikes = [heel_strikes(leg[0]) for leg in legs]
-    beat_error = seconds
-    if all(len(hit)==1 for hit in strikes):
-        interval = (strikes[1][0]-strikes[0][0]) % count
-        beat_error = seconds*abs(interval/count-.5)
-    return knee_gap, sole_gap, hip_gap, beat_error
-
-
-def tail_motion_retained(asset, clip):
-    # Quaternion signs are interchangeable. Compare the full angular range
-    # of each authored ponytail joint, independent of the clip's start phase.
-    def excursion(quaternions):
-        unit_q = quaternions/np.linalg.norm(quaternions,axis=1,keepdims=True)
-        dots = np.einsum("ij,kj->ik",unit_q,unit_q)
-        return np.arccos(np.clip(np.min(abs(dots)),0.,1.))
-    ratios = []
-    for strand in range(2):
-        for joint in range(5):
-            key = (asset.names[f"HairTail_{strand}_{joint}"],"rotation")
-            ratios.append(excursion(asset.tracks(clip)[key][1])/excursion(asset.tracks("walk")[key][1]))
-    return min(ratios)
 
 
 def check_mixamo_walk(rig, seconds, phases, poses):
@@ -302,8 +225,18 @@ def inspect(role):
         assert abs(seconds-PERIOD[role][kind]) < .0001
         phases = np.arange(SAMPLES)/SAMPLES
         poses = [asset.pose(clip, seconds*q) for q in phases]
-        if role != "fixer" and kind == "walk":
-            results[kind] = check_mixamo_walk(rig, seconds, phases, poses)
+        if kind == "walk":
+            if role == "fixer":
+                # A direct alias reuses every time, channel and sample, including
+                # the ponytail. Test that future bakes keep the original performance.
+                for source in ("walk", "walk_armed"):
+                    original = asset.clips[source]
+                    walking = asset.clips["stride_" + source]
+                    assert walking == {**original, "name": "stride_" + source}, source
+                assert abs(seconds - 35/30) < .0001
+                results[kind] = dict(source="Original v158 Standard Walk", period_s=round(float(seconds), 3))
+            else:
+                results[kind] = check_mixamo_walk(rig, seconds, phases, poses)
             continue
         end = asset.pose(clip, seconds)
         seam = np.max(np.linalg.norm(poses[0].xyz-end.xyz, axis=1))
@@ -357,41 +290,9 @@ def inspect(role):
                  and max(correlations)<-.40 and max(knee_peaks)<6.6
                  and 0.<values["trunk_pitch_deg"]<23. and values["wrist_bend_deg"]<19.
                  and values["palm_roll_deg"]<26. and values["hand_swing_cm"]>22. and 16.<values["finger_flex_deg"]<62.
-                 and ((kind=="walk" and flight<.025 and bend>42. and supported_knee<34. and np.ptp(crown)<.095)
-                      or (kind=="run" and .04<flight<.60 and bend>68. and np.ptp(crown)<.14)))
-        if kind=="walk" or role in ("fixer","tech"):
-            if kind=="walk" and role=="fixer":
-                print_width, passing_gap = heel_tracks(rig,poses)
-                values["glove_gap_mm"] = check_glove_gap(rig, poses)
-                values.update(heel_print_width_cm=round(100*print_width,1),passing_gap_cm=round(100*passing_gap,1))
-                load = min(heel_loading(leg[0],leg[6]) for leg in legs)
-                tail = min(tail_motion_retained(asset,name) for name in (clip,clip+"_armed"))
-                knees, soles_gap, hips, beat = step_balance(legs,np.asarray(crown),seconds)
-                values.update(alternating_knee_gap_deg=round(knees,1),alternating_sole_gap_mm=round(1000*soles_gap,1),
-                              alternating_hip_gap_mm=round(1000*hips,1),heel_beat_error_ms=round(1000*beat,1))
-                values.update(loading_response_deg=round(load,1),source_tail_motion_pct=round(100*tail))
-                valid = valid and knees<6. and soles_gap<.010 and hips<.010 and beat<.025
-                valid = valid and load>6. and tail>.96 and values["hand_swing_cm"]>30.
-                valid = valid and .02<print_width<.075 and passing_gap>.004 and separation>0.
-            else:
-                valid = valid and separation>.065
-            valid = valid and contact_slip<.045 and knee_min>6.
-        if kind=="walk":
-            left, right = (arm[0] for arm in rig.arms)
-            line = np.array([p.xyz[left]-p.xyz[right] for p in poses])
-            turn = np.degrees(np.arctan2(line[:,2],line[:,0]))
-            feet = [p.xyz[rig.legs[0][-1],2]-p.xyz[rig.legs[1][-1],2] for p in poses]
-            timing = np.corrcoef(turn,feet)[0,1]
-            values.update(shoulder_turn_deg=round(np.ptp(turn),1),shoulder_foot_correlation=round(timing,2))
-            valid = valid and (16. if role=="fixer" else 9.)<np.ptp(turn)<25. and timing<-.70
-            if role=="fixer":
-                hip_sway, head_sway = np.ptp([p.xyz[[rig.hip,rig.head],0] for p in poses],axis=0)
-                valid = valid and .045<hip_sway<.08 and head_sway<.82*hip_sway
-                values.update(fixer_walk_phrasing(rig, poses))
-        if kind=="walk" and role=="fixer":
-            reach = max(p.xyz[ankle,2]-p.xyz[thigh,2] for p in poses for thigh,_,ankle in rig.legs)
-            values["leading_ankle_cm"] = round(100*reach,1)
-            valid = valid and reach<.35 and values["head_lead_cm"]<7. and values["head_rise_cm"]<5.5 and supported_knee<27.
+                 and .04 < flight < .60 and bend > 68. and np.ptp(crown) < .14)
+        if role in ("fixer","tech"):
+            valid = valid and separation>.065 and contact_slip<.045 and knee_min>6.
         if not valid:
             raise ValueError(f"{role} {kind}: {values}")
     return results
@@ -399,11 +300,10 @@ def inspect(role):
 
 def check_cell(results):
     walks = {role: clips["walk"] for role, clips in results.items()}
-    scout, fixer, tech, enforcer = (walks[r] for r in ("scout", "fixer", "tech", "enforcer"))
-    assert tech["period_s"] < fixer["period_s"] < scout["period_s"] < enforcer["period_s"]
+    scout, tech, enforcer = (walks[r] for r in ("scout", "tech", "enforcer"))
+    assert tech["period_s"] < scout["period_s"] < enforcer["period_s"]
     assert tech["hand_swing_cm"] + 2. < scout["hand_swing_cm"]
     middle = [walk["heel_print_width_cm"] for walk in (tech, scout)]
-    assert fixer["heel_print_width_cm"] + 4. < min(middle)
     assert max(middle) + 2. < enforcer["heel_print_width_cm"]
 
 

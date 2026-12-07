@@ -45,10 +45,6 @@ def check_stride(role, kind, feet):
         across = feet[0]["knee"]-feet[1]["knee"]
         passing = np.linalg.norm(across[:,[1,2]],axis=1)<.14
         assert np.all(across[passing,0]>.12), (role,"knees cross during recovery")
-    elif role=="fixer":
-        for f in feet:
-            assert f["pitch"].min()>-45. and f["pitch"].max()<14., ("shoe over-rotates",f["pitch"])
-            assert .04<f["outsole"].max()<.09, ("swing clears the other shoe",f["outsole"].max())
 
 
 def check_fixer_heels(rig):
