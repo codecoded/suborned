@@ -248,6 +248,8 @@ def check_mixamo_walk(rig, seconds, phases, poses):
         assert np.linalg.norm(grip-held) < .002
     upper = upper_body(rig, poses)
     assert -.5 < upper["trunk_pitch_deg"] < 9. and upper["head_lead_cm"] < 8.5, (rig.role, upper)
+    if rig.role == "enforcer":
+        assert 0. < upper["head_lead_cm"] < 7. and upper["head_rise_cm"] < 5.5, (rig.role, upper)
     print_width, _ = heel_tracks(rig, poses)
     return dict(source="Mixamo Standard Walk", period_s=round(float(seconds), 3), **upper,
                 heel_print_width_cm=round(100*print_width, 1),

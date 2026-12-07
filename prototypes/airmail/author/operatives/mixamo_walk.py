@@ -26,7 +26,7 @@ STYLES = {
     "scout": WalkStyle((9.5, -7.3)),
     "tech": WalkStyle((6.0, -6.5), leg_swing=.80, arm_swing=.78, spine_pitch_deg=2.5),
     "enforcer": WalkStyle((7.0, -7.0), arm_swing=.88, leg_spread_deg=2.5,
-                          spine_pitch_deg=8., neck_pitch_deg=-21., shoulder_turn=.80, head_rise=.62),
+                          spine_pitch_deg=8., neck_pitch_deg=-28., shoulder_turn=.80, head_rise=.55),
 }
 
 
@@ -70,7 +70,9 @@ class MixamoWalk:
         self.settle = None
         if self.style.head_rise != 1.:
             heights = np.array([p.xyz[rig.head, 1] for p in poses]) + self.contact_offset(phases)[:, 1]
-            drop = (1. - self.style.head_rise) * (heights - np.mean(heights))
+            # The moment of full extension limits how much the lower poses can
+            # rise. Settle the high poses against the bottom of that real arc.
+            drop = (1. - self.style.head_rise) * (heights - heights.min() - .005)
             self.settle = CubicSpline(np.r_[phases, 1.], np.r_[drop, drop[0]], bc_type="periodic")
         self.collars = [rig.asset.names[s + "Shoulder"] for s in ("Left", "Right")]
         self.grip_joints = []
@@ -178,6 +180,10 @@ class MixamoWalk:
             p.move(rig.hip, -AXES[1]*drop)
             for chain in rig.legs:
                 self.shift_boot(p, chain, drop)
+            # Part of the long boot is weighted to the shin. Check the rubber
+            # again after settling the knees, using the final skinned geometry.
+            sole = min(shoe.vertices(p)[:, 1].min() for shoe in rig.shoes)
+            p.move(rig.hip, AXES[1]*(.001 - sole))
         if armed:
             # Both hand sockets retain their existing grip in chest space.
             joints = self.grip_joints
