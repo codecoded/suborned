@@ -13,14 +13,14 @@ For the Fixer, retain all 12,370 face triangles and the separate ponytail skin. 
 
 ## Movement in Handover
 
-Flat-ground walks and runs use eight human motion-capture takes, retargeted to the four final skins. At the 1.65 m/s walk the Fixer has the longest stride. At the 3.8 m/s run the Scout folds the trailing leg high, the Tech takes quick steps and the Enforcer has the longest stride. A short click walks. A route of at least 5.5 m runs. The stair poses still use the measured Harbour treads.
+Flat-ground walks and runs use eight human motion-capture takes fitted to the four playable skins. A short click walks at 1.48 m/s. A route of at least 5.5 m lets each operative accelerate into their own run. The baker and Godot both read the stride timing and running speeds from `game/records/cell_gaits.json`. It also sets each operative’s first supporting foot. Changing gait or drawing a weapon during a stride preserves foot phase. The stair poses use the measured Harbour treads.
 
-| Operative | CMU walk | CMU run |
-| --- | --- | --- |
-| Scout | 07_01 | 09_03 |
-| Fixer | 08_03 | 35_17 |
-| Tech | 16_15 | 02_03 |
-| Enforcer | 02_01 | 16_35 |
+| Operative | CMU walk | CMU run | Top run speed |
+| --- | --- | --- | --- |
+| Scout | 07_02 | 78_12 | 4.80 m/s |
+| Tech | 07_01 | 141_01 | 4.15 m/s |
+| Fixer | 08_03 | 104_48 | 4.00 m/s |
+| Enforcer | 02_01 | 104_37 | 3.35 m/s |
 
 Motion capture comes from the Carnegie Mellon University Graphics Lab, supported by NSF EIA-0196217. The BVH conversion is by Bruce Hahne. [CMU usage terms](http://mocap.cs.cmu.edu/faqs.php) · [pinned BVH source](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871/data).
 
@@ -33,7 +33,7 @@ python3 prototypes/airmail/author/operatives/check_gaits.py
 
 To reproduce the landmark archive, put the eight BVHs above in one directory and run `capture_cycle.py <bvh-directory> cmu_strides.npz` from this folder. The extractor prints the chosen source frames for each take. The Scout’s private HY vault study reads its approach run from the same Scout GLB.
 
-The normal Godot `--office-test` also exercises the Dispatch door, the Records and gallery stairs, the four run cadences and the transition from a moving weapon draw into firing.
+The export check measures sole contact, shoulder carriage, forearm-to-hand bend and palm rotation on both sides of each skin. The normal Godot `--office-test` sends all four operatives twenty metres along the Exchange gallery on one frame and checks their arrival order. It also exercises the Dispatch door, the Records stairs and the moving weapon draw.
 
 ## Rebuild
 

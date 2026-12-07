@@ -103,14 +103,12 @@ func animate(id,verb,rate=1.,restart=false):
         a.speed_scale=rate
         return
     var before=String(a.current_animation).get_file()
-    var strides=["stride_walk","run","step_up","step_down"]
-    var match_feet=before.trim_suffix("_armed") in strides and verb.trim_suffix("_armed") in strides
-    var phase=fposmod(a.current_animation_position/maxf(a.current_animation_length,.001),1.) if match_feet else 0.
+    var phase=motion.transition_phase(id,before,verb,a)
     a.speed_scale=rate
     if restart and a.current_animation==key: a.seek(0.,true)
     else:
         a.play(key,.035 if restart else .11)
-        if match_feet: a.seek(phase*a.get_animation(key).length,true)
+        if phase>=0.: a.seek(phase*a.get_animation(key).length,true)
 
 func nearby_actors(id, at, level):
     var close=[]
@@ -235,6 +233,7 @@ func move_actors(dt,game):
         var path: PackedVector2Array = paths[id]
         if path.is_empty():
             if motion.stride_on_flight(self,id,game,dt): continue
+            motion.velocity.erase(id)
             if id in speakers.SLOTS and game.speaker != id and game.fire.alive(id):
                 speakers.face_colleague(self,id,dt)
             yield_if_idle(id,game,dt)
@@ -242,15 +241,19 @@ func move_actors(dt,game):
         var actor = nodes[id]
         var at = point(actor)
         var kind=motion.gait(self,id,at,path[0]) if id.is_valid_int() else "walk"
-        var remaining=dt*(motion.SPEED[kind] if id.is_valid_int() else 2.55)
+        var remaining=motion.travel(id,kind,at,path,dt)
         var start=at
         var ground=on_ground(id)
         var shares_sill=trips.has(id) and at.distance_to(path[-1])<1.8
         var neighbours=bodies_near(id,at) if ground and not shares_sill else []
         replan[id] = maxf(0.,replan.get(id,0.)-dt)
-        while remaining > 0 and not path.is_empty():
+        while not path.is_empty():
             var next = path[0]
             var delta = next-at
+            if delta.length_squared()<.00000001:
+                path.remove_at(0)
+                continue
+            if remaining<=0.: break
             var proposed = at.move_toward(next,remaining)
             if ground:
                 if id.is_valid_int() and not nav.reading_admitted and nav.past_wicket(proposed) and not nav.past_wicket(at):

@@ -1,12 +1,16 @@
 extends RefCounted
 
 # Nominal velocities used to bake the planted portions of the four individual strides.
-const SPEED = {"walk":1.65, "run":3.8, "step_up":1.33, "step_down":1.42}
+const GAITS = preload("res://records/cell_gaits.json")
+const SPEED = {"step_up":1.33, "step_down":1.42}
+const STRIDES = ["stride_walk","run","step_up","step_down"]
 const LOOPS = ["idle","walk","walk_armed","aim","run","run_armed","stride_walk","stride_walk_armed",
     "step_up","step_up_armed","step_down","step_down_armed","watch","listen","talk","work_panel","receiver"]
 var receiver
 var feet = {}
 var runners = {}
+var velocity = {}
+var next_phase = {}
 var resting = {}
 var held_until = {}
 var clock = 0.
@@ -58,7 +62,48 @@ func gait(people,id,at,next):
             if absf(rise) > span*.12: return "step_up" if rise>0. else "step_down"
     return "run" if runners.get(id,false) else "walk"
 
+func reference_speed(id,kind):
+    if kind=="walk": return GAITS.data.walk_speed
+    if kind=="run": return GAITS.data.operatives[int(id)].run_speed
+    return SPEED.get(kind,0.)
+
+func travel(id,kind,at,path,dt):
+    if not id.is_valid_int(): return 2.55*dt
+    var top=reference_speed(id,kind)
+    if kind not in ["walk","run"]:
+        velocity[id]=top
+        return top*dt
+    var acceleration=float(GAITS.data.operatives[int(id)].acceleration)
+    if kind=="walk": acceleration*=.78
+    var previous=float(velocity.get(id,0.))
+    var braking=acceleration*1.30
+    if path.size()<=4 and at.distance_squared_to(path[-1])<2.25:
+        var left=0.
+        var last=at
+        for point in path:
+            left+=last.distance_to(point)
+            last=point
+        top=minf(top,sqrt(2.*braking*left))
+    var rate=acceleration if top>previous else braking
+    var current=move_toward(previous,top,rate*dt)
+    velocity[id]=current
+    return .5*(previous+current)*dt
+
+func transition_phase(id,before,verb,player):
+    if not id.is_valid_int(): return -1.
+    var from_stride=before.trim_suffix("_armed") in STRIDES
+    var to_stride=verb.trim_suffix("_armed") in STRIDES
+    if from_stride:
+        var phase=fposmod(player.current_animation_position/maxf(player.current_animation_length,.001),1.)
+        if to_stride: return phase
+        # Restart on the foot that was about to accept weight when this actor stopped.
+        var offset=fposmod(float(GAITS.data.operatives[int(id)].entry_phase),.5)
+        next_phase[id]=offset+(.5 if phase>=.25 and phase<.75 else 0.)
+    if to_stride: return next_phase.get(id,GAITS.data.operatives[int(id)].entry_phase)
+    return -1.
+
 func still(people,id,game):
+    velocity.erase(id)
     if not id.is_valid_int():
         people.animate(id,"idle")
         return
@@ -79,13 +124,14 @@ func advance(people,id,kind,distance,dt,game):
         people.animate(id,"walk" if distance>.0001 else "idle")
         return
     if not available(id,game): return
-    if distance < .0001:
-        still(people,id,game)
+    if distance<=0. or dt<=0.:
+        if dt>0.: still(people,id,game)
         return
+    if kind=="run" and distance<dt*2.05: kind="walk"
     feet[id].set_flight(people,id,kind)
     var verb = "stride_walk" if kind=="walk" else kind
     if game.fire.fighters[id].armed: verb += "_armed"
-    people.animate(id,verb,clampf(distance/maxf(dt*SPEED[kind],.0001),.20,1.15))
+    people.animate(id,verb,clampf(distance/maxf(dt*reference_speed(id,kind),.0001),.20,1.25))
 
 func activity(people,id,verb):
     if verb=="idle": resting.erase(id)
@@ -115,5 +161,7 @@ func clear():
     if receiver: receiver.held(false)
     for modifier in feet.values(): modifier.active=false
     runners.clear()
+    velocity.clear()
+    next_phase.clear()
     resting.clear()
     held_until.clear()

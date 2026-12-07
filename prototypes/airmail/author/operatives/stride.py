@@ -23,7 +23,7 @@ PROFILES = {
     "tech": StairGait(.91, .094, 12., .026, .142, 6.),
     "enforcer": StairGait(1.12, .149, 5., .047, .190, 9.),
 }
-SPEED = {"walk": 1.65, "run": 3.8, "step_up": 1.33, "step_down": 1.42}
+SPEED = {"step_up": 1.33, "step_down": 1.42}
 
 
 def foot_vertices(asset, pose):

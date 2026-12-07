@@ -3,6 +3,36 @@ extends RefCounted
 func playing(g,id):
     return String(g.people.animations[id].current_animation).get_file()
 
+func run_together(t):
+    var people=t.g.people
+    var finishes={}
+    var phases={}
+    var dt=1./60.
+    for i in 4:
+        var id=str(i)
+        var start=Vector2(-38,-26+i)
+        people.layers[id]=1
+        people.nodes[id].position=people.place(start,1)
+        t.expect(people.walk(id,start+Vector2(20,0),1),"Cell can run twenty metres on the Exchange gallery")
+    for frame in 450:
+        people.move_actors(dt,t.g)
+        for i in 4:
+            var id=str(i)
+            var player=people.animations[id]
+            if frame==0 and player.current_animation_length>0.:
+                phases[roundi(1000.*player.current_animation_position/player.current_animation_length)]=true
+            player.advance(dt)
+            if people.paths[id].is_empty() and not finishes.has(id): finishes[id]=(frame+1)*dt
+        if finishes.size()==4: break
+    t.expect(phases.size()==4,"A single order starts each operative on their own foot phase")
+    t.expect(finishes.size()==4,"All four finish the same length route")
+    if finishes.size()==4:
+        t.expect(finishes["0"]<finishes["2"] and finishes["2"]<finishes["1"] and finishes["1"]<finishes["3"],
+            "Scout leads Tech and Fixer, with Enforcer last on the same order")
+        t.expect(finishes["3"]-finishes["0"]>1.5,"The Scout's lead is visible over twenty metres")
+        print("Exchange gallery 20 m from rest (s): ",finishes)
+    t.reset()
+
 func run(t):
     var g=t.g
     var people=g.people
@@ -15,6 +45,7 @@ func run(t):
         durations[roundi(run_clip.length*1000.)]=true
     t.expect(durations.size()==4,"Four individual run cadences survive Godot import")
     t.reset()
+    run_together(t)
     var id="0"
     people.nodes[id].position=people.place(Vector2(0,1.38))
     t.expect(people.walk(id,Vector2(0,-.80)),"Scout can take the Records stairs")

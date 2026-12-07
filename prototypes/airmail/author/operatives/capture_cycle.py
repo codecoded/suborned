@@ -12,14 +12,15 @@ JOINTS = ["Hips", "Spine", "Neck", "Head"] + [
     side + name for side in SIDES for name in
     ("UpLeg", "Leg", "Foot", "ToeBase", "Arm", "ForeArm", "Hand", "HandIndex1", "ToeEnd")
 ]
+JOINTS.extend(("LThumbEnd","RThumbEnd"))
 INDEX = {name: i for i, name in enumerate(JOINTS)}
 METRES = .0254 / .45
 # BVH conversion of the CMU recordings by Bruce Hahne.
 TAKES = {
-    "scout_walk": "07_01", "scout_run": "09_03",
-    "fixer_walk": "08_03", "fixer_run": "35_17",
-    "tech_walk": "16_15", "tech_run": "02_03",
-    "enforcer_walk": "02_01", "enforcer_run": "16_35",
+    "scout_walk": "07_02", "scout_run": "78_12",
+    "fixer_walk": "08_03", "fixer_run": "104_48",
+    "tech_walk": "07_01", "tech_run": "141_01",
+    "enforcer_walk": "02_01", "enforcer_run": "104_37",
 }
 
 
@@ -104,7 +105,8 @@ def extract(path, running):
         ends = starts+lag
         residual = relative[ends]-relative[starts]
         trend = vel[ends]-vel[starts]
-        scores = np.mean(residual**2+(trend*5.)**2, axis=(1, 2))
+        # Choose the body cycle independently of finger movement.
+        scores = np.mean((residual**2+(trend*5.)**2)[:, :INDEX["LThumbEnd"]], axis=(1, 2))
         i = np.argmin(scores)
         if best is None or scores[i] < best[0]:
             best = scores[i], starts[i], ends[i]

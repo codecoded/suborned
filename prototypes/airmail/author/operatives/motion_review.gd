@@ -2,6 +2,7 @@ extends Control
 ## Offline camera stage using the four shipping Godot scenes and their imported AnimationPlayers.
 const MODELS=[preload("res://assets/scout.glb"),preload("res://assets/fixer.glb"),preload("res://assets/tech.glb"),preload("res://assets/enforcer.glb")]
 const ROLES=["Scout","Fixer","Tech","Enforcer"]
+const GAITS=preload("res://records/cell_gaits.json")
 const SPECIAL=["receiver","persuade","work_panel","take_charge"]
 const SHOTS=["Walk","Run","Climb stairs","Descend stairs","Open Dispatch","Role actions","Draw and fire"]
 const LENGTH=[3.,3.,2.7,2.7,2.2,2.4,2.7]
@@ -149,7 +150,7 @@ func show_time(time):
         v.flat.visible=not v.steps.visible
         v.leaf.visible=shot==4
         v.leaf.position=Vector3(-1.55*smoothstep(.58,1.0,time),0,.53)
-        var speed=[1.65,3.8,1.33,-1.42,0.,0.,0.][shot]
+        var speed=[GAITS.data.walk_speed,GAITS.data.operatives[i].run_speed,1.33,-1.42,0.,0.,0.][shot]
         v.flat.position.z=-fposmod(speed*time,1.6)
         var dist=fposmod(speed*time,.72)
         v.steps.position=Vector3(0,-dist/3.,-dist)

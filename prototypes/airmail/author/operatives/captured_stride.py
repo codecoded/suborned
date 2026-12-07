@@ -1,4 +1,5 @@
 """Retarget the recorded stride to the actual sole, limb lengths and grips of a game character."""
+import json
 from pathlib import Path
 
 import numpy as np
@@ -7,15 +8,15 @@ from scipy.spatial.transform import Rotation
 
 from capture_cycle import INDEX, SIDES
 from motion_rig import AXES, align, turn, unit
-from stride import SPEED
 
 X, Y, Z = AXES
-PERIOD = {
-    "scout": {"walk": .91, "run": .67},
-    "fixer": {"walk": 1.01, "run": .64},
-    "tech": {"walk": .86, "run": .59},
-    "enforcer": {"walk": .94, "run": .71},
-}
+CONFIG = json.loads((Path(__file__).resolve().parents[2]/"game/records/cell_gaits.json").read_text())
+GAITS = {v["role"]: v for v in CONFIG["operatives"]}
+PERIOD = {role: {"walk": v["walk_period"], "run": v["run_period"]} for role, v in GAITS.items()}
+
+
+def stride_speed(role, kind):
+    return GAITS[role]["run_speed"] if kind == "run" else CONFIG["walk_speed"]
 
 
 def frame(lateral, upright):
@@ -28,9 +29,42 @@ def aim_segment(pose, start, end, direction):
     pose.orient(start, align(pose.xyz[end]-pose.xyz[start], direction) @ pose.basis[start])
 
 
+def palm_frame(across, fingers):
+    axis = unit(fingers)
+    return frame(across-axis*np.dot(across,axis), axis)
+
+
 def smooth_fraction(v):
     t = np.clip(v, 0., 1.)
     return t*t*(3.-2.*t)
+
+
+def relax_fingers(rig, pose, side, kind):
+    """Set the knuckle, middle and tip bends in this skin's own palm plane."""
+    names = rig.asset.names
+    def chain(digit):
+        humanoid = [side+digit+n for n in ("Proximal","Intermediate","Distal")]
+        mix = [side+"Hand"+("Pinky" if digit=="Little" else digit)+str(i) for i in range(1,5)]
+        return [names[key] for key in (humanoid if humanoid[0] in names else mix) if key in names]
+    digits = [chain(d) for d in ("Index","Middle","Ring","Little")]
+    wrist = names[side+"Hand"]
+    knuckles = pose.xyz[[digits[0][0],digits[-1][0]]]
+    along = unit(knuckles.mean(axis=0)-pose.xyz[wrist])
+    across = unit(knuckles[0]-knuckles[1])
+    palm = unit(np.cross(across,along))*(-1. if side=="Left" else 1.)
+    for i, joints in enumerate(digits):
+        ray = unit(along+across*(.060-.041*i))
+        hinge = unit(np.cross(ray,palm))
+        first, second, tip = (15.+4*i,22.+5*i,12.+2*i) if kind=="walk" else (32.+4*i,40.+4*i,18.+2*i)
+        for a,b,angle in zip(joints,joints[1:],(first,first+second,first+second+tip)):
+            aim_segment(pose,a,b,turn(hinge,np.deg2rad(angle)) @ ray)
+        if len(joints)==3:
+            end=joints[-1]
+            pose.orient(end,turn(hinge,np.deg2rad(tip)) @ pose.basis[end])
+    base, mid, tip = chain("Thumb")[:3]
+    thumb_ray = unit(.77*along+.46*across+.26*palm)
+    aim_segment(pose,base,mid,unit(.48*unit(pose.xyz[mid]-pose.xyz[base])+.52*thumb_ray))
+    aim_segment(pose,mid,tip,unit(.68*thumb_ray+.32*palm))
 
 
 class CapturedStride:
@@ -41,7 +75,7 @@ class CapturedStride:
         with np.load(Path(__file__).with_name("cmu_strides.npz")) as archive:
             pts = archive[key].astype(float)
             recorded_distance = float(archive[key+"_metres"])
-        self.travel = self.period*SPEED[kind]
+        self.travel = self.period*stride_speed(rig.role, kind)
         self.fore_aft = self.travel/recorded_distance
         self.phase = np.arange(len(pts))/len(pts)
         self.curve = self.periodic(pts)
@@ -52,18 +86,21 @@ class CapturedStride:
         a, b, c = rig.legs[0]
         self.scale = (np.linalg.norm(idle.xyz[b]-idle.xyz[a])+np.linalg.norm(idle.xyz[c]-idle.xyz[b]))/src_leg
         self.relaxed = idle.clone()
-        finger_names = ("Thumb", "Index", "Middle", "Ring", "Little", "Pinky")
-        for name, joint in rig.asset.names.items():
-            if not any(digit in name for digit in finger_names):
-                continue
-            bend = Rotation.from_matrix(rig.aim.rot[joint] @ idle.rot[joint].T).as_rotvec()
-            weight = .33 if kind == "walk" else .63
-            self.relaxed.rot[joint] = Rotation.from_rotvec(weight*bend).as_matrix() @ idle.rot[joint]
-        self.relaxed.subtree(rig.hip)
+        for side in SIDES:
+            relax_fingers(rig,self.relaxed,side,kind)
+        self.palms = []
+        for side, (_, _, wrist) in zip(SIDES, rig.arms):
+            joints = rig.asset.names
+            ii = joints.get(side+"IndexProximal", joints.get(side+"HandIndex1"))
+            pinky = joints.get(side+"LittleProximal", joints.get(side+"HandPinky1"))
+            knuckles = self.relaxed.xyz[[ii, pinky]]
+            rest = palm_frame(knuckles[0]-knuckles[1], knuckles.mean(axis=0)-self.relaxed.xyz[wrist])
+            self.palms.append((ii, pinky, rest.T @ self.relaxed.basis[wrist]))
         self.rest_torso = frame(idle.xyz[rig.arms[0][0]]-idle.xyz[rig.arms[1][0]], idle.xyz[rig.chest]-idle.xyz[rig.hip])
         self.rest_hip = frame(idle.xyz[rig.legs[0][0]]-idle.xyz[rig.legs[1][0]], Y)
+        axis = pts[:,INDEX["Neck"]] - pts[:,INDEX["Hips"]]
+        self.mean_pitch = np.arctan2(axis[:,2],axis[:,1]).mean()
         self.shoes = []
-        self.wrist_centres = [np.mean(pts[:, INDEX[side+"Hand"], 2]-pts[:, INDEX[side+"Arm"], 2]) for side in SIDES]
         hip_height_offsets = []
         soles, tracks = [], []
         for i, side in enumerate(SIDES):
@@ -92,6 +129,11 @@ class CapturedStride:
             heights = np.stack((heel, toe[:, 1], tip[:, 1]), axis=1)
             heights -= np.quantile(heights, .09, axis=0)
             gap = np.maximum(0., heights.min(axis=1)-.003)*self.scale
+            if kind == "run":
+                # A slower, laden runner rolls across the sole for longer. Retain the
+                # performer's full knee recovery once the foot has cleared the ground.
+                compression = {"scout": .014, "tech": .019, "fixer": .024, "enforcer": .037}[rig.role]
+                gap = np.maximum(0., gap-compression*(1.-smooth_fraction(gap/.15)))
             swing = smooth_fraction(gap/.018)*gap
             goal = ankle.copy()
             hip_width = idle.xyz[rig.legs[i][0], 0]-idle.xyz[rig.hip, 0]
@@ -139,25 +181,91 @@ class CapturedStride:
         self.hip_elevation = np.mean(hip_height_offsets)
         # Preserve the performer's vertical rhythm through heel contact. Anticipate
         # a small adjustment across adjacent samples instead of snapping one hip down.
-        limits = []
+        limits, walking_heights = [], []
         for n, q in enumerate(self.phase):
             step = pts[n]
-            rotation = frame(step[INDEX["LeftUpLeg"]]-step[INDEX["RightUpLeg"]], Y) @ self.rest_hip.T
+            rotation = self.pelvis_frame(step) @ self.rest_hip.T
             root = step[0] * [self.scale, self.scale, self.fore_aft] + self.hip_elevation*Y
-            excess = 0.
+            excess, weighted, total = 0., 0., 0.
             for j, (a, b, c) in enumerate(rig.legs):
-                reach = .993*(np.linalg.norm(idle.xyz[b]-idle.xyz[a])+np.linalg.norm(idle.xyz[c]-idle.xyz[b]))
+                thigh = np.linalg.norm(idle.xyz[b]-idle.xyz[a])
+                shin = np.linalg.norm(idle.xyz[c]-idle.xyz[b])
+                reach = .993*(thigh+shin)
                 pivot = root + rotation @ (idle.xyz[a]-idle.xyz[rig.hip])
                 dx, dy, dz = pivot-self.shoes[j]["curve"](q)[:3]
                 excess = max(excess, dy-np.sqrt(max(.003, reach*reach-dx*dx-dz*dz)))
+                if kind=="walk":
+                    # Recover the supporting knee's angle on the target leg lengths.
+                    # A long swing step must never pull the standing hip into a squat.
+                    side=SIDES[j]
+                    upper=step[INDEX[side+"Leg"]]-step[INDEX[side+"UpLeg"]]
+                    lower=step[INDEX[side+"Foot"]]-step[INDEX[side+"Leg"]]
+                    flex=np.clip(np.arccos(np.clip(np.dot(unit(upper),unit(lower)),-1.,1.))*.85,.14,.80)
+                    length_sq=thigh*thigh+shin*shin+2.*thigh*shin*np.cos(flex)
+                    weight=(1.-smooth_fraction(soles[j][n]/.044))**2
+                    weighted+=weight*(dy-np.sqrt(max(.003,length_sq-dx*dx-dz*dz)))
+                    total+=weight
             limits.append(excess)
+            walking_heights.append(weighted/max(total,1.e-7))
         limits = np.array(limits)
         # A support leg can absorb at most 1.5 cm between consecutive contact phases.
         sag = np.maximum.reduce([np.roll(limits, j)-.0025*abs(j) for j in range(-15, 16)])
+        if kind == "run":
+            sag += .22*np.maximum(0., np.minimum(*soles)-.002)
+        else:
+            heights=np.asarray(walking_heights)
+            sag=sum(scale*np.roll(heights,offset) for offset,scale in ((-2,.08),(-1,.23),(0,.38),(1,.23),(2,.08)))
+            height=pts[:,INDEX["Hips"],1]*self.scale-sag
+            sag+=.28*(height-height.mean())
+        self.support = self.periodic(np.stack(soles,axis=1))
         self.sag = self.periodic(sag)
 
     def periodic(self, values):
         return CubicSpline(np.r_[self.phase, 1.], np.concatenate((values, values[:1])), bc_type="periodic")
+
+    def pelvis_frame(self, sample):
+        lateral = sample[INDEX["LeftUpLeg"]]-sample[INDEX["RightUpLeg"]]
+        upright = Y
+        if self.kind == "run":
+            axis = sample[INDEX["Neck"]]-sample[INDEX["Hips"]]
+            pitch = np.clip(np.arctan2(axis[2], axis[1]), 0., .42)
+            upright = turn(X, .78*pitch) @ Y
+        return frame(lateral, upright)
+
+    def place_hand(self, p, i, at):
+        side = SIDES[i]
+        shoulder, elbow, wrist = self.rig.arms[i]
+        # A short arm and a wide coat need a different swing plane on the same take.
+        # Leave room beside the hip, while permitting the hand to cross in front.
+        sign = 1. if i==0 else -1.
+        hips = p.xyz[self.rig.hip]
+        shoulder_mid = .5*(p.xyz[self.rig.arms[0][0]]+p.xyz[self.rig.arms[1][0]])
+        palm = p.xyz[wrist]+.065*unit(p.xyz[wrist]-p.xyz[elbow])
+        centre = hips+np.clip((palm[1]-hips[1])/(shoulder_mid[1]-hips[1]),0.,1.)*(shoulder_mid-hips)
+        width = .89*abs(p.xyz[shoulder,0]-shoulder_mid[0])+.024
+        z = (palm[2]-centre[2])/(width*.86)
+        clearance = width*np.sqrt(max(0.,1.-z*z))+.024
+        extra = max(0., clearance-sign*(palm[0]-centre[0]))
+        if extra:
+            angle = min(.34,extra/max(.18,p.xyz[shoulder,1]-palm[1]))
+            p.orient(shoulder, turn(Z,sign*angle) @ p.basis[shoulder])
+        index, pinky, bind = self.palms[i]
+        forearm = unit(p.xyz[wrist]-p.xyz[elbow])
+        fingers = unit(at(side+"HandIndex1")-at(side+"Hand"))
+        axis = unit(.78*forearm+.22*fingers)
+        # The thumb points ahead as the arm hangs, then up as the forearm rises.
+        # A second landmark controls palm roll independently of wrist flexion.
+        neutral = unit(np.cross(axis, X))
+        thumb = at(side[0]+"ThumbEnd")-at(side+"Hand")
+        thumb = unit(thumb-axis*np.dot(axis,thumb))
+        roll = np.arctan2(np.dot(axis,np.cross(neutral,thumb)),np.dot(neutral,thumb))
+        across = turn(axis, .65*np.clip(roll,-.52,.52)) @ neutral
+        current = p.xyz[index]-p.xyz[pinky]
+        cross0 = unit(current-forearm*np.dot(forearm,current))
+        cross1 = unit(across-forearm*np.dot(forearm,across))
+        twist = np.arctan2(np.dot(forearm,np.cross(cross0,cross1)),np.dot(cross0,cross1))
+        p.orient(elbow, turn(forearm, .55*twist) @ p.basis[elbow])
+        p.orient(wrist, palm_frame(across, axis) @ bind)
 
     def pose(self, phase, armed):
         rig, idle = self.rig, self.rig.idle
@@ -166,7 +274,7 @@ class CapturedStride:
         sample = self.curve(phase)
         at = lambda name: sample[INDEX[name]]
         hip = rig.hip
-        pelvis = frame(at("LeftUpLeg")-at("RightUpLeg"), Y)
+        pelvis = self.pelvis_frame(sample)
         ribs = frame(at("LeftArm")-at("RightArm"), at("Neck")-at("Hips"))
         root = at("Hips") * [self.scale, self.scale, self.fore_aft]
         root[1] += self.hip_elevation-self.sag(phase)
@@ -177,8 +285,25 @@ class CapturedStride:
         change = ribs @ self.rest_torso.T
         delta = Rotation.from_matrix(change).as_rotvec()
         strength = .40 if armed else 1.
-        p.orient(rig.spine, Rotation.from_rotvec(delta*strength*.45).as_matrix() @ neutral.basis[rig.spine])
+        lumbar = .85 if self.kind == "run" else .45
+        p.orient(rig.spine, Rotation.from_rotvec(delta*strength*lumbar).as_matrix() @ neutral.basis[rig.spine])
         p.orient(rig.chest, Rotation.from_rotvec(delta*strength).as_matrix() @ neutral.basis[rig.chest])
+        # Match the actual shoulder line over the hips. Several bind poses lean
+        # backwards even when the capture skeleton stands straight.
+        axis = at("Neck")-at("Hips")
+        pitch = np.arctan2(axis[2], axis[1])
+        if self.kind == "walk":
+            carriage = {"scout":4.5, "tech":4., "fixer":2., "enforcer":5.}[rig.role]
+            pitch = np.deg2rad(carriage)+.75*(pitch-self.mean_pitch)
+        else:
+            pitch = np.clip(pitch, .12, .30)
+        pitch *= .55 if armed else 1.
+        shoulders = .5*(p.xyz[rig.arms[0][0]]+p.xyz[rig.arms[1][0]])
+        dy, dz = (p.xyz[rig.spine]-p.xyz[hip])[1:]
+        wy, wz = (shoulders-p.xyz[rig.spine])[1:]
+        sine = (dy*np.sin(pitch)-dz*np.cos(pitch))/np.hypot(wy,wz)
+        tilt = pitch-np.arctan2(wz,wy)+np.arcsin(np.clip(sine,-1.,1.))
+        p.orient(rig.spine, turn(X, tilt) @ p.basis[rig.spine])
         neck_axis = at("Head")-at("Neck")
         nod = np.clip(np.arctan2(neck_axis[2], neck_axis[1]), -.23, .35)
         p.orient(rig.head, turn(X, nod*.45) @ neutral.basis[rig.head])
@@ -186,10 +311,15 @@ class CapturedStride:
         # Retargeting can lengthen a stride relative to the performer's leg. Lower
         # the pelvis only as far as necessary for the longest supporting leg.
         excess = 0.
-        for (a, b, c), target in zip(rig.legs, goals):
+        for j, ((a, b, c), target) in enumerate(zip(rig.legs, goals)):
             reach = .996*(np.linalg.norm(p.xyz[b]-p.xyz[a])+np.linalg.norm(p.xyz[c]-p.xyz[b]))
             dx, dy, dz = p.xyz[a]-target[:3]
-            excess = max(excess, dy-np.sqrt(max(.003, reach*reach-dx*dx-dz*dz)))
+            amount = max(0.,dy-np.sqrt(max(.003, reach*reach-dx*dx-dz*dz)))
+            if self.kind=="walk":
+                lift = smooth_fraction(self.support(phase)[j]/.040)*amount
+                target[1] += lift
+                amount -= lift
+            excess = max(excess,amount)
         if excess:
             p.move(hip, -excess*Y)
         for i, side in enumerate(SIDES):
@@ -205,13 +335,7 @@ class CapturedStride:
             if armed:
                 continue
             upper, elbow, wrist = rig.arms[i]
-            arm_rotation = np.eye(3)
-            if rig.role == "scout" and self.kind == "run":
-                # Give the Scout's shorter arms a readable drive out of a vault.
-                # The forward and backward beats still come from the performer.
-                reach = at(side+"Hand")[2]-at(side+"Arm")[2]-self.wrist_centres[i]
-                arm_rotation = turn(X, -np.clip(1.4*reach, -.16, .16))
-            aim_segment(p, upper, elbow, arm_rotation @ (at(side+"ForeArm")-at(side+"Arm")))
-            aim_segment(p, elbow, wrist, arm_rotation @ (at(side+"Hand")-at(side+"ForeArm")))
-            rig.hand(p, i, arm_rotation @ (at(side+"HandIndex1")-at(side+"Hand")))
+            aim_segment(p, upper, elbow, at(side+"ForeArm")-at(side+"Arm"))
+            aim_segment(p, elbow, wrist, at(side+"Hand")-at(side+"ForeArm"))
+            self.place_hand(p, i, at)
         return p

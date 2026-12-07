@@ -159,7 +159,7 @@ func update_walker():
             var player=city.people.animations[id]
             var verb=String(player.current_animation).get_file().trim_suffix("_armed")
             var kind="walk" if verb=="stride_walk" else verb
-            var interval=player.current_animation_length*city.people.motion.SPEED.get(kind,0.)*.5
+            var interval=player.current_animation_length*city.people.motion.reference_speed(id,kind)*.5
             if interval>.10 and walk_distance >= interval:
                 walk_distance = fmod(walk_distance, interval)
                 foot = 1 - foot

@@ -2,7 +2,7 @@
 import math
 import bpy
 import numpy as np
-from mathutils import Quaternion
+from mathutils import Quaternion, Vector
 from contacts import BONNET, RAIL, sample
 from finish import linear_keys
 from surface_fit import joint, solve
@@ -74,7 +74,7 @@ def lean_to_support(arm, near, far, top, frame, gaze):
 def plant(frames, center, halfwidth, halfdepth, top):
     # Choose one point that stays within reach as the shoulder passes it. Tracking
     # the wrist alone tends to choose a later, visibly unreachable position.
-    radius = 3
+    radius = 4
     best = None
     for mid in range(radius+4, len(frames)-radius-4):
         shoulder, _, _, palm = frames[mid]
@@ -99,6 +99,22 @@ def plant(frames, center, halfwidth, halfdepth, top):
     if best is None:
         raise ValueError("No palm support within the course of this vault")
     return best[1:]
+
+
+def reach_anchor(arm, wrist_goal, frame, weight):
+    """Incline the torso until the planted wrist is within the arm's reach."""
+    pivot=joint(arm,"Spine")
+    shoulder,elbow,wrist=(joint(arm,n) for n in ("RightUpperArm","RightLowerArm","RightHand"))
+    root_to_shoulder=shoulder-pivot
+    root_to_goal=Vector(wrist_goal)-pivot
+    reach=(elbow-shoulder).length+(wrist-elbow).length-.008
+    r,d=root_to_shoulder.length,root_to_goal.length
+    if d<.001 or (root_to_goal-root_to_shoulder).length<=reach: return
+    permitted=math.acos(max(-1.,min(1.,(r*r+d*d-reach*reach)/(2.*r*d))))
+    turn=min(math.radians(24),max(0.,root_to_shoulder.angle(root_to_goal)-permitted))
+    axis=root_to_shoulder.cross(root_to_goal)
+    if turn>.001 and axis.length>.001:
+        turn_bone(arm,"Spine",Quaternion(axis.normalized(),turn*weight),frame)
 
 
 def fit_running_surface(arm, mesh, regions, base, count, report, landed, rail=False):
@@ -152,9 +168,11 @@ def fit_running_surface(arm, mesh, regions, base, count, report, landed, rail=Fa
             if lift > .0001:
                 solve(arm, [side+"UpperLeg",side+"LowerLeg",side+"Foot"], (0,0,lift), i)
         dist = abs(i-mid)
-        if dist < 8:
-            weight = min(1., (8-dist)/5)
+        if dist < 9:
+            weight = min(1., (9-dist)/5)
             weight *= weight*(3-2*weight)
+            contact = sample(mesh, regions)["rightPalm"][tip]
+            reach_anchor(arm,np.array(joint(arm,"RightHand"))+anchor-contact,i,weight)
             contact = sample(mesh, regions)["rightPalm"][tip]
             solve(arm, ["RightUpperArm","RightLowerArm","RightHand"], (anchor-contact)*weight, i)
     continuous_rotations(action)
