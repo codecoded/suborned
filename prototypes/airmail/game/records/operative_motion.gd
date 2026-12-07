@@ -63,7 +63,7 @@ func gait(people,id,at,next):
     return "run" if runners.get(id,false) else "walk"
 
 func reference_speed(id,kind):
-    if kind=="walk": return GAITS.data.walk_speed
+    if kind=="walk": return GAITS.data.operatives[int(id)].get("walk_speed",GAITS.data.walk_speed)
     if kind=="run": return GAITS.data.operatives[int(id)].run_speed
     return SPEED.get(kind,0.)
 

@@ -2,8 +2,8 @@
   "walk_speed": 1.48,
   "operatives": [
     {"role":"scout",   "walk_period":0.99, "run_speed":4.8,  "run_period":0.62, "acceleration":11.8, "entry_phase":0.055},
-    {"role":"fixer",   "walk_period":0.96, "run_speed":4.0,  "run_period":0.70, "acceleration":8.8,  "entry_phase":0.515},
+    {"role":"fixer",   "walk_speed":1.30, "walk_period":1.00, "run_speed":4.0,  "run_period":0.70, "acceleration":8.8,  "entry_phase":0.515},
     {"role":"tech",    "walk_period":1.03, "run_speed":4.15, "run_period":0.65, "acceleration":9.9,  "entry_phase":0.135},
-    {"role":"enforcer","walk_period":1.07, "run_speed":3.35, "run_period":0.76, "acceleration":6.3,  "entry_phase":0.615}
+    {"role":"enforcer","walk_period":1.03, "run_speed":3.35, "run_period":0.76, "acceleration":6.3,  "entry_phase":0.615}
   ]
 }

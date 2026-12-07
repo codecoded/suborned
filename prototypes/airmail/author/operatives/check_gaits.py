@@ -45,8 +45,11 @@ def leg_metrics(rig, poses, side, speed, seconds):
 
 def upper_body(rig, poses):
     wrist_bend, palm_roll, swing, tilt, finger_bends = [], [], [], [], []
+    head_lead = []
     for pose in poses:
-        centre = .5*(pose.xyz[rig.arms[0][0]]+pose.xyz[rig.arms[1][0]])-pose.xyz[rig.hip]
+        shoulders = .5*(pose.xyz[rig.arms[0][0]]+pose.xyz[rig.arms[1][0]])
+        head_lead.append(pose.xyz[rig.head,2]-shoulders[2])
+        centre = shoulders-pose.xyz[rig.hip]
         tilt.append(np.degrees(np.arctan2(centre[2],centre[1])))
     for side, (shoulder, elbow, wrist) in zip(("Left","Right"),rig.arms):
         joints = rig.asset.names
@@ -68,7 +71,9 @@ def upper_body(rig, poses):
             finger_bends.append(np.degrees(np.arccos(np.clip(flex,-1.,1.))))
             hand_z.append(pose.xyz[wrist,2]-pose.xyz[shoulder,2])
         swing.append(np.ptp(hand_z))
-    return dict(trunk_pitch_deg=round(np.mean(tilt),1), wrist_bend_deg=round(max(wrist_bend),1),
+    return dict(trunk_pitch_deg=round(np.mean(tilt),1), head_lead_cm=round(100.*max(head_lead),1),
+                head_rise_cm=round(100.*np.ptp([p.xyz[rig.head,1] for p in poses]),1),
+                wrist_bend_deg=round(max(wrist_bend),1),
                 palm_roll_deg=round(max(palm_roll),1), hand_swing_cm=round(100.*min(swing),1),
                 finger_flex_deg=round(np.median(finger_bends),1))
 
@@ -131,6 +136,11 @@ def inspect(role):
                       or (kind=="run" and .04<flight<.60 and bend>68.)))
         if kind=="walk" or role in ("fixer","tech"):
             valid = valid and separation>.065 and contact_slip<.045 and knee_min>6.
+        if kind=="walk" and role in ("fixer","enforcer"):
+            reach = max(p.xyz[ankle,2]-p.xyz[thigh,2] for p in poses for thigh,_,ankle in rig.legs)
+            values["leading_ankle_cm"] = round(100*reach,1)
+            limit = .35 if role=="fixer" else .41
+            valid = valid and reach<limit and values["head_lead_cm"]<7. and values["head_rise_cm"]<5.5 and supported_knee<27.
         if not valid:
             raise ValueError(f"{role} {kind}: {values}")
     return results

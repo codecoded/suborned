@@ -21,6 +21,35 @@ func check_boot_tracks(t,id,clip):
         narrowest=minf(narrowest,(skeleton.global_basis*feet).dot(across))
     t.expect(narrowest>.06,"%s %s keeps left and right boots on separate tracks"%[t.g.L.CREW[int(id)],clip])
 
+func check_street_walk(t,id):
+    var people=t.g.people
+    var actor=people.nodes[id]
+    var rig=people.motion.feet[id].get_skeleton()
+    var head=rig.find_bone("Head")
+    var arm_name="UpperArm" if rig.find_bone("LeftUpperArm")>=0 else "Arm"
+    var shoulders=[rig.find_bone("Left"+arm_name),rig.find_bone("Right"+arm_name)]
+    var start=Vector2(-38,-26)
+    people.layers[id]=1
+    actor.position=people.place(start,1)
+    t.expect(people.walk(id,start+Vector2(4,0),1),"Short gallery order can be walked")
+    var player=people.animations[id]
+    var greatest_lead=-INF
+    var heights=PackedFloat32Array()
+    for i in 105:
+        people.move_actors(1./60.,t.g)
+        player.advance(1./60.)
+        if i<32: continue  # Allow the turn, acceleration and idle blend to finish.
+        var skull=rig.get_bone_global_pose(head).origin
+        var centre=(rig.get_bone_global_pose(shoulders[0]).origin+rig.get_bone_global_pose(shoulders[1]).origin)*.5
+        greatest_lead=maxf(greatest_lead,(rig.global_basis*(skull-centre)).dot(actor.global_basis.z.normalized()))
+        heights.append((rig.global_transform*skull).y)
+    var role=t.g.L.CREW[int(id)]
+    t.expect(playing(t.g,id)=="stride_walk" and people.point(actor).distance_to(start)>1.8,"%s walks on a short order"%role)
+    t.expect(greatest_lead>0. and greatest_lead<.07,"%s carries the head above the shoulders"%role)
+    heights.sort()
+    t.expect(heights[-1]-heights[0]<.055,"%s keeps the head steady through a complete walking stride"%role)
+    t.reset()
+
 func run_together(t):
     var people=t.g.people
     var finishes={}
@@ -65,6 +94,7 @@ func run(t):
         if id in ["1","2"]: check_boot_tracks(t,id,"run")
     t.expect(durations.size()==4,"Four individual run cadences survive Godot import")
     t.reset()
+    for walker in ["1","3"]: check_street_walk(t,walker)
     run_together(t)
     var id="0"
     people.nodes[id].position=people.place(Vector2(0,1.38))

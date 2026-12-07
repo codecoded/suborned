@@ -4,6 +4,7 @@ from scipy.optimize import brentq
 
 from capture_cycle import INDEX, SIDES
 from motion_rig import AXES, turn
+from street_walk import Footfall
 
 X, Y, Z = AXES
 
@@ -49,10 +50,11 @@ class Shoe:
         f, t = (sample[:,INDEX[prefix+n]] for n in ("Foot","ToeBase"))
         ray = t-f
         strike = np.argmax(f[:,2]-sample[:,0,2])
+        self.walk = Footfall(rig.role,phase,strike) if kind=="walk" and rig.role in ("fixer","enforcer") else None
         # Index from forward reach. Heel strike is slightly later during a run.
         timing = (phase-phase[strike]+.20)%1.-.20
         run = kind=="run"
-        on, off = (.075,.345) if run else (0.,.62)
+        on, off = (.075,.345) if run else (0.,self.walk.stance if self.walk else .62)
         self.support = smooth((timing-on+.06)/.085)*smooth((off+.045-timing)/.095)
         self.hold = smooth((timing-on+.16)/.10)*smooth((off+.105-timing)/.085)
         flight = ((phase-phase[strike]-off)%1.)/(1.+on-off)
@@ -67,6 +69,9 @@ class Shoe:
             pitch = np.where(pitch<0.,.52*pitch,.72*pitch)
         # Prevent a folded ankle from turning the shoe upside down in flight.
         pitch = np.clip(pitch,-.48,1.31)
+        if self.walk:
+            pitch = self.walk.pitch
+            self.clearance = self.walk.clearance
         yaw = np.median(np.arctan2(ray[midstance,0],ray[midstance,2]))
         self.yaw = float(np.clip(yaw,-.14,.14))
         toe_limit = .30 if rig.role=="fixer" else .62
@@ -80,6 +85,10 @@ class Shoe:
             points.append(rolled @ (turn(Y,self.yaw) @ turn(X,tilt)).T)
         points = np.array(points)
         self.floor = .002-points[:,:,1].min(axis=1)
+        self.hinge_axis = turn(Y,self.yaw) @ X
+        if self.walk:
+            self.rolled = self.walk.roll(points)
+            return
         origin = on+(off-on)*.5
         centre = int(np.argmin(abs(timing-origin)))
         count = len(phase)
@@ -92,7 +101,6 @@ class Shoe:
             delta = np.average(points[after]-points[before],weights=bearing,axis=0)
             self.rolled[after] = self.rolled[before]-delta
         self.rolled -= self.rolled[centre]
-        self.hinge_axis = turn(Y,self.yaw) @ X
 
 
 class GroundStride:
@@ -118,10 +126,13 @@ class GroundStride:
             hip = np.array([take.pelvis_frame(s) @ take.rest_hip.T @ hip_offset for s in sample])
             anchors.append(hip)
             track = c*nav
-            roll = shoe.rolled.copy()
-            roll[:,2] -= take.travel*shoe.roll_phase
-            offset = np.average(track-roll,axis=0,weights=shoe.support**2)
-            track += shoe.hold[:,None]*(roll+offset-track)
+            if shoe.walk:
+                shoe.walk.fit_track(track,shoe.rolled,root+hip,length.sum(),take.travel)
+            else:
+                roll = shoe.rolled.copy()
+                roll[:,2] -= take.travel*shoe.roll_phase
+                offset = np.average(track-roll,axis=0,weights=shoe.support**2)
+                track += shoe.hold[:,None]*(roll+offset-track)
             tracks.append(track)
         # Fit to tread widths, independent of the capture subject's hip sockets.
         # Copying the hip-width difference into ankle positions can cross both legs.
@@ -138,9 +149,10 @@ class GroundStride:
             flex = np.arccos(np.clip((upper*lower).sum(1),-1.,1.))
             # Maintain a soft knee at full extension, including the instant both
             # boots exchange the body's weight. Keep each take's loading response.
-            if rig.role=="enforcer":
-                # The heavy coat hides his knees. Let him stand tall over the supporting boot.
-                flex *= .80
+            if shoe.walk:
+                # A planted leg supports the body. Let the shin straighten as
+                # the hips pass above the boot, before the rear heel rises.
+                flex *= .57 if rig.role=="fixer" else .62
             flex = np.sqrt(flex*flex+np.deg2rad(9.)**2)
             a,b = lengths[i]
             span2 = a*a+b*b+2*a*b*np.cos(flex)
@@ -175,12 +187,23 @@ class GroundStride:
             target = tracks[i].copy()
             # Retain a clearance under the swing toe until just before the heel
             # arrives. The support ankle is measured from this model's own sole.
-            target[:,1] = shoe.floor+np.maximum(shoe.clearance,(1.-shoe.support)*np.maximum(swing_height-shoe.floor,0.))
+            lift = shoe.clearance if shoe.walk else np.maximum(shoe.clearance,(1.-shoe.support)*np.maximum(swing_height-shoe.floor,0.))
+            target[:,1] = shoe.floor+lift
             # A longer front step must not snap into a straight leg at heel strike.
             dx,dz = (target-hip)[:,[0,2]].T
             a,b = lengths[i]
             cap2 = a*a+b*b+2*a*b*np.cos(np.deg2rad(9.))
             target[:,1] = np.maximum(target[:,1],hip[:,1]-np.sqrt(np.maximum(.01,cap2-dx*dx-dz*dz)))
+            if shoe.walk:
+                # Start folding the unloaded knee as soon as the heel leaves.
+                # Matching just the height of the sole can leave a straight leg
+                # trailing behind for several frames, followed by a sudden tuck.
+                t = shoe.walk.time
+                airborne = smooth((t-shoe.walk.stance)/.12)*smooth((1.-t)/.12)
+                bend = .82*np.arccos(np.clip((upper*lower).sum(1),-1.,1.))
+                folded = a*a+b*b+2*a*b*np.cos(bend)
+                ankle = hip[:,1]-np.sqrt(np.maximum(.01,folded-dx*dx-dz*dz))
+                target[:,1] += airborne*np.maximum(0.,ankle-target[:,1])
             self.reach2.append(cap2)
             # An extended leg has an ill-defined bend axis. Carry the knee's
             # outboard direction through that instant, with no reversal on landing.

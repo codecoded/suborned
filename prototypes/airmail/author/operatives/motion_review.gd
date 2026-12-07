@@ -150,7 +150,8 @@ func show_time(time):
         v.flat.visible=not v.steps.visible
         v.leaf.visible=shot==4
         v.leaf.position=Vector3(-1.55*smoothstep(.58,1.0,time),0,.53)
-        var speed=[GAITS.data.walk_speed,GAITS.data.operatives[i].run_speed,1.33,-1.42,0.,0.,0.][shot]
+        var gait=GAITS.data.operatives[i]
+        var speed=[gait.get("walk_speed",GAITS.data.walk_speed),gait.run_speed,1.33,-1.42,0.,0.,0.][shot]
         v.flat.position.z=-fposmod(speed*time,1.6)
         var dist=fposmod(speed*time,.72)
         v.steps.position=Vector3(0,-dist/3.,-dist)

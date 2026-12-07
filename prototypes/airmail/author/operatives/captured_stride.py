@@ -9,6 +9,7 @@ from scipy.spatial.transform import Rotation
 from capture_cycle import INDEX, SIDES
 from ground_stride import GroundStride
 from motion_rig import AXES, align, turn, unit
+from street_walk import carry_torso
 
 X, Y, Z = AXES
 CONFIG = json.loads((Path(__file__).resolve().parents[2]/"game/records/cell_gaits.json").read_text())
@@ -17,7 +18,7 @@ PERIOD = {role: {"walk": v["walk_period"], "run": v["run_period"]} for role, v i
 
 
 def stride_speed(role, kind):
-    return GAITS[role]["run_speed"] if kind == "run" else CONFIG["walk_speed"]
+    return GAITS[role]["run_speed"] if kind == "run" else GAITS[role].get("walk_speed",CONFIG["walk_speed"])
 
 
 def frame(lateral, upright):
@@ -101,6 +102,7 @@ class CapturedStride:
         self.rest_hip = frame(idle.xyz[rig.legs[0][0]]-idle.xyz[rig.legs[1][0]], Y)
         axis = pts[:,INDEX["Neck"]] - pts[:,INDEX["Hips"]]
         self.mean_pitch = np.arctan2(axis[:,2],axis[:,1]).mean()
+        self.street_walk = kind=="walk" and rig.role in ("fixer","enforcer")
         self.arm_arcs = []
         self.ground = None
         if kind=="walk" or rig.role in ("fixer","tech"):
@@ -113,6 +115,10 @@ class CapturedStride:
                 lever = max(.26,idle.xyz[shoulder,1]-idle.xyz[wrist,1])
                 gain = max(0.,span/np.ptp(arc)-1.)
                 correction = -(arc-.5*(arc.min()+arc.max()))*gain/lever
+                if self.street_walk:
+                    # Both captures carry the hands ahead of the hip. For an
+                    # unarmed walk the arms can swing past the coat on the way back.
+                    correction += .095
                 self.arm_arcs.append(self.periodic(np.clip(correction,-.27,.30)))
             self.ground = GroundStride(self,pts)
             return
@@ -281,21 +287,13 @@ class CapturedStride:
         # backwards even when the capture skeleton stands straight.
         axis = at("Neck")-at("Hips")
         pitch = np.arctan2(axis[2], axis[1])
-        if self.kind == "walk":
-            carriage = {"scout":4.5, "tech":4., "fixer":2., "enforcer":5.}[rig.role]
-            pitch = np.deg2rad(carriage)+.75*(pitch-self.mean_pitch)
+        if self.street_walk:
+            carry_torso(rig,p,pitch,self.mean_pitch,armed)
         else:
-            pitch = np.clip(pitch, .12, .30)
-        pitch *= .55 if armed else 1.
-        shoulders = .5*(p.xyz[rig.arms[0][0]]+p.xyz[rig.arms[1][0]])
-        dy, dz = (p.xyz[rig.spine]-p.xyz[hip])[1:]
-        wy, wz = (shoulders-p.xyz[rig.spine])[1:]
-        sine = (dy*np.sin(pitch)-dz*np.cos(pitch))/np.hypot(wy,wz)
-        tilt = pitch-np.arctan2(wz,wy)+np.arcsin(np.clip(sine,-1.,1.))
-        p.orient(rig.spine, turn(X, tilt) @ p.basis[rig.spine])
+            self.fit_shoulder_line(p,armed,pitch)
         neck_axis = at("Head")-at("Neck")
         nod = np.clip(np.arctan2(neck_axis[2], neck_axis[1]), -.23, .35)
-        p.orient(rig.head, turn(X, nod*.45) @ neutral.basis[rig.head])
+        p.orient(rig.head, turn(X, nod*(.16 if self.street_walk else .45)) @ neutral.basis[rig.head])
         if self.ground:
             self.ground.place(p,phase)
         else:
@@ -313,6 +311,21 @@ class CapturedStride:
             aim_segment(p, elbow, wrist, lower_ray)
             self.place_hand(p, i, at)
         return p
+
+    def fit_shoulder_line(self,p,armed,pitch):
+        rig, hip = self.rig, self.rig.hip
+        if self.kind == "walk":
+            carriage = {"scout":4.5, "tech":4., "fixer":2., "enforcer":5.}[rig.role]
+            pitch = np.deg2rad(carriage)+.75*(pitch-self.mean_pitch)
+        else:
+            pitch = np.clip(pitch, .12, .30)
+        pitch *= .55 if armed else 1.
+        shoulders = .5*(p.xyz[rig.arms[0][0]]+p.xyz[rig.arms[1][0]])
+        dy, dz = (p.xyz[rig.spine]-p.xyz[hip])[1:]
+        wy, wz = (shoulders-p.xyz[rig.spine])[1:]
+        sine = (dy*np.sin(pitch)-dz*np.cos(pitch))/np.hypot(wy,wz)
+        tilt = pitch-np.arctan2(wz,wy)+np.arcsin(np.clip(sine,-1.,1.))
+        p.orient(rig.spine, turn(X, tilt) @ p.basis[rig.spine])
 
     def place_running_legs(self,p,phase,at):
         rig, idle = self.rig, self.rig.idle
