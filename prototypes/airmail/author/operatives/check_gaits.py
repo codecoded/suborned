@@ -78,6 +78,21 @@ def upper_body(rig, poses):
                 finger_flex_deg=round(np.median(finger_bends),1))
 
 
+def heel_tracks(rig, poses):
+    boots = [np.array([shoe.vertices(p) for p in poses]) for shoe in rig.shoes]
+    left, right = boots
+    # Test the whole boot when the toe of either shoe is alongside the other.
+    # Runway heel prints can be closer together when one boot is far ahead.
+    overlap = ((left[:,:,2].min(1)<=right[:,:,2].max(1)) &
+               (right[:,:,2].min(1)<=left[:,:,2].max(1)))
+    clearance = (left[:,:,0].min(1)-right[:,:,0].max(1))[overlap].min()
+    prints = []
+    for boot in boots:
+        heel = boot[:,:,2] < boot[:,:,2].min(1)[:,None]+.25*np.ptp(boot[:,:,2],axis=1)[:,None]
+        prints.append(np.median(boot[:,:,0][heel & (boot[:,:,1]<.012)]))
+    return prints[0]-prints[1], clearance
+
+
 def inspect(role):
     asset = Asset(ROOT/(role+".glb"), authoring=False)
     rig = Rig(asset, role)
@@ -135,7 +150,24 @@ def inspect(role):
                  and ((kind=="walk" and flight<.025 and bend>42. and supported_knee<34. and np.ptp(crown)<.095)
                       or (kind=="run" and .04<flight<.60 and bend>68.)))
         if kind=="walk" or role in ("fixer","tech"):
-            valid = valid and separation>.065 and contact_slip<.045 and knee_min>6.
+            if kind=="walk" and role=="fixer":
+                print_width, passing_gap = heel_tracks(rig,poses)
+                values.update(heel_print_width_cm=round(100*print_width,1),passing_gap_cm=round(100*passing_gap,1))
+                valid = valid and .02<print_width<.075 and passing_gap>.004 and separation>0.
+            else:
+                valid = valid and separation>.065
+            valid = valid and contact_slip<.045 and knee_min>6.
+        if kind=="walk":
+            left, right = (arm[0] for arm in rig.arms)
+            line = np.array([p.xyz[left]-p.xyz[right] for p in poses])
+            turn = np.degrees(np.arctan2(line[:,2],line[:,0]))
+            feet = [p.xyz[rig.legs[0][-1],2]-p.xyz[rig.legs[1][-1],2] for p in poses]
+            timing = np.corrcoef(turn,feet)[0,1]
+            values.update(shoulder_turn_deg=round(np.ptp(turn),1),shoulder_foot_correlation=round(timing,2))
+            valid = valid and (16. if role=="fixer" else 9.)<np.ptp(turn)<25. and timing<-.70
+            if role=="fixer":
+                hip_sway, head_sway = np.ptp([p.xyz[[rig.hip,rig.head],0] for p in poses],axis=0)
+                valid = valid and .045<hip_sway<.08 and head_sway<.82*hip_sway
         if kind=="walk" and role in ("fixer","enforcer"):
             reach = max(p.xyz[ankle,2]-p.xyz[thigh,2] for p in poses for thigh,_,ankle in rig.legs)
             values["leading_ankle_cm"] = round(100*reach,1)

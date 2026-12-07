@@ -44,7 +44,8 @@ class Shoe:
         offsets = rig.feet[side]-idle.xyz[self.ankle]
         self.flat = support_plane(offsets)
         neutral = offsets @ self.flat.T
-        self.width = np.ptp(neutral[neutral[:,1]<np.quantile(neutral[:,1],.36),0])
+        tread = neutral[neutral[:,1]<np.quantile(neutral[:,1],.36)]
+        self.width = np.ptp(tread[:,0])
         pivot = self.flat @ (idle.xyz[self.toe]-idle.xyz[self.ankle])
         toe_weight = np.asarray(rig.shoes[side].toe_weights)[:,None]
         f, t = (sample[:,INDEX[prefix+n]] for n in ("Foot","ToeBase"))
@@ -88,6 +89,9 @@ class Shoe:
         self.hinge_axis = turn(Y,self.yaw) @ X
         if self.walk:
             self.rolled = self.walk.roll(points)
+            heel = points[self.walk.strike]
+            heel = heel[heel[:,2]<heel[:,2].min()+.25*np.ptp(heel[:,2])]
+            self.heel_centre = np.median(heel[heel[:,1]<heel[:,1].min()+.022,0])
             return
         origin = on+(off-on)*.5
         centre = int(np.argmin(abs(timing-origin)))
@@ -112,6 +116,10 @@ class GroundStride:
         tracks, free_height, directions, lengths, anchors = [], [], [], [], []
         nav = np.array([take.scale,take.scale,take.fore_aft])
         root = sample[:,INDEX["Hips"]]*nav
+        narrow_heels = kind=="walk" and rig.role=="fixer"
+        if narrow_heels:
+            # Shift the weight over the standing heel, peaking as the free foot passes.
+            root[:,0] = .25*(root[:,0]-root[:,0].mean())+.026*np.sin(take.carriage.beat(phase)-.12)
         for i, side in enumerate(SIDES):
             shoe = self.shoes[i]
             thigh,knee,ankle = rig.legs[i]
@@ -123,11 +131,13 @@ class GroundStride:
             # The unconstrained swing follows the captured thigh and shin angles.
             free_height.append(length[0]*upper[:,1]+length[1]*lower[:,1])
             hip_offset = idle.xyz[thigh]-idle.xyz[rig.hip]
-            hip = np.array([take.pelvis_frame(s) @ take.rest_hip.T @ hip_offset for s in sample])
+            hip = np.array([take.pelvis_frame(s,q) @ take.rest_hip.T @ hip_offset for s,q in zip(sample,phase)])
             anchors.append(hip)
             track = c*nav
             if shoe.walk:
                 shoe.walk.fit_track(track,shoe.rolled,root+hip,length.sum(),take.travel)
+                if narrow_heels:
+                    track[:,0] = shoe.walk.heel_lane(1. if i==0 else -1.,shoe.width,shoe.heel_centre,shoe.rolled)
             else:
                 roll = shoe.rolled.copy()
                 roll[:,2] -= take.travel*shoe.roll_phase
@@ -136,12 +146,13 @@ class GroundStride:
             tracks.append(track)
         # Fit to tread widths, independent of the capture subject's hip sockets.
         # Copying the hip-width difference into ankle positions can cross both legs.
-        sep = tracks[0][:,0]-tracks[1][:,0]
-        clearance = sum(s.width for s in self.shoes)*.5 + (.032 if rig.role=="enforcer" else .014)
-        widen = max(0.,clearance-sep.min())
-        centre = .5*(tracks[0][:,0]+tracks[1][:,0]).mean()
-        for sign,track in zip((1.,-1.),tracks):
-            track[:,0] += sign*.5*widen-centre
+        if not narrow_heels:
+            sep = tracks[0][:,0]-tracks[1][:,0]
+            clearance = sum(s.width for s in self.shoes)*.5 + (.032 if rig.role=="enforcer" else .014)
+            widen = max(0.,clearance-sep.min())
+            centre = .5*(tracks[0][:,0]+tracks[1][:,0]).mean()
+            for sign,track in zip((1.,-1.),tracks):
+                track[:,0] += sign*.5*widen-centre
         weights = np.array([s.support for s in self.shoes])**2
         heights = []
         for i,shoe in enumerate(self.shoes):

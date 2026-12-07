@@ -11,15 +11,23 @@ func check_boot_tracks(t,id,clip):
     # All four models face actor +Z. Tech's bind pelvis is already turned,
     # so measure perpendicular to travel in metres on the gallery.
     var across=people.nodes[id].global_basis.x.normalized()
+    var forward=people.nodes[id].global_basis.z.normalized()
     var player=people.animations[id]
     player.play(people.clips[id][clip],0.)
     var narrowest=INF
+    var passing=INF
     for i in 32:
         player.seek(player.current_animation_length*i/32.,true)
         var feet=skeleton.get_bone_global_pose(left).origin-skeleton.get_bone_global_pose(right).origin
         # Imported armatures can carry their metre scale above the skeleton.
-        narrowest=minf(narrowest,(skeleton.global_basis*feet).dot(across))
-    t.expect(narrowest>.06,"%s %s keeps left and right boots on separate tracks"%[t.g.L.CREW[int(id)],clip])
+        var span=skeleton.global_basis*feet
+        narrowest=minf(narrowest,span.dot(across))
+        if absf(span.dot(forward))<.13: passing=minf(passing,span.dot(across))
+    if id=="1" and clip=="stride_walk":
+        t.expect(narrowest>0. and narrowest<.06 and passing>.075 and passing<INF,
+            "Fixer plants her heels on a narrow line and makes room for the passing boot")
+    else:
+        t.expect(narrowest>.06,"%s %s keeps left and right boots on separate tracks"%[t.g.L.CREW[int(id)],clip])
 
 func check_street_walk(t,id):
     var people=t.g.people
@@ -35,12 +43,17 @@ func check_street_walk(t,id):
     var player=people.animations[id]
     var greatest_lead=-INF
     var heights=PackedFloat32Array()
+    var angles=PackedFloat32Array()
     for i in 105:
         people.move_actors(1./60.,t.g)
         player.advance(1./60.)
         if i<32: continue  # Allow the turn, acceleration and idle blend to finish.
         var skull=rig.get_bone_global_pose(head).origin
-        var centre=(rig.get_bone_global_pose(shoulders[0]).origin+rig.get_bone_global_pose(shoulders[1]).origin)*.5
+        var left=rig.get_bone_global_pose(shoulders[0]).origin
+        var right=rig.get_bone_global_pose(shoulders[1]).origin
+        var centre=(left+right)*.5
+        var shoulder_line=actor.global_basis.inverse()*rig.global_basis*(left-right)
+        angles.append(rad_to_deg(atan2(shoulder_line.z,shoulder_line.x)))
         greatest_lead=maxf(greatest_lead,(rig.global_basis*(skull-centre)).dot(actor.global_basis.z.normalized()))
         heights.append((rig.global_transform*skull).y)
     var role=t.g.L.CREW[int(id)]
@@ -48,6 +61,8 @@ func check_street_walk(t,id):
     t.expect(greatest_lead>0. and greatest_lead<.07,"%s carries the head above the shoulders"%role)
     heights.sort()
     t.expect(heights[-1]-heights[0]<.055,"%s keeps the head steady through a complete walking stride"%role)
+    angles.sort()
+    t.expect(angles[-1]-angles[0]>(16. if id=="1" else 9.),"%s turns the shoulders through the walking stride"%role)
     t.reset()
 
 func run_together(t):

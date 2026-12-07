@@ -9,7 +9,7 @@ from scipy.spatial.transform import Rotation
 from capture_cycle import INDEX, SIDES
 from ground_stride import GroundStride
 from motion_rig import AXES, align, turn, unit
-from street_walk import carry_torso
+from street_walk import WalkCarriage, carry_torso
 
 X, Y, Z = AXES
 CONFIG = json.loads((Path(__file__).resolve().parents[2]/"game/records/cell_gaits.json").read_text())
@@ -103,6 +103,7 @@ class CapturedStride:
         axis = pts[:,INDEX["Neck"]] - pts[:,INDEX["Hips"]]
         self.mean_pitch = np.arctan2(axis[:,2],axis[:,1]).mean()
         self.street_walk = kind=="walk" and rig.role in ("fixer","enforcer")
+        self.carriage = WalkCarriage(rig,self.phase,pts) if kind=="walk" and rig.role in ("fixer","enforcer","tech") else None
         self.arm_arcs = []
         self.ground = None
         if kind=="walk" or rig.role in ("fixer","tech"):
@@ -195,7 +196,7 @@ class CapturedStride:
         limits = []
         for n, q in enumerate(self.phase):
             step = pts[n]
-            rotation = self.pelvis_frame(step) @ self.rest_hip.T
+            rotation = self.pelvis_frame(step,q) @ self.rest_hip.T
             root = step[0] * [self.scale, self.scale, self.fore_aft] + self.hip_elevation*Y
             excess = 0.
             for j, (a, b, c) in enumerate(rig.legs):
@@ -215,8 +216,10 @@ class CapturedStride:
     def periodic(self, values):
         return CubicSpline(np.r_[self.phase, 1.], np.concatenate((values, values[:1])), bc_type="periodic")
 
-    def pelvis_frame(self, sample):
+    def pelvis_frame(self, sample, phase):
         lateral = sample[INDEX["LeftUpLeg"]]-sample[INDEX["RightUpLeg"]]
+        if self.kind=="walk" and self.rig.role=="fixer":
+            lateral = self.carriage.fixer_pelvis(lateral,phase)
         upright = Y
         if self.kind == "run":
             axis = sample[INDEX["Neck"]]-sample[INDEX["Hips"]]
@@ -266,7 +269,7 @@ class CapturedStride:
         sample = self.curve(phase)
         at = lambda name: sample[INDEX[name]]
         hip = rig.hip
-        pelvis = self.pelvis_frame(sample)
+        pelvis = self.pelvis_frame(sample,phase)
         ribs = frame(at("LeftArm")-at("RightArm"), at("Neck")-at("Hips"))
         if self.ground:
             root = self.ground.root(phase)
@@ -291,6 +294,8 @@ class CapturedStride:
             carry_torso(rig,p,pitch,self.mean_pitch,armed)
         else:
             self.fit_shoulder_line(p,armed,pitch)
+        if self.carriage:
+            self.carriage.shoulders(rig,p,phase,armed)
         neck_axis = at("Head")-at("Neck")
         nod = np.clip(np.arctan2(neck_axis[2], neck_axis[1]), -.23, .35)
         p.orient(rig.head, turn(X, nod*(.16 if self.street_walk else .45)) @ neutral.basis[rig.head])
