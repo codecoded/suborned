@@ -3,6 +3,7 @@ import numpy as np
 
 from captured_stride import PERIOD, stride_speed
 from cell_motion import ROOT
+from check_footwork import check_fixer_heels, check_stride, shoe_motion
 from motion_rig import AXES, Asset, unit
 from stride import Rig
 
@@ -68,7 +69,8 @@ def leg_metrics(rig, poses, side, speed, seconds):
     duration = len(poses)//8
     slip = min((np.linalg.norm(np.ptp(world[i:i+duration], axis=0)) for i in range(len(poses))
                 if low[i:i+duration].max()<.017), default=np.inf)
-    return sole, max(bend), slip, np.median(np.array(bend)[sole<.012]), contact_slip, min(bend), np.asarray(bend)
+    return (sole, max(bend), slip, np.median(np.array(bend)[sole<.012]), contact_slip, min(bend),
+            np.asarray(bend), shoe_motion(rig,side,poses,vertices))
 
 
 def upper_body(rig, poses):
@@ -172,6 +174,8 @@ def inspect(role):
     if role == "fixer":
         check_fixer_trousers(asset)
     rig = Rig(asset, role)
+    if role=="fixer":
+        check_fixer_heels(rig)
     results = {}
     for kind, clip in (("walk", "stride_walk"), ("run", "run")):
         seconds = max(times[-1] for times, _ in asset.tracks(clip).values())
@@ -181,6 +185,7 @@ def inspect(role):
         end = asset.pose(clip, seconds)
         seam = np.max(np.linalg.norm(poses[0].xyz-end.xyz, axis=1))
         legs = [leg_metrics(rig, poses, i, stride_speed(role, kind), seconds) for i in (0, 1)]
+        check_stride(role,kind,[leg[7] for leg in legs])
         soles = np.stack([leg[0] for leg in legs])
         flight = np.mean(soles.min(axis=0)>.016)
         bend = min(leg[1] for leg in legs)
@@ -198,6 +203,12 @@ def inspect(role):
             grip_error=max(grip_error,np.linalg.norm(armed.basis[right].T @ (armed.xyz[left]-armed.xyz[right])-grip))
             for chain in rig.legs:
                 armed_error = max(armed_error, np.linalg.norm(armed.xyz[list(chain)]-poses[j].xyz[list(chain)], axis=1).max())
+            for side,chain in zip(("Left","Right"),rig.legs):
+                toe = asset.names.get(side+"Toes",asset.names.get(side+"ToeBase"))
+                for joint in (chain[-1],toe):
+                    turn_error = armed.basis[joint] @ poses[j].basis[joint].T
+                    angle = np.arccos(np.clip(.5*(np.trace(turn_error)-1.),-1.,1.))
+                    assert angle<np.deg2rad(3.), (role,clip,side,"equipped shoe twist",np.rad2deg(angle))
         crown = [p.xyz[rig.hip, 1] for p in poses]
         # Catch a knee flipping near extension, including across the loop boundary.
         knee_peaks = []
@@ -224,7 +235,7 @@ def inspect(role):
                  and 0.<values["trunk_pitch_deg"]<23. and values["wrist_bend_deg"]<19.
                  and values["palm_roll_deg"]<26. and values["hand_swing_cm"]>22. and 16.<values["finger_flex_deg"]<62.
                  and ((kind=="walk" and flight<.025 and bend>42. and supported_knee<34. and np.ptp(crown)<.095)
-                      or (kind=="run" and .04<flight<.60 and bend>68.)))
+                      or (kind=="run" and .04<flight<.60 and bend>68. and np.ptp(crown)<.14)))
         if kind=="walk" or role in ("fixer","tech"):
             if kind=="walk" and role=="fixer":
                 print_width, passing_gap = heel_tracks(rig,poses)

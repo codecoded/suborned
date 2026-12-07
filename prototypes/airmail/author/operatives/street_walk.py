@@ -55,7 +55,7 @@ def rolling_contact(points, time, progress):
 
 
 class Footfall:
-    def __init__(self, phase, strike):
+    def __init__(self, phase, strike, role):
         self.time = (phase-phase[strike]) % 1.
         self.stance = .565
         swing = np.clip((self.time-self.stance)/(1.-self.stance), 0., 1.)
@@ -65,13 +65,18 @@ class Footfall:
         toe_up = np.clip(swing/.12, 0., 1.)
         heel_down = np.clip((1.-swing)/.12, 0., 1.)
         free = toe_up**2*(3.-2.*toe_up)*heel_down**2*(3.-2.*heel_down)
-        self.clearance = .021*free + .050*np.sin(np.pi*swing)**1.5
-        self.forward_reach = .36   # fraction of leg length at contact
+        arch = {"enforcer": .050, "scout": .041, "tech": .035}[role]
+        self.clearance = .021*free + arch*np.sin(np.pi*swing)**1.5
+        self.forward_reach = {"enforcer": .36, "scout": .33, "tech": .30}[role]
         self.strike = strike
         # The fitted boot carries the middle of the step on its sole. Release
         # pressure over the ball, then return the heel to the next print.
         times = [0., .085, .29, .45, self.stance, .65, .75, .84, .95, 1.]
-        angles = [-11., 0., 0., 16., 45., 59., 39., 8., -11., -11.]
+        angles = {
+            "enforcer": [-11., 0., 0., 16., 45., 59., 39., 8., -11., -11.],
+            "scout": [-7., 0., 0., 13., 38., 43., 20., 3., -7., -7.],
+            "tech": [-6., 0., 0., 11., 32., 39., 17., 2., -6., -6.],
+        }[role]
         self.pitch = np.deg2rad(PchipInterpolator(times, angles)(self.time))
 
     def fit_track(self, track, roll, hips, leg_length, travel):

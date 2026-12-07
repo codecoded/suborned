@@ -1,0 +1,67 @@
+"""Measure the shoe that the player sees, including the heel block and toe box."""
+import numpy as np
+
+
+def contact_patches(vertices):
+    z = vertices[:,2]
+    rear = z<np.quantile(z,.25)
+    fore = z>np.quantile(z,.78)
+    return [end & (vertices[:,1]<vertices[end,1].min()+.017) for end in (rear,fore)]
+
+
+def shoe_motion(rig, side, poses, vertices):
+    thigh,knee,ankle = rig.legs[side]
+    bind = rig.asset.pose(None)
+    heel,ball = contact_patches(rig.shoes[side].vertices(bind))
+    sole = vertices[:,ball].mean(1)-vertices[:,heel].mean(1)
+    shin = np.array([p.xyz[knee]-p.xyz[ankle] for p in poses])
+    cosine = (shin*sole).sum(1)/(np.linalg.norm(sole,axis=1)*np.linalg.norm(shin,axis=1))
+    return dict(angle=np.rad2deg(np.arccos(np.clip(cosine,-1.,1.))),
+                outsole=vertices[:,:,1].min(1),
+                knee=np.array([p.xyz[knee] for p in poses]),
+                pitch=np.rad2deg(np.arctan2(sole[:,1],np.linalg.norm(sole[:,[0,2]],axis=1))),
+                reach=np.array([p.xyz[ankle,2]-p.xyz[thigh,2] for p in poses]),
+                extension=np.array([p.xyz[ankle,2]-p.xyz[knee,2] for p in poses]))
+
+
+def check_stride(role, kind, feet):
+    if kind=="run":
+        half = len(feet[0]["angle"])//2
+        def mismatch(key):
+            return np.abs(feet[0][key]-np.roll(feet[1][key],half)).max()
+        angle = min(f["angle"][f["outsole"]>.10].min() for f in feet)
+        assert angle>65., (role,"folded running ankle",angle)
+        assert mismatch("angle")<9., (role,"uneven ankle recovery",mismatch("angle"))
+        assert mismatch("reach")<.035 and mismatch("outsole")<.030, (role,"unbalanced running steps")
+        across = feet[0]["knee"]-feet[1]["knee"]
+        passing = np.linalg.norm(across[:,[1,2]],axis=1)<.14
+        assert np.all(across[passing,0]>.12), (role,"knees cross during recovery")
+    elif role in ("scout","tech"):
+        reach = max(f["reach"].max() for f in feet)
+        shin = max(f["extension"].max() for f in feet)
+        assert reach<.35 and shin<.11, (role,"walking foot extends ahead of the knee",reach,shin)
+    elif role=="fixer":
+        for f in feet:
+            assert f["pitch"].min()>-45. and f["pitch"].max()<14., ("shoe over-rotates",f["pitch"])
+            assert .04<f["outsole"].max()<.09, ("swing clears the other shoe",f["outsole"].max())
+
+
+def check_fixer_heels(rig):
+    asset, bind = rig.asset,rig.asset.pose(None)
+    standing = {"idle","open_door","watch","listen","talk","hit","pass_item","persuade"}
+    for side,skin in enumerate(rig.shoes):
+        ankle = rig.legs[side][-1]
+        rest = skin.vertices(bind)
+        heel,ball = contact_patches(rest)
+        local = (rest[heel]-bind.xyz[ankle]) @ bind.basis[ankle]/bind.size[ankle]
+        for clip in asset.clips:
+            length = max(t[-1] for t,_ in asset.tracks(clip).values())
+            for at in np.linspace(0.,length,9):
+                p = asset.pose(clip,at)
+                boot = skin.vertices(p)
+                rigid = (local*p.size[ankle]) @ p.basis[ankle].T + p.xyz[ankle]
+                error = np.linalg.norm(boot[heel]-rigid,axis=1).max()
+                assert error<.001, (side,clip,"heel block flexes",error)
+                if clip in standing:
+                    y = [boot[patch,1].min() for patch in (heel,ball)]
+                    assert min(y)>-.003 and max(y)<.013, (side,clip,"unplanted heel or ball",y)

@@ -8,7 +8,7 @@ from scipy.ndimage import gaussian_filter1d
 from capture_cycle import INDEX, SIDES
 from captured_stride import CONFIG, GAITS
 from fixer_walk import cycle
-from ground_stride import smooth, support_plane
+from ground_stride import SoleFrame, smooth
 from motion_rig import AXES, align, turn, unit
 from street_walk import pitch_segment, rolling_contact
 
@@ -33,33 +33,23 @@ class StairShoe:
         progress = ease(profile["travel"],swing)
         rise = profile["elevation"]
         height = .5*(ease(rise[:2],swing)+ease(rise[2:],swing))
-        idle = rig.idle
-        ankle = rig.legs[side][-1]
-        prefix = SIDES[side]
-        self.toe = rig.asset.names.get(prefix+"Toes",rig.asset.names.get(prefix+"ToeBase"))
-        offsets = rig.feet[side]-idle.xyz[ankle]
-        flat = support_plane(offsets)
-        neutral = offsets @ flat.T
-        pivot = flat @ (idle.xyz[self.toe]-idle.xyz[ankle])
-        toe_weight = np.asarray(rig.shoes[side].toe_weights)[:,None]
+        self.frame = SoleFrame(rig,side)
+        neutral = self.frame.neutral
         # On descent present the ball of the shoe to the lower tread and then
         # settle the heel. On ascent the boot flattens before the leg pushes off.
         keys = [0.,.095,.29,.44,release,.69,.78,.90,1.]
         degrees = ([1.,0.,0.,6.,25.,27.,7.,-5.,1.] if ascending else
                    [18.,1.,0.,4.,18.,30.,27.,20.,18.])
+        if rig.role=="fixer":
+            degrees = ([1.,0.,0.,9.,31.,43.,22.,0.,1.] if ascending else
+                       [12.,1.,0.,6.,24.,39.,35.,20.,12.])
         tilt = np.deg2rad(PchipInterpolator(keys,degrees)(f))
         yaw = (-1. if side else 1.)*np.deg2rad(4. if rig.role=="enforcer" else 2.)
         hinge = -np.maximum(0.,tilt-.05)*(.37 if rig.role=="fixer" else .67)*(1.-smooth((f-release)/.14))
         self.pitch = cycle(np.rad2deg(tilt))
         self.hinge = cycle(hinge)
-        self.yaw = turn(Y,yaw)
-        self.base = flat @ idle.basis[ankle]
-        self.toe_base = flat @ idle.basis[self.toe]
-        vertices = []
-        for angle,toe in zip(tilt,hinge):
-            flex = neutral + toe_weight*((neutral-pivot) @ (turn(X,toe)-np.eye(3)).T)
-            vertices.append(flex @ (self.yaw @ turn(X,angle)).T)
-        vertices = np.array(vertices)
+        self.yaw = yaw
+        vertices = np.array([self.frame.points(angle,toe,yaw) for angle,toe in zip(tilt,hinge)])
         roll = rolling_contact(vertices,f,progress)
         planted = int(np.argmin(abs(f-.25)))
         roll -= roll[planted]
@@ -158,9 +148,7 @@ class StairStride:
             pole = thigh-ray*np.dot(thigh,ray)
             foot = self.feet[i]
             p.limb((a,b,c),foot.track(q),Z+np.clip(pole[0]/max(.08,np.linalg.norm(pole)),-.23,.23)*X)
-            rotation = foot.yaw @ turn(X,np.deg2rad(foot.pitch(q)))
-            p.orient(c,rotation @ foot.base)
-            p.orient(foot.toe,rotation @ turn(X,foot.hinge(q)) @ foot.toe_base)
+            foot.frame.orient(p,np.deg2rad(foot.pitch(q)),foot.hinge(q),foot.yaw)
             if not armed:
                 # The arms anticipate the transfer and give a little balance on
                 # descent. Keep most of the operative's own shoulder and elbow phrasing.

@@ -36,9 +36,21 @@ def palm_frame(across, fingers):
     return frame(across-axis*np.dot(across,axis), axis)
 
 
-def smooth_fraction(v):
-    t = np.clip(v, 0., 1.)
-    return t*t*(3.-2.*t)
+def paired_run(sample):
+    """Fit both steps of this runner to the same track, half a cycle apart."""
+    paired = sample.copy()
+    centre = sample[:, INDEX["Hips"]]
+    mirror = np.array([-1., 1., 1.])
+    def opposite(values):
+        return np.roll(values, len(sample)//2, axis=0)*mirror
+    pelvis = .5*(centre+opposite(centre))
+    paired += (pelvis-centre)[:, None, :]
+    for name in ("UpLeg", "Leg", "Foot", "ToeBase", "ToeEnd"):
+        left, right = (INDEX[side+name] for side in SIDES)
+        track = .5*(sample[:, left]-centre+opposite(sample[:, right]-centre))
+        paired[:, left] = pelvis+track
+        paired[:, right] = pelvis+opposite(track)
+    return paired
 
 
 def relax_fingers(rig, pose, side, kind):
@@ -77,9 +89,14 @@ class CapturedStride:
         with np.load(Path(__file__).with_name("cmu_strides.npz")) as archive:
             pts = archive[key].astype(float)
             recorded_distance = float(archive[key+"_metres"])
+        if kind == "run":
+            pts = paired_run(pts)
         self.travel = self.period*stride_speed(rig.role, kind)
         self.fore_aft = self.travel/recorded_distance
         self.phase = np.arange(len(pts))/len(pts)
+        if kind=="run":
+            # Keep the paired heel strikes and recovery keys on both sides.
+            self.key_phases = np.r_[self.phase,1.]
         self.curve = self.periodic(pts)
         names = lambda suffix: [pts[:, INDEX[side+suffix]] for side in SIDES]
         src_leg = sum(np.linalg.norm(a-b, axis=1).mean() for a, b in
@@ -105,7 +122,6 @@ class CapturedStride:
         self.street_walk = kind=="walk" and rig.role=="enforcer"
         self.carriage = WalkCarriage(rig,self.phase,pts) if kind=="walk" and rig.role in ("enforcer","tech") else None
         self.arm_arcs = []
-        self.ground = None
         if kind=="walk" or rig.role in ("fixer","tech"):
             # Restore a readable counter-swing on the short-armed captures while
             # retaining the recorded elbow bend and each side's individual timing.
@@ -121,97 +137,7 @@ class CapturedStride:
                     # unarmed walk the arms can swing past the coat on the way back.
                     correction += .095
                 self.arm_arcs.append(self.periodic(np.clip(correction,-.27,.30)))
-            self.ground = GroundStride(self,pts)
-            return
-        self.shoes = []
-        hip_height_offsets = []
-        soles, tracks = [], []
-        for i, side in enumerate(SIDES):
-            ankle, toe, tip = (names(n)[i] for n in ("Foot", "ToeBase", "ToeEnd"))
-            forward = toe-ankle
-            angles = np.unwrap(np.arctan2(forward[:, 1], forward[:, 2]))
-            low = ankle[:, 1] < np.quantile(ankle[:, 1], .26)
-            flat_angle = np.median(angles[low])
-            pitch = flat_angle-angles
-            yaw = np.arctan2(forward[:, 0], forward[:, 2])
-            # The projected forward direction reverses as the heel kicks up. Use
-            # stance yaw for the full stride so the foot never twists around in flight.
-            yaw = np.median(yaw[low])
-            foot = rig.legs[i][-1]
-            offsets = rig.feet[i] - idle.xyz[foot]
-            toe_dir = idle.xyz[rig.asset.names.get(side+"Toes", rig.asset.names.get(side+"ToeBase"))]-idle.xyz[foot]
-            yaw -= np.arctan2(toe_dir[0], toe_dir[2])
-            self.shoes.append({"yaw": float(np.clip(yaw, -.21, .21)), "offsets": offsets})
-            heel = ankle[:, 1] + .066*np.sin(pitch) - .06*np.cos(pitch)
-            # Reconstruct heel, ball and toe clearances. The ankle rises during
-            # toe-off while the ball still bears weight; the swing keeps its full arch.
-            heights = np.stack((heel, toe[:, 1], tip[:, 1]), axis=1)
-            heights -= np.quantile(heights, .09, axis=0)
-            gap = np.maximum(0., heights.min(axis=1)-.003)*self.scale
-            compression = .014 if rig.role=="scout" else .037
-            gap = np.maximum(0., gap-compression*(1.-smooth_fraction(gap/.15)))
-            swing = smooth_fraction(gap/.018)*gap
-            goal = ankle.copy()
-            hip_width = idle.xyz[rig.legs[i][0], 0]-idle.xyz[rig.hip, 0]
-            captured_width = np.mean(names("UpLeg")[i][:, 0]-pts[:, 0, 0])
-            goal[:, 0] = ankle[:, 0]*self.scale + hip_width - captured_width*self.scale
-            if rig.role == "enforcer":
-                goal[:, 0] += .015 if i == 0 else -.015
-            goal[:, 2] = ankle[:, 2]*self.fore_aft
-            tilted = np.stack([turn(Y, self.shoes[i]["yaw"]) @ turn(X, angle) for angle in pitch])
-            feet = offsets @ tilted.transpose(0, 2, 1)
-            underside = feet[:, :, 1].min(axis=1)
-            sole_height = .002 + swing - underside
-            ankle_offset = np.median(sole_height[low]-ankle[low, 1]*self.scale)
-            free_ankle = ankle[:, 1]*self.scale+ankle_offset
-            aerial = smooth_fraction(swing/.075)
-            goal[:, 1] = np.maximum(.002-underside, sole_height*(1.-aerial)+free_ankle*aerial)
-            # Pin the ball during the flat support interval. Use one actual contact
-            # landmark for the whole interval so sole roll can still move the ankle.
-            ball = offsets[(offsets[:, 2] > np.quantile(offsets[:, 2], .65)) &
-                           (offsets[:, 1] < np.quantile(offsets[:, 1], .38))].mean(axis=0)
-            at_ball = goal + tilted @ ball
-            support = smooth_fraction(1.-swing/.028)*smooth_fraction((.53-abs(pitch))/.24)
-            world_velocity = (np.roll(at_ball, -1, axis=0)-np.roll(at_ball, 1, axis=0))*len(pts)/2
-            world_velocity[:, 2] += self.travel
-            speed = np.linalg.norm(world_velocity, axis=1)
-            centre = int(np.argmin(abs(pitch)*.05 + speed + swing*20))
-            progression = (self.phase-self.phase[centre]+.5) % 1.-.5
-            support *= smooth_fraction((.28-abs(progression))/.09)*smooth_fraction((.70-speed)/.40)
-            flat = centre+np.arange(-2, 3)
-            world = at_ball.copy()
-            world[:, 2] += self.travel*progression
-            pin = world[flat % len(pts)].mean(axis=0)
-            goal[:, [0, 2]] += support[:, None]*(pin-world)[:, [0, 2]]
-            soles.append(goal[:, 1]+underside)
-            tracks.append(np.column_stack((goal, pitch)))
-            hip_height_offsets.append(np.median(goal[low, 1]-ankle[low, 1]*self.scale)
-                                      + np.mean((names("UpLeg")[i][:, 1]-pts[:, 0, 1])*self.scale)
-                                      - (idle.xyz[rig.legs[i][0], 1]-idle.xyz[rig.hip, 1]))
-        for shoe, track in zip(self.shoes, tracks):
-            shoe["curve"] = self.periodic(track)
-        self.hip_elevation = np.mean(hip_height_offsets)
-        # Preserve the performer's vertical rhythm through heel contact. Anticipate
-        # a small adjustment across adjacent samples instead of snapping one hip down.
-        limits = []
-        for n, q in enumerate(self.phase):
-            step = pts[n]
-            rotation = self.pelvis_frame(step) @ self.rest_hip.T
-            root = step[0] * [self.scale, self.scale, self.fore_aft] + self.hip_elevation*Y
-            excess = 0.
-            for j, (a, b, c) in enumerate(rig.legs):
-                thigh = np.linalg.norm(idle.xyz[b]-idle.xyz[a])
-                shin = np.linalg.norm(idle.xyz[c]-idle.xyz[b])
-                reach = .993*(thigh+shin)
-                pivot = root + rotation @ (idle.xyz[a]-idle.xyz[rig.hip])
-                dx, dy, dz = pivot-self.shoes[j]["curve"](q)[:3]
-                excess = max(excess, dy-np.sqrt(max(.003, reach*reach-dx*dx-dz*dz)))
-            limits.append(excess)
-        limits = np.array(limits)
-        # A support leg can absorb at most 1.5 cm between consecutive contact phases.
-        sag = np.maximum.reduce([np.roll(limits, j)-.0025*abs(j) for j in range(-15, 16)])
-        sag += .22*np.maximum(0., np.minimum(*soles)-.002)
-        self.sag = self.periodic(sag)
+        self.ground = GroundStride(self,pts)
 
     def periodic(self, values):
         return CubicSpline(np.r_[self.phase, 1.], np.concatenate((values, values[:1])), bc_type="periodic")
@@ -269,11 +195,7 @@ class CapturedStride:
         hip = rig.hip
         pelvis = self.pelvis_frame(sample)
         ribs = frame(at("LeftArm")-at("RightArm"), at("Neck")-at("Hips"))
-        if self.ground:
-            root = self.ground.root(phase)
-        else:
-            root = at("Hips") * [self.scale, self.scale, self.fore_aft]
-            root[1] += self.hip_elevation-self.sag(phase)
+        root = self.ground.root(phase)
         p.move(hip, root-p.xyz[hip])
         p.orient(hip, pelvis @ self.rest_hip.T @ idle.basis[hip])
         # Share the recorded trunk inclination along the spine. Preserve the original
@@ -297,10 +219,7 @@ class CapturedStride:
         neck_axis = at("Head")-at("Neck")
         nod = np.clip(np.arctan2(neck_axis[2], neck_axis[1]), -.23, .35)
         p.orient(rig.head, turn(X, nod*(.16 if self.street_walk else .45)) @ neutral.basis[rig.head])
-        if self.ground:
-            self.ground.place(p,phase)
-        else:
-            self.place_running_legs(p,phase,at)
+        self.ground.place(p,phase)
         if armed:
             return p
         for i,side in enumerate(SIDES):
@@ -329,28 +248,3 @@ class CapturedStride:
         sine = (dy*np.sin(pitch)-dz*np.cos(pitch))/np.hypot(wy,wz)
         tilt = pitch-np.arctan2(wz,wy)+np.arcsin(np.clip(sine,-1.,1.))
         p.orient(rig.spine, turn(X, tilt) @ p.basis[rig.spine])
-
-    def place_running_legs(self,p,phase,at):
-        rig, idle = self.rig, self.rig.idle
-        hip = rig.hip
-        goals = [shoe["curve"](phase) for shoe in self.shoes]
-        # Retargeting can lengthen a stride relative to the performer's leg. Lower
-        # the pelvis only as far as necessary for the longest supporting leg.
-        excess = 0.
-        for (a, b, c), target in zip(rig.legs, goals):
-            reach = .996*(np.linalg.norm(p.xyz[b]-p.xyz[a])+np.linalg.norm(p.xyz[c]-p.xyz[b]))
-            dx, dy, dz = p.xyz[a]-target[:3]
-            amount = max(0.,dy-np.sqrt(max(.003, reach*reach-dx*dx-dz*dz)))
-            excess = max(excess,amount)
-        if excess:
-            p.move(hip, -excess*Y)
-        for i, side in enumerate(SIDES):
-            a, b, foot = rig.legs[i]
-            src_thigh = at(side+"Leg")-at(side+"UpLeg")
-            src_leg = unit(at(side+"Foot")-at(side+"UpLeg"))
-            pole = src_thigh-src_leg*np.dot(src_leg, src_thigh)
-            # A nearly straight captured leg has no reliable bend plane. A signed
-            # pole from that frame can flip the knee backward between baked keys.
-            outward = np.clip(pole[0]/max(.10, np.linalg.norm(pole)), -.35, .35)
-            p.limb((a, b, foot), goals[i][:3], Z+outward*X)
-            p.orient(foot, turn(Y, self.shoes[i]["yaw"]) @ turn(X, goals[i][3]) @ idle.basis[foot])

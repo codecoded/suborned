@@ -35,29 +35,48 @@ def support_plane(offsets):
     return turn(X,level) @ straight
 
 
-class Shoe:
-    def __init__(self, rig, side, sample, phase, kind):
-        idle = rig.idle
+class SoleFrame:
+    """Neutral shoe frame and flex at the ball, measured on the shipping skin."""
+    def __init__(self, rig, side, bind=False):
         self.ankle = rig.legs[side][-1]
         prefix = SIDES[side]
         self.toe = rig.asset.names.get(prefix+"Toes",rig.asset.names.get(prefix+"ToeBase"))
-        offsets = rig.feet[side]-idle.xyz[self.ankle]
-        self.flat = support_plane(offsets)
-        neutral = offsets @ self.flat.T
-        tread = neutral[neutral[:,1]<np.quantile(neutral[:,1],.36)]
+        # Fixer's idle lifts and splays the heel, and bends the toe already.
+        # Her bind mesh has the heel tip and the ball on the same level.
+        rest = rig.asset.pose(None) if bind or rig.role=="fixer" else rig.idle
+        offsets = rig.shoes[side].vertices(rest)-rest.xyz[self.ankle]
+        flat = support_plane(offsets)
+        self.base = flat @ rest.basis[self.ankle]
+        self.toe_base = flat @ rest.basis[self.toe]
+        self.neutral = offsets @ flat.T
+        self.pivot = flat @ (rest.xyz[self.toe]-rest.xyz[self.ankle])
+        self.weight = np.asarray(rig.shoes[side].toe_weights)[:,None]
+
+    def points(self, tilt, hinge, yaw):
+        bent = self.neutral+self.weight*((self.neutral-self.pivot) @ (turn(X,hinge)-np.eye(3)).T)
+        return bent @ (turn(Y,yaw) @ turn(X,tilt)).T
+
+    def orient(self, pose, tilt, hinge, yaw):
+        rotation = turn(Y,yaw) @ turn(X,tilt)
+        pose.orient(self.ankle,rotation @ self.base)
+        pose.orient(self.toe,rotation @ turn(X,hinge) @ self.toe_base)
+
+
+class Shoe(SoleFrame):
+    def __init__(self, rig, side, sample, phase, kind):
+        super().__init__(rig,side,bind=kind=="run")
+        prefix = SIDES[side]
+        tread = self.neutral[self.neutral[:,1]<np.quantile(self.neutral[:,1],.36)]
         self.width = np.ptp(tread[:,0])
-        pivot = self.flat @ (idle.xyz[self.toe]-idle.xyz[self.ankle])
-        toe_weight = np.asarray(rig.shoes[side].toe_weights)[:,None]
         f, t = (sample[:,INDEX[prefix+n]] for n in ("Foot","ToeBase"))
         ray = t-f
         strike = np.argmax(f[:,2]-sample[:,0,2])
-        self.walk = Footfall(phase,strike) if kind=="walk" and rig.role=="enforcer" else None
+        self.walk = Footfall(phase,strike,rig.role) if kind=="walk" else None
         # Index from forward reach. Heel strike is slightly later during a run.
         timing = (phase-phase[strike]+.20)%1.-.20
         run = kind=="run"
-        on, off = (.075,.345) if run else (0.,self.walk.stance if self.walk else .62)
+        on, off = ((.045,.285) if rig.role=="scout" else (.055,.325)) if run else (0.,self.walk.stance)
         self.support = smooth((timing-on+.06)/.085)*smooth((off+.045-timing)/.095)
-        self.hold = smooth((timing-on+.16)/.10)*smooth((off+.105-timing)/.085)
         flight = ((phase-phase[strike]-off)%1.)/(1.+on-off)
         # The sole clears the ground while the shoe travels back to its next print.
         # This is a minimum envelope; the measured swing can lift the foot further.
@@ -70,6 +89,15 @@ class Shoe:
             pitch = np.where(pitch<0.,.52*pitch,.72*pitch)
         # Prevent a folded ankle from turning the shoe upside down in flight.
         pitch = np.clip(pitch,-.48,1.31)
+        if run:
+            # Continue the foot's turn around the ankle as the calf folds.
+            # A projected toe vector reverses when the heel passes vertical.
+            shin = sample[:,INDEX[prefix+"Leg"]]-f
+            recovery = np.clip(flight,0.,1.)
+            self.air = smooth(recovery/.21)*smooth((1.-recovery)/.25)
+            neutral_angle = np.deg2rad(91.)-np.arctan2(shin[:,1],shin[:,2])
+            pitch = np.maximum(pitch,np.deg2rad(-11.))
+            pitch += self.air*(np.clip(neutral_angle,-.23,1.46)-pitch)
         if self.walk:
             pitch = self.walk.pitch
             self.clearance = self.walk.clearance
@@ -80,28 +108,16 @@ class Shoe:
         self.angles = np.column_stack((pitch,hinge))
         # Follow a point on the same piece of rubber between consecutive frames.
         # The bearing point can travel from heel to forefoot as the heel rises.
-        points = []
-        for tilt, toe in self.angles:
-            rolled = neutral + toe_weight*((neutral-pivot) @ (turn(X,toe)-np.eye(3)).T)
-            points.append(rolled @ (turn(Y,self.yaw) @ turn(X,tilt)).T)
-        points = np.array(points)
+        points = np.array([self.points(tilt,toe,self.yaw) for tilt,toe in self.angles])
         self.floor = .002-points[:,:,1].min(axis=1)
-        self.hinge_axis = turn(Y,self.yaw) @ X
         if self.walk:
             self.rolled = rolling_contact(points,self.walk.time,self.walk.progress)
             return
-        origin = on+(off-on)*.5
-        centre = int(np.argmin(abs(timing-origin)))
-        count = len(phase)
-        self.rolled = np.zeros((count,3))
-        self.roll_phase = (phase-phase[centre]+.5)%1.-.5
-        order = np.argsort(self.roll_phase)
-        for before,after in zip(order,order[1:]):
-            y = .5*(points[before,:,1]+points[after,:,1])
-            bearing = np.exp(-(y-y.min())/.002)
-            delta = np.average(points[after]-points[before],weights=bearing,axis=0)
-            self.rolled[after] = self.rolled[before]-delta
-        self.rolled -= self.rolled[centre]
+        self.time = (phase-phase[strike]-on)%1.
+        self.swing = np.clip((self.time-(off-on))/(1.-(off-on)),0.,1.)
+        self.progress = smooth(self.swing)
+        self.rolled = rolling_contact(points,self.time,self.progress)
+        self.strike = int(np.argmin(self.time))
 
 
 class GroundStride:
@@ -130,10 +146,14 @@ class GroundStride:
             if shoe.walk:
                 shoe.walk.fit_track(track,shoe.rolled,root+hip,length.sum(),take.travel)
             else:
-                roll = shoe.rolled.copy()
-                roll[:,2] -= take.travel*shoe.roll_phase
-                offset = np.average(track-roll,axis=0,weights=shoe.support**2)
-                track += shoe.hold[:,None]*(roll+offset-track)
+                # Place the print at weight acceptance. Using the ankle's
+                # furthest forward point here leaves the leg trailing at takeoff.
+                front = .27*length.sum()
+                track[:,2] = ((root+hip)[shoe.strike,2]+front
+                              +take.travel*(shoe.progress-shoe.time)+shoe.rolled[:,2])
+                lateral = track[:,0].copy()
+                track[:,0] = (lateral[shoe.strike]+shoe.rolled[:,0]
+                              +np.sin(np.pi*shoe.swing)**2*(lateral-lateral[shoe.strike]))
             tracks.append(track)
         # Fit to tread widths, independent of the capture subject's hip sockets.
         # Copying the hip-width difference into ankle positions can cross both legs.
@@ -167,6 +187,15 @@ class GroundStride:
         correction = np.interp(phase,phase[contact],shift[contact],period=1.)
         correction = (.25*np.roll(correction,1)+.5*correction+.25*np.roll(correction,-1))
         root[:,1] += correction
+        if kind=="run":
+            # Set the body's altitude from the loaded legs but retain the
+            # recorded vertical rhythm across the airborne interval.
+            measured = sample[:,INDEX["Hips"],1]*take.scale
+            root[:,1] = np.average(root[:,1]-measured,weights=denom)+measured
+        elif rig.role in ("scout","tech"):
+            # Their shorter steps require less rise over the supporting leg.
+            # Lift the lowest hip positions while keeping the extended leg reachable.
+            root[:,1] += .32*(root[:,1].max()-root[:,1])
         # During double support both heels have to be reachable from one pelvis.
         # Ease into the lower of the two reachable heights ahead of the transfer.
         drop = np.zeros(count)
@@ -189,6 +218,11 @@ class GroundStride:
             # Retain a clearance under the swing toe until just before the heel
             # arrives. The support ankle is measured from this model's own sole.
             lift = shoe.clearance if shoe.walk else np.maximum(shoe.clearance,(1.-shoe.support)*np.maximum(swing_height-shoe.floor,0.))
+            if kind=="run":
+                # Scale the free heel recovery to the runner's pace and costume.
+                # Keep the original time of peak height and the release envelope.
+                recovery = {"scout":.48,"tech":.76,"fixer":.62,"enforcer":.52}[rig.role]
+                lift = shoe.clearance+recovery*(lift-shoe.clearance)
             target[:,1] = shoe.floor+lift
             # A longer front step must not snap into a straight leg at heel strike.
             dx,dz = (target-hip)[:,[0,2]].T
@@ -209,10 +243,41 @@ class GroundStride:
             # An extended leg has an ill-defined bend axis. Carry the knee's
             # outboard direction through that instant, with no reversal on landing.
             lateral = (upper[:,0]-lower[:,0])/np.maximum(.24,upper[:,2]-lower[:,2])
-            poles = np.stack((np.clip(lateral,-.4,.4),np.zeros(count),np.ones(count)),axis=1)
+            lateral = np.clip(lateral,-.4,.4)
+            if kind=="run":
+                # With the calf tucked, a small twist at the hip can carry the
+                # knee across the other thigh. Track each boot's own lane.
+                lateral = (.055 if i==0 else -.055)+.15*lateral
+            poles = np.stack((lateral,np.zeros(count),np.ones(count)),axis=1)
+            if kind=="run":
+                self.fit_running_ankle(shoe,hip,target,poles,lengths[i],lift,cap2)
             self.targets.append(take.periodic(target))
             self.poles.append(take.periodic(poles))
             self.rotations.append(take.periodic(shoe.angles))
+
+    @staticmethod
+    def fit_running_ankle(shoe, hip, target, poles, lengths, clearance, reach2):
+        # Solve the same two-bone triangle used for the baked pose. A neutral
+        # foot follows the calf through recovery; the measured toe clearance
+        # couples ankle height and tilt, so settle the two together.
+        a,b = lengths
+        original = shoe.angles[:,0].copy()
+        horizontal = ((target-hip)[:,[0,2]]**2).sum(1)
+        reachable = hip[:,1]-np.sqrt(np.maximum(.01,reach2-horizontal))
+        for _ in range(3):
+            ray = target-hip
+            distance = np.linalg.norm(ray,axis=1)
+            direction = ray/distance[:,None]
+            plane = rows(poles-direction*(direction*poles).sum(1)[:,None])
+            along = (a*a-b*b+distance**2)/(2.*distance)
+            knee = hip+direction*along[:,None]+plane*np.sqrt(np.maximum(0.,a*a-along*along))[:,None]
+            shin = knee-target
+            neutral = np.deg2rad(91.)-np.arctan2(shin[:,1],shin[:,2])
+            tilt = original+shoe.air*(np.clip(neutral,-.23,1.46)-original)
+            shoe.angles[:,0] = tilt
+            for k in np.flatnonzero(shoe.air>0.):
+                sole = shoe.points(tilt[k],shoe.angles[k,1],shoe.yaw)[:,1].min()
+                target[k,1] = max(reachable[k],.002+clearance[k]-sole)
 
     def place(self, pose, phase):
         rig = self.rig
@@ -226,9 +291,6 @@ class GroundStride:
         if drop>0.:
             pose.move(rig.hip,-drop*Y)
         for i,shoe in enumerate(self.shoes):
-            idle = rig.idle
             tilt,hinge = self.rotations[i](phase)
-            rotation = turn(Y,shoe.yaw) @ turn(X,tilt) @ shoe.flat
             pose.limb(rig.legs[i],targets[i],self.poles[i](phase))
-            pose.orient(shoe.ankle,rotation @ idle.basis[shoe.ankle])
-            pose.orient(shoe.toe,turn(shoe.hinge_axis,hinge) @ rotation @ idle.basis[shoe.toe])
+            shoe.orient(pose,tilt,hinge,shoe.yaw)

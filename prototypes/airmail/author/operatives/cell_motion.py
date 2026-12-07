@@ -9,6 +9,7 @@ from captured_stride import CapturedStride
 from capture_cycle import TAKES
 from fixer_walk import FixerWalk
 from fixer_knees import fit_trousers
+from fixer_boot import fit_boots, fit_standing_pose
 from stair_stride import StairStride
 
 X, Y, Z = AXES
@@ -77,6 +78,8 @@ def bake(path, role):
     asset = Asset(path)
     if role == "fixer":
         fit_trousers(asset)
+        fit_boots(asset)
+        fit_standing_pose(asset)
     rig = Rig(asset,role)
     walk = FixerWalk(rig) if role=="fixer" else CapturedStride(rig,"walk")
     for kind in ("walk","run","step_up","step_down"):

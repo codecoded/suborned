@@ -1,11 +1,11 @@
 """Fit the walk embedded on Fixer's v158 skin to the pavement in Handover."""
 import numpy as np
-from scipy.interpolate import CubicSpline
+from scipy.interpolate import CubicSpline, PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial.transform import Rotation
 
 from captured_stride import PERIOD, stride_speed
-from ground_stride import smooth
+from ground_stride import SoleFrame, smooth
 from motion_rig import AXES, turn, unit
 from street_walk import rolling_contact
 
@@ -66,7 +66,6 @@ class HeelTrack:
         ankle_path = np.array([p.xyz[ankle] for p in poses])
         hips = np.array([p.xyz[rig.hip] for p in poses])
         relative = ankle_path[:,2]-hips[:,2]
-        tread = np.array([rig.shoes[side].vertices(p)-p.xyz[ankle] for p in poses])
         # The shoe starts taking weight just after reaching forward; the toes
         # leave the pavement as the ankle reaches its furthest point behind.
         self.strike = (int(np.argmax(relative))+round(.04*count)) % count
@@ -74,6 +73,13 @@ class HeelTrack:
         phase = ((np.arange(count)-self.strike) % count)/count
         stance = ((release-self.strike) % count)/count
         swing = np.clip((phase-stance)/(1.-stance),0.,1.)
+        self.shoe = SoleFrame(rig,side)
+        self.yaw = np.deg2rad(4. if side==0 else -4.)
+        moments = [0.,.09,.32,.46,stance,stance+.24*(1.-stance),.83,.93,1.]
+        tilt = np.deg2rad(PchipInterpolator(moments,[-8.,0.,0.,9.,33.,40.,11.,-6.,-8.])(phase))
+        hinge = -np.minimum(.24,np.maximum(0.,tilt-.04)*.52)*(1.-smooth(swing/.45))
+        self.angles = cycle(np.column_stack((tilt,hinge)))
+        tread = np.array([self.shoe.points(a,b,self.yaw) for a,b in zip(tilt,hinge)])
         # Use the performer's swing velocity. Zero the landing and takeoff
         # velocities in world space and normalise to one actual gameplay stride.
         free_speed = np.maximum(0., np.roll(relative,-1)-relative+travel/count)
@@ -86,17 +92,10 @@ class HeelTrack:
         rear = at_strike[at_strike[:,2]<at_strike[:,2].min()+.25*np.ptp(at_strike[:,2])]
         heel_centre = np.median(rear[rear[:,1]<rear[:,1].min()+.022,0])
         sole = tread[:,:,1].min(1)
-        clearance = ankle_path[:,1]+sole
-        # Keep the early knee recovery from this take. Ease the toes down to
-        # the next print in one motion; the unedited clip lifts the heel twice.
-        lift = gaussian_filter1d(np.maximum(clearance,0.),1.4,mode="wrap")
-        recovery = (swing>.10)&(swing<.60)
-        peak_frame = np.argmax(np.where(recovery,lift,-1.))
-        peak, peak_time = .88*lift[peak_frame], swing[peak_frame]
-        # The boot is already clear as it sweeps forward. Lower the ball into
-        # the final heel roll after the forward swing has decelerated.
-        arch = smooth(swing/peak_time)*(1.-smooth((swing-peak_time)/(1.-peak_time)))
-        lift = smooth(swing/.14)*smooth((1.-swing)/.095)*(.023+(peak-.023)*arch)
+        # Give the heel and the toe clearance together through passing, then
+        # lower the heel once as the next step takes weight.
+        arch = smooth(swing/.38)*(1.-smooth((swing-.38)/.62))
+        lift = smooth(swing/.14)*smooth((1.-swing)/.14)*(.019+.041*arch)
         self.target = np.column_stack((
             (1. if side==0 else -1.)*(.017+.050*np.sin(np.pi*swing)**2)-heel_centre+roll[:,0],
             .002-sole+lift,
@@ -161,7 +160,6 @@ class FixerWalk:
         rig = self.rig
         q = (phase+self.start)%1.
         p = self.take.pose(q)
-        ankle_bases = [p.basis[j[-1]].copy() for j in rig.legs]
         head = p.basis[rig.head].copy()
         chest = p.basis[rig.chest].copy()
         root = self.root(q)
@@ -180,7 +178,8 @@ class FixerWalk:
             relative = Rotation.from_matrix(chest @ self.centre_chest.T).as_rotvec()
             p.orient(rig.chest,turn(Y,.15*relative[1]) @ turn(X,.028) @ chest)
         p.orient(rig.head,head)
-        for chain, foot, basis in zip(rig.legs,self.feet,ankle_bases):
+        for chain, foot in zip(rig.legs,self.feet):
             p.limb(chain,foot.curve(q),foot.pole(q))
-            p.orient(chain[-1],basis)
+            tilt, hinge = foot.angles(q)
+            foot.shoe.orient(p,tilt,hinge,foot.yaw)
         return p
