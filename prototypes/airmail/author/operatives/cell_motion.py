@@ -98,7 +98,7 @@ def bake(path, role, *, walk_only=False):
         baked = baked[first_walk:]
     rig = Rig(asset,role)
     walk = FixerWalk(rig) if role == "fixer" else MixamoWalk(rig)
-    walk_credit = "Fixer v158 walk with CMU 35_14 weight transfer and arm swing" if role == "fixer" else "Adobe Mixamo Standard Walk, c9ccc2e9"
+    walk_credit = "Adobe Mixamo Catwalk Walk, c9c7a6d6, straight section frames 80–115 on Fixer v158" if role == "fixer" else "Adobe Mixamo Standard Walk, c9ccc2e9"
     credit = asset.doc["asset"].setdefault("extras", {}).setdefault("locomotionCredit", {})
     credit.update({
         "source": "Carnegie Mellon University Graphics Lab Motion Capture Database, NSF EIA-0196217",
