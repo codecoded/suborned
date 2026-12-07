@@ -9,6 +9,34 @@ from stride import Rig
 SAMPLES = 120
 
 
+def check_fixer_trousers(asset):
+    """Compare the actual cloth below each knee with its own upper calf."""
+    node = next(n for n in asset.nodes if "mesh" in n and
+                asset.doc["meshes"][n["mesh"]].get("name") == "Fixer uniform and protected face")
+    skin = asset.doc["skins"][node["skin"]]
+    inverse_bind = asset.array(skin["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1)
+    pivots = np.linalg.inv(inverse_bind)[:, :3, 3]
+    primitive = asset.doc["meshes"][node["mesh"]]["primitives"][0]
+    vertices = asset.array(primitive["attributes"]["POSITION"])
+    faces = asset.array(primitive["indices"]).reshape(-1, 3)
+    edges = np.concatenate((faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]))
+    for side in ("Left", "Right"):
+        knee_index = skin["joints"].index(asset.names[side + "LowerLeg"])
+        knee = pivots[knee_index]
+        spans = []
+        for below in (.135, .060, .040):
+            height = vertices[:, 1] - (knee[1] - below)
+            ends = height[edges]
+            a, b = edges[(ends[:, 0] >= 0) != (ends[:, 1] >= 0)].T
+            fraction = height[a] / (height[a] - height[b])
+            cut = vertices[a] + fraction[:, None] * (vertices[b] - vertices[a])
+            # At these heights each leg is a separate island in the bind pose.
+            ring = cut[np.abs(cut[:, 0] - knee[0]) < .095]
+            spans.append(np.ptp(ring[:, [0, 2]], axis=0))
+        ratio = np.asarray(spans[1:]) / spans[0]
+        assert np.all((ratio >= .92) & (ratio <= 1.06)), (side, "upper shin to calf", ratio)
+
+
 def leg_metrics(rig, poses, side, speed, seconds):
     thigh, knee, ankle = rig.legs[side]
     flat = rig.feet[side]
@@ -141,6 +169,8 @@ def tail_motion_retained(asset, clip):
 
 def inspect(role):
     asset = Asset(ROOT/(role+".glb"), authoring=False)
+    if role == "fixer":
+        check_fixer_trousers(asset)
     rig = Rig(asset, role)
     results = {}
     for kind, clip in (("walk", "stride_walk"), ("run", "run")):

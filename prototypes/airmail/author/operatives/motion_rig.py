@@ -44,13 +44,16 @@ class Asset:
         self.cache = {}
 
     def array(self, index):
+        return self.array_view(index).copy()
+
+    def array_view(self, index):
         acc = self.doc["accessors"][index]
         view = self.doc["bufferViews"][acc["bufferView"]]
         dtype = np.dtype(DTYPES[acc["componentType"]])
         dim = SIZE[acc["type"]]
         return np.ndarray((acc["count"], dim), dtype, buffer=self.bin,
                           offset=view.get("byteOffset", 0) + acc.get("byteOffset", 0),
-                          strides=(view.get("byteStride", dtype.itemsize * dim), dtype.itemsize)).copy()
+                          strides=(view.get("byteStride", dtype.itemsize * dim), dtype.itemsize))
 
     def tracks(self, name):
         if name not in self.lookup:

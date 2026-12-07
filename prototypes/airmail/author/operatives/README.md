@@ -11,6 +11,8 @@ The playable scene loads the four GLBs under `game/assets`. Inspect them in the 
 
 For the Fixer, retain all 12,370 face triangles and the separate ponytail skin. Consolidate clothing, head and gloves onto one surface. At close range the body contains 21,216 triangles and the tail 1,587. Godot builds three additional index levels for the body from the same vertices and UVs. The other three cell bodies use 4,989–5,000 triangles each. The pistol's three fitted pieces on the Fixer follow the original socket hierarchy. Scout and Tech share their equipment maps.
 
+The v158 trousers have a fitted knee and upper shin. The offline baker shapes the existing vertices and their normals on both legs. The gait check measures the cloth across and front to back below each knee against its own calf.
+
 ## Movement in Handover
 
 Fixer uses the walk embedded on her original v158 skin. The other seven flat-ground walks and runs use CMU motion capture fitted to the playable skins. A short click walks at 1.48 m/s for Scout, Tech and Enforcer, and 1.30 m/s for Fixer in her heels. A route of at least 5.5 m lets each operative accelerate into their own run. The baker and Godot both read the timing, speeds and first supporting foot from `game/records/cell_gaits.json`. Changing gait or drawing a weapon during a stride preserves foot phase. The stair poses use the measured Harbour treads.
