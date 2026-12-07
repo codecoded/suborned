@@ -3,6 +3,38 @@ extends RefCounted
 func step(g,seconds):
     for i in ceili(seconds*20.): g.fire.advance(.05)
 
+func check_fixer_holster(t):
+    var g=t.g
+    var id="1"
+    var player=g.people.animations[id]
+    var rig=g.fire.effects.rigs[id]
+    var hip=rig.skeleton.find_bone("Hips")
+    var at=func(bone): return g.people.nodes[id].to_local(rig.skeleton.to_global(rig.skeleton.get_bone_global_pose(bone).origin))
+    var gear_visible=func(value): return rig.gear.all(func(part): return part.visible==value)
+    var dt=1./60.
+    var tick=func():
+        player.advance(dt)
+        g.fire.advance(dt)
+        g.people.motion.tick(g.people,dt,g)
+    # Use the equipped pose that actually precedes the order in the street.
+    for i in 76: tick.call()
+    var start_height=at.call(hip).y
+    var lowest=start_height
+    g.fire.stow(id)
+    for i in 29:
+        tick.call()
+        lowest=minf(lowest,at.call(hip).y)
+    var belt=at.call(rig.hand)-at.call(hip)
+    t.expect(lowest>start_height-.06 and absf(belt.y)<.09 and belt.z<-.12,
+        "Fixer stays upright and brings her glove to the back of her belt")
+    t.expect(gear_visible.call(true),"All three pistol pieces stay with the glove until belt contact")
+    for i in 3: tick.call()
+    t.expect(gear_visible.call(false) and player.current_animation==g.people.clips[id].holster,
+        "The pistol leaves the hand at contact and the empty hand continues")
+    for i in 30: tick.call()
+    t.expect(gear_visible.call(false) and player.current_animation==g.people.clips[id].idle,
+        "Fixer finishes the gesture in her standing idle")
+
 func button(g,kind,pos,elapsed,travel=Vector2.ZERO):
     var e=InputEventMouseButton.new()
     e.button_index=kind
@@ -62,9 +94,7 @@ func run(t):
     t.expect(f.issue(victim) and f.fighters["0"].order=="" and f.fighters["3"].order=="","Mixed selection orders only drawn agents")
     var state=g.snapshot()
     t.expect(g.apply_snapshot(state) and f.trail==f.R["gunfire-trail"] and f.fighters["1"].armed and f.fighters["1"].order=="","Reload retains consequences and restores manual control")
-    f.stow("1")
-    step(g,.6)
-    t.expect(f.effects.rigs["1"].gear.all(func(n): return not n.visible),"Holster removes all three Fixer prop pieces")
+    check_fixer_holster(t)
     var station="square_panel"
     var lamp=g.world.streets.lamps[station].global_position
     t.expect(f.targets.subject(g,"eye_"+station).y>lamp.y+4.,"The square mast is struck at its raised optical head")

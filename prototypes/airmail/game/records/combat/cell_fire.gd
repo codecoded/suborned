@@ -70,9 +70,19 @@ func stow(id):
     if not f.armed: return
     f.armed=false
     f.manual=false
+    f.draw_end=0.
+    f.flash_end=0.
     f.holster_end=clock+R["holster-ticks"]*.1
-    g.people.animate(id,"holster")
-    if not g.people.clips[id].has("holster"): effects.equip(id,false)
+    var clip=g.people.clips[id].get("holster")
+    if clip==null:
+        effects.equip(id,false)
+    elif id.is_valid_int() and not g.people.aims.has(id):
+        # Let a stationary hand return from the belt after the prop is put away.
+        # A new movement order releases this presentation hold immediately.
+        var duration=g.people.animations[id].get_animation(clip).length
+        g.people.motion.one_shot(g.people,id,"holster",duration)
+    else:
+        g.people.animate(id,"holster")
 
 func draw(id,manual):
     var f=fighters[id]

@@ -11,6 +11,7 @@ from fixer_walk import FixerWalk
 from mixamo_walk import MixamoWalk
 from fixer_knees import fit_trousers
 from fixer_boot import fit_boots, fit_standing_pose
+from fixer_holster import bake_holster
 from stair_stride import StairStride
 
 X, Y, Z = AXES
@@ -86,6 +87,8 @@ def bake(path, role, *, walk_only=False):
         fit_trousers(asset)
         fit_boots(asset)
         fit_standing_pose(asset)
+        if not walk_only:
+            bake_holster(asset)
     rig = Rig(asset,role)
     walk = FixerWalk(rig) if role == "fixer" else MixamoWalk(rig)
     walk_credit = "Fixer v158 original walk" if role == "fixer" else "Adobe Mixamo Standard Walk, c9ccc2e9"

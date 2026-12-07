@@ -21,7 +21,7 @@ for (const [key,name] of [['colour','fixer_body_albedo'],['normal','normal'],['o
 const motions = new Map(Object.entries({
     'Catwalk Idle':'idle','Standard Walk':'walk','W1 Walk Aim F Loop IPC':'walk_armed',
     'W1 Stand Aim Idle IPC':'aim','W1 Stand Fire Single':'fire','Drawing Gun':'draw',
-    'Pistol To Idle':'holster','Falling Forward Death':'down'
+    'Falling Forward Death':'down'
 }));
 for (const a of root.listAnimations()) {
     if (!motions.has(a.getName())) {

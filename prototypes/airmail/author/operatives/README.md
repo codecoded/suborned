@@ -13,6 +13,8 @@ For the Fixer, retain all 12,370 face triangles and the separate ponytail skin. 
 
 The v158 trousers have a fitted knee and upper shin. The offline baker shapes the existing vertices and their normals on both legs. The gait check measures the cloth across and front to back below each knee against its own calf.
 
+Fixer uses the Unity character’s standing **Holster Pistol at Hip** take. The baker fits the gesture to her v158 coat and joins it to her aimed and idle stances. Handover and the showcase both release the prop at the rulebook’s holster time. To regenerate the 16 source samples from the archived Unity FBX, run Blender headlessly with `--python-exit-code 1 -P prototypes/airmail/author/operatives/extract_fixer_holster.py` before baking.
+
 ## Movement in Handover
 
 Fixer uses the walk embedded on her original v158 skin. Scout, Tech and Enforcer share the project’s Adobe Mixamo Standard Walk. Scout keeps the original stride, Tech takes shorter steps with his arms closer in, and Enforcer plants his boots farther apart and turns his shoulders less. The four runs use CMU motion capture. A short click walks at 1.48 m/s for Scout, Tech and Enforcer, and 1.30 m/s for Fixer in her heels. A route of at least 5.5 m lets each operative accelerate into their own run. The baker and Godot both read the timing, speeds and first supporting foot from `game/records/cell_gaits.json`. Changing gait or drawing a weapon during a stride preserves foot phase. The stair poses use the measured Harbour treads.

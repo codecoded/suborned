@@ -7,6 +7,7 @@ const Cabinet = preload("res://records/records_control.glb")
 const Finish = preload("res://records/records_control.tres")
 const Daylight = preload("res://records/harbour_floor_light.json")
 const GAITS = preload("res://records/cell_gaits.json")
+const GEAR = preload("res://records/cell_rules.json")
 
 var view: Dictionary
 var feet
@@ -100,7 +101,7 @@ func pose(verb: String, seconds: float, distance: float, fraction: float, props:
     if view.receiver:
         view.receiver.held(verb=="receiver")
         if verb=="receiver": view.receiver.follow_hands()
-    var equipped=verb.ends_with("_armed") or verb in ["draw","aim","fire"] or (verb=="holster" and fraction<.995)
+    var equipped=verb.ends_with("_armed") or verb in ["draw","aim","fire"] or (verb=="holster" and seconds<GEAR.data["holster-ticks"]*.1)
     for part in view.gear: part.visible=equipped
     if not cabinet: return
     var working=verb=="work_panel"

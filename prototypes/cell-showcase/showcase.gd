@@ -185,6 +185,11 @@ func test_library():
                 count+=1
         for key in views[i].player.get_animation_list():
             if key!="RESET" and not key in expected: failures.append("Unlisted "+str(key))
+    var release=Fixture.GEAR.data["holster-ticks"]*.1
+    for at in [release-.04, release+.04, release-.04]:
+        apply_command({"role":1,"move":"holster","compare":false,"time":at,"play":false})
+        if not views[1].gear.all(func(piece): return piece.visible==(at<release)):
+            failures.append("Fixer holster contact when scrubbing at "+str(at))
     apply_command({"compare":true,"move":"special","time":.4})
     for i in ROLES.size():
         if not views[i].panel.visible or views[i].player.assigned_animation!=SPECIAL[i]: failures.append("Compare "+ROLES[i])

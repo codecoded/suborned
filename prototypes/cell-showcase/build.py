@@ -57,7 +57,7 @@ def stage(project):
             raise ValueError(f"{role}: catalogue and shipping clips differ: {expected ^ set(durations)}")
         lengths[role] = durations
         copy(name)
-    for name in ("cell_gaits.json", "harbour_floor_light.json", "operative_motion.gd", "scout_receiver.gd", "stair_feet.gd",
+    for name in ("cell_gaits.json", "cell_rules.json", "harbour_floor_light.json", "operative_motion.gd", "scout_receiver.gd", "stair_feet.gd",
                  "records_control.glb", "records_control.tres", "records_service.gd"):
         copy("records/" + name)
     shutil.copyfile(AUTHOR / "operatives/motion_review.gd", project / "review.gd")
