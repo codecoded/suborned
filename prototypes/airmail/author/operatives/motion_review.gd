@@ -80,7 +80,7 @@ func panel(index):
     root3.add_child(stairs)
     for i in range(-15,16):
         box(flats,Vector3(0,-.055,float(i)*.80),Vector3(14,.105,.796),"#565857" if i%2==0 else "#605f5a")
-        box(stairs,Vector3(0,-.42+.12*i,.36*i),Vector3(9,.84,.36),"#847765" if i%2==0 else "#897d6b")
+        box(stairs,Vector3(0,-.42+GAITS.data.stairs.riser*i,GAITS.data.stairs.tread*i),Vector3(9,.84,GAITS.data.stairs.tread),"#847765" if i%2==0 else "#897d6b")
     var leaf=Node3D.new()
     root3.add_child(leaf)
     box(leaf,Vector3(0,.96,0),Vector3(1.38,1.92,.055),"#353a3a")
@@ -151,10 +151,12 @@ func show_time(time):
         v.leaf.visible=shot==4
         v.leaf.position=Vector3(-1.55*smoothstep(.58,1.0,time),0,.53)
         var gait=GAITS.data.operatives[i]
-        var speed=[gait.get("walk_speed",GAITS.data.walk_speed),gait.run_speed,1.33,-1.42,0.,0.,0.][shot]
+        var step_depth=GAITS.data.stairs.tread
+        var riser=GAITS.data.stairs.riser
+        var speed=[gait.get("walk_speed",GAITS.data.walk_speed),gait.run_speed,2.*step_depth/gait.step_up,-2.*step_depth/gait.step_down,0.,0.,0.][shot]
         v.flat.position.z=-fposmod(speed*time,1.6)
-        var dist=fposmod(speed*time,.72)
-        v.steps.position=Vector3(0,-dist/3.,-dist)
+        var dist=fposmod(speed*time,2.*step_depth)
+        v.steps.position=Vector3(0,(.5-dist/step_depth)*riser,.5*step_depth-dist)
         v.rig.rotation.y=PI if shot==3 else 0.
         var angle=Vector3(3.9,2.05,-1.95) if shot==4 else Vector3(3.9,2.05,2.85)
         v.camera.position=angle

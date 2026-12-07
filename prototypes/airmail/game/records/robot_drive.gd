@@ -194,7 +194,8 @@ static func step(bot,dt,people,close):
     if held or (free<.07 and pace<.45):
         bot.blocked+=dt
         if bot.blocked>1.2:
-            var detour=people.nav.avoid(bot.at,bot.stops[bot.index],close,bot.radius+.18)
-            if not detour.is_empty():route(bot,detour,people.nav,close)
+            # Plan the chassis centre through the gap. Swinging a porter's
+            # nose around its rear axle can pin it beside a waiting pedestrian.
+            enter_tight_lane(bot,people,close)
             bot.blocked=0.
     else:bot.blocked=0.

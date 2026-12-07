@@ -98,7 +98,8 @@ func draw_pose():
         player.advance(0.)
         var gait=GAITS.data.operatives[i]
         var base=verb.trim_suffix("_armed")
-        var speed=float(Motion.SPEED.get(base,0.))
+        var speed=0.
+        if base in ["step_up","step_down"]: speed=2.*GAITS.data.stairs.tread/length
         if base in ["walk","stride_walk"]: speed=gait.get("walk_speed",GAITS.data.walk_speed)
         if base=="run": speed=gait.run_speed
         kits[i].pose(verb,t,local*speed,t/length,props)

@@ -1,9 +1,14 @@
 {
   "walk_speed": 1.48,
+  "stairs": {
+    "tread": 0.36, "riser": 0.125,
+    "step_up":   {"release":0.575, "travel":[0.16,0.94], "elevation":[0.00,0.28,0.26,0.66]},
+    "step_down": {"release":0.610, "travel":[0.03,0.89], "elevation":[0.24,0.59,0.68,1.00]}
+  },
   "operatives": [
-    {"role":"scout",   "walk_period":0.99, "run_speed":4.8,  "run_period":0.62, "acceleration":11.8, "entry_phase":0.055},
-    {"role":"fixer",   "walk_speed":1.30, "walk_period":1.08, "run_speed":4.0,  "run_period":0.70, "acceleration":8.8,  "entry_phase":0.515},
-    {"role":"tech",    "walk_period":1.03, "run_speed":4.15, "run_period":0.65, "acceleration":9.9,  "entry_phase":0.135},
-    {"role":"enforcer","walk_period":1.03, "run_speed":3.35, "run_period":0.76, "acceleration":6.3,  "entry_phase":0.615}
+    {"role":"scout",   "walk_period":0.99, "run_speed":4.8,  "run_period":0.62, "acceleration":11.8, "entry_phase":0.055, "step_up":0.94, "step_down":0.88},
+    {"role":"fixer",   "walk_speed":1.30, "walk_period":1.08, "run_speed":4.0,  "run_period":0.70, "acceleration":8.8,  "entry_phase":0.515, "step_up":1.12, "step_down":1.16},
+    {"role":"tech",    "walk_period":1.03, "run_speed":4.15, "run_period":0.65, "acceleration":9.9,  "entry_phase":0.135, "step_up":1.04, "step_down":1.00},
+    {"role":"enforcer","walk_period":1.03, "run_speed":3.35, "run_period":0.76, "acceleration":6.3,  "entry_phase":0.615, "step_up":1.18, "step_down":1.14}
   ]
 }

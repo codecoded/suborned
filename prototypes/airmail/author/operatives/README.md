@@ -31,9 +31,14 @@ The [cell movement showcase](../../../cell-showcase/README.md) plays all four sh
 ```sh
 python3 prototypes/airmail/author/operatives/cell_motion.py
 python3 prototypes/airmail/author/operatives/check_gaits.py
+python3 prototypes/airmail/author/operatives/check_stairs.py
 ```
 
 To reproduce the landmark archive, put the eight BVHs above in one directory and run `capture_cycle.py <bvh-directory> cmu_strides.npz` from this folder. The extractor prints the chosen source frames for each take. The Scout’s private HY vault study reads its approach run from the same Scout GLB.
+
+The stair climbs and descents come from separate transfers in CMU take 113_20. On the climb the planted knee extends as the other boot clears the nosing. On the descent the supporting knee yields while the other forefoot reaches the lower stone. Run `python3 stair_capture.py 113_20.bvh cmu_stairs.npz` in this directory to reproduce the stair landmarks. [Recorded staircase take](https://github.com/una-dinosauria/cmu-mocap/blob/09a07f54f3bbb58797325f009282d0b2048a2871/data/113/113_20.bvh)
+
+A complete cycle covers two treads. The game samples it from distance along the actual flight, so a shorter tread changes travel speed while the operative keeps their cadence. The export check measures the skinned soles on the Records steps and both extremes of the gallery geometry. The mission check also measures the planted ankle in world coordinates on both kinds of flight.
 
 The walk fit levels each boot against its heel and forefoot and rolls the toes as the rear foot leaves the ground. Fixer sets her heels down on a narrow runway line. Her v158 take supplies the arm swing, fingers, shoulder turn and ponytail. The baker balances pelvis and leg motion across the two recorded steps, then fits each skinned boot to the pavement over the 1.08 s stride. Enforcer plants his feet farther apart under his coat. Fixer, Enforcer and Tech turn their shoulders against the leading foot, with a smaller turn when holding a weapon. These movements are baked into the walk clips. Tech’s running take was recorded at 3.98 m/s, close to his 4.15 m/s game pace.
 

@@ -120,6 +120,7 @@ func run(t):
     t.reset()
     for walker in ["1","3"]: check_street_walk(t,walker)
     run_together(t)
+    preload("res://records/stair_motion_test.gd").new().run(t)
     var id="0"
     people.nodes[id].position=people.place(Vector2(0,1.38))
     t.expect(people.walk(id,Vector2(0,-.80)),"Scout can take the Records stairs")

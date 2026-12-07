@@ -216,7 +216,7 @@ func move_actors(dt,game):
     nav.rooms.entry.advance(dt,self)
     var arrived = []
     update_cast_feet()
-    for id in nav.levels.advance(dt,trips,nodes,motion.SPEED):
+    for id in nav.levels.advance(dt,trips,nodes,motion.GAITS.data):
         var trip=trips[id]
         layers[id]=int(trip.target)
         var dst=int(trip.target)

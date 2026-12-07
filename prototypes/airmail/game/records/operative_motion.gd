@@ -2,7 +2,6 @@ extends RefCounted
 
 # Nominal velocities used to bake the planted portions of the four individual strides.
 const GAITS = preload("res://records/cell_gaits.json")
-const SPEED = {"step_up":1.33, "step_down":1.42}
 const STRIDES = ["stride_walk","run","step_up","step_down"]
 const LOOPS = ["idle","walk","walk_armed","aim","run","run_armed","stride_walk","stride_walk_armed",
     "step_up","step_up_armed","step_down","step_down_armed","watch","listen","talk","work_panel","receiver"]
@@ -29,7 +28,7 @@ func stride_on_flight(people,id,game,dt):
     var trip=people.trips.get(id,{})
     if not id.is_valid_int() or trip.get("stage")!="riding" or trip.lift<people.nav.levels.lifts.size(): return false
     var kind="step_up" if trip.target>trip.source else "step_down"
-    advance(people,id,kind,dt*SPEED[kind],dt,game)
+    advance(people,id,kind,dt*reference_speed(id,kind),dt,game)
     return true
 
 func index(player):
@@ -59,13 +58,19 @@ func gait(people,id,at,next):
         var span = at.distance_to(probe)
         if span > .004:
             var rise = people.place(probe).y-people.place(at).y
-            if absf(rise) > span*.12: return "step_up" if rise>0. else "step_down"
+            if absf(rise) > span*.12:
+                var kind="step_up" if rise>0. else "step_down"
+                var shoe=feet[id]
+                if shoe.active or not shoe.section(people,id).is_empty(): return kind
     return "run" if runners.get(id,false) else "walk"
 
 func reference_speed(id,kind):
     if kind=="walk": return GAITS.data.operatives[int(id)].get("walk_speed",GAITS.data.walk_speed)
     if kind=="run": return GAITS.data.operatives[int(id)].run_speed
-    return SPEED.get(kind,0.)
+    if kind in ["step_up","step_down"]:
+        var tread=feet[id].going() if feet.has(id) and feet[id].active else GAITS.data.stairs.tread
+        return 2.*tread/float(GAITS.data.operatives[int(id)][kind])
+    return 0.
 
 func travel(id,kind,at,path,dt):
     if not id.is_valid_int(): return 2.55*dt
@@ -131,6 +136,17 @@ func advance(people,id,kind,distance,dt,game):
     feet[id].set_flight(people,id,kind)
     var verb = "stride_walk" if kind=="walk" else kind
     if game.fire.fighters[id].armed: verb += "_armed"
+    if feet[id].active:
+        # Navigation owns distance, including stops, saves and changed orders.
+        # Sample the same tread phase for both equipment variants on each frame.
+        if id=="0" and receiver.visible: receiver.held(false)
+        var player=people.animations[id]
+        var key=people.clips[id][verb]
+        if player.current_animation!=key:
+            player.play(key,0.)
+        player.speed_scale=0.
+        player.seek(feet[id].phase*player.get_animation(key).length,true)
+        return
     people.animate(id,verb,clampf(distance/maxf(dt*reference_speed(id,kind),.0001),.20,1.25))
 
 func activity(people,id,verb):

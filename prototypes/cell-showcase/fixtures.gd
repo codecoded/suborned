@@ -6,8 +6,7 @@ const Service = preload("res://records/records_service.gd")
 const Cabinet = preload("res://records/records_control.glb")
 const Finish = preload("res://records/records_control.tres")
 const Daylight = preload("res://records/harbour_floor_light.json")
-const TREAD = .36
-const RISE = .12
+const GAITS = preload("res://records/cell_gaits.json")
 
 var view: Dictionary
 var feet
@@ -85,13 +84,16 @@ func pose(verb: String, seconds: float, distance: float, fraction: float, props:
     view.steps.visible=stairs
     feet.active=stairs
     if stairs:
-        var slide=fposmod(-distance if down else distance,TREAD*2.)
-        view.steps.position=Vector3(0.,-slide*RISE/TREAD,-slide)
+        var tread=GAITS.data.stairs.tread
+        var rise=GAITS.data.stairs.riser
+        var slide=fposmod(-distance if down else distance,tread*2.)
+        view.steps.position=Vector3(0.,(.5-slide/tread)*rise,.5*tread-slide)
         feet.climbing=not down
-        # The review flight has thirty 36 cm treads. Use the mission's actual
-        # foot modifier and locate its first nosing on the moving fixture.
-        feet.flight={"foot":Vector2(0.,-14.5*TREAD-slide),"direction":Vector2.DOWN,
-            "run":30.*TREAD,"base":-15.*RISE+view.steps.position.y,"rise":30.*RISE,"count":30}
+        feet.phase=fraction
+        # The same 31 review treads and their physical nosings drive the foot
+        # modifier even when the viewer pauses or scrubs backwards.
+        feet.flight={"foot":Vector2(0.,-15.*tread-slide),"direction":Vector2.DOWN,
+            "run":31.*tread,"base":(-15.5-slide/tread)*rise,"rise":31.*rise,"count":31,"first_riser":1.}
     view.leaf.visible=props and verb=="open_door"
     if view.leaf.visible:
         view.leaf.position=Vector3(-1.55*smoothstep(.43,.90,fraction),0,.53)

@@ -8,6 +8,7 @@ from stride import PROFILES, Rig, TAU
 from captured_stride import CapturedStride
 from capture_cycle import TAKES
 from fixer_walk import FixerWalk
+from stair_stride import StairStride
 
 X, Y, Z = AXES
 ROOT = Path(__file__).resolve().parents[2]/"game"/"assets"
@@ -74,15 +75,18 @@ def gesture(rig, kind, t):
 def bake(path, role):
     asset = Asset(path)
     rig = Rig(asset,role)
+    walk = FixerWalk(rig) if role=="fixer" else CapturedStride(rig,"walk")
     for kind in ("walk","run","step_up","step_down"):
-        captured = None
-        if kind in ("walk","run"):
-            captured = FixerWalk(rig) if (role,kind)==("fixer","walk") else CapturedStride(rig,kind)
-        period = captured.period if captured else rig.stair_period
-        samples = getattr(captured,"key_phases",np.linspace(0.,1.,round(period*30)+1))
+        if kind=="walk":
+            take = walk
+        elif kind=="run":
+            take = CapturedStride(rig,"run")
+        else:
+            take = StairStride(rig,kind,walk)
+        period = take.period
+        samples = getattr(take,"key_phases",np.linspace(0.,1.,round(period*30)+1))
         for armed in (False, True):
-            poses = ([captured.pose(phase, armed) for phase in samples] if captured else
-                     [rig.stair_pose(kind, armed, phase) for phase in samples])
+            poses = [take.pose(phase,armed) for phase in samples]
             name = ("stride_walk" if kind=="walk" else kind)+("_armed" if armed else "")
             asset.animation(name,poses,samples*period)
     gestures = {"open_door": .84, "watch": 2.6, "listen": 2.15, "talk": 1.48,"hit": .34, "pass_item": .85}
@@ -98,6 +102,7 @@ def bake(path, role):
         "bvhConversion": "Bruce Hahne",
         "walk": "Fixer v158 original walk" if role=="fixer" else TAKES[role+"_walk"],
         "run": TAKES[role+"_run"],
+        "stairs": "CMU 113_20, separate ascent and descent transfers",
     }
     asset.save()
     print(role, len(asset.doc["animations"]), path.stat().st_size, flush=True)
