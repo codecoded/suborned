@@ -115,6 +115,17 @@ def citizen(id, extra=False):
         source = fbx(fig / "Clips" / (source_clip + ".fbx"))
         src = next(o for o in source if o.type == "ARMATURE")
         act = src.animation_data.action
+        if id == "scout" and clip == "walk":
+            sys.path.insert(0, str(Path(__file__).resolve().parent / "operatives"))
+            from mixamo_take import standard_walk
+            walk = standard_walk(scene, rig, src)
+            track = ad.nla_tracks.new()
+            track.name = clip
+            track.strips.new(clip, 0, walk)
+            track.mute = True
+            for ob in source:
+                bpy.data.objects.remove(ob, do_unlink=True)
+            continue
         lo, hi = map(int, act.frame_range)
         step = 3
         mapped = {b.name.split(":")[-1]: b for b in src.pose.bones}

@@ -184,6 +184,69 @@ def tail_motion_retained(asset, clip):
     return min(ratios)
 
 
+def check_mixamo_scout(rig, seconds, phases, poses):
+    asset = rig.asset
+    source_seconds = max(t[-1] for t, _ in asset.tracks("walk").values())
+    assert abs(source_seconds - 35/30) < .0001
+    assert "Mixamo" in asset.doc["asset"]["extras"]["locomotionCredit"]["walk"]
+    raw = [asset.pose("walk", (q * source_seconds + 8/30) % source_seconds) for q in phases]
+    source_hip = np.array([p.xyz[rig.hip] for p in raw])
+    assert np.ptp(source_hip[:, 0]) > .03 and np.ptp(source_hip[:, 1]) > .04, "capture lost its hip travel"
+    arms = {arm[0] for arm in rig.arms}
+    captured = [j for j in asset.joints if j not in arms]
+    # Include wrist, fingers, spine, both knees, ankles and toes. Reject
+    # synthetic steps even when they happen to have the same contact metrics.
+    angles = []
+    for p, original in zip(poses, raw, strict=True):
+        delta = p.rot[captured] @ original.rot[captured].transpose(0, 2, 1)
+        angles.append(np.degrees(np.arccos(np.clip((np.trace(delta, axis1=1, axis2=2)-1.)/2., -1., 1.))))
+    largest = np.max(angles)
+    assert largest < .15, ("Scout lost the recorded joint performance", largest)
+    end = asset.pose("stride_walk", seconds)
+    assert np.max(np.linalg.norm(end.xyz - poses[0].xyz, axis=1)) < .0001
+    shift = np.array([p.xyz[rig.hip] for p in poses]) - source_hip
+    assert np.max(np.linalg.norm(shift, axis=1)) < .03
+    clearance = WalkClearance(rig)
+    hand_gap = min(clearance.gap(section, s) for section in map(clearance.section, poses) for s in (0, 1))
+    assert hand_gap > .008, ("Scout glove intersects her uniform", hand_gap)
+    both_soles = []
+    drifts = []
+    for side, shoe in enumerate(rig.shoes):
+        vertices = np.array([shoe.vertices(p) for p in poses])
+        sole = vertices[:, :, 1].min(1)
+        both_soles.append(sole)
+        assert -.003 < sole.min() and .05 < sole.max() < .15
+        next_frame = np.roll(vertices, -1, axis=0)
+        height = (vertices[:, :, 1] + next_frame[:, :, 1]) / 2
+        pressure = np.exp(-(height - height.min(1)[:, None])/.002)
+        pressure /= pressure.sum(1)[:, None]
+        travel = ((next_frame-vertices)*pressure[:, :, None]).sum(1)[:, [0, 2]]
+        travel[:, 1] += stride_speed("scout", "walk") * seconds / len(poses)
+        # A toe passing just above the stone is airborne. Measure the
+        # load-bearing frames and require a continuous midstance on each foot.
+        loaded = height.min(1) < .003
+        assert loaded.mean() > .30
+        span = len(loaded) // 6
+        assert np.convolve(np.tile(loaded, 2).astype(int), np.ones(span, int), "valid").max() == span
+        drift = np.linalg.norm(travel[loaded], axis=1).sum()
+        assert drift < .045, ("Scout loaded boot skates", side, drift)
+        drifts.append(float(drift))
+    assert np.max(np.min(both_soles, axis=0)) < .004
+    left, right = (chain[-1] for chain in rig.arms)
+    grip = rig.aim.basis[right].T @ (rig.aim.xyz[left]-rig.aim.xyz[right])
+    legs = [j for chain in rig.legs for j in chain] + [asset.names[s+"Toes"] for s in ("Left", "Right")]
+    for q, p in zip(phases, poses, strict=True):
+        ready = asset.pose("stride_walk_armed", q*seconds)
+        assert np.allclose(ready.xyz[legs], p.xyz[legs], atol=.0001)
+        assert np.allclose(ready.basis[legs], p.basis[legs], atol=.0001)
+        held = ready.basis[right].T @ (ready.xyz[left]-ready.xyz[right])
+        assert np.linalg.norm(grip-held) < .002
+    return dict(source="Mixamo Standard Walk", period_s=float(seconds),
+                max_source_angle_deg=round(float(largest), 3), glove_gap_mm=round(1000*hand_gap, 1),
+                max_root_fit_mm=round(1000*np.linalg.norm(shift, axis=1).max(), 1),
+                loaded_boot_drift_cm=[round(100*x, 1) for x in drifts])
+
+
 def inspect(role):
     asset = Asset(ROOT/(role+".glb"), authoring=False)
     if role == "fixer":
@@ -197,7 +260,10 @@ def inspect(role):
         assert abs(seconds-PERIOD[role][kind]) < .0001
         phases = np.arange(SAMPLES)/SAMPLES
         poses = [asset.pose(clip, seconds*q) for q in phases]
-        inspect_carriage = kind=="walk" and role in ("scout","tech")
+        if role == "scout" and kind == "walk":
+            results[kind] = check_mixamo_scout(rig, seconds, phases, poses)
+            continue
+        inspect_carriage = kind=="walk" and role=="tech"
         if inspect_carriage:
             check_walking_carriage(rig,poses)
             equipped = [asset.pose(clip+"_armed",seconds*q) for q in phases]

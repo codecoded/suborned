@@ -8,6 +8,7 @@ from stride import PROFILES, Rig, TAU
 from captured_stride import CapturedStride
 from capture_cycle import TAKES
 from fixer_walk import FixerWalk
+from scout_walk import ScoutWalk
 from fixer_knees import fit_trousers
 from fixer_boot import fit_boots, fit_standing_pose
 from stair_stride import StairStride
@@ -86,7 +87,23 @@ def bake(path, role, *, walk_only=False):
         fit_boots(asset)
         fit_standing_pose(asset)
     rig = Rig(asset,role)
-    walk = FixerWalk(rig) if role=="fixer" else CapturedStride(rig,"walk")
+    if role == "scout":
+        walk = ScoutWalk(rig)
+    elif role == "fixer":
+        walk = FixerWalk(rig)
+    else:
+        walk = CapturedStride(rig, "walk")
+    walk_credit = {"scout": "Adobe Mixamo Standard Walk, c9ccc2e9", "fixer": "Fixer v158 original walk"}
+    credit = asset.doc["asset"].setdefault("extras", {}).setdefault("locomotionCredit", {})
+    credit.update({
+        "source": "Carnegie Mellon University Graphics Lab Motion Capture Database, NSF EIA-0196217",
+        "bvhConversion": "Bruce Hahne", "walk": walk_credit.get(role, TAKES[role+"_walk"]),
+        "run": TAKES[role+"_run"], "stairs": "CMU 113_20, separate ascent and descent transfers",
+    })
+    stair_walk = walk
+    if role == "scout" and not walk_only:
+        # The approved stair takes use the 0.91 s CMU approach posture.
+        stair_walk = CapturedStride(rig, "walk", period=.91)
     kinds = ("walk",) if walk_only else ("walk","run","step_up","step_down")
     for kind in kinds:
         if kind=="walk":
@@ -94,7 +111,7 @@ def bake(path, role, *, walk_only=False):
         elif kind=="run":
             take = CapturedStride(rig,"run")
         else:
-            take = StairStride(rig,kind,walk)
+            take = StairStride(rig, kind, stair_walk)
         period = take.period
         samples = getattr(take,"key_phases",np.linspace(0.,1.,round(period*30)+1))
         for armed in (False, True):
@@ -118,13 +135,6 @@ def bake(path, role, *, walk_only=False):
     for name, duration in gestures.items():
         samples = np.linspace(0.,1.,round(duration*22)+1)
         asset.animation(name,[gesture(rig,name,t) for t in samples],samples*duration)
-    asset.doc["asset"].setdefault("extras", {})["locomotionCredit"] = {
-        "source": "Carnegie Mellon University Graphics Lab Motion Capture Database, NSF EIA-0196217",
-        "bvhConversion": "Bruce Hahne",
-        "walk": "Fixer v158 original walk" if role=="fixer" else TAKES[role+"_walk"],
-        "run": TAKES[role+"_run"],
-        "stairs": "CMU 113_20, separate ascent and descent transfers",
-    }
     asset.save()
     print(role, len(asset.doc["animations"]), path.stat().st_size, flush=True)
 

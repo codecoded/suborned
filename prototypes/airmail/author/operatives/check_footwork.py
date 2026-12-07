@@ -76,7 +76,7 @@ def check_stride(role, kind, feet):
         across = feet[0]["knee"]-feet[1]["knee"]
         passing = np.linalg.norm(across[:,[1,2]],axis=1)<.14
         assert np.all(across[passing,0]>.12), (role,"knees cross during recovery")
-    elif role in ("scout","tech"):
+    elif role == "tech":
         reach = max(f["reach"].max() for f in feet)
         shin = max(f["extension"].max() for f in feet)
         assert reach<.35 and shin<.11, (role,"walking foot extends ahead of the knee",reach,shin)

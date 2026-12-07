@@ -83,9 +83,9 @@ def relax_fingers(rig, pose, side, kind):
 
 
 class CapturedStride:
-    def __init__(self, rig, kind):
+    def __init__(self, rig, kind, *, period=None):
         self.rig, self.kind = rig, kind
-        self.period = PERIOD[rig.role][kind]
+        self.period = PERIOD[rig.role][kind] if period is None else period
         key = rig.role + "_" + kind
         with np.load(Path(__file__).with_name("cmu_strides.npz")) as archive:
             pts = archive[key].astype(float)
