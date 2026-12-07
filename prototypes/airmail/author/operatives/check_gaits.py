@@ -185,6 +185,9 @@ def inspect(role):
         inspect_carriage = kind=="walk" and role in ("scout","tech")
         if inspect_carriage:
             check_walking_carriage(rig,poses)
+            equipped = [asset.pose(clip+"_armed",seconds*q) for q in phases]
+            boots = [np.array([shoe.vertices(p) for p in equipped]) for shoe in rig.shoes]
+            check_stride(role,kind,[shoe_motion(rig,i,equipped,v) for i,v in enumerate(boots)])
         end = asset.pose(clip, seconds)
         seam = np.max(np.linalg.norm(poses[0].xyz-end.xyz, axis=1))
         legs = [leg_metrics(rig, poses, i, stride_speed(role, kind), seconds) for i in (0, 1)]

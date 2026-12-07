@@ -77,7 +77,10 @@ class Shoe(SoleFrame):
         if level_walk:
             # After maximum forward reach the heel is still descending.
             strike = (strike+1)%len(phase)
-        self.walk = Footfall(phase,strike,rig.role) if kind=="walk" else None
+        self.walk = None
+        if kind=="walk":
+            tip = sample[:,INDEX[prefix+"ToeEnd"]]
+            self.walk = Footfall(phase,strike,rig.role,f,t,tip)
         # Index from forward reach. Heel strike is slightly later during a run.
         timing = (phase-phase[strike]+.20)%1.-.20
         on, off = ((.045,.285) if rig.role=="scout" else (.055,.325)) if run else (0.,self.walk.stance)
@@ -105,8 +108,11 @@ class Shoe(SoleFrame):
             self.clearance = self.walk.clearance
         yaw = np.median(np.arctan2(ray[midstance,0],ray[midstance,2]))
         self.yaw = float(np.clip(yaw,-.14,.14))
-        toe_limit = .30 if rig.role=="fixer" else .62
-        hinge = -np.minimum(toe_limit,np.maximum(0.,pitch-.045)*.83)*smooth((off+.19-timing)/.18)
+        if level_walk:
+            hinge = self.walk.hinge
+        else:
+            toe_limit = .30 if rig.role=="fixer" else .62
+            hinge = -np.minimum(toe_limit,np.maximum(0.,pitch-.045)*.83)*smooth((off+.19-timing)/.18)
         self.angles = np.column_stack((pitch,hinge))
         # Follow a point on the same piece of rubber between consecutive frames.
         # The bearing point can travel from heel to forefoot as the heel rises.
@@ -254,9 +260,8 @@ class GroundStride:
                 ankle = hip[:,1]-np.sqrt(np.maximum(.01,folded-dx*dx-dz*dz))
                 extra = np.maximum(0.,ankle-target[:,1])
                 if shoe.walk.loading_bend is not None:
-                    # A level swinging boot needs little extra height to pass.
-                    # Keep the calf fold behind the body without picking up the
-                    # entire shoe after its toes have already cleared the ground.
+                    # Rolling off the toe already raises the ankle. Preserve
+                    # the calf fold without hoisting the whole boot a second time.
                     extra = .025*np.tanh(extra/.025)
                 target[:,1] += airborne*extra
             self.reach2.append(cap2)
