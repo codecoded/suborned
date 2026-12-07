@@ -16,16 +16,24 @@ func check_boot_tracks(t,id,clip):
     player.play(people.clips[id][clip],0.)
     var narrowest=INF
     var passing=INF
-    for i in 32:
-        player.seek(player.current_animation_length*i/32.,true)
-        var feet=skeleton.get_bone_global_pose(left).origin-skeleton.get_bone_global_pose(right).origin
+    var heights=PackedVector2Array()
+    const SAMPLES_PER_STEP=16
+    for i in 2*SAMPLES_PER_STEP:
+        player.seek(player.current_animation_length*i/(2.*SAMPLES_PER_STEP),true)
         # Imported armatures can carry their metre scale above the skeleton.
-        var span=skeleton.global_basis*feet
+        var l_foot=skeleton.global_basis*skeleton.get_bone_global_pose(left).origin
+        var r_foot=skeleton.global_basis*skeleton.get_bone_global_pose(right).origin
+        var span=l_foot-r_foot
+        heights.append(Vector2(l_foot.y,r_foot.y))
         narrowest=minf(narrowest,span.dot(across))
         if absf(span.dot(forward))<.13: passing=minf(passing,span.dot(across))
-    if id=="1" and clip=="stride_walk":
+    if id=="1" and clip.begins_with("stride_walk"):
         t.expect(narrowest>0. and narrowest<.06 and passing>.075 and passing<INF,
             "Fixer plants her heels on a narrow line and makes room for the passing boot")
+        var height_gap=0.
+        for i in heights.size():
+            height_gap=maxf(height_gap,absf(heights[i].x-heights[(i+SAMPLES_PER_STEP)%heights.size()].y))
+        t.expect(height_gap<.015,"Fixer carries both boots through the same arc on alternating steps")
     else:
         t.expect(narrowest>.06,"%s %s keeps left and right boots on separate tracks"%[t.g.L.CREW[int(id)],clip])
 
@@ -106,6 +114,7 @@ func run(t):
         var run_clip=people.animations[id].get_animation(people.clips[id].run)
         durations[roundi(run_clip.length*1000.)]=true
         check_boot_tracks(t,id,"stride_walk")
+        if id=="1": check_boot_tracks(t,id,"stride_walk_armed")
         if id in ["1","2"]: check_boot_tracks(t,id,"run")
     t.expect(durations.size()==4,"Four individual run cadences survive Godot import")
     t.reset()

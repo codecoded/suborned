@@ -64,10 +64,12 @@ class Asset:
         return self.lookup[name]
 
     def pose(self, clip="idle", time=0.):
+        """Sample a clip in seconds, or use None for the unanimated node transforms."""
         pos = np.array([n.get("translation", [0, 0, 0]) for n in self.nodes], dtype=float)
         rot = np.array([n.get("rotation", [0, 0, 0, 1]) for n in self.nodes], dtype=float)
         scale = np.array([n.get("scale", [1, 1, 1]) for n in self.nodes], dtype=float)
-        for (i, path), (times, vals) in self.tracks(clip).items():
+        tracks = self.tracks(clip) if clip is not None else {}
+        for (i, path), (times, vals) in tracks.items():
             idx = np.searchsorted(times, time, side="right") - 1
             a = min(max(idx, 0), len(times)-1)
             b = min(a + 1, len(times)-1)

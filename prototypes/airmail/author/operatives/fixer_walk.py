@@ -10,11 +10,53 @@ from motion_rig import AXES, turn, unit
 from street_walk import rolling_contact
 
 X, Y, Z = AXES
+MIRROR = np.diag([-1.,1.,1.])
 
 
 def cycle(values):
     count = len(values)
     return CubicSpline(np.arange(count+1)/count, np.concatenate((values, values[:1])), bc_type="periodic")
+
+
+class PairedSteps:
+    """Balance the two recorded steps in world space on the actual v158 skeleton."""
+    def __init__(self, rig):
+        self.rig = rig
+        self.bind = rig.asset.pose(None)
+        self.keys = np.unique(np.concatenate([times for times,_ in rig.asset.tracks("walk").values()])).astype(float)
+        self.duration = self.keys[-1]
+        names = rig.asset.names
+        # Halfway between opposite steps for load-bearing joints. Keep more of
+        # the performer's individual shoulder and arm phrasing above the waist.
+        pairs = [(j,j,.5) for j in (rig.hip,rig.spine)]
+        pairs.extend((j,j,.35) for j in (rig.chest,names["Neck"],rig.head))
+        for suffix, share in (("UpperLeg",.5),("LowerLeg",.5),("Foot",.5),("Toes",.5),
+                              ("Shoulder",.24),("UpperArm",.24)):
+            left, right = (names[side+suffix] for side in ("Left","Right"))
+            pairs.extend(((left,right,share),(right,left,share)))
+        # Parent transforms must be in place before setting a child's world basis.
+        order = {joint:i for i,joint in enumerate(rig.asset.order)}
+        pairs.sort(key=lambda pair:order[pair[0]])
+        self.bones, self.opposite, share = map(np.array,zip(*pairs))
+        self.share = share[:,None]
+
+    def pose(self, phase):
+        rig = self.rig
+        pose = rig.asset.pose("walk", (phase%1.)*self.duration)
+        other = rig.asset.pose("walk", ((phase+.5)%1.)*self.duration)
+        # Reflect motion from bind, not bone-local quaternions: the two legs'
+        # bone axes and the two shoes' shapes are different on the shipping skin.
+        rest = self.bind.basis
+        opposite = other.basis[self.opposite] @ rest[self.opposite].transpose(0,2,1)
+        mirrored = MIRROR @ opposite @ MIRROR @ rest[self.bones]
+        original = pose.basis[self.bones]
+        difference = Rotation.from_matrix(mirrored @ original.transpose(0,2,1)).as_rotvec()
+        world = Rotation.from_rotvec(self.share*difference).as_matrix() @ original
+        displacement = other.xyz[rig.hip]-self.bind.xyz[rig.hip]
+        pose.move(rig.hip,.5*(self.bind.xyz[rig.hip]+MIRROR@displacement-pose.xyz[rig.hip]))
+        for joint, basis in zip(self.bones,world):
+            pose.orient(joint,basis)
+        return pose
 
 
 class HeelTrack:
@@ -74,15 +116,18 @@ class FixerWalk:
     def __init__(self, rig):
         self.rig = rig
         self.period = PERIOD["fixer"]["walk"]
-        source_times = np.unique(np.concatenate([times for times,_ in rig.asset.tracks("walk").values()])).astype(float)
-        self.duration = source_times[-1]
+        self.take = PairedSteps(rig)
         phase = np.arange(96)/96
-        poses = [rig.asset.pose("walk", t*self.duration) for t in phase]
+        poses = [self.take.pose(t) for t in phase]
         self.feet = [HeelTrack(rig,i,poses,self.period*stride_speed("fixer","walk")) for i in range(2)]
         self.start = self.feet[0].strike/len(poses)
         # The body and hair were keyed at different rates. Keep both clocks
         # when moving the start of the loop to the first heel strike.
-        self.key_phases = np.unique(np.r_[0., (source_times[:-1]/self.duration-self.start)%1., 1.])
+        source_phase = self.take.keys[:-1]/self.take.duration-self.start
+        # Opposite-step keys also drive the fit. Merge timestamps that differ
+        # only by floating-point rounding in the original glTF time channel.
+        both_steps = np.r_[source_phase,source_phase+.5]%1.
+        self.key_phases = np.unique(np.r_[0.,np.round(both_steps,6),1.])
         root = np.array([p.xyz[rig.hip] for p in poses])
         # The original hips turn with each advancing foot but travel sideways
         # less than a millimetre. Transfer weight over the supporting heel.
@@ -115,7 +160,7 @@ class FixerWalk:
     def pose(self, phase, armed):
         rig = self.rig
         q = (phase+self.start)%1.
-        p = rig.asset.pose("walk", q*self.duration)
+        p = self.take.pose(q)
         ankle_bases = [p.basis[j[-1]].copy() for j in rig.legs]
         head = p.basis[rig.head].copy()
         chest = p.basis[rig.chest].copy()

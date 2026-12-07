@@ -93,14 +93,35 @@ def heel_tracks(rig, poses):
     return prints[0]-prints[1], clearance
 
 
+def heel_strikes(sole):
+    return np.flatnonzero((sole<=.01) & (np.roll(sole,1)>.01))
+
+
 def heel_loading(sole, bend):
     # A heel accepts the body's weight, then its knee straightens as the
     # pelvis travels over the shoe. Measure both events from actual contact.
-    strikes = np.flatnonzero((sole<=.01) & (np.roll(sole,1)>.01))
+    strikes = heel_strikes(sole)
     if len(strikes)!=1:
         return 0.
     age = ((np.arange(len(sole))-strikes[0]) % len(sole))/len(sole)
     return bend[(age>=.055)&(age<=.20)].max()-bend[(age>=.25)&(age<=.40)].min()
+
+
+def step_balance(legs, pelvis_height, seconds):
+    left, right = legs
+    count = len(pelvis_height)
+    half = count//2
+    # Compare at the same point in alternating steps, including the approach
+    # to toe-off. Identical peak bends alone can hide a late push from one leg.
+    knee_gap = np.max(abs(left[6]-np.roll(right[6],half)))
+    sole_gap = np.max(abs(left[0]-np.roll(right[0],half)))
+    hip_gap = np.max(abs(pelvis_height-np.roll(pelvis_height,half)))
+    strikes = [heel_strikes(leg[0]) for leg in legs]
+    beat_error = seconds
+    if all(len(hit)==1 for hit in strikes):
+        interval = (strikes[1][0]-strikes[0][0]) % count
+        beat_error = seconds*abs(interval/count-.5)
+    return knee_gap, sole_gap, hip_gap, beat_error
 
 
 def tail_motion_retained(asset, clip):
@@ -180,7 +201,11 @@ def inspect(role):
                 values.update(heel_print_width_cm=round(100*print_width,1),passing_gap_cm=round(100*passing_gap,1))
                 load = min(heel_loading(leg[0],leg[6]) for leg in legs)
                 tail = min(tail_motion_retained(asset,name) for name in (clip,clip+"_armed"))
+                knees, soles_gap, hips, beat = step_balance(legs,np.asarray(crown),seconds)
+                values.update(alternating_knee_gap_deg=round(knees,1),alternating_sole_gap_mm=round(1000*soles_gap,1),
+                              alternating_hip_gap_mm=round(1000*hips,1),heel_beat_error_ms=round(1000*beat,1))
                 values.update(loading_response_deg=round(load,1),source_tail_motion_pct=round(100*tail))
+                valid = valid and knees<6. and soles_gap<.010 and hips<.010 and beat<.025
                 valid = valid and load>6. and tail>.96 and values["hand_swing_cm"]>30.
                 valid = valid and .02<print_width<.075 and passing_gap>.004 and separation>0.
             else:
