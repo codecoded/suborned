@@ -40,7 +40,7 @@ func begin(agent, role, verb):
     game.people.paths[actor] = PackedVector2Array()
     game.people.aims.erase(actor)
     game.people.formation.erase(actor)
-    game.people.motion.activity(game.people,actor,verb)
+    start_pose(actor, verb)
     if verb == "listen":
         var direction = game.people.point(game.people.nodes[role]) - game.people.point(game.people.nodes[actor])
         if direction.length_squared() > .01: game.people.nodes[actor].rotation.y = atan2(direction.x,direction.y)
@@ -50,6 +50,13 @@ func begin(agent, role, verb):
     game.ui.redraw()
     game.save_game()
     return true
+
+func start_pose(actor, verb, elapsed = 0.):
+    game.people.motion.activity(game.people, actor, verb)
+    if verb == "watch":
+        var player = game.people.animations[actor]
+        if player.current_animation == game.people.clips[actor].watch:
+            player.seek(elapsed, true)
 
 func line_seconds(words):
     return clampf(1.5 + words.length() * .044, 2.7, 7.)
@@ -136,6 +143,7 @@ func restore(saved):
         if index < 0 or (verb == "listen" and index >= lines.size()): continue
         if verb == "listen": game.people.speakers.restore_listener_partner(game.people,role,value.get("partner"))
         if not in_reach(agent, role, verb): continue
-        game.people.motion.activity(game.people,str(agent),verb)
         var duration = line_seconds(lines[index]) if verb == "listen" else float(game.mission.DATA.data.watch_seconds)
-        jobs[agent] = {"role":role, "verb":verb, "lines":lines, "index":index, "left":clampf(float(value.get("left", duration)), 0., duration)}
+        var left = clampf(float(value.get("left", duration)), 0., duration)
+        start_pose(str(agent), verb, duration - left)
+        jobs[agent] = {"role":role, "verb":verb, "lines":lines, "index":index, "left":left}

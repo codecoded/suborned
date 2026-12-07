@@ -50,6 +50,9 @@ func run(t):
     t.expect(people.listening_partner("waitress")==null,"A café conversation needs Milena physically present")
     g.apply_snapshot(snapshot)
     t.expect(field.jobs.size()==3 and people.listening_partner("waitress")!=null,"Loading brings back the three orders and Milena at her physical post")
+    var watched = float(m.DATA.data.watch_seconds) - float(snapshot.observations["3"].left)
+    t.expect(is_equal_approx(people.animations["3"].current_animation_position, watched),
+        "Loading in mid-glance brings back the held pose")
     g.select(0,false)
     for i in 10: g.advance(.2)
     t.expect(m.scout_evidence.get("guard",{}).has("watch") and not m.scout_evidence.has("waitress"),"The guard Watch finishes while both conversations are still going")
