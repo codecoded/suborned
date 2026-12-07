@@ -2,7 +2,6 @@ extends "res://records/limb_modifier.gd"
 
 # Only the four cell rigs receive this modifier. Every landing and tread is queried
 # from its authored section, so an ascending foot never needs a physics ray.
-const L = preload("res://records/office_layout.gd")
 var actor
 var flight = {}
 var climbing = true
@@ -32,9 +31,9 @@ func section(people,id):
             var b=Vector2(stair.b.x,stair.b.z)
             return {"foot":a,"direction":a.direction_to(b),"run":a.distance_to(b),"base":levels.HEIGHT[stair.a.level],
                 "rise":levels.HEIGHT[stair.b.level]-levels.HEIGHT[stair.a.level],"count":int(stair.risers)}
-    for t in L.HARBOUR.data.terraces:
+    for t in people.L.HARBOUR.data.terraces:
         for f in t.flights:
-            if not L.rect(f.area).grow(.34).has_point(p): continue
+            if not people.L.rect(f.area).grow(.34).has_point(p): continue
             var foot=Vector2(f.at,f.foot) if f.crossX else Vector2(f.foot,f.at)
             var axis=Vector2.DOWN if f.crossX else Vector2.RIGHT
             return {"foot":foot,"direction":-axis*f.sign,"run":f.length,"rise":t.h,"base":0.,"count":int(f.risers)}

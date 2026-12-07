@@ -1,0 +1,135 @@
+"""Build an isolated Godot Web export from the four shipping Handover operatives."""
+import argparse
+import json
+from pathlib import Path
+import re
+import shutil
+import struct
+import subprocess
+import tempfile
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+GAME = ROOT / "prototypes/airmail/game"
+AUTHOR = GAME.parent / "author"
+CATALOG = json.loads((HERE / "moves.json").read_text())
+
+
+def gltf(path):
+    with path.open("rb") as stream:
+        header = stream.read(20)
+        return json.loads(stream.read(struct.unpack_from("<I", header, 12)[0]))
+
+
+def stage(project):
+    project.mkdir()
+    visited = set()
+
+    def copy(name):
+        if name in visited:
+            return
+        visited.add(name)
+        source = GAME / name
+        target = project / name
+        target.parent.mkdir(exist_ok=True, parents=True)
+        shutil.copyfile(source, target)
+        importer = source.with_name(source.name + ".import")
+        if importer.is_file():
+            shutil.copyfile(importer, target.with_name(target.name + ".import"))
+        if name.endswith(".glb"):
+            for image in gltf(source).get("images", []):
+                if "uri" in image:
+                    copy(str(Path(name).parent / image["uri"]))
+        elif source.suffix in {".gd", ".tres", ".gdshader", ".gdshaderinc"}:
+            for ref in re.findall(r'"res://([^"]+)"', source.read_text()):
+                copy(ref)
+
+    common = [entry[0] for _, moves in CATALOG["groups"] for entry in moves if entry[0] != "special"]
+    lengths = {}
+    for role, (special, _) in zip(CATALOG["roles"], CATALOG["specials"], strict=True):
+        name = f"assets/{role.lower()}.glb"
+        doc = gltf(GAME / name)
+        durations = {clip["name"]: max(doc["accessors"][s["input"]]["max"][0] for s in clip["samplers"])
+                     for clip in doc["animations"]}
+        expected = set(common + [special])
+        if expected != set(durations):
+            raise ValueError(f"{role}: catalogue and shipping clips differ: {expected ^ set(durations)}")
+        lengths[role] = durations
+        copy(name)
+    for name in ("cell_gaits.json", "harbour_floor_light.json", "operative_motion.gd", "scout_receiver.gd", "stair_feet.gd",
+                 "records_control.glb", "records_control.tres", "records_service.gd"):
+        copy("records/" + name)
+    shutil.copyfile(AUTHOR / "operatives/motion_review.gd", project / "review.gd")
+    for name in ("showcase.gd", "fixtures.gd", "review.tscn", "project.godot", "moves.json", "stage_floor.gdshader"):
+        shutil.copyfile(HERE / name, project / name)
+    with Image.open(GAME / "assets/paving_course.jpg") as courses:
+        w,h = courses.size
+        courses.crop((0,0,w//2,h//2)).save(project / "review_pavers.jpg",quality=91)
+    return lengths
+
+
+def build(output, template):
+    output.mkdir(parents=True, exist_ok=True)
+    old_manifest = output / "asset-map.json"
+    previous = json.loads(old_manifest.read_text()) if old_manifest.is_file() else {}
+    with tempfile.TemporaryDirectory(prefix="cell-showcase-", dir=output.parent) as work:
+        work = Path(work)
+        project, export, packed = work / "project", work / "export", work / "packed"
+        lengths = stage(project)
+        preset = (HERE / "export_presets.cfg").read_text()
+        if template:
+            preset += 'custom_template/release=' + json.dumps(str(template.resolve(strict=True))) + '\n'
+        (project / "export_presets.cfg").write_text(preset)
+        export.mkdir()
+        engine = ["godot", "--headless", "--audio-driver", "Dummy", "--path", str(project)]
+        subprocess.run(engine + ["--editor", "--import"], check=True)
+        checked = subprocess.run(engine + ["--", "--showcase-test"], capture_output=True, text=True, timeout=90)
+        if checked.returncode or "SHOWCASE TEST PASS" not in checked.stdout or "SCRIPT ERROR" in checked.stderr:
+            raise RuntimeError(checked.stdout + checked.stderr)
+        print(checked.stdout, end="")
+        subprocess.run(engine + ["--export-release", "Web", str(export / "index.html")], check=True)
+        subprocess.run(["python3", str(AUTHOR / "office_web.py"), str(export), str(packed)], check=True)
+        # Reuse the game's streaming decompressor and native web template. Only the
+        # showcase shell, its art and its engine assets belong on this website.
+        for pattern in ("index.js", "index.*.gz.bin", "*.worklet.js", "index.icon.png", "asset-map.json", "_headers"):
+            for file in packed.glob(pattern):
+                shutil.copyfile(file, output / file.name)
+        files = json.loads((packed / "asset-map.json").read_text())
+        raw = (export / "index.html").read_text()
+        config = json.loads(re.search(r'const GODOT_CONFIG\s*=\s*(\{[^\n]+\});', raw)[1])
+        child = (HERE / "stage.html").read_text().replace("__CONFIG__", json.dumps(config))
+        (output / "stage.html").write_text(child)
+        inventory = dict(CATALOG, lengths=lengths, revision=files["index.pck"]["sha256"][:10])
+        html = (HERE / "index.html").read_text().replace("__CATALOG__", json.dumps(inventory))
+        (output / "index.html").write_text(html)
+        for name in ("style.css", "responsive.css", "controls.js", "notes.js"):
+            shutil.copyfile(HERE / name, output / name)
+        for name in ("wordmark.png", "OFL-Jost.txt"):
+            shutil.copyfile(GAME / "arrival" / name, output / name)
+        shutil.copyfile(GAME / "records/ui/jost-semibold.ttf", output / "jost.ttf")
+        shutil.copyfile(ROOT / "testbed/hud-style/fonts/Jost-Regular-Tab.ttf", output / "jost-regular.ttf")
+        for role in CATALOG["roles"]:
+            name = f"{role.lower()}_cameo.png"
+            shutil.copyfile(GAME / "assets" / name, output / name)
+        legal = ("Locomotion uses Carnegie Mellon University Graphics Lab motion capture, supported by NSF "
+                 "EIA-0196217. BVH conversion by Bruce Hahne. Fixer’s walk is from her original v158 rig.\n")
+        (output / "motion-credits.txt").write_text(legal)
+        # The static host caches the hashed bytes; shell and sibling modules advance together.
+        with (output / "_headers").open("a") as headers:
+            for route in ("stage.html", "controls.js", "notes.js", "style.css", "responsive.css"):
+                headers.write(f"/{route}\n  Cache-Control: no-cache\n")
+        current_parts = {part for asset in files.values() for part in asset["files"]}
+        for asset in previous.values():
+            for part in asset["files"]:
+                if part not in current_parts and re.fullmatch(r"index\.(pck|wasm)\.[a-f0-9]{14}\.\d+\.gz\.bin",part):
+                    (output / part).unlink(missing_ok=True)
+        print(f"{sum(len(v) for v in lengths.values())} character clips; {sum(f['gzipBytes'] for f in files.values())/1e6:.1f} MB compressed.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--web-template", type=Path, help="Matching Godot web_nothreads_release.zip")
+    args = parser.parse_args()
+    build(args.output.resolve(), args.web_template)

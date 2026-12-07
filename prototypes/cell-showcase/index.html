@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e292e"><title>Cell movement · The Suborned</title>
+<link rel="icon" href="index.icon.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="responsive.css">
+</head>
+<body>
+<header class="mast"><div class="bar"><img src="wordmark.png" alt="The Suborned"><nav><button id="open-notes">Review notes <span id="note-count">0</span></button><a href="https://cell-motion.suborned-controls.pages.dev/" target="_blank" rel="noopener">Play Handover ↗</a></nav></div></header>
+<main>
+  <div class="heading"><h1>Cell movement</h1><button id="tour" aria-pressed="false">▷ &nbsp;Play all moves</button></div>
+  <div class="roster" id="roster" aria-label="Select operative"></div>
+  <div class="workspace">
+    <section class="viewer" aria-label="Animation player">
+      <div class="viewer-head"><h2 id="move-title">Walk</h2><div class="seg" aria-label="Display mode"><button id="solo" aria-pressed="true">Solo</button><button id="compare" aria-pressed="false">Compare all</button></div></div>
+      <div id="stage">
+        <iframe id="engine" title="Godot character stage" tabindex="-1" src="about:blank"></iframe>
+        <div id="captions" aria-hidden="true"></div>
+        <div id="orbit" tabindex="0" aria-label="Camera orbit. Drag to rotate, or use the camera buttons below."></div>
+        <div id="loading" role="status"><strong id="loading-title">Loading the stage</strong><progress id="progress" max="1"></progress><span id="loading-info">Opening Godot…</span><button id="retry" hidden>Retry stage</button></div>
+      </div>
+      <div class="transport">
+        <input id="scrub" type="range" min="0" max="1" step="0.001" value="0" aria-label="Animation time">
+        <div class="transport-row"><div class="playback">
+          <button id="back" aria-label="Previous frame" title="Previous frame (,)">❮</button>
+          <button id="play" aria-label="Pause" title="Play or pause (Space)">Ⅱ</button>
+          <button id="forward" aria-label="Next frame" title="Next frame (.)">❯</button>
+          <output id="clock" for="scrub">0.00 / 1.08 s</output>
+        </div><div class="rate"><label><span class="sr">Playback speed</span><select id="speed"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label><button id="loop" aria-pressed="true">Loop</button></div></div>
+      </div>
+      <div class="settings"><div id="cameras" class="seg" aria-label="Camera angle"></div><label class="zoom">Zoom <input id="zoom" aria-label="Zoom" type="range" min=".7" max="1.75" step=".05" value="1"></label></div>
+      <div class="options"><label id="match-option" hidden><input id="matched" type="checkbox"> Match cycle phase</label><label id="prop-option" hidden><input id="props" type="checkbox" checked> Show fixture</label><button id="copy" class="text-btn">Copy pose link</button><button id="new-note" class="text-btn">✎ &nbsp;Note this frame</button></div>
+    </section>
+    <aside class="library" aria-label="Move library">
+      <div class="library-head"><h2>Move library</h2><span id="inventory-count"></span></div>
+      <label class="mobile-select"><span class="sr">Choose a move</span><select id="move-select"></select></label>
+      <div id="library-list"></div>
+      <button id="studies" class="study-link">Scout traversal study <span>↗</span></button>
+    </aside>
+  </div>
+  <footer><span id="take-info">Handover game clips</span><a href="motion-credits.txt" target="_blank" rel="noopener">Motion credits</a></footer>
+</main>
+<dialog id="notes"><div class="dialog-head"><h2>Review notes</h2><button data-close="notes" aria-label="Close notes">×</button></div>
+  <form id="note-form"><label for="note-text" id="note-context"></label><textarea id="note-text" rows="3" maxlength="1600" placeholder="What do you see at this frame?"></textarea><button type="submit" class="primary">Save note</button></form>
+  <p class="muted">Notes are saved in this browser.</p><div id="saved-notes"></div><button id="export-notes" class="text-btn">Download notes</button>
+</dialog>
+<dialog id="study-dialog"><div class="dialog-head"><h2>Scout traversal study</h2><button data-close="study-dialog" aria-label="Close Scout study">×</button></div>
+  <p>Open the private vault study from <strong>Downloads › Suborned Cell Motion</strong> on your Air. The file stays on your device.</p>
+  <label class="file-pick">Choose Scout movement lab.html <input type="file" id="study-file" accept=".html,text/html"></label>
+  <span id="study-status" role="status"></span><div id="study-player"></div>
+</dialog>
+<div id="toast" role="status"></div>
+<script id="catalog" type="application/json">__CATALOG__</script>
+<script type="module" src="controls.js"></script>
+</body></html>

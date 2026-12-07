@@ -1,0 +1,138 @@
+@media(max-width:760px) {
+    .bar {
+        height: 51px;
+    }
+    .bar img {
+        width: 112px;
+    }
+    .bar nav {
+        gap: 14px; font-size: 12px;
+    }
+    .heading {
+        margin: 16px 0 11px;
+    }
+    .roster {
+        gap: 4px; margin-bottom: 10px;
+    }
+    .roster button {
+        gap: 5px; font-size: 13px; padding: 4px; justify-content: center; min-height: 40px;
+    }
+    .roster img {
+        width: 26px; height: 26px;
+    }
+    .workspace {
+        display: flex; flex-direction: column; gap: 8px;
+    }
+    .viewer,.library {
+        width: 100%;
+    }
+    .library {
+        order: -1; display: flex; align-items: center; gap: 6px; padding: 4px 8px;
+    }
+    .library-head {
+        min-height: 0; padding: 0; border: 0;
+    }
+    .library-head h2 {
+        font-size: 14px; white-space: nowrap;
+    }
+    .library-head span,#library-list {
+        display: none;
+    }
+    .mobile-select {
+        display: block; flex: 1; min-width: 0;
+    }
+    .mobile-select select {
+        width: 100%; min-width: 0; color: var(--ink); background: #f5f3ea; border: 1px solid var(--line);
+        border-radius: 3px; height: 35px;
+    }
+    .study-link {
+        width: auto; border: 0; min-height: 36px; font-size: 12px; gap: 3px; padding: 3px 0;
+    }
+    .viewer-head {
+        padding: 6px 9px;
+    }
+    .viewer h2 {
+        font-size: 19px;
+    }
+    .viewer-head .seg {
+        flex-wrap: nowrap; white-space: nowrap;
+    }
+    #stage {
+        height: clamp(285px,45dvh,430px);
+    }
+    .stage-label {
+        margin: 9px;
+    }
+    .transport {
+        padding: 5px 9px 8px;
+    }
+    .settings {
+        padding: 6px 7px 2px;
+    }
+    .options {
+        padding: 2px 10px 5px; gap: 8px;
+    }
+    .seg {
+        gap: 1px;
+    }
+    .seg button {
+        padding: 5px 7px;
+    }
+    .zoom input {
+        width: 58px;
+    }
+}
+
+@media(max-width:440px) {
+    .bar,main {
+        padding-left: 10px; padding-right: 10px;
+    }
+    .bar nav {
+        gap: 10px;
+    }
+    .bar nav a {
+        font-size: 11px;
+    }
+    .heading h1 {
+        font-size: 32px;
+    }
+    #tour {
+        font-size: 13px; padding: 6px 10px;
+    }
+    .library-head h2 {
+        display: none;
+    }
+    .study-link {
+        font-size: 11px;
+    }
+    .roster b {
+        font-size: 12px;
+    }
+    .zoom {
+        gap: 3px; font-size: 12px;
+    }
+    .zoom input {
+        width: 48px;
+    }
+    #clock {
+        font-size: 10px; margin-left: 3px;
+    }
+    .transport button,.transport select {
+        font-size: 13px;
+    }
+    .settings .seg button {
+        font-size: 12px; padding: 4px 6px;
+    }
+    .options {
+        font-size: 12px;
+    }
+    .text-btn {
+        font-size: 12px;
+    }
+}
+
+@media(prefers-reduced-motion:reduce) {
+    * {
+        scroll-behavior: auto;
+    }
+}

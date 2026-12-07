@@ -1,0 +1,20 @@
+{
+  "roles": ["Scout", "Fixer", "Tech", "Enforcer"],
+  "groups": [
+    ["Movement", [
+      ["stride_walk", "Walk"], ["run", "Run"], ["step_up", "Ascend stairs"], ["step_down", "Descend stairs"], ["idle", "Idle"]
+    ]],
+    ["Street actions", [
+      ["watch", "Watch"], ["listen", "Listen"], ["talk", "Talk"], ["pass_item", "Pass an item"], ["open_door", "Open the door"], ["special", "Role action"]
+    ]],
+    ["Equipment", [
+      ["draw", "Draw"], ["aim", "Aim"], ["fire", "Fire"], ["holster", "Holster"],
+      ["stride_walk_armed", "Walk with weapon"], ["run_armed", "Run with weapon"], ["step_up_armed", "Ascend with weapon"], ["step_down_armed", "Descend with weapon"]
+    ]],
+    ["Reactions", [["hit", "Take a hit"], ["down", "Fall"]]],
+    ["Original takes", [["walk", "Original walk"], ["walk_armed", "Original armed walk"]]]
+  ],
+  "specials": [
+    ["receiver", "Use drone receiver"], ["persuade", "Persuade"], ["work_panel", "Work the control panel"], ["take_charge", "Take hold"]
+  ]
+}

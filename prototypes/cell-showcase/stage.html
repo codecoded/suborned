@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cell inspection stage</title><link id="-gd-engine-icon" rel="icon" href="index.icon.png">
+<style>html,body,canvas{margin:0;width:100%;height:100%;overflow:hidden;display:block;background:#26343d;outline:none}</style>
+</head>
+<body><canvas id="canvas" aria-label="Animated cell operatives"></canvas>
+<script>
+const send=(type,data={})=>parent.postMessage({type,...data},location.origin);
+window.stageOnline=()=>send('stage-ready');
+window.stageTick=(time,duration,playing,ended,total,move,role)=>send('pose',{time,duration,playing,ended,total,move,role});
+addEventListener('message',e=>{
+    if(e.origin===location.origin && e.source===parent && e.data?.type==='pose-command')
+        window.showcaseCommand?.(JSON.stringify(e.data.command));
+});
+</script>
+<script src="index.js" onerror="send('stage-error',{message:'The stage engine could not download.'})"></script>
+<script>
+async function enter() {
+    const config=__CONFIG__;
+    const missing=Engine.getMissingFeatures({threads:false});
+    if(missing.length) throw Error('This browser is missing '+missing.join(', ')+'.');
+    const instance=new Engine({...config,focusCanvas:false});
+    await instance.startGame({canvas:document.getElementById('canvas'),focusCanvas:false,
+        onProgress:(current,total)=>send('stage-progress',{fraction:total>0?current/total:0}),
+        onExit:code=>{if(code)send('stage-error',{message:'The stage stopped ('+code+').'});}
+    });
+}
+enter().catch(e=>send('stage-error',{message:String(e.message||e)}));
+</script></body></html>

@@ -26,6 +26,8 @@ Motion capture comes from the Carnegie Mellon University Graphics Lab, supported
 
 Each game rig contains 23 standard clips. The authored stride landmarks in `cmu_strides.npz` stay with the offline baker. Rebuild the four GLBs and verify the exported clips with Python, NumPy and SciPy.
 
+The [cell movement showcase](../../../cell-showcase/README.md) plays all four shipping rigs in a small Godot Web stage. It supports natural-speed and matched-phase comparisons, frame stepping and review notes.
+
 ```sh
 python3 prototypes/airmail/author/operatives/cell_motion.py
 python3 prototypes/airmail/author/operatives/check_gaits.py
