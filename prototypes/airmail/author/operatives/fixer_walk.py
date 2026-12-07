@@ -1,0 +1,141 @@
+"""Fit the walk embedded on Fixer's v158 skin to the pavement in Handover."""
+import numpy as np
+from scipy.interpolate import CubicSpline
+from scipy.ndimage import gaussian_filter1d
+from scipy.spatial.transform import Rotation
+
+from captured_stride import PERIOD, stride_speed
+from ground_stride import smooth
+from motion_rig import AXES, turn, unit
+from street_walk import rolling_contact
+
+X, Y, Z = AXES
+
+
+def cycle(values):
+    count = len(values)
+    return CubicSpline(np.arange(count+1)/count, np.concatenate((values, values[:1])), bc_type="periodic")
+
+
+class HeelTrack:
+    def __init__(self, rig, side, poses, travel):
+        count = len(poses)
+        thigh, knee, ankle = rig.legs[side]
+        ankle_path = np.array([p.xyz[ankle] for p in poses])
+        hips = np.array([p.xyz[rig.hip] for p in poses])
+        relative = ankle_path[:,2]-hips[:,2]
+        tread = np.array([rig.shoes[side].vertices(p)-p.xyz[ankle] for p in poses])
+        # The shoe starts taking weight just after reaching forward; the toes
+        # leave the pavement as the ankle reaches its furthest point behind.
+        self.strike = (int(np.argmax(relative))+round(.04*count)) % count
+        release = (int(np.argmin(relative))-round(.015*count)) % count
+        phase = ((np.arange(count)-self.strike) % count)/count
+        stance = ((release-self.strike) % count)/count
+        swing = np.clip((phase-stance)/(1.-stance),0.,1.)
+        # Use the performer's swing velocity. Zero the landing and takeoff
+        # velocities in world space and normalise to one actual gameplay stride.
+        free_speed = np.maximum(0., np.roll(relative,-1)-relative+travel/count)
+        free_speed *= smooth(swing/.16)*smooth((.95-swing)/.20)
+        order = np.argsort(phase)
+        progress = np.zeros(count)
+        progress[order[1:]] = np.cumsum(free_speed[order[:-1]])/free_speed.sum()
+        roll = rolling_contact(tread, phase, progress)
+        at_strike = tread[self.strike]
+        rear = at_strike[at_strike[:,2]<at_strike[:,2].min()+.25*np.ptp(at_strike[:,2])]
+        heel_centre = np.median(rear[rear[:,1]<rear[:,1].min()+.022,0])
+        sole = tread[:,:,1].min(1)
+        clearance = ankle_path[:,1]+sole
+        # Keep the early knee recovery from this take. Ease the toes down to
+        # the next print in one motion; the unedited clip lifts the heel twice.
+        lift = gaussian_filter1d(np.maximum(clearance,0.),1.4,mode="wrap")
+        recovery = (swing>.10)&(swing<.60)
+        peak_frame = np.argmax(np.where(recovery,lift,-1.))
+        peak, peak_time = .88*lift[peak_frame], swing[peak_frame]
+        # The boot is already clear as it sweeps forward. Lower the ball into
+        # the final heel roll after the forward swing has decelerated.
+        arch = smooth(swing/peak_time)*(1.-smooth((swing-peak_time)/(1.-peak_time)))
+        lift = smooth(swing/.14)*smooth((1.-swing)/.095)*(.023+(peak-.023)*arch)
+        self.target = np.column_stack((
+            (1. if side==0 else -1.)*(.017+.050*np.sin(np.pi*swing)**2)-heel_centre+roll[:,0],
+            .002-sole+lift,
+            hips[self.strike,2]+.279+travel*(progress-phase)+roll[:,2]))
+        self.loaded = smooth((phase+.035)/.085)*smooth((stance-phase+.035)/.10)
+        upper = np.array([unit(p.xyz[knee]-p.xyz[thigh]) for p in poses])
+        lower = np.array([unit(p.xyz[ankle]-p.xyz[knee]) for p in poses])
+        self.flex = np.arccos(np.clip((upper*lower).sum(1),-1.,1.))
+        # The knee still faces along the performer's path when close to extension.
+        bend = upper-lower
+        self.pole = cycle(np.column_stack((np.clip(bend[:,0]/np.maximum(.24,bend[:,2]),-.36,.36),
+                                           np.zeros(count), np.ones(count))))
+        self.curve = cycle(self.target)
+
+
+class FixerWalk:
+    def __init__(self, rig):
+        self.rig = rig
+        self.period = PERIOD["fixer"]["walk"]
+        source_times = np.unique(np.concatenate([times for times,_ in rig.asset.tracks("walk").values()])).astype(float)
+        self.duration = source_times[-1]
+        phase = np.arange(96)/96
+        poses = [rig.asset.pose("walk", t*self.duration) for t in phase]
+        self.feet = [HeelTrack(rig,i,poses,self.period*stride_speed("fixer","walk")) for i in range(2)]
+        self.start = self.feet[0].strike/len(poses)
+        # The body and hair were keyed at different rates. Keep both clocks
+        # when moving the start of the loop to the first heel strike.
+        self.key_phases = np.unique(np.r_[0., (source_times[:-1]/self.duration-self.start)%1., 1.])
+        root = np.array([p.xyz[rig.hip] for p in poses])
+        # The original hips turn with each advancing foot but travel sideways
+        # less than a millimetre. Transfer weight over the supporting heel.
+        root[:,0] += .025*np.sin(2.*np.pi*(phase-self.start))
+        heights, caps = [], []
+        for (thigh,knee,ankle), foot in zip(rig.legs,self.feet):
+            socket = np.array([p.xyz[thigh]-p.xyz[rig.hip] for p in poses])
+            a,b = (np.linalg.norm(poses[0].xyz[j]-poses[0].xyz[k]) for j,k in ((thigh,knee),(knee,ankle)))
+            dx,dz = (foot.target-root-socket)[:,[0,2]].T
+            def pelvis_height(bend):
+                span2 = a*a+b*b+2.*a*b*np.cos(bend)
+                return foot.target[:,1]-socket[:,1]+np.sqrt(np.maximum(.01,span2-dx*dx-dz*dz))
+            heights.append(pelvis_height(np.maximum(np.deg2rad(10.),.91*foot.flex)))
+            caps.append(pelvis_height(np.deg2rad(10.)))
+        load = np.array([foot.loaded for foot in self.feet])
+        support_height = np.average(heights,axis=0,weights=load)
+        root[:,1] = gaussian_filter1d(support_height,1.8,mode="wrap")
+        # Both legs must reach through double support. Ease into the height
+        # limit before full extension so the knee doesn't pop straight for a frame.
+        excess = np.maximum(0.,root[:,1]-np.min(caps,axis=0))
+        root[:,1] -= np.maximum.reduce([np.roll(excess,j)-.0018*abs(j) for j in range(-9,10)])
+        self.root = cycle(root)
+        self.centre_chest = Rotation.from_matrix([p.basis[rig.chest] for p in poses]).mean().as_matrix()
+        self.collars = [rig.asset.names[side+"Shoulder"] for side in ("Left","Right")]
+        self.grip_joints = []
+        for joint in rig.asset.order:
+            if joint in self.collars or rig.asset.parent.get(joint) in self.grip_joints:
+                self.grip_joints.append(joint)
+
+    def pose(self, phase, armed):
+        rig = self.rig
+        q = (phase+self.start)%1.
+        p = rig.asset.pose("walk", q*self.duration)
+        ankle_bases = [p.basis[j[-1]].copy() for j in rig.legs]
+        head = p.basis[rig.head].copy()
+        chest = p.basis[rig.chest].copy()
+        root = self.root(q)
+        p.move(rig.hip,root-p.xyz[rig.hip])
+        # Distribute the lateral balance below the rib cage and keep the face
+        # level. The arm arcs, individual fingers and hair retain their own keys.
+        p.orient(rig.spine,turn(Z,2.64*root[0]) @ turn(X,.11) @ p.basis[rig.spine])
+        if armed:
+            movement = Rotation.from_matrix(chest @ self.centre_chest.T).as_rotvec()
+            p.orient(rig.chest,Rotation.from_rotvec(.30*movement).as_matrix() @ rig.aim.basis[rig.chest])
+            joints = self.grip_joints
+            p.rot[joints],p.pos[joints],p.scale[joints] = rig.aim.rot[joints],rig.aim.pos[joints],rig.aim.scale[joints]
+            for collar in self.collars:
+                p.subtree(collar)
+        else:
+            relative = Rotation.from_matrix(chest @ self.centre_chest.T).as_rotvec()
+            p.orient(rig.chest,turn(Y,.15*relative[1]) @ turn(X,.028) @ chest)
+        p.orient(rig.head,head)
+        for chain, foot, basis in zip(rig.legs,self.feet,ankle_bases):
+            p.limb(chain,foot.curve(q),foot.pole(q))
+            p.orient(chain[-1],basis)
+        return p

@@ -102,14 +102,14 @@ class CapturedStride:
         self.rest_hip = frame(idle.xyz[rig.legs[0][0]]-idle.xyz[rig.legs[1][0]], Y)
         axis = pts[:,INDEX["Neck"]] - pts[:,INDEX["Hips"]]
         self.mean_pitch = np.arctan2(axis[:,2],axis[:,1]).mean()
-        self.street_walk = kind=="walk" and rig.role in ("fixer","enforcer")
-        self.carriage = WalkCarriage(rig,self.phase,pts) if kind=="walk" and rig.role in ("fixer","enforcer","tech") else None
+        self.street_walk = kind=="walk" and rig.role=="enforcer"
+        self.carriage = WalkCarriage(rig,self.phase,pts) if kind=="walk" and rig.role in ("enforcer","tech") else None
         self.arm_arcs = []
         self.ground = None
         if kind=="walk" or rig.role in ("fixer","tech"):
             # Restore a readable counter-swing on the short-armed captures while
             # retaining the recorded elbow bend and each side's individual timing.
-            span = {"fixer":.24,"tech":.26}.get(rig.role,0.) if kind=="walk" else .35
+            span = (.26 if rig.role=="tech" else 0.) if kind=="walk" else .35
             for i,side in enumerate(SIDES):
                 arc = (pts[:,INDEX[side+"Hand"]]-pts[:,INDEX[side+"Arm"]])[:,2]
                 shoulder,_,wrist = rig.arms[i]
@@ -117,7 +117,7 @@ class CapturedStride:
                 gain = max(0.,span/np.ptp(arc)-1.)
                 correction = -(arc-.5*(arc.min()+arc.max()))*gain/lever
                 if self.street_walk:
-                    # Both captures carry the hands ahead of the hip. For an
+                    # The capture carries the hands ahead of the hip. For an
                     # unarmed walk the arms can swing past the coat on the way back.
                     correction += .095
                 self.arm_arcs.append(self.periodic(np.clip(correction,-.27,.30)))
@@ -196,7 +196,7 @@ class CapturedStride:
         limits = []
         for n, q in enumerate(self.phase):
             step = pts[n]
-            rotation = self.pelvis_frame(step,q) @ self.rest_hip.T
+            rotation = self.pelvis_frame(step) @ self.rest_hip.T
             root = step[0] * [self.scale, self.scale, self.fore_aft] + self.hip_elevation*Y
             excess = 0.
             for j, (a, b, c) in enumerate(rig.legs):
@@ -216,10 +216,8 @@ class CapturedStride:
     def periodic(self, values):
         return CubicSpline(np.r_[self.phase, 1.], np.concatenate((values, values[:1])), bc_type="periodic")
 
-    def pelvis_frame(self, sample, phase):
+    def pelvis_frame(self, sample):
         lateral = sample[INDEX["LeftUpLeg"]]-sample[INDEX["RightUpLeg"]]
-        if self.kind=="walk" and self.rig.role=="fixer":
-            lateral = self.carriage.fixer_pelvis(lateral,phase)
         upright = Y
         if self.kind == "run":
             axis = sample[INDEX["Neck"]]-sample[INDEX["Hips"]]
@@ -269,7 +267,7 @@ class CapturedStride:
         sample = self.curve(phase)
         at = lambda name: sample[INDEX[name]]
         hip = rig.hip
-        pelvis = self.pelvis_frame(sample,phase)
+        pelvis = self.pelvis_frame(sample)
         ribs = frame(at("LeftArm")-at("RightArm"), at("Neck")-at("Hips"))
         if self.ground:
             root = self.ground.root(phase)
@@ -320,7 +318,7 @@ class CapturedStride:
     def fit_shoulder_line(self,p,armed,pitch):
         rig, hip = self.rig, self.rig.hip
         if self.kind == "walk":
-            carriage = {"scout":4.5, "tech":4., "fixer":2., "enforcer":5.}[rig.role]
+            carriage = {"scout":4.5, "tech":4.}[rig.role]
             pitch = np.deg2rad(carriage)+.75*(pitch-self.mean_pitch)
         else:
             pitch = np.clip(pitch, .12, .30)

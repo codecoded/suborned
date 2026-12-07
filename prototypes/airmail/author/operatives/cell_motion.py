@@ -7,6 +7,7 @@ from motion_rig import Asset, AXES, turn, unit
 from stride import PROFILES, Rig, TAU
 from captured_stride import CapturedStride
 from capture_cycle import TAKES
+from fixer_walk import FixerWalk
 
 X, Y, Z = AXES
 ROOT = Path(__file__).resolve().parents[2]/"game"/"assets"
@@ -74,10 +75,12 @@ def bake(path, role):
     asset = Asset(path)
     rig = Rig(asset,role)
     for kind in ("walk","run","step_up","step_down"):
-        captured = CapturedStride(rig, kind) if kind in ("walk", "run") else None
+        captured = None
+        if kind in ("walk","run"):
+            captured = FixerWalk(rig) if (role,kind)==("fixer","walk") else CapturedStride(rig,kind)
+        period = captured.period if captured else rig.stair_period
+        samples = getattr(captured,"key_phases",np.linspace(0.,1.,round(period*30)+1))
         for armed in (False, True):
-            period = captured.period if captured else rig.stair_period
-            samples = np.linspace(0.,1.,round(period*30)+1)
             poses = ([captured.pose(phase, armed) for phase in samples] if captured else
                      [rig.stair_pose(kind, armed, phase) for phase in samples])
             name = ("stride_walk" if kind=="walk" else kind)+("_armed" if armed else "")
@@ -93,7 +96,7 @@ def bake(path, role):
     asset.doc["asset"].setdefault("extras", {})["locomotionCredit"] = {
         "source": "Carnegie Mellon University Graphics Lab Motion Capture Database, NSF EIA-0196217",
         "bvhConversion": "Bruce Hahne",
-        "walk": TAKES[role+"_walk"],
+        "walk": "Fixer v158 original walk" if role=="fixer" else TAKES[role+"_walk"],
         "run": TAKES[role+"_run"],
     }
     asset.save()

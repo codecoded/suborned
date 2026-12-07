@@ -13,13 +13,13 @@ For the Fixer, retain all 12,370 face triangles and the separate ponytail skin. 
 
 ## Movement in Handover
 
-Flat-ground walks and runs use eight human motion-capture takes fitted to the four playable skins. A short click walks at 1.48 m/s for Scout, Tech and Enforcer, and 1.30 m/s for Fixer in her heels. A route of at least 5.5 m lets each operative accelerate into their own run. The baker and Godot both read the timing, speeds and first supporting foot from `game/records/cell_gaits.json`. Changing gait or drawing a weapon during a stride preserves foot phase. The stair poses use the measured Harbour treads.
+Fixer uses the walk embedded on her original v158 skin. The other seven flat-ground walks and runs use CMU motion capture fitted to the playable skins. A short click walks at 1.48 m/s for Scout, Tech and Enforcer, and 1.30 m/s for Fixer in her heels. A route of at least 5.5 m lets each operative accelerate into their own run. The baker and Godot both read the timing, speeds and first supporting foot from `game/records/cell_gaits.json`. Changing gait or drawing a weapon during a stride preserves foot phase. The stair poses use the measured Harbour treads.
 
-| Operative | CMU walk | CMU run | Top run speed |
+| Operative | Walk source | CMU run | Top run speed |
 | --- | --- | --- | --- |
 | Scout | 07_02 | 78_12 | 4.80 m/s |
 | Tech | 35_07 | 16_45 | 4.15 m/s |
-| Fixer | 35_14 | 09_01 | 4.00 m/s |
+| Fixer | v158 embedded walk | 09_01 | 4.00 m/s |
 | Enforcer | 02_01 | 104_37 | 3.35 m/s |
 
 Motion capture comes from the Carnegie Mellon University Graphics Lab, supported by NSF EIA-0196217. The BVH conversion is by Bruce Hahne. [CMU usage terms](http://mocap.cs.cmu.edu/faqs.php) · [pinned BVH source](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871/data).
@@ -33,9 +33,9 @@ python3 prototypes/airmail/author/operatives/check_gaits.py
 
 To reproduce the landmark archive, put the eight BVHs above in one directory and run `capture_cycle.py <bvh-directory> cmu_strides.npz` from this folder. The extractor prints the chosen source frames for each take. The Scout’s private HY vault study reads its approach run from the same Scout GLB.
 
-The walk fit levels each boot against its heel and forefoot and rolls the toes as the rear foot leaves the ground. Fixer sets her heels down on a narrow runway line. Her returning boot arcs around the planted shoe, and her hips settle over it while her gaze stays steady. Enforcer plants his feet farther apart under his coat. Fixer, Enforcer and Tech turn their shoulders against the leading foot, with a smaller turn when holding a weapon. These movements are baked into the walk clips. Tech’s running take was recorded at 3.98 m/s, close to his 4.15 m/s game pace.
+The walk fit levels each boot against its heel and forefoot and rolls the toes as the rear foot leaves the ground. Fixer sets her heels down on a narrow runway line. Her v158 take supplies the arm swing, fingers, shoulder turn and ponytail. The baker fits heel contacts and knee loading to a 1.08 s stride using her skinned boot soles. Enforcer plants his feet farther apart under his coat. Fixer, Enforcer and Tech turn their shoulders against the leading foot, with a smaller turn when holding a weapon. These movements are baked into the walk clips. Tech’s running take was recorded at 3.98 m/s, close to his 4.15 m/s game pace.
 
-The export check skins the actual boot vertices on both feet. It measures how far the load-bearing rubber travels across the ground during a step, minimum ankle separation, knee flexion, shoulder carriage and hand position. The normal Godot `--office-test` sends all four operatives twenty metres along the Exchange gallery on one frame and checks their arrival order. It also exercises the Dispatch door, the Records stairs and the moving weapon draw.
+The export check skins the actual boot vertices on both feet. It measures how far the load-bearing rubber travels across the ground during a step, minimum ankle separation, knee flexion, shoulder carriage and hand position. For Fixer it also checks the knee’s loading response on each heel and compares both ponytail strands with the original take. The normal Godot `--office-test` sends all four operatives twenty metres along the Exchange gallery on one frame and checks their arrival order. It also exercises the Dispatch door, the Records stairs and the moving weapon draw.
 
 ## Rebuild
 

@@ -40,7 +40,7 @@ def leg_metrics(rig, poses, side, speed, seconds):
     duration = len(poses)//8
     slip = min((np.linalg.norm(np.ptp(world[i:i+duration], axis=0)) for i in range(len(poses))
                 if low[i:i+duration].max()<.017), default=np.inf)
-    return sole, max(bend), slip, np.median(np.array(bend)[sole<.012]), contact_slip, min(bend)
+    return sole, max(bend), slip, np.median(np.array(bend)[sole<.012]), contact_slip, min(bend), np.asarray(bend)
 
 
 def upper_body(rig, poses):
@@ -91,6 +91,31 @@ def heel_tracks(rig, poses):
         heel = boot[:,:,2] < boot[:,:,2].min(1)[:,None]+.25*np.ptp(boot[:,:,2],axis=1)[:,None]
         prints.append(np.median(boot[:,:,0][heel & (boot[:,:,1]<.012)]))
     return prints[0]-prints[1], clearance
+
+
+def heel_loading(sole, bend):
+    # A heel accepts the body's weight, then its knee straightens as the
+    # pelvis travels over the shoe. Measure both events from actual contact.
+    strikes = np.flatnonzero((sole<=.01) & (np.roll(sole,1)>.01))
+    if len(strikes)!=1:
+        return 0.
+    age = ((np.arange(len(sole))-strikes[0]) % len(sole))/len(sole)
+    return bend[(age>=.055)&(age<=.20)].max()-bend[(age>=.25)&(age<=.40)].min()
+
+
+def tail_motion_retained(asset, clip):
+    # Quaternion signs are interchangeable. Compare the full angular range
+    # of each authored ponytail joint, independent of the clip's start phase.
+    def excursion(quaternions):
+        unit_q = quaternions/np.linalg.norm(quaternions,axis=1,keepdims=True)
+        dots = np.einsum("ij,kj->ik",unit_q,unit_q)
+        return np.arccos(np.clip(np.min(abs(dots)),0.,1.))
+    ratios = []
+    for strand in range(2):
+        for joint in range(5):
+            key = (asset.names[f"HairTail_{strand}_{joint}"],"rotation")
+            ratios.append(excursion(asset.tracks(clip)[key][1])/excursion(asset.tracks("walk")[key][1]))
+    return min(ratios)
 
 
 def inspect(role):
@@ -153,6 +178,10 @@ def inspect(role):
             if kind=="walk" and role=="fixer":
                 print_width, passing_gap = heel_tracks(rig,poses)
                 values.update(heel_print_width_cm=round(100*print_width,1),passing_gap_cm=round(100*passing_gap,1))
+                load = min(heel_loading(leg[0],leg[6]) for leg in legs)
+                tail = min(tail_motion_retained(asset,name) for name in (clip,clip+"_armed"))
+                values.update(loading_response_deg=round(load,1),source_tail_motion_pct=round(100*tail))
+                valid = valid and load>6. and tail>.96 and values["hand_swing_cm"]>30.
                 valid = valid and .02<print_width<.075 and passing_gap>.004 and separation>0.
             else:
                 valid = valid and separation>.065
