@@ -1,9 +1,5 @@
 """Measure the shoe that the player sees, including the heel block and toe box."""
-from pathlib import Path
-
 import numpy as np
-
-from capture_cycle import INDEX, SIDES
 
 
 def contact_patches(vertices):
@@ -31,33 +27,6 @@ def shoe_motion(rig, side, poses, vertices):
                 extension=np.array([p.xyz[ankle,2]-p.xyz[knee,2] for p in poses]))
 
 
-def check_walking_roll(role, feet):
-    with np.load(Path(__file__).with_name("cmu_strides.npz")) as archive:
-        recorded = archive[role+"_walk"]
-    capture_phase = np.arange(len(recorded))/len(recorded)
-    for side, foot in zip(SIDES, feet, strict=True):
-        heel, front, sole = foot["heel"], foot["forefoot"], foot["outsole"]
-        strike = np.flatnonzero((np.roll(sole,1)>.01)&(sole<=.01))
-        passing = np.flatnonzero((np.roll(foot["reach"],1)<0.)&(foot["reach"]>=0.))
-        assert len(strike)==len(passing)==1, (role,side,"walking contact or passing step")
-        assert .025<front[strike[0]]-heel[strike[0]]<.08, (role,side,"heel-first landing")
-        flat = (heel<.012)&(front<.012)
-        assert flat.mean()>.16, (role,side,"weight never settles on the shoe")
-        # Distinguish a heel rolling over a planted forefoot from a rigid shoe
-        # tipping down only after the entire foot is already in the air.
-        heel_rise = heel-front
-        rolling = (front<.012)&(heel_rise>.035)
-        assert rolling.mean()>.10 and heel_rise[rolling].max()>.11, (role,side,"missing push-off")
-        assert sole[passing[0]]>.015 and .025<sole.max()<.10, (role,side,"swing clearance")
-        ray = recorded[:,INDEX[side+"ToeBase"]]-recorded[:,INDEX[side+"Foot"]]
-        pitch = np.degrees(np.arctan2(ray[:,1],np.hypot(ray[:,0],ray[:,2])))
-        phase = np.arange(len(sole))/len(sole)
-        reference = np.interp(phase,capture_phase,pitch,period=1.)
-        reference -= np.median(reference[flat])
-        rms = np.sqrt(np.mean((foot["pitch"]-reference)**2))
-        assert rms<10., (role,side,"boot lost the performer's ankle roll",rms)
-
-
 def check_stride(role, kind, feet):
     if kind=="run":
         for f in feet:
@@ -76,38 +45,10 @@ def check_stride(role, kind, feet):
         across = feet[0]["knee"]-feet[1]["knee"]
         passing = np.linalg.norm(across[:,[1,2]],axis=1)<.14
         assert np.all(across[passing,0]>.12), (role,"knees cross during recovery")
-    elif role == "tech":
-        reach = max(f["reach"].max() for f in feet)
-        shin = max(f["extension"].max() for f in feet)
-        assert reach<.35 and shin<.11, (role,"walking foot extends ahead of the knee",reach,shin)
-        check_walking_roll(role,feet)
     elif role=="fixer":
         for f in feet:
             assert f["pitch"].min()>-45. and f["pitch"].max()<14., ("shoe over-rotates",f["pitch"])
             assert .04<f["outsole"].max()<.09, ("swing clears the other shoe",f["outsole"].max())
-
-
-def check_walking_carriage(rig, poses, armed=False):
-    neck = rig.asset.names["Neck"]
-    side_lean, head_offset = [], []
-    for p in poses:
-        shoulders = .5*(p.xyz[rig.arms[0][0]]+p.xyz[rig.arms[1][0]])
-        trunk = shoulders-p.xyz[rig.hip]
-        head = p.xyz[rig.head]-p.xyz[neck]
-        lean = np.degrees(np.arctan2(trunk[2], trunk[1]))
-        low, high = (2., 6.5) if armed else (4., 11.)
-        assert low < lean < high, (rig.role, "walking chest over belt", lean)
-        assert abs(np.degrees(np.arctan2(head[2],head[1])))<16., (rig.role,"neck lean")
-        assert abs(p.xyz[rig.head,2]-shoulders[2])<.075, (rig.role,"head ahead of shoulders")
-        hips = .5*(p.xyz[rig.legs[0][0]] + p.xyz[rig.legs[1][0]])
-        axis = shoulders - hips
-        side_lean.append(np.degrees(np.arctan2(axis[0], axis[1])))
-        head_offset.append(p.xyz[rig.head, 0] - hips[0])
-    if not armed:
-        assert min(side_lean) < 0. < max(side_lean) and abs(np.mean(side_lean)) < 1.5, (
-            rig.role, "chest stays over one leg")
-        assert abs(np.mean(head_offset)) < .015 and np.max(np.abs(head_offset)) < .04, (
-            rig.role, "head carried to one side")
 
 
 def check_fixer_heels(rig):

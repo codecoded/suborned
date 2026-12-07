@@ -42,8 +42,8 @@ class SoleFrame:
         self.ankle = rig.legs[side][-1]
         prefix = SIDES[side]
         self.toe = rig.asset.names.get(prefix+"Toes",rig.asset.names.get(prefix+"ToeBase"))
-        # A posed idle can already have a bent toe and a twisted heel.
-        # Use the undeformed shoe when fitting a new stance to its tread.
+        # Fixer's idle lifts and splays the heel, and bends the toe already.
+        # Her bind mesh has the heel tip and the ball on the same level.
         rest = rig.asset.pose(None) if bind or rig.role=="fixer" else rig.idle
         offsets = rig.shoes[side].vertices(rest)-rest.xyz[self.ankle]
         flat = support_plane(offsets)
@@ -65,24 +65,20 @@ class SoleFrame:
 
 class Shoe(SoleFrame):
     def __init__(self, rig, side, sample, phase, kind):
-        run = kind=="run"
-        level_walk = kind=="walk" and rig.role in ("scout","tech")
-        super().__init__(rig,side,bind=run or level_walk)
+        super().__init__(rig,side,bind=kind=="run")
         prefix = SIDES[side]
         tread = self.neutral[self.neutral[:,1]<np.quantile(self.neutral[:,1],.36)]
         self.width = np.ptp(tread[:,0])
         f, t = (sample[:,INDEX[prefix+n]] for n in ("Foot","ToeBase"))
         ray = t-f
         strike = np.argmax(f[:,2]-sample[:,0,2])
-        if level_walk:
+        if kind=="walk" and rig.role in ("scout","tech"):
             # After maximum forward reach the heel is still descending.
             strike = (strike+1)%len(phase)
-        self.walk = None
-        if kind=="walk":
-            tip = sample[:,INDEX[prefix+"ToeEnd"]]
-            self.walk = Footfall(phase,strike,rig.role,f,t,tip)
+        self.walk = Footfall(phase,strike,rig.role) if kind=="walk" else None
         # Index from forward reach. Heel strike is slightly later during a run.
         timing = (phase-phase[strike]+.20)%1.-.20
+        run = kind=="run"
         on, off = ((.045,.285) if rig.role=="scout" else (.055,.325)) if run else (0.,self.walk.stance)
         self.support = smooth((timing-on+.06)/.085)*smooth((off+.045-timing)/.095)
         flight = ((phase-phase[strike]-off)%1.)/(1.+on-off)
@@ -108,11 +104,8 @@ class Shoe(SoleFrame):
             self.clearance = self.walk.clearance
         yaw = np.median(np.arctan2(ray[midstance,0],ray[midstance,2]))
         self.yaw = float(np.clip(yaw,-.14,.14))
-        if level_walk:
-            hinge = self.walk.hinge
-        else:
-            toe_limit = .30 if rig.role=="fixer" else .62
-            hinge = -np.minimum(toe_limit,np.maximum(0.,pitch-.045)*.83)*smooth((off+.19-timing)/.18)
+        toe_limit = .30 if rig.role=="fixer" else .62
+        hinge = -np.minimum(toe_limit,np.maximum(0.,pitch-.045)*.83)*smooth((off+.19-timing)/.18)
         self.angles = np.column_stack((pitch,hinge))
         # Follow a point on the same piece of rubber between consecutive frames.
         # The bearing point can travel from heel to forefoot as the heel rises.
@@ -150,11 +143,11 @@ def running_ankle(upper, lower, lengths, role):
 
 
 class GroundStride:
-    def __init__(self, take, sample, shoes):
+    def __init__(self, take, sample):
         rig, kind, phase = take.rig, take.kind, take.phase
         idle, count = rig.idle, len(phase)
         self.rig = rig
-        self.shoes = shoes
+        self.shoes = [Shoe(rig,i,sample,phase,kind) for i in range(2)]
         tracks, recovery, directions, lengths, anchors = [], [], [], [], []
         nav = np.array([take.scale,take.scale,take.fore_aft])
         root = sample[:,INDEX["Hips"]]*nav
@@ -198,13 +191,14 @@ class GroundStride:
         heights = []
         for i,shoe in enumerate(self.shoes):
             upper,lower = directions[i]
-            if shoe.walk and shoe.walk.loading_bend is not None:
-                flex = shoe.walk.loading_bend
-            else:
-                flex = np.arccos(np.clip((upper*lower).sum(1),-1.,1.))
-                if shoe.walk:
-                    flex *= .62
-                flex = np.sqrt(flex*flex+np.deg2rad(9.)**2)
+            flex = np.arccos(np.clip((upper*lower).sum(1),-1.,1.))
+            # Maintain a soft knee at full extension, including the instant both
+            # boots exchange the body's weight. Keep each take's loading response.
+            if shoe.walk:
+                # A planted leg supports the body. Let the shin straighten as
+                # the hips pass above the boot, before the rear heel rises.
+                flex *= .62
+            flex = np.sqrt(flex*flex+np.deg2rad(9.)**2)
             a,b = lengths[i]
             span2 = a*a+b*b+2*a*b*np.cos(flex)
             dx,dz = (tracks[i]-root-anchors[i])[:,[0,2]].T
@@ -222,6 +216,10 @@ class GroundStride:
             # recorded vertical rhythm across the airborne interval.
             measured = sample[:,INDEX["Hips"],1]*take.scale
             root[:,1] = np.average(root[:,1]-measured,weights=denom)+measured
+        elif rig.role in ("scout","tech"):
+            # Their shorter steps require less rise over the supporting leg.
+            # Lift the lowest hip positions while keeping the extended leg reachable.
+            root[:,1] += .32*(root[:,1].max()-root[:,1])
         # During double support both heels have to be reachable from one pelvis.
         # Ease into the lower of the two reachable heights ahead of the transfer.
         drop = np.zeros(count)
@@ -229,12 +227,7 @@ class GroundStride:
             hip = root+anchors[i]
             dx,dz = (tracks[i]-hip)[:,[0,2]].T
             a,b = lengths[i]
-            knee_limit = np.deg2rad(12.)
-            if shoe.walk and shoe.walk.loading_bend is not None:
-                # Both legs share the low point of double support. Leave the
-                # trailing knee room to fold while its toe still holds the floor.
-                knee_limit = np.maximum(knee_limit, shoe.walk.loading_bend)
-            cap2 = a*a+b*b+2*a*b*np.cos(knee_limit)
+            cap2 = a*a+b*b+2*a*b*np.cos(np.deg2rad(12.))
             excess = hip[:,1]-np.sqrt(np.maximum(.01,cap2-dx*dx-dz*dz))-shoe.floor
             drop = np.maximum(drop,shoe.support*excess)
         root[:,1] -= np.maximum.reduce([np.roll(drop,j)-abs(j)*.002 for j in range(-6,7)])
@@ -263,12 +256,7 @@ class GroundStride:
                 bend = .82*np.arccos(np.clip((upper*lower).sum(1),-1.,1.))
                 folded = a*a+b*b+2*a*b*np.cos(bend)
                 ankle = hip[:,1]-np.sqrt(np.maximum(.01,folded-dx*dx-dz*dz))
-                extra = np.maximum(0.,ankle-target[:,1])
-                if shoe.walk.loading_bend is not None:
-                    # Rolling off the toe already raises the ankle. Preserve
-                    # the calf fold without hoisting the whole boot a second time.
-                    extra = .025*np.tanh(extra/.025)
-                target[:,1] += airborne*extra
+                target[:,1] += airborne*np.maximum(0.,ankle-target[:,1])
             self.reach2.append(cap2)
             # An extended leg has an ill-defined bend axis. Carry the knee's
             # outboard direction through that instant, with no reversal on landing.

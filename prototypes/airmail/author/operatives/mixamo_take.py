@@ -1,10 +1,13 @@
-"""Transfer the full Standard Walk from the project's Mixamo FBX to Scout in Blender."""
+"""Transfer the project's full Mixamo walk onto each operative's bind pose in Blender."""
 import bpy
+from mathutils import Matrix
 
 
-def donor_names():
-    names = {"Hips": "Hips", "Spine": "Spine", "Extra_3": "Spine1", "Chest": "Spine2",
-             "Neck": "Neck", "Head": "Head"}
+def donor_names(bones, donor_bones):
+    names = {b.name: b.name for b in bones if b.name in donor_bones}
+    if "Chest" in bones:
+        names["Chest"] = "Spine2"
+        names[bones["Chest"].parent.name] = "Spine1"
     for side in ("Left", "Right"):
         for target, source in (("Shoulder", "Shoulder"), ("UpperArm", "Arm"), ("LowerArm", "ForeArm"),
                                ("Hand", "Hand"), ("UpperLeg", "UpLeg"), ("LowerLeg", "Leg"),
@@ -14,19 +17,50 @@ def donor_names():
             source = "Pinky" if digit == "Little" else digit
             for index, joint in enumerate(("Proximal", "Intermediate", "Distal"), 1):
                 names[side + digit + joint] = f"{side}Hand{source}{index}"
-    return names
+    return {target: donor for target, donor in names.items() if target in bones}
 
 
-def standard_walk(scene, rig, donor):
+def arm_and_leg_calibration(bones, source, aliases, to_rig):
+    """Place limbs from an A-pose in the donor's T-pose before applying its motion."""
+    by_source = {s: bones[t] for t, s in aliases.items()}
+    transform = to_rig.to_3x3()
+    result = {}
+    def ray(start, end, donor):
+        if donor:
+            return transform @ (source[end].bone.head_local - source[start].bone.head_local)
+        return by_source[end].bone.head_local - by_source[start].bone.head_local
+    for side in ("Left", "Right"):
+        for start, end in (("UpLeg", "Leg"), ("Leg", "Foot"), ("Arm", "ForeArm"), ("ForeArm", "Hand")):
+            a, b = side + start, side + end
+            result[by_source[a].name] = ray(a, b, False).rotation_difference(ray(a, b, True))
+        # Preserve palm roll as well as finger direction on gloved A-pose hands.
+        wrist = side + "Hand"
+        def palm(donor):
+            index = ray(wrist, wrist+"Index1", donor)
+            pinky = ray(wrist, wrist+"Pinky1", donor)
+            z = (index + pinky).normalized()
+            y = z.cross(index - pinky).normalized()
+            return Matrix((y.cross(z), y, z)).transposed().to_quaternion()
+        hand = palm(True) @ palm(False).inverted()
+        for name, mapped in aliases.items():
+            if mapped.startswith(wrist):
+                result[name] = hand
+    return result
+
+
+def standard_walk(scene, rig, donor, role):
     """Keep bone twist, hip travel and both original steps in the shipping bind pose."""
     source = {b.name.rsplit(":", 1)[-1]: b for b in donor.pose.bones}
-    aliases = donor_names()
+    aliases = donor_names(rig.pose.bones, source)
     bones = sorted(rig.pose.bones, key=lambda b: len(b.parent_recursive))
     to_rig = rig.matrix_world.inverted() @ donor.matrix_world
     orientation = to_rig.to_quaternion()
     rest = {b.name: b.bone.matrix_local.to_quaternion() for b in bones}
-    offsets = {name: (orientation @ source[key].bone.matrix_local.to_quaternion()).inverted() @ rest[name]
-               for name, key in aliases.items()}
+    offsets = {}
+    calibration = arm_and_leg_calibration(rig.pose.bones, source, aliases, to_rig) if role in ("tech", "enforcer") else {}
+    for name, key in aliases.items():
+        source_rest = orientation @ source[key].bone.matrix_local.to_quaternion()
+        offsets[name] = source_rest.inverted() @ (calibration[name] @ rest[name] if name in calibration else rest[name])
     def leg_length(bones, hip, foot):
         return (bones[hip].bone.head_local - bones[foot].bone.head_local).length
     scale = leg_length(rig.pose.bones, "Hips", "LeftFoot") / (
@@ -34,7 +68,7 @@ def standard_walk(scene, rig, donor):
     hip = rig.pose.bones["Hips"]
     hip_space = hip.bone.matrix_local.to_3x3().inverted() @ to_rig.to_3x3()
     first, last = map(int, donor.animation_data.action.frame_range)
-    action = bpy.data.actions.new("Scout Mixamo Standard Walk")
+    action = bpy.data.actions.new(role.title() + " Mixamo Standard Walk")
     rig.animation_data.action = action
     previous = {}
     for frame in range(first, last + 1):

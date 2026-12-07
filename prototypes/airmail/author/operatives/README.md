@@ -15,14 +15,14 @@ The v158 trousers have a fitted knee and upper shin. The offline baker shapes th
 
 ## Movement in Handover
 
-Fixer uses the walk embedded on her original v158 skin. Scout uses the project’s Adobe Mixamo Standard Walk. The remaining six flat-ground walks and runs use CMU motion capture fitted to the playable skins. A short click walks at 1.48 m/s for Scout, Tech and Enforcer, and 1.30 m/s for Fixer in her heels. A route of at least 5.5 m lets each operative accelerate into their own run. The baker and Godot both read the timing, speeds and first supporting foot from `game/records/cell_gaits.json`. Changing gait or drawing a weapon during a stride preserves foot phase. The stair poses use the measured Harbour treads.
+Fixer uses the walk embedded on her original v158 skin. Scout, Tech and Enforcer share the project’s Adobe Mixamo Standard Walk. Scout keeps the original stride, Tech takes shorter steps with his arms closer in, and Enforcer plants his boots farther apart and turns his shoulders less. The four runs use CMU motion capture. A short click walks at 1.48 m/s for Scout, Tech and Enforcer, and 1.30 m/s for Fixer in her heels. A route of at least 5.5 m lets each operative accelerate into their own run. The baker and Godot both read the timing, speeds and first supporting foot from `game/records/cell_gaits.json`. Changing gait or drawing a weapon during a stride preserves foot phase. The stair poses use the measured Harbour treads.
 
 | Operative | Walk source | CMU run | Top run speed |
 | --- | --- | --- | --- |
 | Scout | Mixamo Standard Walk (c9ccc2e9) | 78_12 | 4.80 m/s |
-| Tech | 35_07 | 16_45 | 4.15 m/s |
+| Tech | Mixamo Standard Walk | 16_45 | 4.15 m/s |
 | Fixer | v158 embedded walk | 09_01 | 4.00 m/s |
-| Enforcer | 02_01 | 104_37 | 3.35 m/s |
+| Enforcer | Mixamo Standard Walk | 104_37 | 3.35 m/s |
 
 Motion capture comes from the Carnegie Mellon University Graphics Lab, supported by NSF EIA-0196217. The BVH conversion is by Bruce Hahne. [CMU usage terms](http://mocap.cs.cmu.edu/faqs.php) · [pinned BVH source](https://github.com/una-dinosauria/cmu-mocap/tree/09a07f54f3bbb58797325f009282d0b2048a2871/data).
 

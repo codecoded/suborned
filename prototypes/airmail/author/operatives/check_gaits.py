@@ -3,7 +3,7 @@ import numpy as np
 
 from captured_stride import PERIOD, stride_speed
 from cell_motion import ROOT
-from check_footwork import check_fixer_heels, check_stride, check_walking_carriage, shoe_motion
+from check_footwork import check_fixer_heels, check_stride, shoe_motion
 from motion_rig import AXES, Asset, unit
 from stride import Rig
 from walk_clearance import WalkClearance
@@ -128,6 +128,13 @@ def heel_strikes(sole):
     return np.flatnonzero((sole<=.01) & (np.roll(sole,1)>.01))
 
 
+def check_glove_gap(rig, poses):
+    clearance = WalkClearance(rig)
+    gap = min(clearance.gap(section, side) for section in map(clearance.section, poses) for side in (0, 1))
+    assert gap > .008, (rig.role, "glove intersects uniform", gap)
+    return round(1000*gap, 1)
+
+
 def heel_loading(sole, bend):
     # A heel accepts the body's weight, then its knee straightens as the
     # pelvis travels over the shoe. Measure both events from actual contact.
@@ -155,20 +162,6 @@ def step_balance(legs, pelvis_height, seconds):
     return knee_gap, sole_gap, hip_gap, beat_error
 
 
-def check_walking_transfer(rig, poses, legs, seconds):
-    pelvis = np.array([pose.xyz[rig.hip, 1] for pose in poses])
-    knees, soles, hips, beat = step_balance(legs, pelvis, seconds)
-    assert knees < 5. and soles < .007 and hips < .009 and beat < .013, (
-        rig.role, "alternating step", knees, soles, hips, beat)
-    for leg in legs:
-        strike, = heel_strikes(leg[0])
-        phase = (np.arange(len(poses)) - strike) % len(poses) / len(poses)
-        passing = leg[6][(.25 <= phase) & (phase <= .38)]
-        release = leg[6][(.55 <= phase) & (phase <= .60)]
-        assert release.min() > passing.min() + 9., (rig.role, "trailing knee stays straight")
-    return dict(alternating_knee_gap_deg=round(knees, 1), heel_beat_error_ms=round(beat*1000, 1))
-
-
 def tail_motion_retained(asset, clip):
     # Quaternion signs are interchangeable. Compare the full angular range
     # of each authored ponytail joint, independent of the clip's start phase.
@@ -184,7 +177,7 @@ def tail_motion_retained(asset, clip):
     return min(ratios)
 
 
-def check_mixamo_scout(rig, seconds, phases, poses):
+def check_mixamo_walk(rig, seconds, phases, poses):
     asset = rig.asset
     source_seconds = max(t[-1] for t, _ in asset.tracks("walk").values())
     assert abs(source_seconds - 35/30) < .0001
@@ -192,23 +185,35 @@ def check_mixamo_scout(rig, seconds, phases, poses):
     raw = [asset.pose("walk", (q * source_seconds + 8/30) % source_seconds) for q in phases]
     source_hip = np.array([p.xyz[rig.hip] for p in raw])
     assert np.ptp(source_hip[:, 0]) > .03 and np.ptp(source_hip[:, 1]) > .04, "capture lost its hip travel"
-    arms = {arm[0] for arm in rig.arms}
-    captured = [j for j in asset.joints if j not in arms]
-    # Include wrist, fingers, spine, both knees, ankles and toes. Reject
-    # synthetic steps even when they happen to have the same contact metrics.
-    angles = []
+    fitted = {arm[0] for arm in rig.arms}
+    if rig.role != "scout":
+        fitted.update(j for chain in rig.legs for j in chain)
+        fitted.update((rig.spine, asset.names["Neck"], rig.head))
+    captured = [j for j in asset.joints if j not in fitted]
+    feet_and_gaze = [chain[-1] for chain in rig.legs] + [rig.head]
+    def angular_error(actual, expected):
+        delta = actual @ expected.transpose(0, 2, 1)
+        return np.degrees(np.arccos(np.clip((np.trace(delta, axis1=1, axis2=2)-1.)/2., -1., 1.)))
+    local_error, world_error = [], []
     for p, original in zip(poses, raw, strict=True):
-        delta = p.rot[captured] @ original.rot[captured].transpose(0, 2, 1)
-        angles.append(np.degrees(np.arccos(np.clip((np.trace(delta, axis1=1, axis2=2)-1.)/2., -1., 1.))))
-    largest = np.max(angles)
-    assert largest < .15, ("Scout lost the recorded joint performance", largest)
+        local_error.extend(angular_error(p.rot[captured], original.rot[captured]))
+        # The foot keeps the take's roll, pitch and toe articulation through
+        # heel strike and push-off, even when the passing knee needs more room.
+        world_error.extend(angular_error(p.basis[feet_and_gaze], original.basis[feet_and_gaze]))
+    largest = max(local_error)
+    assert largest < .15 and max(world_error) < .32, (rig.role, "lost capture", largest, max(world_error))
+    for thigh, knee, ankle in rig.legs:
+        def flexion(sequence):
+            upper = np.array([unit(p.xyz[knee]-p.xyz[thigh]) for p in sequence])
+            lower = np.array([unit(p.xyz[ankle]-p.xyz[knee]) for p in sequence])
+            return np.arccos(np.clip((upper*lower).sum(1), -1., 1.))
+        bend, donor = flexion(poses), flexion(raw)
+        assert np.corrcoef(bend, donor)[0, 1] > .88 and np.max(abs(bend-donor)) < np.radians(26.), (
+            rig.role, "passing knee lost the captured timing or shape")
     end = asset.pose("stride_walk", seconds)
     assert np.max(np.linalg.norm(end.xyz - poses[0].xyz, axis=1)) < .0001
     shift = np.array([p.xyz[rig.hip] for p in poses]) - source_hip
-    assert np.max(np.linalg.norm(shift, axis=1)) < .03
-    clearance = WalkClearance(rig)
-    hand_gap = min(clearance.gap(section, s) for section in map(clearance.section, poses) for s in (0, 1))
-    assert hand_gap > .008, ("Scout glove intersects her uniform", hand_gap)
+    assert np.max(np.linalg.norm(shift, axis=1)) < (.03 if rig.role == "scout" else .045)
     both_soles = []
     drifts = []
     for side, shoe in enumerate(rig.shoes):
@@ -221,7 +226,7 @@ def check_mixamo_scout(rig, seconds, phases, poses):
         pressure = np.exp(-(height - height.min(1)[:, None])/.002)
         pressure /= pressure.sum(1)[:, None]
         travel = ((next_frame-vertices)*pressure[:, :, None]).sum(1)[:, [0, 2]]
-        travel[:, 1] += stride_speed("scout", "walk") * seconds / len(poses)
+        travel[:, 1] += stride_speed(rig.role, "walk") * seconds / len(poses)
         # A toe passing just above the stone is airborne. Measure the
         # load-bearing frames and require a continuous midstance on each foot.
         loaded = height.min(1) < .003
@@ -229,20 +234,24 @@ def check_mixamo_scout(rig, seconds, phases, poses):
         span = len(loaded) // 6
         assert np.convolve(np.tile(loaded, 2).astype(int), np.ones(span, int), "valid").max() == span
         drift = np.linalg.norm(travel[loaded], axis=1).sum()
-        assert drift < .045, ("Scout loaded boot skates", side, drift)
+        assert drift < .045, (rig.role, "loaded boot skates", side, drift)
         drifts.append(float(drift))
     assert np.max(np.min(both_soles, axis=0)) < .004
     left, right = (chain[-1] for chain in rig.arms)
     grip = rig.aim.basis[right].T @ (rig.aim.xyz[left]-rig.aim.xyz[right])
-    legs = [j for chain in rig.legs for j in chain] + [asset.names[s+"Toes"] for s in ("Left", "Right")]
+    legs = [j for chain in rig.legs for j in chain] + [asset.names.get(s+"Toes", asset.names.get(s+"ToeBase")) for s in ("Left", "Right")]
     for q, p in zip(phases, poses, strict=True):
         ready = asset.pose("stride_walk_armed", q*seconds)
         assert np.allclose(ready.xyz[legs], p.xyz[legs], atol=.0001)
         assert np.allclose(ready.basis[legs], p.basis[legs], atol=.0001)
         held = ready.basis[right].T @ (ready.xyz[left]-ready.xyz[right])
         assert np.linalg.norm(grip-held) < .002
-    return dict(source="Mixamo Standard Walk", period_s=float(seconds),
-                max_source_angle_deg=round(float(largest), 3), glove_gap_mm=round(1000*hand_gap, 1),
+    upper = upper_body(rig, poses)
+    assert -.5 < upper["trunk_pitch_deg"] < 9. and upper["head_lead_cm"] < 8.5, (rig.role, upper)
+    print_width, _ = heel_tracks(rig, poses)
+    return dict(source="Mixamo Standard Walk", period_s=round(float(seconds), 3), **upper,
+                heel_print_width_cm=round(100*print_width, 1),
+                max_source_angle_deg=round(float(largest), 3), glove_gap_mm=check_glove_gap(rig, poses),
                 max_root_fit_mm=round(1000*np.linalg.norm(shift, axis=1).max(), 1),
                 loaded_boot_drift_cm=[round(100*x, 1) for x in drifts])
 
@@ -260,23 +269,9 @@ def inspect(role):
         assert abs(seconds-PERIOD[role][kind]) < .0001
         phases = np.arange(SAMPLES)/SAMPLES
         poses = [asset.pose(clip, seconds*q) for q in phases]
-        if role == "scout" and kind == "walk":
-            results[kind] = check_mixamo_scout(rig, seconds, phases, poses)
+        if role != "fixer" and kind == "walk":
+            results[kind] = check_mixamo_walk(rig, seconds, phases, poses)
             continue
-        inspect_carriage = kind=="walk" and role=="tech"
-        if inspect_carriage:
-            check_walking_carriage(rig,poses)
-            equipped = [asset.pose(clip+"_armed",seconds*q) for q in phases]
-            check_walking_carriage(rig, equipped, armed=True)
-            equipped_legs = [leg_metrics(rig, equipped, i, stride_speed(role,kind), seconds) for i in (0, 1)]
-            check_stride(role, kind, [leg[7] for leg in equipped_legs])
-            check_walking_transfer(rig, equipped, equipped_legs, seconds)
-            clearance = WalkClearance(rig)
-            hand_gap = np.inf
-            for p in poses + equipped:
-                section = clearance.section(p)
-                hand_gap = min(hand_gap, *(clearance.gap(section, side) for side in (0, 1)))
-            assert hand_gap > .012, (role, "hand brushes clothing", hand_gap)
         end = asset.pose(clip, seconds)
         seam = np.max(np.linalg.norm(poses[0].xyz-end.xyz, axis=1))
         legs = [leg_metrics(rig, poses, i, stride_speed(role, kind), seconds) for i in (0, 1)]
@@ -310,16 +305,13 @@ def inspect(role):
         for _, knee, _ in rig.legs:
             path = np.array([p.xyz[knee] for p in poses])
             knee_peaks.append(np.max(np.linalg.norm(np.roll(path, -1, axis=0)-path, axis=1))*SAMPLES/seconds)
-        values = dict(seam_mm=round(seam*1000, 2), sole_low_mm=round(soles.min()*1000, 1),
+        values = dict(period_s=round(float(seconds),3), seam_mm=round(seam*1000, 2), sole_low_mm=round(soles.min()*1000, 1),
                       plant_drift_mm=round(slip*1000, 1), knee_flex_deg=round(bend),
                       flight_pct=round(flight*100), arm_leg_correlation=round(max(correlations), 2),
                       equipped_leg_delta_mm=round(armed_error*1000, 1), grip_error_mm=round(grip_error*1000,1),
                       hip_travel_cm=round(np.ptp(crown)*100, 1),
                       peak_knee_speed_mps=round(max(knee_peaks), 2))
         values.update(upper_body(rig,poses))
-        if inspect_carriage:
-            values.update(check_walking_transfer(rig, poses, legs, seconds))
-            values["hand_clearance_mm"] = round(hand_gap*1000, 1)
         supported_knee=max(leg[3] for leg in legs)
         values["support_knee_deg"]=round(supported_knee,1)
         separation = min(p.xyz[rig.legs[0][2],0]-p.xyz[rig.legs[1][2],0] for p in poses)
@@ -337,6 +329,7 @@ def inspect(role):
         if kind=="walk" or role in ("fixer","tech"):
             if kind=="walk" and role=="fixer":
                 print_width, passing_gap = heel_tracks(rig,poses)
+                values["glove_gap_mm"] = check_glove_gap(rig, poses)
                 values.update(heel_print_width_cm=round(100*print_width,1),passing_gap_cm=round(100*passing_gap,1))
                 load = min(heel_loading(leg[0],leg[6]) for leg in legs)
                 tail = min(tail_motion_retained(asset,name) for name in (clip,clip+"_armed"))
@@ -361,16 +354,27 @@ def inspect(role):
             if role=="fixer":
                 hip_sway, head_sway = np.ptp([p.xyz[[rig.hip,rig.head],0] for p in poses],axis=0)
                 valid = valid and .045<hip_sway<.08 and head_sway<.82*hip_sway
-        if kind=="walk" and role in ("fixer","enforcer"):
+        if kind=="walk" and role=="fixer":
             reach = max(p.xyz[ankle,2]-p.xyz[thigh,2] for p in poses for thigh,_,ankle in rig.legs)
             values["leading_ankle_cm"] = round(100*reach,1)
-            limit = .35 if role=="fixer" else .41
-            valid = valid and reach<limit and values["head_lead_cm"]<7. and values["head_rise_cm"]<5.5 and supported_knee<27.
+            valid = valid and reach<.35 and values["head_lead_cm"]<7. and values["head_rise_cm"]<5.5 and supported_knee<27.
         if not valid:
             raise ValueError(f"{role} {kind}: {values}")
     return results
 
 
+def check_cell(results):
+    walks = {role: clips["walk"] for role, clips in results.items()}
+    scout, fixer, tech, enforcer = (walks[r] for r in ("scout", "fixer", "tech", "enforcer"))
+    assert tech["period_s"] < fixer["period_s"] < scout["period_s"] < enforcer["period_s"]
+    assert tech["hand_swing_cm"] + 2. < scout["hand_swing_cm"]
+    middle = [walk["heel_print_width_cm"] for walk in (tech, scout)]
+    assert fixer["heel_print_width_cm"] + 4. < min(middle)
+    assert max(middle) + 2. < enforcer["heel_print_width_cm"]
+
+
 if __name__ == "__main__":
     import json
-    print(json.dumps({role:inspect(role) for role in PERIOD}, indent=2))
+    results = {role:inspect(role) for role in PERIOD}
+    check_cell(results)
+    print(json.dumps(results, indent=2))

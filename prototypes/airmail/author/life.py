@@ -115,10 +115,10 @@ def citizen(id, extra=False):
         source = fbx(fig / "Clips" / (source_clip + ".fbx"))
         src = next(o for o in source if o.type == "ARMATURE")
         act = src.animation_data.action
-        if id == "scout" and clip == "walk":
+        if cell and clip == "walk":
             sys.path.insert(0, str(Path(__file__).resolve().parent / "operatives"))
             from mixamo_take import standard_walk
-            walk = standard_walk(scene, rig, src)
+            walk = standard_walk(scene, rig, src, id)
             track = ad.nla_tracks.new()
             track.name = clip
             track.strips.new(clip, 0, walk)

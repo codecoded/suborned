@@ -112,9 +112,10 @@ class HeelTrack:
 
 
 class FixerWalk:
-    def __init__(self, rig):
+    def __init__(self, rig, *, stair_approach=False):
         self.rig = rig
-        self.period = PERIOD["fixer"]["walk"]
+        self.period = 1.08 if stair_approach else PERIOD["fixer"]["walk"]
+        self.flat_ground = not stair_approach
         self.take = PairedSteps(rig)
         phase = np.arange(96)/96
         poses = [self.take.pose(t) for t in phase]
@@ -177,6 +178,10 @@ class FixerWalk:
         else:
             relative = Rotation.from_matrix(chest @ self.centre_chest.T).as_rotvec()
             p.orient(rig.chest,turn(Y,.15*relative[1]) @ turn(X,.028) @ chest)
+            if self.flat_ground:
+                # Swing past the tailored coat while keeping the take's wrists and fingers.
+                for (upper, _, _), angle in zip(rig.arms, (5.8, -5.3), strict=True):
+                    p.orient(upper, turn(Z, np.radians(angle)) @ p.basis[upper])
         p.orient(rig.head,head)
         for chain, foot in zip(rig.legs,self.feet):
             p.limb(chain,foot.curve(q),foot.pole(q))

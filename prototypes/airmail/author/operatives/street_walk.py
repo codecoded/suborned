@@ -55,16 +55,10 @@ def rolling_contact(points, time, progress):
 
 
 class Footfall:
-    def __init__(self, phase, strike, role, ankle, ball, tip):
+    """Foot placement of the CMU approach from which the stair poses are solved."""
+    def __init__(self, phase, strike, role):
         self.time = (phase-phase[strike]) % 1.
-        if role=="enforcer":
-            self.stance = .565
-        else:
-            # The toe marker reaches the floor for the last time as weight
-            # leaves it. The ankle is already rising well before this frame.
-            toe_y = self.filter_samples(tip[:,1])
-            release = (self.time>.48)&(self.time<.69)
-            self.stance = self.time[np.argmin(np.where(release,toe_y,np.inf))]
+        self.stance = {"scout":.53,"tech":.55,"enforcer":.565}[role]
         swing = np.clip((self.time-self.stance)/(1.-self.stance), 0., 1.)
         # The print is fixed during stance. In flight its world position advances
         # monotonically to the next print with zero velocity at release and contact.
@@ -76,53 +70,17 @@ class Footfall:
         if role!="enforcer":
             arch = arch*(1.-.62*swing)
         self.clearance = .021*free + arch*np.sin(np.pi*swing)**1.5
-        self.forward_reach = {"enforcer": .36, "scout": .375, "tech": .365}[role]
+        self.forward_reach = {"enforcer": .36, "scout": .31, "tech": .30}[role]
         self.strike = strike
         # The fitted boot carries the middle of the step on its sole. Release
         # pressure over the ball, then return the heel to the next print.
-        if role=="enforcer":
-            times = [0., .085, .29, .45, self.stance, .65, .75, .84, .95, 1.]
-            angles = [-11., 0., 0., 16., 45., 59., 39., 8., -11., -11.]
-            self.pitch = np.deg2rad(PchipInterpolator(times, angles)(self.time))
-            self.hinge = None
-            self.loading_bend = None
-        else:
-            self.pitch, self.hinge = self.captured_roll(ankle, ball, tip)
-            # Take weight on a soft, lengthened leg. The knee yields, extends
-            # over the planted shoe and folds as the other heel takes the load.
-            supports = [0., .105, .30, .425, self.stance, .78, .94, 1.]
-            self.loading_bend = np.deg2rad(PchipInterpolator(
-                supports,[13.,23.,11.,16.,32.,48.,15.,13.])(self.time))
-
-    @staticmethod
-    def filter_samples(values):
-        return (np.roll(values,1)+4.*values+np.roll(values,-1))/6.
-
-    def captured_roll(self, ankle, ball, tip):
-        loaded = (self.time>.12)&(self.time<.28)
-        def inclination(ray):
-            angle = np.arctan2(-ray[:,1],np.hypot(ray[:,0],ray[:,2]))
-            angle = self.filter_samples(angle)
-            return angle-np.median(angle[loaded])
-        heel = inclination(ball-ankle)
-        toe = inclination(tip-ball)
-        # Keep the recorded timing and angular velocity of the rear foot. The
-        # hard toe cap limits how far it can turn up on the approaching step.
-        limit, reserve = np.deg2rad([18.,7.])
-        pitch = np.maximum(heel,-limit)-reserve*np.tanh(np.maximum(-heel-limit,0.)/reserve)
-        pitch = np.minimum(pitch,np.deg2rad(68.))
-        # During push-off the shoe bends at the ball while its toe still
-        # bears weight. Once free, both segments follow the performer again.
-        hinge = np.clip(toe-heel,np.deg2rad(-45.),np.deg2rad(5.))
-        # The toe box relaxes in line with the boot as the free heel comes
-        # down. The toe markers on the capture shoes can curl up much further.
-        near_strike = np.minimum(self.time,1.-self.time)
-        free_toe = np.clip(near_strike/.12,0.,1.)
-        hinge *= free_toe**2*(3.-2.*free_toe)
-        release = np.clip((self.time-self.stance)/.09,0.,1.)
-        support = 1.-release**2*(3.-2.*release)
-        loaded_hinge = -np.clip(pitch-np.deg2rad(2.),0.,np.deg2rad(40.))
-        return pitch, hinge+support*(np.minimum(hinge,loaded_hinge)-hinge)
+        times = [0., .085, .29, .45, self.stance, .65, .75, .84, .95, 1.]
+        angles = {
+            "enforcer": [-11., 0., 0., 16., 45., 59., 39., 8., -11., -11.],
+            "scout": [-7., 0., 0., 13., 38., 43., 20., 3., -7., -7.],
+            "tech": [-6., 0., 0., 11., 32., 39., 17., 2., -6., -6.],
+        }[role]
+        self.pitch = np.deg2rad(PchipInterpolator(times, angles)(self.time))
 
     def fit_track(self, track, roll, hips, leg_length, travel, swing_z=None):
         track[:,2] = (hips[self.strike,2]+self.forward_reach*leg_length

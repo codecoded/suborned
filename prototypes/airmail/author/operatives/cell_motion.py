@@ -8,7 +8,7 @@ from stride import PROFILES, Rig, TAU
 from captured_stride import CapturedStride
 from capture_cycle import TAKES
 from fixer_walk import FixerWalk
-from scout_walk import ScoutWalk
+from mixamo_walk import MixamoWalk
 from fixer_knees import fit_trousers
 from fixer_boot import fit_boots, fit_standing_pose
 from stair_stride import StairStride
@@ -87,23 +87,21 @@ def bake(path, role, *, walk_only=False):
         fit_boots(asset)
         fit_standing_pose(asset)
     rig = Rig(asset,role)
-    if role == "scout":
-        walk = ScoutWalk(rig)
-    elif role == "fixer":
-        walk = FixerWalk(rig)
-    else:
-        walk = CapturedStride(rig, "walk")
-    walk_credit = {"scout": "Adobe Mixamo Standard Walk, c9ccc2e9", "fixer": "Fixer v158 original walk"}
+    walk = FixerWalk(rig) if role == "fixer" else MixamoWalk(rig)
+    walk_credit = "Fixer v158 original walk" if role == "fixer" else "Adobe Mixamo Standard Walk, c9ccc2e9"
     credit = asset.doc["asset"].setdefault("extras", {}).setdefault("locomotionCredit", {})
     credit.update({
         "source": "Carnegie Mellon University Graphics Lab Motion Capture Database, NSF EIA-0196217",
-        "bvhConversion": "Bruce Hahne", "walk": walk_credit.get(role, TAKES[role+"_walk"]),
+        "bvhConversion": "Bruce Hahne", "walk": walk_credit,
         "run": TAKES[role+"_run"], "stairs": "CMU 113_20, separate ascent and descent transfers",
     })
     stair_walk = walk
-    if role == "scout" and not walk_only:
-        # The approved stair takes use the 0.91 s CMU approach posture.
-        stair_walk = CapturedStride(rig, "walk", period=.91)
+    if not walk_only:
+        # Stair approach poses were authored at these cadences on the measured flights.
+        if role == "fixer":
+            stair_walk = FixerWalk(rig, stair_approach=True)
+        else:
+            stair_walk = CapturedStride(rig, "walk", period={"scout": .91, "tech": .97, "enforcer": 1.03}[role])
     kinds = ("walk",) if walk_only else ("walk","run","step_up","step_down")
     for kind in kinds:
         if kind=="walk":
