@@ -22,6 +22,7 @@ var paths = {}
 var replan = {}
 var aims = {}
 var formation = {}
+var motion = preload("res://records/operative_motion.gd").new()
 var animations = {}
 var clips = {}
 var nav
@@ -88,21 +89,28 @@ func create(id,scene,at):
     var a = n.find_child("AnimationPlayer",true,false) as AnimationPlayer
     if a:
         animations[id] = a
-        var index = {}
-        for clip in a.get_animation_list():
-            for verb in ["walk","idle","draw","aim","fire","holster","walk_armed","down"]:
-                if String(clip).get_file().to_lower()==verb:
-                    index[verb] = clip
-                    a.get_animation(clip).loop_mode = Animation.LOOP_LINEAR if verb in ["idle","walk","walk_armed","aim"] else Animation.LOOP_NONE
-        clips[id] = index
+        clips[id] = motion.index(a)
+        if id.is_valid_int(): motion.fit(id,n)
         animate(id,"idle")
         if a.is_playing(): a.seek(nodes.size()*.13,true)
 
-func animate(id,verb):
-    if clips.has(id) and clips[id].has(verb):
-        var a = animations[id]
-        if a.current_animation != clips[id][verb]:
-            a.play(clips[id][verb],.14)
+func animate(id,verb,rate=1.,restart=false):
+    if not clips.get(id,{}).has(verb): return
+    if id=="0" and motion.receiver.visible!=(verb=="receiver"): motion.receiver.held(verb=="receiver")
+    var a: AnimationPlayer = animations[id]
+    var key = clips[id][verb]
+    if a.current_animation==key and not restart:
+        a.speed_scale=rate
+        return
+    var before=String(a.current_animation).get_file()
+    var strides=["stride_walk","run","step_up","step_down"]
+    var match_feet=before.trim_suffix("_armed") in strides and verb.trim_suffix("_armed") in strides
+    var phase=fposmod(a.current_animation_position/maxf(a.current_animation_length,.001),1.) if match_feet else 0.
+    a.speed_scale=rate
+    if restart and a.current_animation==key: a.seek(0.,true)
+    else:
+        a.play(key,.035 if restart else .11)
+        if match_feet: a.seek(phase*a.get_animation(key).length,true)
 
 func nearby_actors(id, at, level):
     var close=[]
@@ -177,7 +185,8 @@ func walk(id,goal,dst=0,preferred=-1,centre=null):
     else: formation[id]=centre
     aims[id]=goal
     goal_layers[id]=dst
-    animate(id,"walk")
+    motion.order(id,at,path)
+    if not id.is_valid_int(): animate(id,"walk")
     return true
 
 func follow_escort(id):
@@ -197,17 +206,19 @@ func yield_if_idle(id,game,dt):
     var at=point(actor)
     var p=pavement.step_aside(self,id,at,update_clock,minf(.20,dt*1.5))
     if at==p:
-        animate(id,"idle")
+        motion.still(self,id,game)
         return
     actor.position=place(p)
     actor.rotation.y=lerp_angle(actor.rotation.y,atan2(p.x-at.x,p.y-at.y),1.-exp(-15.*dt))
-    animate(id,"walk")
+    motion.advance(self,id,"walk",at.distance_to(p),dt,game)
     pavement.set_foot(id,p)
 
 func move_actors(dt,game):
+    motion.tick(self,dt,game)
+    nav.rooms.entry.advance(dt,self)
     var arrived = []
     update_cast_feet()
-    for id in nav.levels.advance(dt,trips,nodes):
+    for id in nav.levels.advance(dt,trips,nodes,motion.SPEED):
         var trip=trips[id]
         layers[id]=int(trip.target)
         var dst=int(trip.target)
@@ -220,17 +231,19 @@ func move_actors(dt,game):
             trips[id]={"stage":"exit","lift":trip.lift,"next":next}
         finish.insert(0,sill)
         paths[id]=finish
-        animate(id,"walk")
     for id in nodes:
         var path: PackedVector2Array = paths[id]
         if path.is_empty():
+            if motion.stride_on_flight(self,id,game,dt): continue
             if id in speakers.SLOTS and game.speaker != id and game.fire.alive(id):
                 speakers.face_colleague(self,id,dt)
             yield_if_idle(id,game,dt)
             continue
         var actor = nodes[id]
         var at = point(actor)
-        var remaining = dt*(3.8 if id.is_valid_int() else 2.55)
+        var kind=motion.gait(self,id,at,path[0]) if id.is_valid_int() else "walk"
+        var remaining=dt*(motion.SPEED[kind] if id.is_valid_int() else 2.55)
+        var start=at
         var ground=on_ground(id)
         var shares_sill=trips.has(id) and at.distance_to(path[-1])<1.8
         var neighbours=bodies_near(id,at) if ground and not shares_sill else []
@@ -244,7 +257,7 @@ func move_actors(dt,game):
                     path.clear()
                     trips.erase(id)
                     break
-                if not nav.levels.walk.fixtures.open_span(at,proposed): break
+                if not nav.levels.walk.fixtures.open_span(at,proposed) or not nav.rooms.entry.pass_step(self,id,at,proposed,game): break
                 var machine_at = machine.nearest(proposed) if machine else null
                 var robot_blocks = machine_at!=null and proposed.distance_squared_to(machine_at)<=at.distance_squared_to(machine_at)
                 var car_blocks = traffic and not traffic.space.pedestrian_step(at,proposed)
@@ -253,31 +266,28 @@ func move_actors(dt,game):
                         path.clear()
                         break
                     if not car_blocks: pavement.request_room(id,at,at.direction_to(next),update_clock)
-                    var waited=true
                     if not car_blocks and not shares_sill:
                         var passed=pavement.slide(self,at,next,remaining,neighbours)
                         if passed!=at:
                             actor.rotation.y=lerp_angle(actor.rotation.y,atan2(passed.x-at.x,passed.y-at.y),1.-exp(-15.*dt))
                             at=passed
-                            waited=false
-                            animate(id,"walk")
                     if replan[id]<=0.:
-                        var obstacles=pavement.neighbours(id,at,3.5)
+                        # A cell member can run between two crowded exits in seconds.
+                        # Survey both approaches so a new route still sees the blockage just left.
+                        var lookahead=9. if id.is_valid_int() else 3.5
+                        var obstacles=pavement.neighbours(id,at,lookahead)
                         if car_blocks: obstacles.append_array(traffic.nearby_bodies(at))
                         if machine:
                             for bot in machine.bots:
-                                if at.distance_squared_to(bot.at)<25.: obstacles.append([bot.at,bot.radius])
-                        var goal=free_destination(id,path[-1],0)
+                                if at.distance_squared_to(bot.at)<maxf(25.,lookahead*lookahead): obstacles.append([bot.at,bot.radius])
+                        var goal=free_destination(id,path[-1] if trips.has(id) else aims.get(id,path[-1]),0)
                         var alternate=nav.avoid(at,goal,obstacles,.35)
                         if not alternate.is_empty(): path=alternate
                         replan[id]=.62
-                    if waited: animate(id,"idle")
                     break
                 if traffic and not traffic.signal_allows(at,proposed):
-                    animate(id,"idle")
                     break
             if delta.length_squared() > .001:
-                animate(id,"walk")
                 actor.rotation.y = lerp_angle(actor.rotation.y,atan2(delta.x,delta.y),1.-exp(-15.*dt))
             remaining -= at.distance_to(proposed)
             at = proposed
@@ -286,8 +296,9 @@ func move_actors(dt,game):
         paths[id] = path
         actor.position = place(at,layers[id])
         if ground: pavement.set_foot(id,at)
+        if not path.is_empty(): motion.advance(self,id,kind,start.distance_to(at),dt,game)
         if path.is_empty():
-            animate(id,"idle")
+            motion.still(self,id,game)
             if trips.has(id):
                 if trips[id].stage=="exit":
                     var next=trips[id].next

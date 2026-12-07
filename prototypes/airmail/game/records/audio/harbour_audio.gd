@@ -144,7 +144,8 @@ func update_walker():
     var at = city.people.nodes[id].position
     var flat = Vector2(at.x, at.z)
     var current = city.nav.rooms.at_room(flat) if city.people.on_ground(id) else ""
-    var lift = city.people.trips.get(id, {}).get("stage", "") == "riding"
+    var trip=city.people.trips.get(id,{})
+    var lift=trip.get("stage")=="riding" and trip.lift<city.nav.levels.lifts.size()
     if walker == id:
         var distance = flat.distance_to(Vector2(last_position.x, last_position.z))
         if distance < 2. and current != room_id:
@@ -155,8 +156,12 @@ func update_walker():
         var on_train = city.world.rail.tickets.get(id, {}).get("on", -1) >= 0
         if not lift and not on_train and distance > .001 and distance < 2. and city.fire.alive(id):
             walk_distance += distance
-            if walk_distance >= 1.22:
-                walk_distance = fmod(walk_distance, 1.22)
+            var player=city.people.animations[id]
+            var verb=String(player.current_animation).get_file().trim_suffix("_armed")
+            var kind="walk" if verb=="stride_walk" else verb
+            var interval=player.current_animation_length*city.people.motion.SPEED.get(kind,0.)*.5
+            if interval>.10 and walk_distance >= interval:
+                walk_distance = fmod(walk_distance, interval)
                 foot = 1 - foot
                 cue("foot_concrete_" + str(foot + 1), at, .78)
         elif distance >= 2. or lift or on_train: walk_distance = 0.

@@ -145,10 +145,10 @@ func select(i, _shift):
     if i>=0 and not fire.alive(str(i)): return
     ui.drone.to_squad()
     orbit.reset()
+    cancel_talk()
     all_selected = i < 0
     if i >= 0: active = i
     follow = true
-    cancel_talk()
     ui.redraw()
 
 func cancel_talk():
@@ -266,6 +266,7 @@ func choose(id,verb):
         ui.talk(id)
     elif mission.act(id,verb,active):
         ui.close_talk()
+        people.motion.interaction(people,active,verb)
         for who in last_goals.keys():
             if mission.targets.has(who): continue
             people.paths[who] = PackedVector2Array()
@@ -421,6 +422,8 @@ func apply_snapshot(data):
     if typeof(data) != TYPE_DICTIONARY or data.get("version") != 1 or not data.has_all(["story","actors","aims","camera","active","all"]): return false
     ui.drone.recall()
     cancel_talk()
+    people.motion.clear()
+    nav.rooms.entry.reset()
     world.streets.cabinet.service.reset()
     data = Access.migrate(data)
     mission.restore(data.story)

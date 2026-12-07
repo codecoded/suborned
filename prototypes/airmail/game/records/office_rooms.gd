@@ -17,6 +17,7 @@ const OUTSIDE = {"cafe_door":Vector2(-72.75,-15.),"dispatch_door":Vector2(-12.2,
 
 var cafe_outline = PackedVector2Array()
 var cafe_shell
+var entry = preload("res://records/dispatch_entry.gd").new()
 var dispatch_room
 
 func terrace_furniture(parent):
@@ -90,6 +91,7 @@ func setup(w):
     w.heritage.place(cafe_shell,"CornerCafe",at,PI*.5,size)
     w.heritage.place(cafe_shell,"CornerCafeGlass",at,PI*.5,size,false)
     terrace_furniture(w.group("Café terrace furniture"))
+    entry.build(w)
     dispatch_room = w.group("Dispatch sorting counter")
     var room = preload("res://court_builder.gd").new(dispatch_room,w.finishes)
     room.box(Vector3(-16.05,.052,-29.45),Vector3(4.90,.104,8.30),"lino")

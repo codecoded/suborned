@@ -34,7 +34,7 @@ function terrace(name, rect, h, entries, sides) {
         const area = crossX
             ? [at - span / 2, Math.min(line, foot), span, length]
             : [Math.min(line, foot), at - span / 2, length, span];
-        flights.push({ side, at, span, crossX, sign, foot, length, area });
+        flights.push({ side, at, span, crossX, sign, foot, length, area, risers: count });
         for (let i = 0; i < count; i++) {
             const a = foot - sign * i * going,
                 b = a - sign * going,

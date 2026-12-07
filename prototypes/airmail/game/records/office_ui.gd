@@ -92,10 +92,16 @@ func talk(id):
     orders.dismiss()
     game.sound.dialogue(id in L.CAST)
     var words = game.mission.words(id)
-    if id in L.CAST: game.mission.record_words(id,words)
+    if id in L.CAST:
+        game.mission.record_words(id,words)
+        game.people.motion.activity(game.people,str(game.active),"talk")
+    elif id=="cabinet" and game.active==2: game.people.motion.activity(game.people,"2","work_panel")
     dialogue.open_for(id,words)
 
 func close_talk():
+    if game.speaker!="" and game.people.motion.resting.get(str(game.active)) in ["talk","work_panel"]:
+        game.people.motion.resting.erase(str(game.active))
+        game.people.motion.still(game.people,str(game.active),game)
     if game.speaker=="cabinet": game.world.streets.cabinet.service.dismiss()
     game.sound.dialogue(false)
     dialogue.hide()

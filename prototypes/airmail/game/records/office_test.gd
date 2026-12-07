@@ -25,6 +25,8 @@ func talk(who,verb):
     return true
 
 func reset():
+    g.people.motion.clear()
+    g.nav.rooms.entry.reset()
     g.mission = g.Mission.new()
     g.observations.restore({})
     g.sound.reset_observation()
@@ -237,6 +239,7 @@ func run(city):
     reset()
     entrance_fittings()
     wardrobe()
+    preload("res://records/operative_motion_test.gd").new().run(self)
     preload("res://records/occupancy_test.gd").new().run(self)
     preload("res://records/combat/encounter_test.gd").new().run(self)
     reset()

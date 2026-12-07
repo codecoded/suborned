@@ -123,6 +123,8 @@ func run(t):
     t.until(func():return not g.people.aims.has(party),"Reach stair foot")
     t.expect(g.move_to(top,1,index),"Take "+stair.name)
     t.until(func():return g.people.trips.has(party) and g.people.trips[party].get("progress",0.)>.25,"Climb the actual flight")
+    t.expect(String(g.people.animations[party].current_animation).get_file()=="step_up" and g.people.motion.feet[party].active,
+        "The gallery climb places both boots on the authored stair treads")
     var before=g.people.nodes[party].position
     t.expect(g.apply_snapshot(JSON.parse_string(JSON.stringify(g.snapshot()))) and g.people.nodes[party].position.distance_to(before)<.1,"Resume partway up the stair")
     t.until(func():return not g.people.aims.has(party),"Reach upper landing")

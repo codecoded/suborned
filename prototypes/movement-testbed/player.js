@@ -14,7 +14,7 @@ const canvas = stage.querySelector("canvas");
 const scene = new T.Scene();
 const camera = new T.PerspectiveCamera(29, 1, .05, 80);
 const sideCamera = new T.OrthographicCamera(-3,3,1.55,-1.55,.05,80);
-const state = { source: "mocap", exercise: "bonnet", author: "mocap", finish: "running", camera: "side", time: 0, laps: 0, playing: !matchMedia("(prefers-reduced-motion: reduce)").matches };
+const state = { source: "hy", exercise: "bonnet", author: "hy", finish: "running", camera: "side", time: 0, laps: 0, playing: !matchMedia("(prefers-reduced-motion: reduce)").matches };
 let renderer, model, mixer, clip, clockBefore;
 let needsDraw = true;
 let inspectedTime, nextEdge;
@@ -186,8 +186,7 @@ function available(move, exercise=state.exercise) {
 function selectExercise(id) {
     const moves=available(movement(id),id);
     if (!moves.length) return;
-    const author=id==="ascent" && state.exercise!==id && moves.some(t=>t.source==="mocap")
-        ? "mocap" : state.author;
+    const author=state.author;
     const options=moves.filter(t=>t.source===author);
     const choices=options.length ? options : moves;
     const chosen=choices.find(t=>t.finish===state.finish) ?? choices.find(t=>t.finish==="running") ?? choices[0];

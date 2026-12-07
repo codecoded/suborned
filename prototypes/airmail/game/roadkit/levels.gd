@@ -90,7 +90,7 @@ func seating(id):
     var seat = int(id) if id.is_valid_int() else 4
     return [Vector2(-.51,-.42),Vector2(.51,-.42),Vector2(-.51,.43),Vector2(.51,.43),Vector2.ZERO][seat]
 
-func advance(dt,trips,nodes):
+func advance(dt,trips,nodes,cell_speeds={}):
     var landed = []
     for i in lifts.size():
         var car = cabins[i]
@@ -132,7 +132,10 @@ func advance(dt,trips,nodes):
         var start=Vector3(a.x,HEIGHT[trip.source],a.y)
         var finish=Vector3(b.x,HEIGHT[trip.target],b.y)
         trip.stage="riding"
-        trip.progress=minf(1.,trip.get("progress",0.)+dt*3.3/start.distance_to(finish))
+        var per_second=3.3/start.distance_to(finish)
+        if id.is_valid_int() and not cell_speeds.is_empty():
+            per_second=cell_speeds["step_up" if trip.target>trip.source else "step_down"]/a.distance_to(b)
+        trip.progress=minf(1.,trip.get("progress",0.)+dt*per_second)
         nodes[id].position=start.lerp(finish,trip.progress)+Vector3.UP*.025
         nodes[id].rotation.y=atan2(b.x-a.x,b.y-a.y)
         if trip.progress>=1.:

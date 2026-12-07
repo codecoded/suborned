@@ -11,6 +11,19 @@ The playable scene loads the four GLBs under `game/assets`. Inspect them in the 
 
 For the Fixer, retain all 12,370 face triangles and the separate ponytail skin. Consolidate clothing, head and gloves onto one surface. At close range the body contains 21,216 triangles and the tail 1,587. Godot builds three additional index levels for the body from the same vertices and UVs. The other three cell bodies use 4,989–5,000 triangles each. The pistol's three fitted pieces on the Fixer follow the original socket hierarchy. Scout and Tech share their equipment maps.
 
+## Movement in Handover
+
+Scout has a quick, springy stride. Fixer stays upright over a longer stride. Tech leans in and keeps his elbows close. Enforcer takes a wider stance and settles more weight onto each foot. A short click walks, an order at least 5.5 m along the route runs, and steps choose their own uphill or downhill gait. The tread heights come from the Harbour plan. The stair solver runs on the cell members using that flight.
+
+Each rig has eight original clips and fifteen new clips. The original draw, firing and holster use the fitted weapon sockets. The new curves are authored on each playable skeleton. The Scout's private HY vault study reads her unarmed run from this same asset. Rebuild the four game assets after a model re-export and check their loop seams and planted boots with Python, NumPy and SciPy.
+
+```sh
+python3 prototypes/airmail/author/operatives/cell_motion.py
+python3 prototypes/airmail/author/operatives/check_gaits.py
+```
+
+The normal Godot `--office-test` also exercises the Dispatch door, the Records and gallery stairs, the four run cadences and the transition from a moving weapon draw into firing.
+
 ## Rebuild
 
 Use Blender with the repo's existing character authoring setup. `work` is a scratch directory and `source` is the archived v158 GLB. The atlas builder checks the SHA-256 before it reads a material. From the repository root run

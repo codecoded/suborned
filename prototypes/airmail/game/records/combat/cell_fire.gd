@@ -157,6 +157,8 @@ func roll(id,target,distance):
     return hit
 
 func fallen(id):
+    g.people.motion.held_until.erase(id)
+    g.people.motion.resting.erase(id)
     g.sound.cue("down_body",g.people.nodes[id].position)
     for who in fighters:
         if fighters[who].order==id: cut_order(who)
@@ -201,7 +203,7 @@ func shoot(id,target):
     discharges[id]=int(discharges.get(id,0))+1
     f.flash_end=clock+.32
     f.ready=clock+R[f.weapon+"-every-ticks"]*.1
-    g.people.animate(id,"fire")
+    g.people.animate(id,"fire",1.,true)
     var contact=effects.show_shot(g,id,target,at,hit,"rival" if f.role=="rival" else f.weapon)
     var impact="hit_metal" if targets.camera_id(target) else "hit_body"
     g.sound.cue(impact if hit else "miss",contact)
@@ -213,6 +215,7 @@ func shoot(id,target):
             health[target]=maxi(0,health[target]-int(R[f.weapon+"-damage"]))
             if fighters.has(target): fighters[target].last_hit=clock
             if not alive(target): fallen(target)
+            elif target.is_valid_int(): g.people.motion.one_shot(g.people,target,"hit",.27)
     if clock>=next_scatter:
         g.people.scatter(g.people.point(g.people.nodes[id]),R["crowd-scatter-m"],R["crowd-startle-ticks"]*.1)
         next_scatter=clock+R["line-lapse-s"]
@@ -230,7 +233,7 @@ func update_fighter(id,dt):
         if f.holster_end>0. and clock>=f.holster_end:
             f.holster_end=0.
             effects.equip(id,false)
-            g.people.animate(id,"walk" if g.people.aims.has(id) else "idle")
+            if not g.people.aims.has(id): g.people.motion.still(g.people,id,g)
         return
     var target=f.order
     if target!="" and not (alive(target) if target.is_valid_int() else available(target)):
@@ -252,7 +255,8 @@ func update_fighter(id,dt):
         g.ui.redraw()
         return
     if clock>=maxf(f.draw_end,f.flash_end) and alive(id):
-        g.people.animate(id,"walk_armed" if g.people.aims.has(id) else "aim")
+        if not id.is_valid_int(): g.people.animate(id,"walk_armed" if g.people.aims.has(id) else "aim")
+        elif not g.people.aims.has(id): g.people.motion.still(g.people,id,g)
 
 func advance(dt):
     clock+=dt

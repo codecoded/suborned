@@ -15,7 +15,6 @@ WINDOWS = {
     "761f98f3450e4979401b42521fdc79adcfb079720c9fb46956bb4f2b58151161": (7, 46, 15, 38, 1.15),
     "8c0a4d68645bbf398357303ba875ef9b51e0560dacae2f0b6be05f055db46167": (21, 57, 31, 49, 1.17),
 }
-RUN_FILE = "Medium_Run__c9ce78f7.fbx"
 JUMP_FILE = "Unarmed_Jump_Running__c9ceed14.fbx"
 JUMP_WINDOW = (3, 36, 11, 26, 1.13)
 FPS = 30
@@ -37,7 +36,7 @@ def smooth(value):
 def ground_transition(arm, mesh, regions, first, last, axes):
     # The two source recordings have different ground heights. At a blended
     # landing, sample the actual boot between keys before adjusting the pelvis.
-    lifts = {f:0. for f in range(first-2, last+3)}
+    lifts = {f:0. for f in range(first, last+1)}
     for sub in range(4*first, 4*last+1):
         t = sub/4
         set_time(bpy.context.scene, t)
@@ -45,7 +44,7 @@ def ground_transition(arm, mesh, regions, first, last, axes):
         sole_z = min(skin[side+"Boot"][:,2].min() for side in ("left","right"))
         if sole_z >= 0.:
             continue
-        for f in range(math.floor(t)-2,math.ceil(t)+3):
+        for f in range(max(first,math.floor(t)-2),min(last,math.ceil(t)+2)+1):
             weight = smooth((2.5-abs(f-t))/1.5)
             lifts[f] = max(lifts.get(f,0.), (.002-sole_z)*weight)
     hip = arm.pose.bones["Hips"]
@@ -86,7 +85,7 @@ def read_poses(arm, mesh, regions, action, times, names, straighten=False):
 
 class Stride:
     def __init__(self, poses):
-        # The FBX repeats the opening pose at its final frame.
+        # The authored stride repeats the opening pose at its final frame.
         if len(poses)<6 or max((a-b).length for a,b in zip(poses[0].feet,poses[-1].feet))>.035:
             raise ValueError("Supply a full unarmed stride cycle with matching opening and closing feet.")
         self.frames = poses[:-1]
@@ -169,13 +168,13 @@ def running_vault(arm, mesh, regions, source, window, stride, names):
             bone.keyframe_insert("rotation_quaternion", frame=f, group=name)
         pelvis = Vector((run.hips.x*(1-weight)+vault.hips.x*.28*weight,
                          -travel, (run.hips.z-stride.floor)*(1-weight) +
-                         (vault.hips.z-vault_floor-.055)*weight))
+                         (vault.hips.z-vault_floor-.105)*weight))
         bone = arm.pose.bones["Hips"]
         bone.location = axes @ (pelvis-rest)
         bone.keyframe_insert("location", frame=f, group="Hips")
         travel += stride.steps[phase]*(1-weight) + stride.step*weight
     linear_keys(action)
-    ground_transition(arm, mesh, regions, lead-2, end+2, axes)
+    ground_transition(arm, mesh, regions, 0, total, axes)
     cycle_start = total-period
     return action, total+1, {
         "startS":cycle_start/FPS, "periodS":period/FPS, "advanceM":sum(stride.steps),

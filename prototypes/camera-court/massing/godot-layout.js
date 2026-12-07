@@ -1,5 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { Vector3 } from "three";
+import { riserCount } from "./stair-plan.js";
 import { heights, lifts, stairs, start, masses, ticketHall, sites, signalCrossings, tactileLandings, office, civic, canStand, floorNames, surfaces, plots } from "./plan.js";
 import { terraces, streetTops, streetHeight } from "./terraces.js";
 import { regions } from "./rail-precincts.js";
@@ -109,7 +110,7 @@ export function writeLayout(path) {
         heights,
         floorNames,
         lifts,
-        stairs,
+        stairs: stairs.map(f => ({ ...f, risers: riserCount(heights[f.b.level]-heights[f.a.level]) })),
         start,
         masses, controlCabinet: civic.controlCabinet,
         ticketHall,

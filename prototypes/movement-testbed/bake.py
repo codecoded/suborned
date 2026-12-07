@@ -1,4 +1,4 @@
-"""Retarget a HY-Motion take and optional Mixamo control onto the shipped Scout, offline."""
+"""Fit the HY crossing to the running stride from the playable Scout. Bake offline."""
 import argparse
 import hashlib
 import json
@@ -14,7 +14,7 @@ from contacts import RAIL, BONNET, TRUNK, WALL, measure, skin_groups
 from wall_contacts import measure_wall
 from finish import idle_pose, settled, anchor_shimmy, linear_keys
 from surface_fit import fit_bonnet, fit_wall
-from running_vault import JUMP_FILE, JUMP_WINDOW, RUN_FILE, WINDOWS, Stride, read_poses, running_vault
+from running_vault import JUMP_FILE, JUMP_WINDOW, WINDOWS, Stride, read_poses, running_vault
 from running_contact import fit_running_surface
 
 
@@ -50,15 +50,16 @@ def load_scout():
     bpy.ops.import_scene.gltf(filepath=str(path))
     arm = next(ob for ob in scene.objects if ob.type == "ARMATURE")
     body = next(ob for ob in scene.objects if ob.type == "MESH" and ob.name != "CellWeapon")
+    run = next(a for a in bpy.data.actions if a.name.lower()=="run")
     idle = idle_pose(arm)
     for ob in list(scene.objects):
         ob.animation_data_clear()
         if ob.type == "MESH" and ob != body:
             bpy.data.objects.remove(ob, do_unlink=True)
     for action in list(bpy.data.actions):
-        bpy.data.actions.remove(action)
+        if action != run: bpy.data.actions.remove(action)
     reset_pose(arm)
-    return arm, body, idle
+    return arm, body, idle, run
 
 
 def leg_length(arm, names):
@@ -139,7 +140,6 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("--control", type=Path)
     parser.add_argument("--library", type=Path, help="Mixamo directory with the box vault, wall climb and shimmy")
-    parser.add_argument("--stride", type=Path, help="Unarmed running cycle when supplying individual FBXs")
     parser.add_argument("--wall-motion", type=Path, help="An optional HY wall-run take on the wooden rig")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     args.out.mkdir(parents=True, exist_ok=True)
@@ -147,15 +147,19 @@ def main():
     wall_meta = None
     if args.wall_motion and (args.wall_motion.parent / "take.json").is_file():
         wall_meta = json.loads((args.wall_motion.parent / "take.json").read_text())
-    arm, mesh, idle = load_scout()
+    arm, mesh, idle, run = load_scout()
     regions = skin_groups(mesh)
     names = list(bone_pairs("mocap"))
-    stride_path = args.stride or (args.library / RUN_FILE if args.library else None)
-    stride = None
-    if stride_path:
-        run, length, stride_info = process(stride_path, "mocap", "Unarmed running stride", arm)
-        stride = Stride(read_poses(arm, mesh, regions, run, range(length), names))
-    jump_path = stride_path.with_name(JUMP_FILE) if stride_path else None
+    stride_path = ROOT / "prototypes/airmail/game/assets/scout.glb"
+    arm.animation_data_create()
+    start, end = run.frame_range
+    count = round(end-start)
+    times = [start+(end-start)*i/count for i in range(count+1)]
+    stride = Stride(read_poses(arm, mesh, regions, run, times, names))
+    stride_info = {"sourceSHA256":hashlib.sha256(stride_path.read_bytes()).hexdigest()}
+    arm.animation_data.action = None
+    bpy.data.actions.remove(run)
+    jump_path = args.library / JUMP_FILE if args.library else None
     sources = [("hy", "hy", "vault", "HY vault", args.take / "motion.fbx")]
     control = args.control or (args.library / "Vault_Over_Box__c9c8bc4d.fbx" if args.library else None)
     if control:
@@ -198,7 +202,7 @@ def main():
             window = WINDOWS.get(info["sourceSHA256"])
             if window and stride:
                 crossing, crossing_info, crossing_name = action, info, path.name
-                if style=="mocap" and jump_path.is_file():
+                if style=="mocap" and jump_path and jump_path.is_file():
                     crossing, _, crossing_info = process(jump_path, style, "Forward jump", arm)
                     window = JUMP_WINDOW
                     crossing_name = jump_path.name
@@ -215,7 +219,7 @@ def main():
                     suffix = "_run_rail" if rail else "_run"
                     takes[key+suffix] = dict(calibrated, **crossing_info, action=running.name, source=style,
                         move=move, finish="running", surfaces=["rail"] if rail else ["bonnet","trunk"],
-                        runLoop=loop, crossingFile=crossing_name, strideFile=stride_path.name,
+                        runLoop=loop, crossingFile=crossing_name, strideFile=stride_path.name+"#run",
                         strideSHA256=stride_info["sourceSHA256"])
                     actions.append(running)
         else:

@@ -76,7 +76,8 @@ func launch():
     g.people.paths["0"] = PackedVector2Array()
     g.people.aims.erase("0")
     g.people.formation.erase("0")
-    g.people.animate("0","idle")
+    if g.fire.fighters["0"].armed: g.fire.stow("0")
+    g.people.motion.activity(g.people,"0","receiver")
     if g.active==0: g.pending=""
     g.hover.hide()
     flying = true
@@ -121,14 +122,22 @@ func toggle_size():
 
 func take_controls():
     if not flying or piloting or not visible: return
+    if not ui.game.people.aims.has("0"): ui.game.people.motion.activity(ui.game.people,"0","receiver")
     piloting = true
     ui.game.orbit.reset()
     feed.guide_text()
     refresh()
 
+func release_receiver_pose():
+    var people=ui.game.people
+    if people.motion.resting.get("0")!="receiver": return
+    people.motion.resting.erase("0")
+    if not people.aims.has("0"): people.motion.still(people,"0",ui.game)
+
 func to_squad():
     if not flying or not piloting: return
     piloting = false
+    release_receiver_pose()
     set_expanded(false)
     feed.release_controls()
     ui.game.orbit.reset()
@@ -147,6 +156,7 @@ func recall():
     set_expanded(false)
     flying = false
     piloting = false
+    release_receiver_pose()
     feed.release_controls()
     optics.suspend()
     hide()

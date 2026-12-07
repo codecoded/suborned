@@ -1,37 +1,36 @@
 # Scout movement testbed
 
-An offline player for inspecting movement on Harbour’s 65-bone Scout in side and squad views. It opens on **Keep running**. Scout approaches the bonnet at a run, plants one palm and carries her stride down the lane. **Replay vault** brings the obstacle back. The same controls work for the parcel box and gallery rail. The finish menu also contains the original recordings and the earlier stopped landings.
+An offline player for inspecting movement on Harbour’s 65-bone Scout in side and squad views. It opens on **Keep running**. Scout approaches the bonnet at a run, plants one palm and carries her stride down the lane. **Replay vault** brings the obstacle back. The same controls work for the parcel box and gallery rail. The default pack uses the HY vault, including its original take and the earlier stopped landing.
 
 ## What worked on Scout
 
 | Exercise | Result on the test fixture |
 | --- | --- |
-| Bonnet, 0.82 m high and 1.20 m deep | Both running vaults plant the right palm and clear the near and far lips. Use the edge control and the quarter-speed setting to inspect the boots. |
+| Bonnet, 0.82 m high and 1.20 m deep | The running HY vault plants the right palm and clears the near and far lips. Use the edge control and the quarter-speed setting to inspect the boots. |
 | Parcel box, 0.82 m high and 0.60 m deep | Uses the same running vault on the narrower top, with the box placed under the supporting palm. |
 | Exchange Gallery rail, 1.025 m to the crown | A separate hand plant and leg pass fits the same running exit to the higher, round grip. |
 | 2.30 m wall | Mixamo **Sprint To Wall Climb** takes Scout from the street to a crouch on the roof. Her boots finish 1.2 and 2.7 cm above it. A baked foot correction removes the original 13.9 cm of peak wall penetration at the sampling resolution. |
 | Braced ledge traverse | Scout travels 46.5 cm sideways and ends holding the lip. At least one palm remains within 3 cm of the lip for the full 1.17 s. |
 | HY-Motion Lite wall attempt | The three-second generated take rises and drops back to street level, missing the roof and the grip. Select **HY-Motion** on the wall exercise to inspect it through the translucent test wall. |
 
-Mixamo’s original **Vault Over Box** turns almost 180° before the first landing. The captured running version uses **Unarmed Jump Running** for the crossing. The HY version retains the middle of the generated vault. Both use **Medium Run** for their approach, recovery and repeating stride. The bake matches the foot phases, brings the shoulder over the supporting hand and releases the arm into its swing. The run travels about 1.79 m per stride cycle. Its root displacement accumulates across repeats.
+The default bake retains the middle of the HY-generated vault, fits one hand to the obstacle, and uses the playable Scout’s own unarmed run for the approach, landing and repeating exit. The foot phases and shoulder heading are matched across the transition. Run travel accumulates across repeats. The wall climb, ledge traverse and original box capture in the table were earlier optional comparisons.
 
 ## Build
 
-Run from the repo root. The hosted generator sends the prompt and settings. A matching cached take is reused. The local library contains the Mixamo reference FBXs. Generated takes and private media belong in scratch. Tencent’s licence sets territorial conditions on use of outputs. [HY-Motion project](https://github.com/Tencent-Hunyuan/HY-Motion-1.0) · [Output terms in section 5(c)](https://github.com/Tencent-Hunyuan/HY-Motion-1.0/blob/master/License.txt)
+Run from the repo root. The hosted generator sends the prompt and settings. A matching cached take is reused. Generated takes and private media belong in scratch. Tencent’s licence sets territorial conditions on use of outputs. [HY-Motion project](https://github.com/Tencent-Hunyuan/HY-Motion-1.0) · [Output terms in section 5(c)](https://github.com/Tencent-Hunyuan/HY-Motion-1.0/blob/master/License.txt)
 
 ```sh
 lab=prototypes/movement-testbed
 study="$PWD/out/scratch/aster/scout-motion-lab"
 blender_bin="/Applications/Blender.app/Contents/MacOS/Blender"
-library="$HOME/Projects/Tools/Anim/mixamo_library"
 python3 "$lab/generate.py" "$study/seed17"
 bun run guard "$blender_bin" -b --factory-startup --python-exit-code 1 \
-  -P "$lab/bake.py" -- "$study/seed17" "$study/output" --library "$library"
+  -P "$lab/bake.py" -- "$study/seed17" "$study/output"
 (cd prototypes/camera-court && bun install --frozen-lockfile)
 bun "$lab/build.ts" "$study/output"
 ```
 
-Open **Scout movement lab.html** in the output directory. It contains the model, textures, animation and player. The GLB can also be loaded directly by Godot. Omitting `--library` builds the generated vault study alone. `--control` accepts an additional comparison clip and `--stride` supplies an individual unarmed running cycle. The bake records the source filenames and checksums for the running takes.
+Open **Scout movement lab.html** in the output directory. It contains the model, textures, animation and player. The GLB can also be loaded directly by Godot. An explicit `--library` adds the archived captured comparisons. `--control` accepts an individual comparison clip. The running stride always comes from the `run` action in the shipping Scout GLB. The bake records the source filenames and checksums for the running takes.
 
 ### Optional local wall generation
 
@@ -61,4 +60,4 @@ CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
   bun run guard node "$lab/review.cjs" "$study/output" --film
 ```
 
-The browser checks forward travel, pelvis and shoulder headings, arm swing, boot clearance and the pose on either side of the repeating stride. It also exercises both edges, pause, replay and narrow-screen controls. **Scout running vaults.mp4** shows both sources at normal speed from the side and squad cameras.
+The browser checks forward travel, pelvis and shoulder headings, arm swing, boot clearance and the pose on either side of the repeating stride. It also exercises both edges, pause, replay and narrow-screen controls. **Scout running vaults.mp4** shows the included running takes at normal speed from the side and squad cameras.
