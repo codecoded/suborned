@@ -21,7 +21,7 @@ function frontDisc(k, x, y, z, r, thickness, colour) {
     k.put(cyl(r, r, thickness, 36).rotateX(Math.PI / 2), x, y, z, colour);
 }
 
-export function recordsPortal(k, x, front, w) {
+export function recordsPortal(k, x, front, w, interior = false) {
     const spring = 7.9,
         face = front + 0.16;
     for (const [outer, inner, depth, offset, colour] of [
@@ -33,8 +33,8 @@ export function recordsPortal(k, x, front, w) {
         for (const sign of [-1, 1])
             k.block(x + (sign * (outer + inner)) / 2, 5.65, face + offset, outer - inner, 4.5, depth, colour);
     }
-    // Brass-framed sidelight bays give the recessed door depth at street level.
-    for (const sign of [-1, 1]) {
+    // Godot installs hinged glazed leaves in this same opening.
+    if (!interior) for (const sign of [-1, 1]) {
         k.block(x + sign * 1.94, 1.44, front - 3.14, 1.23, 2.86, 0.13, p.brass, 0.05);
         k.block(x + sign * 1.94, 1.67, front - 3.04, 1.07, 2.18, 0.08, 0x866748, 0, { window: true });
         k.block(x + sign * 0.94, 1.48, front - 3.01, 1.7, 2.94, 0.13, 0x88613e, 0.045);
@@ -48,7 +48,7 @@ export function recordsPortal(k, x, front, w) {
             top = spring + Math.sqrt(3.74 ** 2 - dx ** 2);
         k.block(x + dx, (4.3 + top) / 2, front - 0.35, 0.085, top - 4.3, 0.15, p.brass);
         const height = top - 4.42;
-        k.block(x + dx, (4.3 + top - 0.12) / 2, front - 0.54, 0.74, height, 0.1, 0x536c77, 0, { window: true });
+        if (!interior) k.block(x + dx, (4.3 + top - 0.12) / 2, front - 0.54, 0.74, height, 0.1, 0x536c77, 0, { window: true });
     }
     k.put(canopyBand(11.8,.42,4.5,1.85,"silver"),x,4.14,front+1.12,0xd6dbde,{surface:finish.nickel,surfaceUV:true});
     k.put(canopyBand(11.53,.16,4.28,1.79,"brass"),x,3.87,front+1.12,p.brass,{surface:finish.bronze,surfaceUV:true});

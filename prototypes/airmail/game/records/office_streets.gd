@@ -82,6 +82,8 @@ func pick(g,pos,include_cell):
         if id.is_valid_int() and not include_cell: continue
         if id == "councillor" and g.mission.phase == "safe": continue
         var world_pos = g.people.nodes[id].position if id in g.people.nodes and g.contact_marker(id)==g.location(id) else g.people.place(g.contact_marker(id))
+        if g.world.records_hall.inside and id!="records_door":
+            if id not in g.people.nodes or absf(world_pos.y-g.camera_height)>2.45: continue
         if origin.distance_to(world_pos+Vector3.UP)>cabinet_hit+.30: continue
         if not id.is_valid_int() and cover!=null and g.camera.global_position.distance_to(world_pos+Vector3.UP)>cover[2]+1.8: continue
         if g.camera.is_position_behind(world_pos): continue

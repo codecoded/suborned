@@ -195,6 +195,13 @@ func open_requested_outlook():
     for arg in OS.get_cmdline_user_args():
         if arg.begins_with("--outlook="):
             var wanted=arg.trim_prefix("--outlook=")
+            if wanted in L.Records.OUTLOOKS:
+                look_across(L.Records.OUTLOOKS[wanted])
+                if wanted!="records-staff-door":
+                    game.orbit.survey_room="records_door"
+                    game.orbit.indoor=1.
+                game.camera_at(0.)
+                return
             for place in game.L.HARBOUR.data.outlooks:
                 if String(place.name).to_lower().replace(" ","-")==wanted:
                     look_across(place.camera)

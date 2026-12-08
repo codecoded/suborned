@@ -161,7 +161,7 @@ export function buildDistrict(scene, separateRooms = false, { furnishedCafe = fa
     palmHouse(k);
     gardenPaving(k);
     cityBuildings(k, originalLandmarks);
-    infrastructure(k);
+    infrastructure(k, originalLandmarks);
     skytrainWorks(k);
     crownSquare(k);
     const setClay = k.finish();

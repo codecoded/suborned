@@ -26,7 +26,13 @@ func run(t):
         t.expect(casting is ORMMaterial3D and casting.normal_enabled and casting.orm_texture!=null and
             casting.albedo_texture.get_width()==512 and casting.albedo_texture.get_height()==128,"Local casting detail at "+name)
     var lino = world.finishes.lino
-    var stone = world.finishes.records_terrazzo
-    t.expect(stone.get_shader_parameter("terrazzo") and not lino.get_shader_parameter("terrazzo"),"Records and Dispatch have distinct floors")
-    for surface in [stone,lino]:
-        t.expect(surface.get_shader_parameter("grain")!=null and surface.get_shader_parameter("flecks")!=null,"Textured indoor finish")
+    var indoor = world.records_hall.materials
+    var stone = indoor.records_terrazzo
+    t.expect(stone.get_shader_parameter("stock_index")==1 and lino.get_shader_parameter("marbling")!=null,
+        "Records has mineral terrazzo and Dispatch has sheet linoleum")
+    for key in ["records_terrazzo","records_sand","records_red","records_blue","walnut","brass","records_plaster","records_reeds"]:
+        var colour=indoor[key].get_shader_parameter("stock_colour")
+        var response=indoor[key].get_shader_parameter("stock_response")
+        t.expect(colour!=null and response!=null and colour.get_width()==2048 and colour.get_height()==1024 and
+            response.get_size()*2==colour.get_size() and stone.get_shader_parameter("stock_colour")==colour,
+            "Shared indoor physical finish at "+key)

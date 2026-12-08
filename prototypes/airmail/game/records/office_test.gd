@@ -209,7 +209,7 @@ func entrance_fittings():
     var records=g.world.harbour.get_node("records/RecordsNear")
     expect(records.material_override==g.world.directory_finish and not g.world.directory_finish.get_shader_parameter("reading_open"),"Public directory starts by appointment")
     g.nav.rooms.draw_for("records_door")
-    expect(not records.is_visible_in_tree(),"Records fittings follow the entrance when viewed from inside")
+    expect(records.is_visible_in_tree(),"Changing the room preserves the exterior until a camera looks through that wall")
     g.nav.rooms.draw_for("")
 
 func wardrobe():
@@ -237,6 +237,7 @@ func run(city):
     preload("res://records/handover_relationships_test.gd").new().run(self)
     preload("res://records/handover_openings_test.gd").new().run(self)
     reset()
+    preload("res://records/records_interior_test.gd").new().run(self)
     entrance_fittings()
     wardrobe()
     preload("res://records/operative_motion_test.gd").new().run(self)

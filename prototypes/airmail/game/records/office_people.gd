@@ -42,7 +42,7 @@ func on_ground(id):
     return layers.get(id,0)==0 and (not trips.has(id) or trips[id].stage!="riding")
 
 func place(p,floor_level=0):
-    if floor_level>0: return Vector3(p.x,nav.levels.HEIGHT[floor_level]+.025,p.y)
+    if floor_level>0: return Vector3(p.x,nav.levels.floor_y(floor_level)+.025,p.y)
     var level = .095 if nav.rooms.in_cafe(p) else L.floor_height(p)
     return Vector3(p.x,level+.025,p.y)
 func point(n): return Vector2(n.position.x,n.position.z)
@@ -157,12 +157,12 @@ func safe_spawn(at,claimed=[]):
 func walk(id,goal,dst=0,preferred=-1,centre=null):
     var levels = nav.levels
     if dst == 0 and id.is_valid_int() and not nav.reading_admitted and nav.past_wicket(goal):
-        if not on_ground(id) or not nav.past_wicket(point(nodes[id])): return false
+        if int(layers[id])<4 and (not on_ground(id) or not nav.past_wicket(point(nodes[id]))): return false
     if dst>0:
         if not levels.contains(goal,dst): return false
         goal=levels.safe_floor(goal,dst)
     elif not nav.clear(goal): return false
-    if dst==0 and not trips.has(id): goal=free_destination(id,goal,dst)
+    if not trips.has(id) and (dst==0 or dst>=4): goal=free_destination(id,goal,dst)
     if trips.has(id) and trips[id].stage=="riding":
         trips[id].next = [goal,dst]
         aims[id]=goal

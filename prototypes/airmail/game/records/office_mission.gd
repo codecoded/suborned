@@ -15,6 +15,8 @@ var shift_passed = false
 var known = []
 var met = []
 var unread = []
+var index_consulted=false
+const INDEX_CARD = "District index · Councillor Popovic holds the original. Arthur handles appointments at Records Square."
 var statements = {}
 var heard_from = {}
 var scout_evidence = {}
@@ -92,12 +94,19 @@ func record_sighting(id, at):
     sightings[id] = [at.x, at.y, at.z]
     if first: mark_changed(id)
 
+func consult_index():
+    if index_consulted: return false
+    index_consulted=true
+    mark_changed("councillor")
+    remember(INDEX_CARD)
+    return true
+
 func has_file(id):
-    return id in met or sightings.has(id) or scout_evidence.has(id)
+    return id in met or sightings.has(id) or scout_evidence.has(id) or (id=="councillor" and index_consulted)
 
 func file_ids():
     var ids = met.duplicate()
-    for id in DATA.data.scout_reads:
+    for id in L.CAST:
         if has_file(id) and id not in ids: ids.append(id)
     return ids
 
@@ -135,8 +144,11 @@ func read_lead(role, verb, agent) -> bool:
     remember("%s · %s" % [L.CREW[agent], fact])
     return true
 
+func staff_invitation() -> bool:
+    return heard_from.get("guard") == "waitress" and (visit_terms.get("on_return") == "admit" or front_method == "legacy")
+
 func public_admission() -> bool:
-    var invitation = heard_from.get("guard") == "waitress" and (visit_terms.get("on_return") == "admit" or front_method == "legacy")
+    var invitation = staff_invitation()
     return not post_staffed or invitation or phase == "safe"
 
 func pickup_available() -> bool:
@@ -399,7 +411,7 @@ func state():
     var goals = {}
     for id in targets:
         goals[id] = [targets[id].x,targets[id].y]
-    return {"incident_version":2,"phase":phase,"clock":clock,"crossing":crossing.state(),"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
+    return {"incident_version":2,"index_consulted":index_consulted,"phase":phase,"clock":clock,"crossing":crossing.state(),"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
         "shift_passed":shift_passed,"post_staffed":post_staffed,"known":known.duplicate(),"met":met.duplicate(),"heard_from":heard_from.duplicate(),
         "scout_evidence":scout_evidence.duplicate(true),"sightings":sightings.duplicate(true),"front_method":front_method,"visit_terms":visit_terms.duplicate(),"front_refused":front_refused,"guard_leaves_at":guard_leaves_at,"driver_helped":driver_helped,
         "held":held.duplicate(),"entrance_lamps_on":entrance_lamps_on,"service_patrol":service_patrol,"recorded_at":recorded_at.duplicate(),"history":history.duplicate(),"note":note,"targets":goals,"escort":escort,"carbon_filed":carbon_filed,"docket_corrected":docket_corrected,"unread":unread.duplicate(),"statements":statements.duplicate()}
@@ -409,6 +421,7 @@ func restore(s):
         set(key,s[key])
     for key in ["known","met","heard_from","history"]:
         set(key,s[key].duplicate())
+    index_consulted=s.get("index_consulted",false)
     crossing.restore(s.get("crossing",{}))
     if route == "driver" and not heard_from.has("councillor"): heard_from["councillor"] = "driver"
     held = s.get("held",{}).duplicate()

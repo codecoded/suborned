@@ -1,0 +1,18 @@
+{
+  "frontDoorZ": -6.51,
+  "westWallX": -8.5,
+  "staffDoorZ": -23.1,
+  "staffDoorWidth": 1.4,
+  "staffDoorHeight": 2.4,
+  "skywalkEdgeX": -9.0,
+  "westWindow": [-19.58, -17.72, 1.7, 10.0],
+  "streetFloor": 0.75,
+  "skywalkFloor": 9.43,
+  "risers": 13,
+  "going": 0.29,
+  "width": 1.6,
+  "landingDepth": 1.8,
+  "nearZ": -14.22,
+  "upLaneX": -5.0,
+  "returnLaneX": -6.8
+}

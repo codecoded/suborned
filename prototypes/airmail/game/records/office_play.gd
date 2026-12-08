@@ -223,6 +223,7 @@ func approach(id):
 
 func attempt_talk():
     if pending == "" or ui.journal.visible or ui.orders.visible: return
+    if pending=="records_index": vertical.RecordsPick.consult(self); return
     if not fire.alive(pending): cancel_talk(); return
     var at = people.point(people.nodes[str(active)])
     if not people.on_ground(str(active)) and people.layers[str(active)]!=people.layers.get(pending,0): return
@@ -314,6 +315,7 @@ func advance(dt):
             mission.arrived(id)
             last_goals.erase(id)
     people.advance_walkers(dt,mission.clock)
+    world.records_hall.animate(self,dt)
     world.rail.advance(mission.clock)
     world.rail.update_passengers(self)
     fire.advance(dt)
@@ -370,7 +372,7 @@ func camera_at(dt):
     profiles.update(self)
 
 func contact_marker(id):
-    if id == "councillor" and mission.route == "front" and mission.phase == "meet" and not world.reading_room.visible:
+    if id == "councillor" and mission.route == "front" and mission.phase == "meet" and not world.records_hall.inside:
         return L.ANCHORS.public
     return location(id)
 
@@ -415,7 +417,7 @@ func snapshot():
     var formation={}
     for id in people.formation:
         if people.aims.has(id): formation[id]=[people.formation[id].x,people.formation[id].y]
-    return {"version":1,"layout":14,"formation":formation,"observations":observations.state(),"combat":fire.state(),"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    return {"version":1,"layout":15,"formation":formation,"observations":observations.state(),"combat":fire.state(),"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow,pitch]}
 
 func apply_snapshot(data):
@@ -425,7 +427,7 @@ func apply_snapshot(data):
     people.motion.clear()
     nav.rooms.entry.reset()
     world.streets.cabinet.service.reset()
-    data = Access.migrate(data)
+    data = Access.migrate(L.Records.migrate_save(data))
     mission.restore(data.story)
     last_goals.clear()
     sync_access(data)

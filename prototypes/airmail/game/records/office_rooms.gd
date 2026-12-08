@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Records = preload("res://records/records_plan.gd")
 const HARBOUR = preload("res://records/harbour_plan.json")
 const TERRACE = preload("res://records/cafe_terrace.glb")
 static var CAFE_SCALE = Vector2(HARBOUR.data.cafe.rect[3]/18.4,HARBOUR.data.cafe.rect[2]/10.4)
@@ -8,11 +9,11 @@ var architecture
 const CAFE_DOOR = Vector2(-74.3,-15)
 const DISPATCH_DOOR = Vector2(-13.6,-29.5)
 const DISPATCH = Rect2(-18.5,-33.6,4.9,8.3)
-const RECEPTION = Rect2(-1.32,-6.15,2.64,3.2)
-const READING = Rect2(-3.4,-10.35,6.8,5.)
-const DOORS = {"cafe_door": CAFE_DOOR, "dispatch_door": DISPATCH_DOOR, "records_door": Vector2(0,-2.75)}
+const RECEPTION = Records.RECEPTION
+const READING = Records.READING
+const DOORS = {"cafe_door": CAFE_DOOR, "dispatch_door": DISPATCH_DOOR, "records_door": Vector2(0,-6.51)}
 const TITLES = {"cafe_door":"Corner café", "dispatch_door":"Dispatch office","records_door":"Civic Records"}
-const INSIDE = {"cafe_door":Vector2(-74.95,-14.8),"dispatch_door":Vector2(-15.38,-29.50),"records_door":Vector2(0,-4.78)}
+const INSIDE = {"cafe_door":Vector2(-74.95,-14.8),"dispatch_door":Vector2(-15.38,-29.50),"records_door":Vector2(0,-8.15)}
 const OUTSIDE = {"cafe_door":Vector2(-72.75,-15.),"dispatch_door":Vector2(-12.2,-29.5),"records_door":Vector2(0,.48)}
 
 var cafe_outline = PackedVector2Array()
@@ -71,7 +72,7 @@ func cafe_threshold(at):
 func at_room(at):
     if in_cafe(at): return "cafe_door"
     if DISPATCH.has_point(at): return "dispatch_door"
-    if READING.has_point(at) or RECEPTION.has_point(at): return "records_door"
+    if Records.inside_ground(at): return "records_door"
     return ""
 
 func blocked(at):
@@ -112,4 +113,3 @@ func draw_for(room):
     dispatch_room.visible = room=="dispatch_door"
     architecture.get_node("cafe").visible = room!="cafe_door"
     architecture.get_node("dispatch").visible = room!="dispatch_door"
-    architecture.get_node("records").visible = room!="records_door"

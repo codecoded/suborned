@@ -2,6 +2,7 @@ extends RefCounted
 
 const Build = preload("res://court_builder.gd")
 const PRINT = preload("res://assets/yard_print.jpg")
+const Stock = preload("res://interiors/interior_stock.gd")
 
 func finishes(w):
     w.surfaced("archive_ink","#4c5067",0)
@@ -11,13 +12,8 @@ func finishes(w):
     covers.albedo_texture = PRINT
     var lino = ShaderMaterial.new()
     lino.shader = preload("res://records/office_floor.gdshader")
-    lino.set_shader_parameter("flecks",preload("res://records/terrazzo_chips.jpg"))
-    lino.set_shader_parameter("grain",preload("res://assets/finish_pavement.png"))
     lino.set_shader_parameter("marbling",preload("res://records/civic_linoleum.png"))
     w.finishes.lino = lino
-    var terrazzo = lino.duplicate()
-    terrazzo.set_shader_parameter("terrazzo",true)
-    w.finishes.records_terrazzo = terrazzo
 
 func clock_face(w,b,at):
     w.cylinder(b,at,Vector3(.59,.09,.59),"brass")
@@ -34,7 +30,11 @@ func clock_face(w,b,at):
         b.beam(at+Vector3.BACK*.086,at+tip+Vector3.BACK*.086,.012,"dark",5)
 
 func dispatch(w,parent):
-    var b = Build.new(parent,w.finishes)
+    var finishes = w.finishes.duplicate()
+    finishes.stone = Stock.material("plaster")
+    finishes.dispatch_umber = Stock.material("walnut")
+    finishes.brass = Stock.material("brass")
+    var b = Build.new(parent,finishes)
     # Two actual sorting cabinets sit behind the service desk. The incoming
     # pigeonholes hold dockets; the outward shelves hold cases ready for collection.
     b.box(Vector3(-18.37,1.71,-29.45),Vector3(.18,3.42,8.2),"stone")
@@ -44,27 +44,3 @@ func dispatch(w,parent):
     b.box(Vector3(-16.03,2.93,-33.42),Vector3(4.88,.70,.19),"stone")
     clock_face(w,b,Vector3(-16.04,2.94,-33.27))
     b.finish(["walnut","stone"])
-
-func records(w,parent):
-    # Keep the back of the reading room in shade when the camera opens the shell.
-    # The setback admits a patch of daylight through the public entrance.
-    var ceiling = BoxMesh.new()
-    ceiling.size = Vector3(8.32,.14,5.65)
-    var shade = w.model(parent,ceiling,Vector3(0,3.62,-9.26))
-    shade.name = "Reading room ceiling shadow"
-    shade.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-    var b = Build.new(parent,w.finishes)
-    b.box(Vector3(0,3.13,-11.76),Vector3(8.12,.48,.23),"stone")
-    b.box(Vector3(0,2.88,-11.56),Vector3(8.12,.11,.26),"brass")
-    for x in [-3.87,3.87]:
-        b.box(Vector3(x,1.42,-10.15),Vector3(.18,2.83,3.13),"stone")
-        b.box(Vector3(x,2.89,-10.15),Vector3(.27,.12,3.22),"stone")
-        b.box(Vector3(x,1.02,-8.49),Vector3(.23,2.04,.15),"walnut")
-    for i in 2:
-        var z = -10.75+i*1.5
-        b.sheet(Vector3(-3.76,1.25,z+.53),Vector3(-3.76,1.25,z-.53),Vector3(-3.76,2.54,z-.53),Vector3(-3.76,2.54,z+.53),"print",Rect2((i%2)*.5+.012,.015,.472,.466))
-    for s in [-1,1]:
-        b.box(Vector3(s*2.59,.51,-10.94),Vector3(.15,1.12,.98),"walnut")
-        b.box(Vector3(s*1.22,.60,-10.48),Vector3(2.28,.69,.09),"walnut")
-    clock_face(w,b,Vector3(0,3.14,-11.55))
-    b.finish(["walnut"])

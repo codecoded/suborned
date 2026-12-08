@@ -1,5 +1,7 @@
 extends RefCounted
 
+const RecordsPick=preload("res://records/records_pick.gd")
+
 func prompt(g,i):
     var floor_level = int(g.people.layers[str(g.active)])
     var lift = g.nav.levels.lifts[i]
@@ -18,6 +20,13 @@ func hover_lift(g):
     var pos=g.get_viewport().get_mouse_position()
     var origin=g.camera.project_ray_origin(pos)
     var ray=g.camera.project_ray_normal(pos)
+    var indoors=RecordsPick.target(g,origin,ray)
+    if indoors.has("label"):
+        g.hover.position=indoors.at+Vector3.UP*.22
+        g.hover.text=indoors.label
+        g.hover.show()
+        return true
+    if g.world.records_hall.inside: return false
     var i=g.world.infrastructure.lift_under(g.camera,pos,origin,ray)
     if i<0: return false
     var l=g.nav.levels.lifts[i]
@@ -31,6 +40,8 @@ func hover_lift(g):
 func click(g,pos):
     var origin=g.camera.project_ray_origin(pos)
     var ray=g.camera.project_ray_normal(pos)
+    var interior=RecordsPick.target(g,origin,ray)
+    if not interior.is_empty(): return RecordsPick.click(g,interior)
     var lift=g.world.infrastructure.lift_under(g.camera,pos,origin,ray)
     if lift>=0: return take_lift(g,lift)
     var deck=g.world.infrastructure.hit(origin,ray)
@@ -87,7 +98,7 @@ func restore_state(p,data):
         p.paths[id]=PackedVector2Array()
         p.aims.erase(id)
         p.goal_layers.erase(id)
-        p.layers[id]=clampi(int(data.get("layers",{}).get(id,0)),0,lifts.HEIGHT.size()-1)
+        p.layers[id]=clampi(int(data.get("layers",{}).get(id,0)),0,lifts.Records.STAFF)
 
 func restore_ride(p,data,id,at,repair_layout=false):
     var all_rides=data.get("rides",{})
@@ -103,13 +114,14 @@ func restore_ride(p,data,id,at,repair_layout=false):
     p.trips[id]=t
     p.aims[id]=t.next[0] if t.has("next") else t.goal
     p.goal_layers[id]=int(t.next[1] if t.has("next") else t.target)
-    var y=levels.HEIGHT[int(t.source)]
+    var y=levels.floor_y(int(t.source))
     if t.lift>=levels.lifts.size():
         # A rebuilt flight can move sideways. Its saved progress still identifies
         # the exact position between the current landings in either direction.
         var progress=clampf(t.get("progress",0.),0.,1.) if t.stage=="riding" else 0.
         at=levels.sill(t.lift,t.source).lerp(levels.sill(t.lift,t.target),progress)
-        p.nodes[id].position=Vector3(at.x,lerpf(y,levels.HEIGHT[int(t.target)],progress)+.025,at.y)
+        var stair=levels.stairs[int(t.lift)-levels.lifts.size()]
+        p.nodes[id].position=Vector3(at.x,lerpf(levels.stair_height(stair,t.source),levels.stair_height(stair,t.target),progress)+.025,at.y)
         return true
     if t.stage=="riding": y=levels.cabins[int(t.lift)].y
     if repair_layout:

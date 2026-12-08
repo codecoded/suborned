@@ -202,7 +202,7 @@ func reference(id):
 
 func file_name(id):
     var m = ui.game.mission
-    if id in m.met: return m.name_of(id)
+    if id in m.met or (id=="councillor" and m.index_consulted): return m.name_of(id)
     if m.scout_evidence.get(id,{}).has("listen"):
         return m.name_of(id).get_slice(" ",0) if id == "waitress" else m.name_of(id).split(" ")[-1]
     if id == "guard" and m.scout_evidence.get("waitress",{}).has("listen"): return m.name_of(id).get_slice(" ",0)
@@ -223,6 +223,7 @@ func dossier(id):
     var title = S.type_line(notes,file_name(id),24 if narrow else 32,S.TEXT,S.HEAVY)
     title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     if file_name(id) != ROLES[id]: copy_line(notes,ROLES[id])
+    if id=="councillor" and m.index_consulted: copy_line(notes,m.INDEX_CARD,true)
     var evidence = m.scout_evidence.get(id,{})
     for verb in ["watch","listen"]:
         if evidence.has(verb): copy_line(notes,evidence[verb],true)

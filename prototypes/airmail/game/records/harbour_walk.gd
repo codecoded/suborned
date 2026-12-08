@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Records = preload("res://records/records_plan.gd")
 const PLAN = preload("res://records/harbour_plan.json")
 var built = {}
 var fixtures = preload("res://records/footprints.gd").new()
@@ -13,6 +14,9 @@ func region_at(p):
 func grid(r, level):
     var key = str(r.id, "/", level)
     if built.has(key): return built[key]
+    if level>=4:
+        built[key]=Records.floor_grid(level)
+        return built[key]
     var floor_data = r.floors[level]
     var step = float(floor_data.step)
     var b = r.bounds
@@ -39,7 +43,9 @@ func grid(r, level):
 func clear(p, level):
     if level==0 and fixtures.blocked(p): return false
     var r = region_at(p)
-    if r.is_empty() or level<0 or level>=PLAN.data.heights.size(): return false
+    if r.is_empty() or level<0 or level>Records.STAFF: return false
+    if level>=4 and (r.id!="civic" or not Records.floor_contains(p,level)): return false
+    if level==0 and Records.inside_ground(p) and not Records.ground_walkable(p): return false
     var g = grid(r,level)
     var cell = Vector2i((p/g.cell_size).round())
     return g.is_in_boundsv(cell) and not g.is_point_solid(cell)

@@ -20,6 +20,7 @@ static func sync(g, saved):
     var councillor = L.point(actors.councillor) if actors.has("councillor") else g.location("councillor")
     g.mission.councillor_at_records = layers.get("councillor", 0) == 0 and (L.VESTIBULE.has_point(councillor) or L.READING_ROOM.has_point(councillor))
     g.nav.open_motor_gate(g.mission.route in ["dispatch", "driver"] and g.mission.leg >= 2)
+    g.nav.levels.staff_admitted=g.mission.staff_invitation()
     var admits = g.mission.public_admission()
     if admits != g.nav.reading_admitted:
         g.nav.reading_admitted = admits
@@ -28,7 +29,7 @@ static func sync(g, saved):
     if not admits and (g.nav.reading_open or not actors.is_empty()):
         for id in OCCUPANTS:
             var at = L.point(actors[id]) if actors.has(id) else g.location(id)
-            if layers.get(id, 0) == 0 and L.past_wicket(at):
+            if layers.get(id,0)>=4 or (layers.get(id,0)==0 and L.past_wicket(at)):
                 navigable = true
                 break
     g.nav.open_reading_room(navigable)

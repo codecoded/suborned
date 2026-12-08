@@ -27,7 +27,9 @@ func fit(id,actor):
 func stride_on_flight(people,id,game,dt):
     var trip=people.trips.get(id,{})
     if not id.is_valid_int() or trip.get("stage")!="riding" or trip.lift<people.nav.levels.lifts.size(): return false
-    var kind="step_up" if trip.target>trip.source else "step_down"
+    var stair=people.nav.levels.stairs[trip.lift-people.nav.levels.lifts.size()]
+    var kind="step_up" if trip.source==int(stair.a.level) else "step_down"
+    if stair.get("threshold",false): kind="walk"
     advance(people,id,kind,dt*reference_speed(id,kind),dt,game)
     return true
 

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const PRECINCT = preload("res://roadkit/precinct.json")
+const Records = preload("res://records/records_plan.gd")
 const Walk = preload("res://records/harbour_walk.gd")
 static var HEIGHT = Walk.PLAN.data.heights
 static var TITLES = Walk.PLAN.data.floorNames
@@ -8,13 +9,20 @@ const SPEED = 3.8
 var walk = Walk.new()
 var lifts = []
 var cabins = []
-var stairs = Walk.PLAN.data.stairs
+var stairs = Walk.PLAN.data.stairs + Records.flights()
+var staff_admitted = false
 
 func _init():
     for lift in Walk.PLAN.data.lifts:
         lifts.append({"name":lift.name,"at":Vector2(lift.shaft.x,lift.shaft.z),"sill":Vector2(lift.x,lift.z),
             "yaw":float(lift.yaw),"levels":lift.stops.map(func(n): return int(n))})
         cabins.append({"y":0.,"target":0,"dwell":0.})
+
+func floor_y(level):
+    return Records.floor_y(level) if level>=4 else HEIGHT[level]
+
+func stair_height(stair,level):
+    return Records.floor_y(level) if stair.has("records") and level==0 else floor_y(level)
 
 func contains(p,level):
     return level>0 and walk.clear(p,level)
@@ -57,6 +65,8 @@ func journey(nav,at,src,goal,dst,preferred=-1):
             if item.first.is_empty() and preferred>=0 and preferred!=i: continue
             var stops=lifts[i].levels if i<lifts.size() else [int(stairs[i-lifts.size()].a.level),int(stairs[i-lifts.size()].b.level)]
             if level not in stops: continue
+            if i>=lifts.size() and stairs[i-lifts.size()].get("threshold",false) and level==1 and not staff_admitted: continue
+            if i>=lifts.size() and stairs[i-lifts.size()].has("records") and level==0 and src==0 and not nav.reading_admitted and not Records.restricted(at): continue
             var door=sill(i,level)
             if walk.region_at(door).get("id")!=walk.region_at(at).get("id"): continue
             var road_key=Vector3i(item.get("key",Vector2i(-1,0)).x,i,level)
@@ -65,7 +75,7 @@ func journey(nav,at,src,goal,dst,preferred=-1):
             if approach.is_empty(): continue
             for target in stops:
                 if target==level: continue
-                var cost=item.cost+length(item.point,approach)+absf(HEIGHT[target]-HEIGHT[level])
+                var cost=item.cost+length(item.point,approach)+absf(floor_y(target)-floor_y(level))
                 var key=Vector2i(i,target)
                 if cost>=costs.get(key,INF): continue
                 costs[key]=cost
@@ -129,12 +139,13 @@ func advance(dt,trips,nodes,gaits={}):
         if trip.lift<lifts.size() or trip.stage not in ["waiting","riding"]: continue
         var a=sill(trip.lift,trip.source)
         var b=sill(trip.lift,trip.target)
-        var start=Vector3(a.x,HEIGHT[trip.source],a.y)
-        var finish=Vector3(b.x,HEIGHT[trip.target],b.y)
+        var stair=stairs[trip.lift-lifts.size()]
+        var start=Vector3(a.x,stair_height(stair,trip.source),a.y)
+        var finish=Vector3(b.x,stair_height(stair,trip.target),b.y)
         trip.stage="riding"
         var per_second=3.3/start.distance_to(finish)
-        if id.is_valid_int() and not gaits.is_empty():
-            var kind="step_up" if trip.target>trip.source else "step_down"
+        if id.is_valid_int() and not gaits.is_empty() and not stair.get("threshold",false):
+            var kind="step_up" if finish.y>start.y else "step_down"
             var count=stairs[trip.lift-lifts.size()].risers
             per_second=2./(count*gaits.operatives[int(id)][kind])
         trip.progress=minf(1.,trip.get("progress",0.)+dt*per_second)

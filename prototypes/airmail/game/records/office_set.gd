@@ -17,6 +17,7 @@ var infrastructure = preload("res://roadkit/infrastructure.gd").new()
 var car
 var official_car
 var motor_gate
+var records_hall = preload("res://records/records_hall.gd").new()
 var reading_room
 var reading_wicket
 var admission_sign: Label3D
@@ -232,6 +233,9 @@ func _ready():
     preload("res://records/public_craft.gd").install(self)
     preload("res://records/harbour_gardens.gd").install(self)
     for mass in layout.HARBOUR.data.masses:
+        if mass.id=="records":
+            preload("res://records/records_walls.gd").bounds(self)
+            continue
         if mass.id in ["tickets","records_control"]: continue # These register their actual fixtures.
         var section=harbour.get_node_or_null(NodePath(mass.id))
         if mass.id in ["lyric_booth","lyric_blade","lyric_lantern","lyric_crown"]: section=harbour.get_node("lyric")
@@ -268,7 +272,6 @@ func _ready():
     for batch in harbour.get_node("records").get_children():
         if batch is MeshInstance3D and batch.material_override is ShaderMaterial and batch.material_override.shader==walls.shader and batch.material_override not in streets.cabinet.receivers:
             streets.cabinet.receivers.append(batch.material_override)
-    interiors.records(self,reading_room)
     interiors.dispatch(self,layout.rooms.dispatch_room)
     streets.equipment(self,layout,layout.PLAN.data)
     street()
@@ -403,41 +406,8 @@ func reading_hall():
     admission_sign = letter(frontage,"BY APPOINTMENT",Vector3(1.93,2.57,-6.30),.128,"#ffe1a8")
     admission_sign.visibility_range_end = 30.
     reading_room = group("Public reading room")
-    reading_room.position.y = .75
-    reading_room.hide()
-    var b = Build.new(reading_room,finishes)
-    b.box(Vector3(0,.04,-8.16),Vector3(8.15,.08,7.05),"records_terrazzo")
-    b.box(Vector3(0,.05,-4.0),Vector3(3.0,.10,2.15),"records_terrazzo")
-    # The exposed landing meets the original portal's six 125 mm risers.
-    for i in 6:
-        var rise = (6-i)*.125
-        b.box(Vector3(0,rise*.5-.75,-2.+i*.36),Vector3(4.60,rise,.36),"records_terrazzo")
-    # A brass index runs from the doors to the enquiry desk across the terrazzo.
-    for x in [-2.82,-1.18,1.18,2.82]:
-        b.box(Vector3(x,.088,-7.92),Vector3(.032,.012,5.85),"brass")
-    for z in [-10.25,-8.6,-6.25,-5.6]:
-        b.box(Vector3(0,.088,z),Vector3(7.7,.012,.033),"brass")
-    b.box(Vector3(0,1.47,-11.78),Vector3(8.15,2.94,.2),"archive_ink")
-    for side in [-1,1]:
-        var x = 3.95 * side
-        b.box(Vector3(x,.46,-8.4),Vector3(.18,.92,6.8),"stone")
-        b.box(Vector3(x,.94,-8.4),Vector3(.23,.055,6.8),"brass")
-    heritage.shopfit(reading_room,"Records",Vector3(0,0,-11.70))
-    rounded(b,Vector3(0,.57,-10.99),4.95,1.06,.9,.23,"stone")
-    rounded(b,Vector3(0,1.12,-10.95),5.11,.11,1.06,.24,"brass")
-    b.box(Vector3(-.71,1.208,-10.65),Vector3(.35,.04,.27),"ivory",.16)
-    b.box(Vector3(-.69,1.24,-10.7),Vector3(.31,.025,.24),"rose",.11)
-    b.finish()
-    reading_wicket = Node3D.new()
-    reading_room.add_child(reading_wicket)
-    var wicket = Build.new(reading_wicket,finishes)
-    for x in [-1.3,1.3]:
-        cylinder(wicket,Vector3(x,.52,-6.13),Vector3(.14,1.04,.14),"brass")
-    wicket.beam(Vector3(-1.3,.78,-6.13),Vector3(1.3,.78,-6.13),.049,"brass")
-    wicket.box(Vector3(0,.80,-6.13),Vector3(1.05,.40,.075),"archive_ink")
-    wicket.finish()
-    letter(reading_wicket,"BY APPOINTMENT",Vector3(0,.80,-6.08),.096,"#ffde9d")
-    letter(reading_room,"R E A D I N G    R O O M",Vector3(0,2.34,-11.65),.17,"#ffde9d")
+    records_hall.build(self,reading_room)
+    reading_wicket=records_hall.wicket
 
 func street():
     var plan = layout.PLAN.data

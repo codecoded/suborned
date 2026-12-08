@@ -23,7 +23,7 @@ func tread(distance: float) -> float:
     return flight.base+(index+flight.first_riser)*flight.rise/flight.count
 
 func going() -> float:
-    return flight.run/float(flight.count)
+    return flight.run/float(flight.get("goings",flight.count))
 
 func section(people,id):
     var p=people.point(actor)
@@ -32,10 +32,12 @@ func section(people,id):
         var levels=people.nav.levels
         if trip.lift>=levels.lifts.size() and trip.stage=="riding":
             var stair=levels.stairs[trip.lift-levels.lifts.size()]
+            if stair.get("threshold",false): return {}
             var a=Vector2(stair.a.x,stair.a.z)
             var b=Vector2(stair.b.x,stair.b.z)
-            return {"foot":a,"direction":a.direction_to(b),"run":a.distance_to(b),"base":levels.HEIGHT[stair.a.level],
-                "rise":levels.HEIGHT[stair.b.level]-levels.HEIGHT[stair.a.level],"count":int(stair.risers),"first_riser":.5}
+            return {"foot":a,"direction":a.direction_to(b),"run":a.distance_to(b),"base":levels.stair_height(stair,stair.a.level),
+                "rise":levels.stair_height(stair,stair.b.level)-levels.stair_height(stair,stair.a.level),"count":int(stair.risers),
+                "goings":int(stair.risers)-1 if stair.has("records") else int(stair.risers),"first_riser":1. if stair.has("records") else .5}
     for t in people.L.HARBOUR.data.terraces:
         for f in t.flights:
             if not people.L.rect(f.area).grow(.34).has_point(p): continue

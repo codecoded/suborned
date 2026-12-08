@@ -1,14 +1,15 @@
 extends RefCounted
 
+const Records = preload("res://records/records_plan.gd")
 const Services=preload("res://records/street_services.gd")
 const PLAN = preload("res://records/office_precinct.json")
 const Rooms = preload("res://records/office_rooms.gd")
 const ANCHORS = {
     "waitress":Vector2(-74.97,-15.72), "guard":Vector2(.9,-2.0),
     "clerk":Vector2(-16.15,-29.2), "porter":Vector2(12.,-30.),
-    "driver":Vector2(14.1,-9.8), "councillor":Vector2(-.65,-4.45),
+    "driver":Vector2(14.1,-9.8), "councillor":Vector2(-.65,-8.01),
     "car":Vector2(-55.5,2.65), "public":Vector2(-.7,-1.2), "cafe_call":Vector2(-73.1,-15.),
-    "side":Vector2(13.15,-13.), "late":Vector2(-15.1,-30.6), "reading":Vector2(-.7,-8.85),
+    "side":Vector2(13.15,-13.), "late":Vector2(-15.1,-30.6), "reading":Vector2(-.18,-12.92),
     "rack":Vector2(-16.15,-29.2), "well":Vector2(-53.,-15.)
 }
 const CAST = ["waitress","guard","driver","councillor","clerk","porter"]
@@ -29,11 +30,11 @@ var reading_admitted = false
 var controls = {}
 
 static func point(v): return Vector2(v[0],v[1])
-static func past_wicket(at): return READING_ROOM.has_point(at) and not VESTIBULE.has_point(at)
+static func past_wicket(at): return Records.restricted(at)
 static func rect(v): return Rect2(v[0],v[1],v[2],v[3])
 static func place(v,y=0.): return Vector3(v[0],y,v[1])
 static func floor_height(at: Vector2) -> float:
-    if READING_ROOM.has_point(at) or VESTIBULE.has_point(at): return .75
+    if Records.inside_ground(at) or Records.PORCH.has_point(at): return Records.DATA.data.streetFloor
     if Rooms.DISPATCH.has_point(at): return .09
     for t in HARBOUR.data.terraces:
         if rect(t.rect).has_point(at): return t.h
@@ -50,7 +51,7 @@ func _init():
     # Only mission interiors and their operable thresholds extend the surveyed street.
     refresh(Rect2i(-172,-51,43,55))
     refresh(Rect2i(-39,-70,17,22))
-    refresh(Rect2i(-8,-23,18,20))
+    refresh(Rect2i(-17,-40,35,38))
     refresh(Rect2i(15,-13,19,4))
 
 func refresh(region):
@@ -61,8 +62,8 @@ func refresh(region):
             var p=Vector2(cell)*STEP
             if levels.walk.fixtures.blocked(p):
                 nav.set_point_solid(cell,true)
-            elif READING_ROOM.has_point(p) or VESTIBULE.has_point(p):
-                nav.set_point_solid(cell,not (VESTIBULE.has_point(p) or reading_open))
+            elif Records.inside_ground(p) or Records.PORCH.has_point(p):
+                nav.set_point_solid(cell,not Records.ground_walkable(p) or (Records.restricted(p) and not reading_open))
             elif Rooms.DISPATCH.grow(.4).has_point(p) or rooms.in_cafe(p) or rooms.cafe_threshold(p):
                 nav.set_point_solid(cell,rooms.blocked(p))
             elif MOTOR_GATE.grow(.22).has_point(p):
@@ -85,7 +86,7 @@ func open_motor_gate(open):
 func open_reading_room(open):
     if reading_open == open: return
     reading_open = open
-    refresh(Rect2i(-8,-22,17,18))
+    refresh(Rect2i(-16,-30,24,12))
 
 func hit_floor(origin,ray):
     var lowest = Plane(Vector3.UP,0).intersects_ray(origin,ray)

@@ -1,3 +1,4 @@
+import records from "../../airmail/game/records/records_interior.json" with { type: "json" };
 import { surfaces, heights, contains, lifts, stairs, columns, landings, stairRailExclusions } from "./plan.js";
 import { skywalkBraces } from "./skywalk-braces.js";
 import { liftFrame } from "./lift-fittings.js";
@@ -12,11 +13,12 @@ import { ferryBerth, zephyr } from "./three-districts.js";
 function sorted(values) {
     return [...new Set(values.map((v) => +v.toFixed(3)))].sort((a, b) => a - b);
 }
-function makeDeck(k, level) {
+function makeDeck(k, level, recordsOpen = false) {
     const rects = surfaces[level],
         h = heights[level],
         trim = level === 1 ? p.gallery : p.upper;
     const gates = landings[level].map((l) => l.gate);
+    if (level === 1 && recordsOpen) gates.push({alongX: false, x: records.skywalkEdgeX, z: records.staffDoorZ, halfWidth: records.staffDoorWidth / 2});
     const exclusions = stairRailExclusions[level];
     gates.push(...platforms.filter((s) => s.at.level === level).flatMap((s) => s.gates));
     const cabin = ferryBerth.cabinFloor;
@@ -116,8 +118,8 @@ function flight(k, f) {
         }
     }
 }
-export function infrastructure(k) {
-    makeDeck(k, 1);
+export function infrastructure(k, recordsOpen = false) {
+    makeDeck(k, 1, recordsOpen);
     makeDeck(k, 2);
     makeDeck(k, 3);
     for (const { x, z, h } of columns) {

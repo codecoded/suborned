@@ -1,3 +1,4 @@
+import { recordsShell } from "./records-shell.js";
 import * as T from "three";
 import { paint as p, cyl } from "./kit.js";
 import { section, vault, shell, chamfer } from "./sections.js";
@@ -194,12 +195,15 @@ function clockHall(k, x, z, w, d, h) {
     }
 }
 
-function records(k, x, z, w, d, h) {
+function records(k, x, z, w, d, h, interior) {
     const front = z + d / 2;
     // Successive portals have real returns and shadowed soffits. The public
     // entrance sits at the back of a tall reveal on the original front axis.
-    k.block(x, h / 2, z - 1.76, w, h, d - 3.52, p.stone, 0.62);
-    k.block(x, 3.6, front - 3.47, 5.4, 7.2, 0.24, p.recess, 0.08);
+    if (interior) recordsShell(k, x, z, w, d, h);
+    else {
+        k.block(x, h / 2, z - 1.76, w, h, d - 3.52, p.stone, 0.62);
+        k.block(x, 3.6, front - 3.47, 5.4, 7.2, 0.24, p.recess, 0.08);
+    }
     for (const s of [-1, 1]) {
         k.block(x + s * w * 0.379, h * 0.5, front - 1.81, w * 0.242, h, 3.61, p.plaster, 0.35);
         for (let i = 0; i < 3; i++) {
@@ -211,7 +215,7 @@ function records(k, x, z, w, d, h) {
         }
     }
     k.block(x, h - 0.85, front - 1.72, w - 1.8, 1.7, 3.41, p.plaster, 0.15);
-    recordsPortal(k,x,front,w);
+    recordsPortal(k,x,front,w,interior);
 }
 
 function dispatch(k, x, z, w, d, h) {
@@ -265,11 +269,12 @@ export function frontages(k, plots = masses, furnishedCafe = false, originalLand
             const base = id === "records" ? terraces[0].h : terraces[1].h;
             k.block(x, (base - 0.03) / 2, z, w + 0.15, base - 0.03, d + 0.15, p.stone, 0.12);
             const raised = {
+                section: (name) => k.section(name),
                 block: (px, y, pz, ...args) => k.block(px, y + base, pz, ...args),
                 put: (g, px, y, pz, ...args) => k.put(g, px, y + base, pz, ...args),
             };
             const build = id === "records" ? records : exchange;
-            build(raised, x, z, w, d, h - base);
+            build(raised, x, z, w, d, h - base, originalLandmarks);
         } else if (id === "newsroom") newsroom(k, x, z, w, d, h);
         else if (id === "clock_hall") clockHall(k, x, z, w, d, h);
         else if (id === "dispatch") dispatch(k, x, z, w, d, h);

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Records = preload("res://records/records_plan.gd")
 const TURN_RATE = deg_to_rad(78.)
 const DRAG_SLOP = 4.
 const SCROLL_GAIN = 1. / 36.
@@ -174,7 +175,18 @@ func update(g,dt):
             g.focus+=movement.rotated(-g.yaw)*dt*g.dist*.52
     var active_node=g.people.nodes[str(g.active)]
     var subject=active_node.position
+    var id=str(g.active)
+    var at=g.location(id)
+    var room=Records.room_for(at,g.people.layers[id],g.people.trips.get(id,{}))
+    if room=="" and g.people.on_ground(id): room=g.nav.rooms.at_room(at)
+    var under_one_roof=true
     if g.all_selected:
+        for i in 4:
+            var peer=str(i)
+            if absf(g.people.nodes[peer].position.y-subject.y)>2.1 or (Records.room_for(g.location(peer),g.people.layers[peer],g.people.trips.get(peer,{}))=="records_door")!=(room=="records_door"):
+                under_one_roof=false
+                break
+    if g.all_selected and under_one_roof:
         subject=Vector3.ZERO
         for i in 4: subject+=g.people.nodes[str(i)].position*.25
     if g.follow:
@@ -185,23 +197,23 @@ func update(g,dt):
         g.camera_height=lerpf(g.camera_height,subject.y,1.-exp(-dt*5.))
     var limits=g.L.HARBOUR.data.surveyBounds
     g.focus=g.focus.clamp(Vector2(limits[0],limits[1]),Vector2(limits[2],limits[3]))
-    var at=g.location(str(g.active))
-    var grounded=g.people.on_ground(str(g.active))
-    var room=g.nav.rooms.at_room(at) if grounded else ""
     var entering=room!="" and (g.follow or g.focus.distance_to(at)<4.)
-    if g.follow or (survey_room!="" and g.nav.rooms.at_room(g.focus)!=survey_room): survey_room=""
+    var in_survey=Records.AREA.has_point(g.focus) if survey_room=="records_door" else g.nav.rooms.at_room(g.focus)==survey_room
+    if g.follow or not in_survey: survey_room=""
     if survey_room!="":
         room=survey_room
         entering=true
     indoor=lerpf(indoor,float(entering),1.-exp(-dt*6.5))
-    var aim=Vector3(g.focus.x,lerpf(1.12+g.camera_height,1.07,indoor),g.focus.y)
-    var elevation=lerpf(g.pitch,maxf(g.pitch,deg_to_rad(38.)),indoor)
-    var radius=lerpf(g.dist,clampf(g.dist*.59,7.,17.),indoor)
+    var eye_height=1.12+g.camera_height
+    var aim=Vector3(g.focus.x,lerpf(eye_height,eye_height if room=="records_door" else 1.07,indoor),g.focus.y)
+    var elevation=lerpf(g.pitch,maxf(g.pitch,deg_to_rad(26. if room=="records_door" else 38.)),indoor)
+    var minimum_radius=minf(7.,survey_min_distance*.59) if survey_room!="" else 7.
+    var radius=lerpf(g.dist,clampf(g.dist*.59,minimum_radius,17.),indoor)
     g.camera.position=aim+Vector3(sin(g.yaw)*cos(elevation),sin(elevation),cos(g.yaw)*cos(elevation))*radius
     g.camera.look_at(aim)
     var lift=minf(18. if g.follow else survey_bias,rad_to_deg(elevation)*.82)
     g.camera.rotate_object_local(Vector3.RIGHT,deg_to_rad(lerpf(lift+survey_sky_tilt,1.,indoor)))
     g.nav.rooms.draw_for(room if entering else "")
-    g.world.reading_room.visible=room=="records_door" and entering
-    g.world.reading_wicket.visible=not g.nav.reading_open
-    g.world.heritage.room_view(g.world.reading_room.visible,aim)
+    var in_records=room=="records_door" and entering
+    g.world.records_hall.view(g,in_records,g.camera_height,g.camera.position)
+    g.world.heritage.room_view(in_records,aim)
