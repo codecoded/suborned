@@ -1,19 +1,27 @@
-# Civic Records ground floor
+# Inside Civic Records
 
-Concept study for 18 Records Square, 8 December 2026. Three paintings explore the same ground floor from the landing, the squad camera and the reading desk. The measured plan sets the proportions for a future blockout. The Studio copy of the art opens in the [concept board](../../paid/426-district-office-interior/civic-records-interior.html).
+Interior concept for 18 Records Square. The playable rooms fit inside the lower 17 × 21 m of the existing 118 m landmark. The city skywalk sets the upper landing height. All levels below are metres above the square pavement. The drawings describe proposed rooms and openings. [Concept board on the Studio](../../paid/426-district-office-interior/civic-records-interior.html) · [Harbour dimensions](game/records/harbour_plan.json)
 
-## The walk from the square
+## From the square to the reading room
 
-Six shallow risers lift the landing 0.75 m. Open brass-and-glass leaves frame a glimpse of a person at the reading table. The square paving meets satin terrazzo at a narrow bronze sill. On the way back out, the open door frames Arthur against the daylight and traffic.
+Six shallow steps rise 0.75 m to the terrace. From the current interaction point there is another 3.76 m of covered porch before the brass door leaves. Place the front of reception at those leaves. In Godot coordinates the interaction point is at z = −2.75 and the door leaves are centred at z = −6.51. The first concept placed the doors at the interaction point. [Existing doorway](../camera-court/massing/records-flagship.js) · [Godot room bounds](game/records/office_rooms.gd)
 
-The public vestibule has a 2.64 × 3.20 m walkable footprint. Recess a short oxblood bench and the enamel directory into the left return. On the right, where the room widens, put the enquiry booth behind curved, reeded glass. A short hinged wicket closes the passage to the reading room. Its ends meet the booth and a fixed return so its open and closed positions make physical sense. [Godot room bounds](game/records/office_rooms.gd)
+Behind the doors, the entry narrows to a 2.64 m clear passage. A recessed oxblood bench sits on the left. On the right the enquiry counter faces the visitor through reeded glass. A hinged wicket 3.20 m inside controls entry to the 6.80 × 5.00 m reading room. Keep the walnut reading table off the west aisle. Give the optical reader and pneumatic docket return an opal lamp so the person working there is visible from the door. [Ground plan](../../paid/426-district-office-interior/design/records-ground-floor.svg)
 
-Beyond the wicket the present reading floor spans 6.80 × 5.00 m. Place the walnut reading table off the central aisle. The rear wall holds the microfilm index, an optical reader and a pneumatic docket return. An opal lamp picks the reader and the person beside it out of the shade. Keep the doorway and the view of the other side of the wicket clear at squad height.
+## Where the stairs go
 
-## What the cell can read
+| Level | Height | Use |
+| --- | ---: | --- |
+| Reading room | +0.75 m | Arthur controls public admission. The stair opens off the west aisle beyond the wicket. |
+| Index gallery | +5.09 m | A clerk retrieves paper index cards above the reading room. A short balcony overlooks the reader and the wicket. |
+| Staff passage | +9.43 m | A passage turns behind the west wing to a proposed staff-controlled door onto the existing city skywalk. |
 
-One possible split puts the Fixer in reception and the Scout on the landing. The Scout can see Arthur leave when Inez calls him over. From the Fixer’s position the player can see that the way to the records table has opened. Either view tells part of the same story. The booth is a proposed fitting. Admission still belongs to Arthur’s actual post and the existing Handover rules. [Admission logic](game/records/office_access.gd)
+Four return flights fit into a 3.80 × 7.48 m bay. Each flight has thirteen 167 mm risers and twelve 290 mm goings. Each is 1.60 m clear, with 1.80 m turn landings. Two flights rise 4.34 m between occupied floors. The stair leaves the central arched window clear. Broad limestone treads, an ink-blue enamel balustrade and a bronze handrail carry the finishes up from the reading room. The stair painting sets the finish and light. Use the section to set the geometry. [Stair section](../../paid/426-district-office-interior/design/records-stair-section.svg)
 
-Use the squad painting for the value balance. Cool daylight reaches the vestibule, a broad shadow separates the two rooms, and a small warm pool belongs to the table. Ink-blue enamel wraps the booth and signs, brass follows the joints, and contact wear belongs on the sill, handrail and counter lip. The entrance painting gives the reception more breadth than the measured plan allows.
+The bay occupies x = −7.80 to −4.00 and z = −19.70 to −12.22. At the top, the passage meets the west wall at x = −8.50, z = −23.10. The skywalk ends at x = −9.00. A headless triangle check against the packed city found the wall and the adjacent deck across the proposed 1.40 m doorway. The connection needs a new door, a level sill across the 0.50 m gap and an opening in the skywalk rail. [Upper floor plan](../../paid/426-district-office-interior/design/records-gallery-plan.svg)
 
-For a first playable test, keep an agent in each space and switch between them while someone passes through the gate. Check that the doorway gives a real view before entry, the room can be read through a camera turn, and the tower still has its silhouette from the square. The existing player changes the visibility of the shell and reading room when the selected agent goes inside. [Current camera transition](game/records/office_orbit.gd)
+## What the cell can see
+
+The Scout on the landing can see Arthur leave his post when Inez calls. The Fixer by the wicket can see the path to Popovic open. From the proposed index balcony a third agent could watch the same reading table. Staff control of the upper door preserves a reason to learn who works there. [Handover admission rules](game/records/office_access.gd)
+
+The current build swaps the outer shell and room visuals when the selected agent enters. A first playable blockout would hollow these bays, move the walkable bounds and mission anchors behind the physical doors, and line up windows, floor heights and sightlines on both sides. Test by leaving one agent outside while another climbs to the gallery, switching between them, and ordering the walk back out. [Shell visibility](game/records/office_rooms.gd) · [Mission anchors](game/records/office_layout.gd)
