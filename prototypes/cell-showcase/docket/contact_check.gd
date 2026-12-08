@@ -4,6 +4,7 @@ var probes={}
 var worst_pad=0.
 var last_elbow={}
 var max_elbow_step=0.
+var exchange_clearance=INF
 var wrong_face=false
 var peak_lift=[0.,0.]
 var planted_origin=[null,null]
@@ -86,9 +87,15 @@ func measure(t,cast,set):
     if t>=4.97 and t<=6.48: sheet(cast.clerk,"Left",set.paper,cast.CLERK_EDGE)
     if t>=6.39 and t<=13.94: sheet(cast.porter,"Right",set.paper,cast.COURIER_EDGE)
     if t>=13.83: sheet(cast.driver,"Left",set.paper,cast.DRIVER_EDGE)
-    if t>=15. and t<=15.66: sheet(cast.driver,"Right",set.paper,Vector3(.148,.001,-.059))
+    if t>=15. and t<=15.66: sheet(cast.driver,"Right",set.paper,cast.SUPPORT_EDGE)
     if t>=17.47:
         cylinder(cast.driver,"Right",set.receiver.to_global(Vector3(-.008,.020,0)),set.receiver.global_basis.x,.024)
+    if absf(t-cast.FIRST)<=.25 or absf(t-cast.SECOND)<=.25:
+        var partner=cast.clerk if absf(t-cast.FIRST)<=.25 else cast.driver
+        var nearest=Geometry3D.get_closest_points_between_segments(
+            partner.joint("LeftForeArm"),partner.joint("LeftHand"),
+            cast.porter.joint("RightForeArm"),cast.porter.joint("RightHand"))
+        exchange_clearance=minf(exchange_clearance,nearest[0].distance_to(nearest[1]))
     if t<15.12 or t>16.85: return
     var hip=cast.driver.joint("Hips")
     var support=false
@@ -109,6 +116,7 @@ func measure(t,cast,set):
     previous_hip=hip
 
 func finish(fail):
+    if exchange_clearance<.120: fail.append("Forearms overlap at a handoff")
     if max_elbow_step>.095: fail.append("Elbow jumps %.3f m in one 30 Hz frame" % max_elbow_step)
     if wrong_face or worst_pad>.011: fail.append("Visible fingertip contact: %.4f m, reversed: %s" % [worst_pad,wrong_face])
     if peak_lift.min()<.027 or plant_drift>.009 or weight_shift<.17 or not shifted_on_plant:

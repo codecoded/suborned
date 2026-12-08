@@ -87,7 +87,7 @@ func hand_basis(side:String, forward:Vector3, thumb:Vector3) -> Basis:
     var x=thumb.slide(y).normalized()*(1. if side=="Right" else -1.)
     return Basis(x,y,x.cross(y)).orthonormalized()
 
-func hand(side:String, contact:Vector3, facing:Basis, pose_name:String, closure:float, influence:float, index_bias:=0., approach:=Vector3.ZERO, paper=null):
+func hand(side:String, contact:Vector3, facing:Basis, pose_name:String, closure:float, influence:float, index_bias:=0., approach:=Vector3.ZERO, paper=null, shaft:=Vector3.ZERO):
     if influence<=0.: return
     var open=landmarks[side].Open
     var closed=landmarks[side][pose_name]
@@ -95,25 +95,6 @@ func hand(side:String, contact:Vector3, facing:Basis, pose_name:String, closure:
     var thumb:Vector3=open[0].lerp(closed[0],closure)
     var finger:Vector3=open[1].lerp(closed[1],closure)
     var anchor=((thumb+finger)*.5).lerp(finger,index_bias)
-    var lower=side+"ForeArm"
-    var end=side+"Hand"
-    var initial=rig.global_transform*solver.pose(rig,end)
-    var orient=initial.basis.orthonormalized().slerp(facing,influence)
-    var wrist=initial.origin.lerp(contact-facing*anchor,influence)+approach*sin(PI*influence)
-    var travel=sin(PI*influence)
-    wrist+=travel*(arms.clear_wrist(wrist,side)-wrist)
-    var back_of_hand=-facing.y if pose_name=="Paper" or pose_name=="Pen" else Vector3.ZERO
-    arms.solve(self,side,wrist,joint(lower),influence,back_of_hand,paper)
-    # Share pronation with the forearm. A twist about this axis leaves the elbow
-    # and wrist positions fixed while the sleeve follows the turning palm.
-    var solved=solver.pose(rig,end)
-    var rig_orient=rig.global_basis.inverse()*orient
-    var delta=(rig_orient*solved.basis.inverse()).orthonormalized().get_rotation_quaternion()
-    if delta.w<0.: delta=-delta
-    var forearm=solver.pose(rig,lower).origin.direction_to(solved.origin)
-    var angle=2.*atan2(Vector3(delta.x,delta.y,delta.z).dot(forearm),delta.w)
-    solver.rotate_pose(rig,lower,Quaternion(forearm,clampf(angle,-1.7,1.7)*.64))
-    solved.basis=rig_orient
-    rig.set_bone_global_pose(solver.bones[end],solved)
-    var actual=rig.global_transform*solver.pose(rig,end)
+    arms.reach(self,side,contact,facing,anchor,influence,approach,shaft,paper,closure*(1.-index_bias),pose_name)
+    var actual=rig.global_transform*solver.pose(rig,side+"Hand")
     grips[side]=actual*anchor

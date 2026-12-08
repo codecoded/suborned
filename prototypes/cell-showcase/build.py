@@ -93,8 +93,9 @@ def publish_film(output, film, stem, player, title, description, stage_url, aspe
                     "-frames:v","1","-q:v","4",str(output/(stem+".jpg"))],check=True)
 
 
-def publish_docket(output, film=None):
+def publish_docket(output, film=None, hands_film=None):
     page=(HERE/"docket.html").read_text()
+    links=[]
     if film:
         publish_film(output,film,"blue-docket","docket-film.html","The blue docket",
                      "A blue dispatch docket passes from Kjersti through Cyril to Lukac","docket.html","4/5",5.8)
@@ -102,12 +103,16 @@ def publish_docket(output, film=None):
         subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-ss","21.5","-i",str(film),
                         "-an","-c:v","libx264","-crf","18","-pix_fmt","yuv420p","-movflags","+faststart",
                         str(output/"blue-docket-handoffs.mp4")],check=True)
-        page=page.replace("<!--DOCKET_FILM-->",'<a href="docket-film.html">Watch the phone film</a>'
-                         '<a href="blue-docket-handoffs.mp4">Continuous close view · 22s</a>')
-    (output/"docket.html").write_text(page)
+        links.extend(['<a href="docket-film.html">Watch the phone film</a>',
+                      '<a href="blue-docket-handoffs.mp4">Continuous close view · 22s</a>'])
+    if hands_film:
+        publish_film(output,hands_film,"blue-docket-hands","docket-hands.html","Hands close-up",
+                     "The signature, the handoffs and the call to Records","docket.html#camera=hands","4/5",6.42)
+        links.append('<a href="docket-hands.html">Hands close-up · 22s</a>')
+    (output/"docket.html").write_text(page.replace("<!--DOCKET_FILM-->","".join(links)))
 
 
-def build(output, template, motion_library, film, docket_film=None):
+def build(output, template, motion_library, film, docket_film=None, hands_film=None):
     output.mkdir(parents=True, exist_ok=True)
     old_manifest = output / "asset-map.json"
     previous = json.loads(old_manifest.read_text()) if old_manifest.is_file() else {}
@@ -162,7 +167,7 @@ def build(output, template, motion_library, film, docket_film=None):
                          "The four operatives firing on the move, driving, sitting and taking cover",
                          "./#role=fixer&amp;move=enter_car&amp;sequence=1","4/5",3.9)
             html=html.replace("<!--ACTION_FILM-->",'<a href="action-film.html">Watch the action film</a>')
-        publish_docket(output,docket_film)
+        publish_docket(output,docket_film,hands_film)
         (output / "index.html").write_text(html)
         for name in ("style.css", "responsive.css", "controls.js", "notes.js", "docket.js"):
             shutil.copyfile(HERE / name, output / name)
@@ -201,5 +206,6 @@ if __name__ == "__main__":
                         help="Directory containing the named Mixamo FBX takes used by the showcase")
     parser.add_argument("--film",type=Path,help="Include the recorded cell-action MP4 and its native phone player (requires ffmpeg)")
     parser.add_argument("--docket-film",type=Path,help="Include the rendered blue-docket MP4 and phone player")
+    parser.add_argument("--hands-film",type=Path,help="Include the continuous wrist close-up and phone player")
     args = parser.parse_args()
-    build(args.output.resolve(), args.web_template, args.motion_library, args.film, args.docket_film)
+    build(args.output.resolve(), args.web_template, args.motion_library, args.film, args.docket_film, args.hands_film)

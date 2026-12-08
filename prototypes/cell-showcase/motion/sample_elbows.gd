@@ -12,5 +12,5 @@ func sample():
         cast.show(frame/30.)
         for actor in actors:
             for side in ["Left","Right"]:
-                output.store_buffer(actor.arms.options(side).to_byte_array())
+                output.store_buffer(actor.arms.sample_input(side).to_byte_array())
     quit()

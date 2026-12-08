@@ -7,7 +7,8 @@ const {spawn}=require('node:child_process');
 const {once}=require('node:events');
 const assert=require('node:assert/strict');
 const site=path.resolve(process.argv[2]),output=path.resolve(process.argv[3]);
-const film=process.argv.includes('--film');
+const hands=process.argv.includes('--hands');
+const film=hands||process.argv.includes('--film');
 const remote=process.env.SHOWCASE_URL;
 const base=remote || 'http://localhost/';
 async function run(){
@@ -53,26 +54,26 @@ async function run(){
         await page.goto(base+'stage.html?study=docket',{waitUntil:'domcontentloaded'});
         await page.waitForFunction(()=>typeof window.showcaseCommand==='function'||window.stageFailed,null,{timeout:90000});
         assert.equal(await page.evaluate(()=>window.stageFailed),undefined,'Godot startup');
-        async function pose(time,close){
+        async function pose(time,close,camera){
             await page.evaluate(async command=>{
                 window.showcaseCommand(JSON.stringify(command));
                 await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-            },{time,close,play:false});
+            },{time,close,camera,play:false});
         }
         if(film){
             const fps=24, duration=21.5;
             const encoder=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y','-f','image2pipe','-framerate',String(fps),
                 '-c:v','mjpeg','-i','pipe:0','-an','-c:v','libx264','-preset','fast','-crf','19','-pix_fmt','yuv420p','-movflags','+faststart',
-                path.join(output,'blue-docket.mp4')],{stdio:['pipe','ignore','inherit']});
+                path.join(output,hands?'blue-docket-hands.mp4':'blue-docket.mp4')],{stdio:['pipe','ignore','inherit']});
             const done=once(encoder,'close');
             try{
-                for(const close of [false,true]){
+                for(const close of hands?[true]:[false,true]){
                     for(let i=0;i<fps*duration;i++){
-                        await pose(i/fps,close);
+                        await pose(i/fps,close,hands?'hands':undefined);
                         const jpg=await page.screenshot({type:'jpeg',quality:91});
                         if(!encoder.stdin.write(jpg))await once(encoder.stdin,'drain');
                     }
-                    console.log(close?'Follow camera recorded':'Squad camera recorded');
+                    console.log(hands?'Wrist close-up recorded':close?'Follow camera recorded':'Squad camera recorded');
                 }
             }finally{encoder.stdin.end();}
             const [code]=await done;
@@ -83,9 +84,14 @@ async function run(){
                 assert.equal(await page.evaluate(()=>window.lastPose?.move),'docket');
                 await page.screenshot({path:path.join(output,name+'.jpg'),type:'jpeg',quality:91});
             }
+            for(const [name,time] of [['signature',3.7],['offer',6.42],['carry',9.42],['delivery',13.88],['phone',18.22]]){
+                await pose(time,true,'hands');
+                await page.screenshot({path:path.join(output,'hands-'+name+'.jpg'),type:'jpeg',quality:94});
+            }
             await page.setViewportSize({width:390,height:844});
-            await page.goto(base+'docket.html#camera=close&t=3.6',{waitUntil:'domcontentloaded'});
+            await page.goto(base+'docket.html#camera=hands&t=3.6',{waitUntil:'domcontentloaded'});
             await page.waitForFunction(()=>window.lastPose?.move==='docket'&&Math.abs(window.lastPose.time-3.6)<.01,null,{timeout:90000});
+            assert.equal(await page.getByRole('button',{name:'Hands',exact:true}).getAttribute('aria-pressed'),'true');
             await page.getByRole('button',{name:'Squad camera'}).click();
             await page.locator('summary').click();
             await page.getByRole('button',{name:'Delivery',exact:true}).click();
@@ -96,7 +102,9 @@ async function run(){
             await page.waitForFunction(()=>window.lastPose.playing && window.lastPose.time>14.0);
             await page.getByRole('button',{name:'Pause',exact:true}).click();
             assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'phone layout overflows');
-            console.log('PASS squad and follow views, both deliveries, shared time, mobile chapter seeking, frame step and playback');
+            console.log('PASS shoulder, hand and squad views, both deliveries, shared time, mobile chapter seeking, frame step and playback');
+            const handsLink=page.getByRole('link',{name:'Hands close-up · 22s'});
+            const handsFilm=await handsLink.count()?await handsLink.getAttribute('href'):null;
             const phoneFilm=page.getByRole('link',{name:'Watch the phone film'});
             if(await phoneFilm.count()){
                 await phoneFilm.click();
@@ -117,6 +125,20 @@ async function run(){
                 await page.waitForFunction(()=>document.querySelector('video').currentTime>.15);
                 await video.evaluate(v=>v.pause());
                 console.log('PASS continuous close take plays directly on the phone layout');
+            }
+            if(handsFilm){
+                await page.goto(new URL(handsFilm,base).href,{waitUntil:'domcontentloaded'});
+                await page.waitForFunction(()=>document.querySelector('video')?.readyState>=2,null,{timeout:45000});
+                const video=page.locator('video');
+                const info=await video.evaluate(v=>[v.videoWidth,v.videoHeight,v.playsInline,v.duration]);
+                assert.deepEqual(info.slice(0,3),[640,800,true]);
+                assert(Math.abs(info[3]-21.5)<.08,'hands take duration');
+                await video.evaluate(v=>{v.currentTime=13.88;});
+                await page.waitForFunction(()=>!document.querySelector('video').seeking);
+                await video.evaluate(v=>v.play());
+                await page.waitForFunction(()=>document.querySelector('video').currentTime>14.05);
+                await video.evaluate(v=>v.pause());
+                console.log('PASS wrist close-up plays and seeks to the second exchange on the phone layout');
             }
         }
         assert.deepEqual(errors,[]);

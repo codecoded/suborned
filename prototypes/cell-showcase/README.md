@@ -14,7 +14,7 @@ Scout uses the mission receiver, and Tech works at the open Records cabinet usin
 
 The Fixer asks Kjersti for a pickup. Kjersti signs the docket and gives it to Cyril, who carries it to Lukac. The driver reads it and calls Records. This standalone Handover study shortens the walk between Dispatch and the motor pool so the whole exchange fits in one uninterrupted squad shot. It uses the mission’s starting camera angle, distance and lens. Cyril wears a dispatch satchel and Lukac wears a blue motor-pool jacket so their shared worker model reads as two people.
 
-Use **Follow the docket** to inspect the signature, the handoffs or the receiver. Switching cameras preserves the current pose. The chapter buttons and frame controls let you inspect either side of a handoff. The phone film plays the full encounter from each camera. [Interactive study](https://cell-showcase.suborned-controls.pages.dev/docket.html) · [Phone film](https://cell-showcase.suborned-controls.pages.dev/docket-film.html)
+Use **Follow the docket** for the performers’ upper bodies or **Hands** for the pen, paper and receiver. Switching cameras preserves the current pose. The chapter buttons and frame controls let you inspect either side of a handoff. The phone film plays the squad and following shots in sequence. The hands film follows the whole exchange in one close-up. [Interactive study](https://cell-showcase.suborned-controls.pages.dev/docket.html) · [Phone film](https://cell-showcase.suborned-controls.pages.dev/docket-film.html) · [Hands film](https://cell-showcase.suborned-controls.pages.dev/docket-hands.html)
 
 Kjersti braces the docket while she signs. The three handlers grip separate edges with thumb and forefinger. Lukac steadies the sheet with his free hand, shifts his weight and takes two steps to the phone. The close camera pulls back for the turn so both boots stay in frame. [Continuous close view](https://cell-showcase.suborned-controls.pages.dev/blue-docket-handoffs.mp4)
 
@@ -34,11 +34,12 @@ The export checks playback and seeking on every imported operative and take. The
 
 Pass `--film /path/to/cell-actions.mp4` to include the phone player. It uses native video controls and loads the MP4 independently of Godot.
 
-The builder fits the jackets and arm pivots, then bakes continuous elbow paths for the encounter. It checks the deformed hands, forearms and upper sleeves against each wearer’s body at 30 Hz. It also measures the visible thumb and finger pads, the pen and receiver contacts, and Lukac’s planted heel and toe through his turn. Counter placement and backward seeking are checked in Godot. To check the web controls or record the film, use the same browser environment as above.
+The builder fits each closed hand to its prop for the entire time it is held. It bakes the elbow and palm paths together and distributes the turning motion along the forearm. The playback check measures wrist bend, twist, abrupt changes and movement of each closed grip at 60 Hz. At 30 Hz the builder tests the deformed hands and sleeves against the wearer, the finger pads against the props, and Lukac’s planted heel and toe through the turn. Counter placement and backward seeking are checked in Godot. Use the same browser environment as above to check the web controls or record a film.
 
 ```sh
 node prototypes/cell-showcase/docket-review.cjs "$q/site" "$q/docket-proof"
 node prototypes/cell-showcase/docket-review.cjs "$q/site" "$q/docket-film" --film
+node prototypes/cell-showcase/docket-review.cjs "$q/site" "$q/docket-film" --hands
 ```
 
-Pass `--docket-film "$q/docket-film/blue-docket.mp4"` on the next build to publish its native phone player.
+Pass `--docket-film "$q/docket-film/blue-docket.mp4"` and `--hands-film "$q/docket-film/blue-docket-hands.mp4"` on the next build to publish the native phone players.

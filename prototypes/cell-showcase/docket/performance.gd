@@ -7,16 +7,17 @@ const FIXER=preload("res://assets/fixer.glb")
 const CLERK=preload("res://assets/c6.glb")
 const WORKER=preload("res://assets/workers_d5.glb")
 const CLERK_AT=Vector3(-2.72,0,-.424)
-const PORTER_AT=Vector3(-1.99,0,-.237)
+const PORTER_AT=Vector3(-1.82,0,-.18)
 const DRIVER_AT=Vector3(2.10,0,-.21)
 const PHONE_AT=Vector3(2.28,0,-.05)
 const PORTER_OUT=Vector3(-1.83,0,-.14)
 const FILE_AT=Vector3(-2.735,.966,-.026)
 const CLERK_EDGE=Vector3(.070,.001,-.110)
-const COURIER_EDGE=Vector3(.152,.001,-.059)
+const COURIER_EDGE=Vector3(.152,.001,.048)
+const SUPPORT_EDGE=Vector3(.126,.001,.106)
 const DRIVER_EDGE=Vector3(-.151,.001,.028)
-const OFFER=Vector3(-2.408,1.184,.001)
-const DELIVERY=Vector3(1.768,1.166,.126)
+const OFFER=Vector3(-2.325,1.166,.073)
+const DELIVERY=Vector3(1.765,1.164,.175)
 const FIRST=6.42
 const SECOND=13.88
 const LENGTH=21.5
@@ -37,6 +38,8 @@ func _init(root,props):
     fixer=Performer.new(root,FIXER,"Fixer")
     clerk=Performer.new(root,CLERK,"Kjersti")
     porter=Performer.new(root,WORKER,"Cyril")
+    # Cyril keeps his free hand outside the dispatch satchel at his hip.
+    porter.arms.hip_clearance.Left=.125
     driver=Performer.new(root,WORKER,"Lukac")
     footwork=Turn.new(driver)
     for surface in driver.model.find_children("*","MeshInstance3D",true,false):
@@ -73,13 +76,14 @@ func actors(t):
     clerk.model.position=CLERK_AT
     clerk.model.rotation.y=.14+.36*smoothstep(4.82,5.57,t)
     clerk.sample("idle",t+.85)
-    clerk.turn_bone("Spine",Vector3.RIGHT,.15*envelope(t,2.04,2.71,6.57,7.21))
+    var give=envelope(t,4.64,5.79,6.52,7.23)
+    clerk.turn_bone("Spine",Vector3.RIGHT,.15*envelope(t,2.04,2.71,6.57,7.21)+.31*give)
     var agreement=envelope(t,1.67,1.89,1.94,2.22)*.25
     clerk.look(-.76*(1.-smoothstep(1.9,2.60,t))+.67*smoothstep(4.73,5.61,t),agreement+.46*envelope(t,2.05,2.72,4.57,5.37))
     var dist=travel(t)
     var walk_time=(.17+dist/1.37)*porter.player.get_animation("walk").length
     porter.blend_clip(t+.29,"walk",walk_time,envelope(t,8.30,8.92,11.53,12.10))
-    footwork.apply(porter,PORTER_AT,PORTER_OUT,-.16,1.66,(t-7.20)/1.42,Vector3(dist,0,.033*dist),1.-smoothstep(8.46,8.83,t))
+    footwork.apply(porter,PORTER_AT,PORTER_OUT,-.59,1.66,(t-7.20)/1.42,Vector3(dist,0,.033*dist),1.-smoothstep(8.46,8.83,t))
     porter.look(-.76*(1.-smoothstep(6.9,7.9,t)),.26*envelope(t,5.0,5.6,7.2,7.85)+.20*envelope(t,12.0,12.8,14.1,15.0))
     bag.global_transform=porter.skin_frame("Hips")*Transform3D(Basis(Vector3.UP,-.13),Vector3(-.028,1.004,-.244))
     driver.sample("idle",t+.17)
@@ -90,15 +94,26 @@ func actors(t):
 func pose_at(pos:Vector3,degrees:Vector3) -> Transform3D:
     return Transform3D(Basis.from_euler(degrees*(PI/180.)),pos)
 
+# An owner keeps the same edge in their fingers while presenting, carrying or
+# reading the file. Turn the board around that edge, as a person actually would.
+func turn_sheet(frame:Transform3D, degrees:float, pivot:Vector3) -> Transform3D:
+    var contact=frame*pivot
+    frame.basis=frame.basis*Basis(Vector3.UP,deg_to_rad(degrees))
+    frame.origin=contact-frame.basis*pivot
+    return frame
+
 func paper_pose(t:float) -> Transform3D:
     var on_table=pose_at(FILE_AT,Vector3.ZERO)
-    var presented=pose_at(OFFER,Vector3(16.,-8.,14.))
-    var delivered=pose_at(DELIVERY,Vector3(-18.,174.,-4.))
+    var presented=pose_at(Vector3.ZERO,Vector3(12.,-8.,5.))
+    presented.basis=presented.basis*Basis(Vector3.UP,deg_to_rad(79.))
+    presented.origin=OFFER-presented.basis*CLERK_EDGE
+    var delivered=pose_at(DELIVERY,Vector3(-4.,177.,-3.))
     var carry=pose_at(Vector3.ZERO,Vector3(8.,55.,-18.))
     carry.origin=Vector3(-.247,1.14,.296)-carry.basis*COURIER_EDGE
     var carried=porter.model.global_transform*carry
     carried.origin.y+=(porter.joint("Hips").y-.946)*.85
-    var reading=driver.model.global_transform*pose_at(Vector3(.032,1.243,.273),Vector3(36.,172.,-6.))
+    var reading=driver.model.global_transform*pose_at(Vector3(.038,1.25,.34),Vector3(26.,172.,-5.))
+    reading=turn_sheet(reading,49.,DRIVER_EDGE)
     var stowed=pose_at(Vector3.ZERO,Vector3(50.,-110.,-6.))
     stowed.origin=Vector3(.23,1.15,.205)-stowed.basis*DRIVER_EDGE
     var lowered=driver.model.global_transform*stowed
@@ -125,8 +140,8 @@ func write_signature(t):
     set.pen.global_transform=pen_frame
     for i in n: set.strokes[i].visible=f>i+.05
     var grip=pen_frame*Vector3(0,Set.PEN_GRIP,0)
-    var posture=clerk.hand_basis("Right",Vector3(.16,-.72,.68),Vector3(.97,.10,-.05))
-    clerk.hand("Right",grip,posture,"Pen",envelope(t,2.01,2.22,4.92,5.10),envelope(t,1.65,2.19,5.04,5.52),0.,Vector3(0,.27,-.05))
+    var posture=pen_frame.basis*clerk.hand_basis("Right",Vector3(.16,-.72,.68),Vector3(.97,.10,-.05))
+    clerk.hand("Right",grip,posture,"Pen",envelope(t,2.01,2.22,4.92,5.10),envelope(t,1.65,2.19,5.04,5.80),0.,Vector3(-.026,.14,.012),null,pen_frame.basis.y)
 
 func exchange(t):
     set.paper.global_transform=paper_pose(t)
@@ -136,16 +151,17 @@ func exchange(t):
     var near=set.paper.to_global(CLERK_EDGE)
     var pin=set.paper.to_global(Vector3(.068,.016,-.076))
     var k=smoothstep(4.49,4.96,t)
-    var press=clerk.hand_basis("Left",Vector3(-.64,-.42,.64),Vector3(.27,-.91,-.29))
-    var direction=(-f.x*.86+f.z*.52).normalized().slerp((f.x*.5+f.z).normalized(),smoothstep(5.04,5.95,t))
+    # Rest the open index pad on the page from above before turning the
+    # thumb up to grip the edge. The two gestures use different palm normals.
+    var press=clerk.hand_basis("Left",Vector3(-.32,-.35,.89),Vector3(-.80,-.43,-.12))
+    var direction=-f.x*.30+f.z
     var edge=clerk.hand_basis("Left",direction,f.y)
     var lift=pin.lerp(near,k)+Vector3.UP*sin(k*PI)*.046
     clerk.hand("Left",lift,press.slerp(edge,k),"Paper",envelope(t,4.71,4.96,6.48,6.71),
-        envelope(t,2.08,2.74,6.67,7.05),1.-k,Vector3(0,.23,-.045))
-    var carrying=envelope(t,6.65,7.62,11.88,12.90)
-    var porter_dir=(-f.x+f.z*lerpf(.80,.48,carrying)).normalized()
+        envelope(t,2.08,2.74,6.67,7.32),1.-k,Vector3(.042,.105,.032))
+    var porter_dir=-f.x+f.z*.55
     var giving=porter.hand_basis("Right",porter_dir,f.y)
-    porter.hand("Right",right,giving,"Paper",envelope(t,5.99,6.38,13.94,14.16),envelope(t,5.48,6.21,14.11,14.48),0.,Vector3(.13,.14,.040),set.paper)
+    porter.hand("Right",right,giving,"Paper",envelope(t,5.99,6.38,13.94,14.16),envelope(t,5.48,6.21,14.11,14.76),0.,porter.model.global_basis*Vector3(-.060,.082,.095),set.paper)
     var taking=driver.hand_basis("Left",f.x-f.z*.17,f.y)
     driver.hand("Left",left,taking,"Paper",smoothstep(13.33,13.82,t),smoothstep(12.84,13.66,t))
     holder="desk" if t<4.97 else ("clerk" if t<FIRST else ("porter" if t<SECOND else "driver"))
@@ -173,18 +189,18 @@ func call_records(t):
     set.receiver.global_transform=handset
     # The right hand steadies the near corner while reading, releases it, then
     # reaches for the telephone. These two contacts never compete on one wrist.
-    if t<16.12:
+    if t<16.36:
         var f=set.paper.global_basis
-        var corner=set.paper.to_global(Vector3(.148,.001,-.059))
-        driver.hand("Right",corner,driver.hand_basis("Right",-f.x-f.z*.18,f.y),"Paper",
-            envelope(t,14.65,14.99,15.68,15.96),envelope(t,14.33,14.86,15.90,16.12))
+        var corner=set.paper.to_global(SUPPORT_EDGE)
+        driver.hand("Right",corner,driver.hand_basis("Right",-f.x*.55-f.z*.8,f.y),"Paper",
+            envelope(t,14.65,14.99,15.68,15.96),envelope(t,14.33,14.86,15.79,16.36))
         phone_gap=0.
         set.set_cord(false)
         return
     var grip=handset*Vector3(-.008,.020,0.)
     var n=(handset.basis.z*.86+handset.basis.y*.51).normalized()
-    var approach=Vector3(.23,-.56,.80).normalized().slerp((driver.model.global_basis*Vector3(.32,.78,-.53)).normalized(),lift)
-    driver.hand("Right",grip,driver.hand_basis("Right",approach.slide(n),n),"Phone",smoothstep(17.12,17.46,t),smoothstep(16.48,17.39,t),0.,Vector3(0,.19,-.04))
+    var approach=handset.basis*Vector3(-.30,-.81,.42)
+    driver.hand("Right",grip,driver.hand_basis("Right",approach.slide(n),n),"Phone",smoothstep(17.12,17.46,t),smoothstep(16.48,17.39,t),0.,Vector3(0,.19,-.04),null,handset.basis.x)
     phone_gap=driver.grips.Right.distance_to(grip) if t>=17.45 else 0.
     set.set_cord(t>=18.54)
 
@@ -194,3 +210,4 @@ func show(t):
     write_signature(t)
     exchange(t)
     call_records(t)
+    for actor in [clerk,porter,driver,fixer]: actor.arms.finish(actor)

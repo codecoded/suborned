@@ -24,7 +24,7 @@ body{min-height:100svh}.docket{max-width:1000px;margin:auto;padding:0 clamp(12px
 <div class="transport"><input id="time" type="range" min="0" max="21.5" step="0.01" value="0" aria-label="Animation time">
 <div class="playbar"><button id="play" type="button">Play</button><button id="back" aria-label="Previous frame">❮</button><button id="next" aria-label="Next frame">❯</button><output id="clock" for="time">0.0 s</output>
 <label>Speed <select id="speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select></label></div></div>
-<div class="modes" role="group" aria-label="Camera"><button id="squad" aria-pressed="true">Squad camera</button><button id="close" aria-pressed="false">Follow the docket</button></div>
+<div class="modes" role="group" aria-label="Camera"><button id="squad" aria-pressed="true">Squad camera</button><button id="close" aria-pressed="false">Follow the docket</button><button id="hands" aria-pressed="false">Hands</button></div>
 <details><summary>Jump to a moment</summary><div class="chapters"><button data-time="0.45">The request</button><button data-time="3.6">Signature</button><button data-time="6.42">First handoff</button><button data-time="9.9">In transit</button><button data-time="13.88">Delivery</button><button data-time="18.6">The call</button></div></details>
 <nav><!--DOCKET_FILM--><a href="./">Cell movement showcase</a></nav>
 </main><script type="module" src="docket.js"></script></body></html>

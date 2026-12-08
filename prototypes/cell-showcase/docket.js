@@ -1,7 +1,9 @@
 const get=id=>document.getElementById(id);
 const stage=get("stage");
 const start=new URLSearchParams(location.hash.slice(1));
-let close=start.get("camera")==="close", ready=false, time=0, length=21.5;
+const cameras=["squad","close","hands"];
+let camera=cameras.includes(start.get("camera"))?start.get("camera"):"squad";
+let ready=false, time=0, length=21.5;
 let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches, resume=false;
 const initialTime=Number(start.get("t"));
 if(start.has("t")&&Number.isFinite(initialTime)){time=Math.max(0,Math.min(length,initialTime));playing=false;}
@@ -14,16 +16,15 @@ function draw(){
     get("time").max=length;
     get("time").value=time;
     get("play").textContent=playing?"Pause":time>=length?"Replay":"Play";
-    get("squad").setAttribute("aria-pressed",String(!close));
-    get("close").setAttribute("aria-pressed",String(close));
+    for(const id of cameras)get(id).setAttribute("aria-pressed",String(camera===id));
 }
 function seek(value){
     playing=false;time=Math.max(0,Math.min(length,value));
     send({time,play:false});draw();
 }
 function view(value){
-    close=value;
-    send({close});draw();
+    camera=value;
+    send({camera});draw();
 }
 function toggle(){
     if(!playing&&time>=length)time=0;
@@ -34,8 +35,7 @@ get("back").onclick=()=>seek(time-1/30);
 get("next").onclick=()=>seek(time+1/30);
 get("time").oninput=e=>seek(Number(e.target.value));
 get("speed").onchange=e=>send({rate:Number(e.target.value)});
-get("squad").onclick=()=>view(false);
-get("close").onclick=()=>view(true);
+for(const id of cameras)get(id).onclick=()=>view(id);
 document.querySelectorAll("[data-time]").forEach(button=>button.onclick=()=>seek(Number(button.dataset.time)));
 document.addEventListener("visibilitychange",()=>{
     if(document.hidden){resume=playing;if(playing){playing=false;send({play:false});}}
@@ -60,7 +60,7 @@ addEventListener("message",e=>{
     if(m?.type==="stage-error"){blocked(m.message);return;}
     if(m?.type==="stage-ready"){
         clearTimeout(timer);ready=true;loading.hidden=true;
-        send({time,close,rate:Number(get("speed").value),play:playing&&!document.hidden});
+        send({time,camera,rate:Number(get("speed").value),play:playing&&!document.hidden});
     }else if(m?.type==="pose"&&m.move==="docket"){
         time=m.time;length=m.duration;playing=m.playing;draw();
     }

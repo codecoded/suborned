@@ -9,7 +9,7 @@ var camera=Camera3D.new()
 var elapsed=0.
 var playing=false
 var speed=1.
-var close=false
+var view="squad"
 var countdown=0.
 var host
 var callback
@@ -66,7 +66,7 @@ func pose():
     var dist=float(opening.distance)
     var angle=float(opening.pitch)
     var yaw=float(opening.yaw)
-    if close:
+    if view=="close":
         var start=Vector3(-2.93,.99,.005)
         var end=Vector3(2.02,1.08,0.)
         target=start.lerp(end,smoothstep(7.45,13.12,elapsed))
@@ -79,6 +79,18 @@ func pose():
         dist-=.80*signing+.86*exchange+.84*call
         angle=25.
         yaw=lerpf(6.,-24.,smoothstep(7.45,13.12,elapsed))
+    elif view=="hands":
+        # Keep the elbow, cuff and prop together. Follow the file during travel
+        # and ease over to the driver's receiver after he has released the page.
+        var page=set.paper.global_position
+        var writing=cast.envelope(elapsed,1.55,2.23,4.73,5.40)
+        var phone=smoothstep(16.30,17.40,elapsed)
+        target=page.lerp(set.pen.global_position,writing*.38).lerp(set.receiver.global_position,phone)
+        target.y+=.075
+        var walking=cast.envelope(elapsed,7.,8.6,11.65,13.1)
+        dist=1.12+.23*walking
+        angle=lerpf(31.,14.,phone)
+        yaw=lerpf(-13.,-34.,smoothstep(7.4,12.8,elapsed))
     var pitch=deg_to_rad(angle)
     var heading=deg_to_rad(yaw)
     camera.position=target+dist*Vector3(sin(heading)*cos(pitch),sin(pitch),cos(heading)*cos(pitch))
@@ -88,7 +100,8 @@ func receive(args):
     if args.size()!=1: return
     var cmd=JSON.parse_string(str(args[0]))
     if not cmd is Dictionary: return
-    if cmd.has("close"): close=bool(cmd.close)
+    if cmd.has("close"): view="close" if cmd.close else "squad"
+    if cmd.get("camera","") in ["squad","close","hands"]: view=cmd.camera
     if cmd.has("time"): elapsed=clampf(float(cmd.time),0.,Relay.LENGTH)
     if cmd.has("rate"): speed=clampf(float(cmd.rate),.25,2.)
     if cmd.has("play"):
@@ -120,9 +133,13 @@ func check():
     var last=Vector3.ZERO
     var snapshots={}
     var owners=[]
-    for i in roundi(Relay.LENGTH*30.)+1:
-        elapsed=i/30.
+    var wrists=preload("res://docket/wrist_check.gd").new()
+    for frame in roundi(Relay.LENGTH*60.)+1:
+        elapsed=frame/60.
         pose()
+        wrists.measure(elapsed,cast,set)
+        if frame%2: continue
+        var i=frame/2
         hands=maxf(hands,cast.contact_error)
         phone=maxf(phone,cast.phone_gap)
         skin.measure(elapsed,cast,set)
@@ -134,6 +151,7 @@ func check():
     if owners!=["desk","clerk","porter","driver"]: fail.append("Docket ownership "+str(owners))
     if hands>.032: fail.append("Hands miss docket at transfer by "+str(hands))
     skin.finish(fail)
+    wrists.finish(fail)
     for point in [Relay.FILE_AT,Set.PHONE_REST]:
         if not has_countertop(point): fail.append("Missing counter surface beneath "+str(point))
     if phone>.04: fail.append("Driver hand misses receiver by "+str(phone))
