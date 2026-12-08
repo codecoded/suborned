@@ -130,7 +130,7 @@
    "usd": 0.0
   },
   "2026-12-08": {
-   "calls": 1,
+   "calls": 4,
    "usd": 0.0
   }
  },
@@ -160,7 +160,7 @@
    "usd": 16.80114
   },
   "codex:image_gen": {
-   "calls": 359,
+   "calls": 362,
    "usd": 0.0
   },
   "fishaudio:s2.1@pro": {
@@ -216,7 +216,7 @@
    "usd": 3.4
   }
  },
- "calls": 991,
+ "calls": 994,
  "failed": 28,
  "jobs": {
   "007-concepts": {
@@ -3610,6 +3610,43 @@
    "total_usd": 0.0,
    "unknown_cost_calls": 0,
    "used": 4,
+   "used_usd": 0.0
+  },
+  "426-district-office-interior": {
+   "blocked": 0,
+   "by_day": {
+    "2026-12-08": {
+     "calls": 3,
+     "usd": 0.0
+    }
+   },
+   "by_model": {
+    "codex:image_gen": {
+     "calls": 3,
+     "usd": 0.0
+    }
+   },
+   "by_pass": {
+    "public-hall": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "reverse-view": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "squad-view": {
+     "calls": 1,
+     "usd": 0.0
+    }
+   },
+   "calls": 3,
+   "cost_per_used": null,
+   "failed": 0,
+   "ok": 3,
+   "total_usd": 0.0,
+   "unknown_cost_calls": 0,
+   "used": 0,
    "used_usd": 0.0
   },
   "900-codexcheck": {
