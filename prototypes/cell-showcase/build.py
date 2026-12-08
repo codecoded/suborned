@@ -71,7 +71,7 @@ def stage(project,captures):
         copy("records/" + name)
     for name in ("contacts.json", "review_car.glb"):
         shutil.copyfile(HERE / "motion" / name, project / name)
-    dispatch_assets(HERE,GAME,project,copy)
+    dispatch_assets(HERE,GAME,project,copy,captures)
     shutil.copyfile(AUTHOR / "operatives/motion_review.gd", project / "review.gd")
     for name in ("showcase.gd", "fixtures.gd", "action_props.gd", "review.tscn", "project.godot", "moves.json", "stage_floor.gdshader"):
         shutil.copyfile(HERE / name, project / name)
@@ -90,6 +90,23 @@ def publish_film(output, film, stem, player, title, description, stage_url, aspe
     (output/player).write_text(shell)
     subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-ss",str(poster_time),"-i",str(film),
                     "-frames:v","1","-q:v","4",str(output/(stem+".jpg"))],check=True)
+
+
+def publish_docket(output, film=None):
+    page=(HERE/"docket.html").read_text()
+    if film:
+        publish_film(output,film,"blue-docket","docket-film.html","The blue docket",
+                     "A blue dispatch docket passes from Kjersti through Cyril to Lukac","docket.html","4/5",5.8)
+        # The second take follows the docket. Keep the driver's two steps and the call in one shot.
+        edit = ("[0:v]trim=start=24.2:end=28.86,setpts=PTS-STARTPTS[dispatch];"
+                "[0:v]trim=start=34.14:end=41.34,setpts=PTS-STARTPTS[motorpool];"
+                "[dispatch][motorpool]concat=n=2:v=1:a=0[v]")
+        subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(film),
+                        "-filter_complex",edit,"-map","[v]","-an","-c:v","libx264","-crf","18",
+                        "-pix_fmt","yuv420p","-movflags","+faststart",str(output/"blue-docket-handoffs.mp4")],check=True)
+        page=page.replace("<!--DOCKET_FILM-->",'<a href="docket-film.html">Watch the phone film</a>'
+                         '<a href="blue-docket-handoffs.mp4">Handoffs · 12s</a>')
+    (output/"docket.html").write_text(page)
 
 
 def build(output, template, motion_library, film, docket_film=None):
@@ -141,12 +158,7 @@ def build(output, template, motion_library, film, docket_film=None):
                          "The four operatives firing on the move, driving, sitting and taking cover",
                          "./#role=fixer&amp;move=enter_car&amp;sequence=1","4/5",3.9)
             html=html.replace("<!--ACTION_FILM-->",'<a href="action-film.html">Watch the action film</a>')
-        docket_page=(HERE/"docket.html").read_text()
-        if docket_film:
-            publish_film(output,docket_film,"blue-docket","docket-film.html","The blue docket",
-                         "A blue dispatch docket passes from Kjersti through Cyril to Lukac","docket.html","4/5",5.8)
-            docket_page=docket_page.replace("<!--DOCKET_FILM-->",'<a href="docket-film.html">Watch the phone film</a>')
-        (output/"docket.html").write_text(docket_page)
+        publish_docket(output,docket_film)
         (output / "index.html").write_text(html)
         for name in ("style.css", "responsive.css", "controls.js", "notes.js", "docket.js"):
             shutil.copyfile(HERE / name, output / name)
@@ -163,7 +175,7 @@ def build(output, template, motion_library, film, docket_film=None):
                  "Watch uses one glance from Adobe Mixamo’s Unarmed Idle Looking Ver. 2. "
                  "The car, chair and cover studies use Adobe Mixamo’s Entering Car, Driving, Exiting Car, "
                  "Stand To Sit, Sitting Idle, Sit To Stand, Taking Cover, Taking Cover Idle, Stand To Cover, "
-                 "Cover Idle and Cover To Stand.\n")
+                 "Cover Idle and Cover To Stand. The dispatch workers turn using Adobe Mixamo’s Standing Turn Left 90.\n")
         (output / "motion-credits.txt").write_text(legal)
         # The static host caches the hashed bytes; shell and sibling modules advance together.
         with (output / "_headers").open("a") as headers:

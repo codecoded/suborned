@@ -7,6 +7,7 @@ const LIMESTONE=preload("res://docket/limestone.jpg")
 const FONT=preload("res://records/ui/jost-semibold.ttf")
 const PEN_HOME=Vector3(-3.095,.966,.095)
 const PHONE_REST=Vector3(2.285,1.060,.346)
+const EAR_PAD=Vector3(.098,-.050,0)
 const INK_POINTS=[Vector2(-.065,-.029),Vector2(-.056,-.016),Vector2(-.048,-.037),
     Vector2(-.066,-.047),Vector2(-.044,-.023),Vector2(-.030,-.026),Vector2(-.034,-.037),
     Vector2(-.022,-.028),Vector2(-.011,-.039),Vector2(.003,-.029),Vector2(.038,-.038)]
@@ -115,10 +116,11 @@ func lettering(text:String, at:Vector3, pixels:float, color:String):
     built.add_child(label)
     label.position=at
 
-func counter(x:float,z:float,width:float,depth:float):
+func counter(x:float,z:float,width:float,depth:float,overhang:=0.):
     var radius=minf(.21,depth*.32)
-    rounded(Vector3(x,.052,z),Vector3(width-.075,.10,depth-.055),radius,"bronze")
-    rounded(Vector3(x,.473,z),Vector3(width-.045,.79,depth-.04),radius,"stone")
+    var pedestal=x+overhang*.5
+    rounded(Vector3(pedestal,.052,z),Vector3(width-overhang-.075,.10,depth-.055),radius,"bronze")
+    rounded(Vector3(pedestal,.473,z),Vector3(width-overhang-.045,.79,depth-.04),radius,"stone")
     rounded(Vector3(x,.827,z),Vector3(width,.115,depth),radius,"oxblood")
     rounded(Vector3(x,.897,z),Vector3(width+.02,.027,depth+.014),radius,"gold")
     rounded(Vector3(x,.931,z),Vector3(width+.038,.043,depth+.035),radius,"walnut")
@@ -172,7 +174,7 @@ func fit_station(root:Node3D):
         box(built,Vector3(k*4.2,-.153,6.7),Vector3(1.35,.008,.085),"ivory")
     cabinet()
     counter(-3.36,.136,1.99,.46)
-    counter(2.82,.478,1.32,.47)
+    counter(2.82,.478,1.32,.47,.55)
     # A wall and a service garage frame the two ends. The clerk and driver's hands
     # both work against quiet pavement when seen from the squad camera.
     box(built,Vector3(-8.08,2.18,-1.87),Vector3(6.55,4.37,1.03),"stone")
@@ -237,11 +239,11 @@ func props(root:Node3D):
     disc(pen,Vector3(0,.012,0),.002,.024,"gold",Vector3.ZERO,.0075)
     disc(pen,Vector3(0,.109,0),.007,.009,"gold")
     receiver=node(root,"Motor pool handset")
-    line(receiver,Vector3(-.085,.02,0),Vector3(.085,.02,0),.024,"phone")
+    line(receiver,Vector3(-.067,.02,0),Vector3(.067,.02,0),.024,"phone")
     for s in [-1.,1.]:
-        line(receiver,Vector3(s*.065,.02,0),Vector3(s*.11,-.004,0),.025,"phone")
-        disc(receiver,Vector3(s*.114,-.024,0),.046,.046,"amber",Vector3(0,0,s*.16),.034)
-        disc(receiver,Vector3(s*.117,-.050,0),.038,.012,"ink",Vector3(0,0,s*.16))
+        line(receiver,Vector3(s*.061,.02,0),Vector3(s*.095,-.004,0),.025,"phone")
+        disc(receiver,Vector3(s*.095,-.024,0),.046,.046,"amber",Vector3(0,0,s*.16),.034)
+        disc(receiver,Vector3(s*EAR_PAD.x,EAR_PAD.y,0),.038,.012,"ink",Vector3(0,0,s*.16))
     var light_root=node(root,"Records call lamp",PHONE_REST+Vector3(.226,-.058,-.038))
     disc(light_root,Vector3.ZERO,.037,.034,"bronze")
     call_lamp=disc(light_root,Vector3(0,.018,0),.028,.018,"amber")
@@ -263,7 +265,7 @@ func props(root:Node3D):
 func set_cord(live:bool):
     call_lamp.material_override=finishes.lamp if live else finishes.amber
     var start=PHONE_REST+Vector3(-.072,-.073,.099)
-    var end=receiver.to_global(Vector3(-.105,.013,.01))
+    var end=receiver.to_global(Vector3(-.091,.013,.01))
     var prev=start
     for i in cable.instance_count:
         var t=float(i+1)/cable.instance_count

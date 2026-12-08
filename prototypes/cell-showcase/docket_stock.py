@@ -4,9 +4,10 @@ import shutil
 
 import numpy as np
 from PIL import Image
+from motion.docket_hands import fit_hands
 
 
-def dispatch_assets(source, game, project, copy):
+def dispatch_assets(source, game, project, copy, captures):
     destination=project/"docket"
     shutil.copytree(source/"docket",destination,ignore=shutil.ignore_patterns("*.uid"))
     for name in ("assets/c6.glb","assets/workers_d5.glb","assets/road.jpg","records/cafe_walnut.jpg","records/ui/jost-semibold.ttf",
@@ -22,6 +23,9 @@ def dispatch_assets(source, game, project, copy):
         small.save(path)
     plan=json.loads((game/"records/harbour_plan.json").read_text())
     (destination/"dispatch.json").write_text(json.dumps({k:plan[k] for k in ("opening","lens")}))
+    with np.load(captures) as motion:
+        (destination/"turn.json").write_text(json.dumps(motion["dispatch_turn"].tolist(),separators=(",",":")))
+    fit_hands(project)
     with Image.open(game/"records/civic_finishes.jpg") as atlas:
         atlas.crop((4,4,atlas.width//4-4,atlas.height//4-4)).save(destination/"limestone.jpg",quality=91)
     # Cyril and Lukac use the very same workers_d5 skin in Handover. The driver's

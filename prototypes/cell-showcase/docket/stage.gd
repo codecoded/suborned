@@ -71,8 +71,14 @@ func pose():
         var end=Vector3(2.02,1.08,0.)
         target=start.lerp(end,smoothstep(7.45,13.12,elapsed))
         dist=lerpf(4.35,4.7,sin(PI*smoothstep(7.45,13.12,elapsed)))
+        # Move in on the hands, then give the driver room for both footsteps.
+        var signing=cast.envelope(elapsed,2.03,2.85,6.60,7.28)
+        var exchange=cast.envelope(elapsed,12.08,13.14,14.41,15.09)
+        var call=smoothstep(17.46,18.52,elapsed)
+        target.y+=.10*signing+.13*exchange+.26*call
+        dist-=.80*signing+.86*exchange+.84*call
         angle=25.
-        yaw=lerpf(6.,-10.,smoothstep(7.45,13.12,elapsed))
+        yaw=lerpf(6.,-24.,smoothstep(7.45,13.12,elapsed))
     var pitch=deg_to_rad(angle)
     var heading=deg_to_rad(yaw)
     camera.position=target+dist*Vector3(sin(heading)*cos(pitch),sin(pitch),cos(heading)*cos(pitch))
@@ -109,7 +115,8 @@ func check():
     var hands=0.
     var phone=0.
     var max_step=0.
-    var working_error=0.
+    var skin=preload("res://docket/contact_check.gd").new()
+    for person in [cast.clerk,cast.porter,cast.driver]: skin.bind(person)
     var last=Vector3.ZERO
     var snapshots={}
     var owners=[]
@@ -118,13 +125,7 @@ func check():
         pose()
         hands=maxf(hands,cast.contact_error)
         phone=maxf(phone,cast.phone_gap)
-        if elapsed>=2.88 and elapsed<=4.49:
-            working_error=maxf(working_error,cast.clerk.grips.Right.distance_to(set.pen.to_global(Vector3(0,.071,.005))))
-            working_error=maxf(working_error,cast.clerk.grips.Left.distance_to(set.paper.to_global(Vector3(.112,.017,-.099))))
-        if elapsed>=Relay.FIRST and elapsed<=Relay.SECOND:
-            working_error=maxf(working_error,cast.porter.grips.Right.distance_to(set.paper.to_global(Vector3(.137,.012,.018))))
-        if elapsed>=Relay.SECOND:
-            working_error=maxf(working_error,cast.driver.grips.Left.distance_to(set.paper.to_global(Vector3(-.136,.012,.024))))
+        skin.measure(elapsed,cast,set)
         if owners.is_empty() or owners.back()!=cast.holder: owners.append(cast.holder)
         if i>0: max_step=maxf(max_step,last.distance_to(set.paper.position))
         last=set.paper.position
@@ -132,14 +133,18 @@ func check():
             snapshots[i]=[set.paper.transform,set.receiver.transform,cast.porter.joint("RightHand")]
     if owners!=["desk","clerk","porter","driver"]: fail.append("Docket ownership "+str(owners))
     if hands>.032: fail.append("Hands miss docket at transfer by "+str(hands))
-    if working_error>.032: fail.append("Hand misses working prop by "+str(working_error))
+    skin.finish(fail)
     for point in [Relay.FILE_AT,Set.PHONE_REST]:
         if not has_countertop(point): fail.append("Missing counter surface beneath "+str(point))
     if phone>.04: fail.append("Driver hand misses receiver by "+str(phone))
     if max_step>.10: fail.append("Docket jumped "+str(max_step))
     if not set.strokes.all(func(n):return n.visible): fail.append("Missing signature")
-    var held_to_ear=set.receiver.to_global(Vector3(.114,-.048,0))
-    if held_to_ear.distance_to(cast.driver.joint("Head"))>.17: fail.append("Earpiece misses head")
+    var held_to_ear=set.receiver.to_global(Set.EAR_PAD)
+    var b=cast.driver.solver.bones.Head
+    var skull=cast.driver.rig.global_transform*cast.driver.solver.pose(cast.driver.rig,"Head")*cast.driver.rig.get_bone_global_rest(b).affine_inverse()
+    if held_to_ear.distance_to(skull*Vector3(-.103,1.622,.037))>.012: fail.append("Earpiece misses right ear")
+    var mouthpiece=set.receiver.to_global(Vector3(-Set.EAR_PAD.x,Set.EAR_PAD.y,0))
+    if mouthpiece.distance_to(skull*Vector3(-.035,1.554,.152))>.09: fail.append("Mouthpiece points away from the mouth")
     var keys=snapshots.keys()
     keys.reverse()
     for i in keys:
@@ -148,7 +153,7 @@ func check():
         if not set.paper.transform.is_equal_approx(snapshots[i][0]) or not set.receiver.transform.is_equal_approx(snapshots[i][1]) or not cast.porter.joint("RightHand").is_equal_approx(snapshots[i][2]):
             fail.append("Backward seek at "+str(elapsed))
     if set.strokes.any(func(n):return n.visible): fail.append("Signature visible before signing")
-    if fail.is_empty(): print("DOCKET PASS · counters, signature, two transfers, handset and reverse seek · hand errors ",hands," / ",phone," / ",working_error," m")
+    if fail.is_empty(): print("DOCKET PASS · two handoffs, pen, handset, rewind · max visible pad error ",skin.worst_pad," m, planted drift ",skin.plant_drift," m, boot lifts ",skin.peak_lift," m")
     else: printerr(fail)
     get_tree().quit(0 if fail.is_empty() else 1)
 

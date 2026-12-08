@@ -2,13 +2,19 @@ extends RefCounted
 ## One clock drives bodies, props and ownership, including a backward frame step.
 const Performer=preload("res://docket/performer.gd")
 const Set=preload("res://docket/fixtures.gd")
+const Turn=preload("res://docket/turn.gd")
 const FIXER=preload("res://assets/fixer.glb")
 const CLERK=preload("res://assets/c6.glb")
 const WORKER=preload("res://assets/workers_d5.glb")
 const CLERK_AT=Vector3(-2.75,0,-.30)
 const PORTER_AT=Vector3(-1.91,0,.10)
-const DRIVER_AT=Vector3(2.19,0,-.035)
-const FILE_AT=Vector3(-2.84,.966,.115)
+const DRIVER_AT=Vector3(2.10,0,-.21)
+const PHONE_AT=Vector3(2.28,0,-.05)
+const PORTER_OUT=Vector3(-1.83,0,.16)
+const FILE_AT=Vector3(-2.755,.966,.001)
+const CLERK_EDGE=Vector3(.015,.001,-.110)
+const COURIER_EDGE=Vector3(.150,.001,.022)
+const DRIVER_EDGE=Vector3(-.151,.001,.028)
 const OFFER=Vector3(-2.326,1.168,-.008)
 const DELIVERY=Vector3(1.775,1.156,.072)
 const FIRST=6.42
@@ -24,6 +30,7 @@ var holder="desk"
 var contact_error=0.
 var phone_gap=0.
 var signed_amount=0.
+var footwork
 
 func _init(root,props):
     set=props
@@ -31,6 +38,7 @@ func _init(root,props):
     clerk=Performer.new(root,CLERK,"Kjersti")
     porter=Performer.new(root,WORKER,"Cyril")
     driver=Performer.new(root,WORKER,"Lukac")
+    footwork=Turn.new(driver)
     for surface in driver.model.find_children("*","MeshInstance3D",true,false):
         var livery=surface.mesh.surface_get_material(0).duplicate()
         livery.albedo_texture=preload("res://docket/driver.jpg")
@@ -51,7 +59,7 @@ func travel(t):
     var d=s-ramp*.5
     if s<ramp: d=s*s/(2.*ramp)
     elif s>total-ramp: d=total-ramp-pow(total-s,2.)/(2.*ramp)
-    return d/(total-ramp)*(1.32-PORTER_AT.x)
+    return d/(total-ramp)*(1.32-PORTER_OUT.x)
 
 func envelope(t,a,b,c,d):
     return smoothstep(a,b,t)*(1.-smoothstep(c,d,t))
@@ -65,19 +73,19 @@ func actors(t):
     clerk.model.position=CLERK_AT
     clerk.model.rotation.y=.14+.36*smoothstep(4.82,5.57,t)
     clerk.sample("idle",t+.85)
+    clerk.turn_bone("Spine",Vector3.RIGHT,.20*envelope(t,2.04,2.71,6.57,7.21))
     var agreement=envelope(t,1.67,1.89,1.94,2.22)*.25
     clerk.look(-.76*(1.-smoothstep(1.9,2.60,t))+.67*smoothstep(4.73,5.61,t),agreement+.46*envelope(t,2.05,2.72,4.57,5.37))
     var dist=travel(t)
-    porter.model.position=PORTER_AT+Vector3.RIGHT*dist
-    porter.model.rotation.y=lerpf(-1.36,1.55,smoothstep(7.56,8.72,t))
     var walk_time=(.17+dist/1.37)*porter.player.get_animation("walk").length
     porter.blend_clip(t+.29,"walk",walk_time,envelope(t,8.30,8.92,11.53,12.10))
-    porter.look(.23*envelope(t,2.1,2.9,4.5,5.3),.26*envelope(t,5.0,5.6,7.2,7.85)+.20*envelope(t,12.0,12.8,14.1,15.0))
+    footwork.apply(porter,PORTER_AT,PORTER_OUT,-.16,1.55,(t-7.20)/1.42,Vector3.RIGHT*dist,1.-smoothstep(8.46,8.83,t))
+    porter.look(-.76*(1.-smoothstep(6.9,7.9,t)),.26*envelope(t,5.0,5.6,7.2,7.85)+.20*envelope(t,12.0,12.8,14.1,15.0))
     bag.position=porter.model.to_local(porter.joint("Hips"))+Vector3(0,.055,0)
-    driver.model.position=DRIVER_AT
-    driver.model.rotation.y=-1.05+1.58*smoothstep(15.32,17.02,t)
     driver.sample("idle",t+.17)
-    driver.look(.26*(1.-smoothstep(9.8,10.8,t)),.44*envelope(t,13.,14.18,16.5,17.30))
+    footwork.apply(driver,DRIVER_AT,PHONE_AT,-1.17,.39,(t-15.13)/1.66,Vector3.ZERO,1.)
+    driver.look(.24*(1.-smoothstep(9.8,10.8,t))+.36*envelope(t,14.80,15.33,15.83,16.62),
+        .40*envelope(t,13.,14.18,16.31,17.06)+.21*envelope(t,16.55,17.12,17.56,18.20))
 
 func pose_at(pos:Vector3,degrees:Vector3) -> Transform3D:
     return Transform3D(Basis.from_euler(degrees*(PI/180.)),pos)
@@ -88,8 +96,8 @@ func paper_pose(t:float) -> Transform3D:
     var delivered=pose_at(DELIVERY,Vector3(-18.,174.,-4.))
     var carried=porter.model.global_transform*pose_at(Vector3(-.221,1.025,.058),Vector3(-13.,-9.,76.))
     carried.origin.y+=(porter.joint("Hips").y-.946)*.85
-    var reading=driver.model.global_transform*pose_at(Vector3(.105,1.222,.265),Vector3(-44.,-7.,5.))
-    var lowered=driver.model.global_transform*pose_at(Vector3(.198,1.052,.19),Vector3(-56.,-11.,12.))
+    var reading=driver.model.global_transform*pose_at(Vector3(.032,1.243,.273),Vector3(36.,172.,-6.))
+    var lowered=driver.model.global_transform*pose_at(Vector3(.062,1.17,.14),Vector3(54.,164.,-8.))
     var frame=on_table.interpolate_with(presented,smoothstep(4.97,5.98,t))
     frame=frame.interpolate_with(carried,smoothstep(6.54,7.56,t))
     frame=frame.interpolate_with(delivered,smoothstep(12.02,13.02,t))
@@ -110,46 +118,66 @@ func write_signature(t):
     pen_frame.origin.y+=.069*(sin(PI*smoothstep(2.22,2.58,t))+sin(PI*smoothstep(4.56,4.92,t)))
     set.pen.global_transform=pen_frame
     for i in n: set.strokes[i].visible=f>i+.05
-    var palm=pen_frame*Vector3(0,.071,.005)
-    clerk.hand("Right",palm,Vector3(.08,-.56,.82),envelope(t,1.84,2.21,4.95,5.21))
+    var nib=pen_frame*Vector3(0,.034,0)
+    var posture=clerk.hand_basis("Right",Vector3(.23,-.53,.84),Vector3(.87,.32,-.06))
+    clerk.hand("Right",nib,posture,"Pen",envelope(t,2.01,2.22,4.92,5.10),envelope(t,1.75,2.19,5.07,5.39))
 
 func exchange(t):
     set.paper.global_transform=paper_pose(t)
-    var left=set.paper.to_global(Vector3(-.136,.012,.024))
-    var right=set.paper.to_global(Vector3(.137,.012,.018))
-    var pin=set.paper.to_global(Vector3(.112,.017,-.099))
-    var start_fingers=Vector3(-.05,-.59,.81)
-    var k=smoothstep(4.54,4.94,t)
-    clerk.hand("Left",pin.lerp(left,k),start_fingers.lerp(Vector3(.74,-.16,.65),k),
-        envelope(t,2.11,2.65,6.50,6.98))
-    var pdir=porter.model.global_basis*Vector3(.1,-.26,.96)
-    var tucked=envelope(t,6.63,7.55,11.98,12.85)
-    pdir=pdir.slerp(porter.model.global_basis*Vector3(0,-.96,.24),tucked)
-    porter.hand("Right",right,pdir,envelope(t,5.6,6.29,13.97,14.47))
-    var ddir=driver.model.global_basis*Vector3(-.08,-.33,.94)
-    driver.hand("Left",left,ddir,smoothstep(12.97,13.69,t))
+    var f=set.paper.global_basis
+    var left=set.paper.to_global(DRIVER_EDGE)
+    var right=set.paper.to_global(COURIER_EDGE)
+    var near=set.paper.to_global(CLERK_EDGE)
+    var pin=set.paper.to_global(Vector3(.068,.016,-.076))
+    var k=smoothstep(4.49,4.96,t)
+    var press=clerk.hand_basis("Left",Vector3(-.10,-.42,.91),Vector3(.27,-.91,-.29))
+    var edge=clerk.hand_basis("Left",f.x*.40+f.z,f.y)
+    var lift=pin.lerp(near,k)+Vector3.UP*sin(k*PI)*.046
+    clerk.hand("Left",lift,press.slerp(edge,k),"Paper",envelope(t,4.71,4.96,6.48,6.71),
+        envelope(t,2.08,2.74,6.67,7.05),1.-k)
+    var carrying=envelope(t,6.65,7.62,11.88,12.90)
+    var porter_dir=(-f.x+f.z*lerpf(.24,-.16,carrying)).normalized()
+    var giving=porter.hand_basis("Right",porter_dir,f.y)
+    porter.hand("Right",right,giving,"Paper",envelope(t,5.99,6.38,13.94,14.16),envelope(t,5.48,6.21,14.11,14.48))
+    var taking=driver.hand_basis("Left",f.x-f.z*.17,f.y)
+    driver.hand("Left",left,taking,"Paper",smoothstep(13.33,13.82,t),smoothstep(12.84,13.66,t))
     holder="desk" if t<4.97 else ("clerk" if t<FIRST else ("porter" if t<SECOND else "driver"))
     contact_error=0.
     if absf(t-FIRST)<.095:
-        contact_error=maxf(clerk.grips.Left.distance_to(left),porter.grips.Right.distance_to(right))
+        contact_error=maxf(clerk.grips.Left.distance_to(near),porter.grips.Right.distance_to(right))
     if absf(t-SECOND)<.095:
         contact_error=maxf(driver.grips.Left.distance_to(left),porter.grips.Right.distance_to(right))
 
 func call_records(t):
     var rest=pose_at(Set.PHONE_REST,Vector3.ZERO)
-    var at_ear=driver.joint("Head")+driver.model.global_basis*Vector3(-.116,.014,.065)
+    var head=driver.solver.bones.Head
+    var head_rest=driver.rig.get_bone_global_rest(head)
+    var skull=driver.rig.global_transform*driver.solver.pose(driver.rig,"Head")*head_rest.affine_inverse()
+    var at_ear=skull*Vector3(-.103,1.622,.037)
     var at_call=Transform3D.IDENTITY
     # Position the earpiece against the ear and the mouthpiece towards the chin.
-    var ear_axis=(driver.model.global_basis*Vector3(.01,.95,-.30)).normalized()
-    var outer=driver.model.global_basis*Vector3(-1,0,0)
+    var ear_axis=(skull.basis*Vector3(-.22,.51,-.83)).normalized()
+    var outer=skull.basis*Vector3(-1,0,0)
     at_call.basis=Basis(ear_axis,outer,ear_axis.cross(outer)).orthonormalized()
-    at_call.origin=at_ear-at_call.basis*Vector3(.114,-.048,0)
+    at_call.origin=at_ear-at_call.basis*Set.EAR_PAD
     var lift=smoothstep(17.47,18.40,t)
     var handset=rest.interpolate_with(at_call,lift)
     handset.origin+=driver.model.global_basis*Vector3(-.075,.025,.06)*sin(PI*lift)
     set.receiver.global_transform=handset
-    var grip=handset*Vector3(-.016,.030,.006)
-    driver.hand("Right",grip,driver.model.global_basis*Vector3(.12,.34,.93),smoothstep(16.60,17.44,t))
+    # The right hand steadies the near corner while reading, releases it, then
+    # reaches for the telephone. These two contacts never compete on one wrist.
+    if t<16.12:
+        var f=set.paper.global_basis
+        var corner=set.paper.to_global(Vector3(.148,.001,-.059))
+        driver.hand("Right",corner,driver.hand_basis("Right",-f.x-f.z*.18,f.y),"Paper",
+            envelope(t,14.65,14.99,15.68,15.96),envelope(t,14.33,14.86,15.90,16.12))
+        phone_gap=0.
+        set.set_cord(false)
+        return
+    var grip=handset*Vector3(-.008,.020,0.)
+    var n=(handset.basis.z*.86+handset.basis.y*.51).normalized()
+    var approach=Vector3(.23,-.56,.80).normalized().slerp((driver.model.global_basis*Vector3(.32,.78,-.53)).normalized(),lift)
+    driver.hand("Right",grip,driver.hand_basis("Right",approach.slide(n),n),"Phone",smoothstep(17.12,17.46,t),smoothstep(16.58,17.39,t))
     phone_gap=driver.grips.Right.distance_to(grip) if t>=17.45 else 0.
     set.set_cord(t>=18.54)
 

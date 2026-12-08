@@ -53,4 +53,7 @@ for key, (filename, expected) in TAKES.items():
     out[key + "_hip"] = np.asarray(hips, dtype="<f4")
     out[key + "_rot"] = np.rint(np.clip(turns, -1., 1.) * 32767).astype("<i2")
     print(key, first, last, np.round(np.array(hips)[[0, -1]], 2), flush=True)
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from docket_turn import capture
+out["dispatch_turn"] = capture(library,to_game)
 np.savez_compressed(output, **out)

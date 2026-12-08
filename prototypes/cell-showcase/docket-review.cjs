@@ -78,7 +78,7 @@ async function run(){
             const [code]=await done;
             assert.equal(code,0,'MP4 encoder');
         }else{
-            for(const [name,time,close] of [['squad',6.42,false],['ask',1.1,true],['sign',3.6,true],['clerk',6.42,true],['walk',10.2,true],['driver',13.88,true],['read',15.2,true],['phone',19.8,true]]){
+            for(const [name,time,close] of [['squad',6.42,false],['ask',1.1,true],['sign',3.6,true],['clerk',6.42,true],['walk',10.2,true],['driver',13.88,true],['read',15.2,true],['step-left',15.65,true],['step-right',16.10,true],['settle',16.83,true],['phone',19.8,true]]){
                 await pose(time,close);
                 assert.equal(await page.evaluate(()=>window.lastPose?.move),'docket');
                 await page.screenshot({path:path.join(output,name+'.jpg'),type:'jpeg',quality:91});
@@ -111,6 +111,12 @@ async function run(){
                 await page.waitForFunction(()=>document.querySelector('video').currentTime>24.15);
                 await video.evaluate(v=>v.pause());
                 console.log('PASS inline phone video, second-take seeking and playback');
+                await video.evaluate(v=>{v.src='blue-docket-handoffs.mp4';v.load();});
+                await page.waitForFunction(()=>{const v=document.querySelector('video');return v.readyState>=2&&v.duration>11&&v.duration<12.1;});
+                await video.evaluate(v=>v.play());
+                await page.waitForFunction(()=>document.querySelector('video').currentTime>.15);
+                await video.evaluate(v=>v.pause());
+                console.log('PASS short MP4 plays directly on the phone layout');
             }
         }
         assert.deepEqual(errors,[]);
