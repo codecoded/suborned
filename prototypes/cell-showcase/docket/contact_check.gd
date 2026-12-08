@@ -2,6 +2,8 @@ extends RefCounted
 ## Review the imported skinned surface, independently of the hand IK's anchor.
 var probes={}
 var worst_pad=0.
+var last_elbow={}
+var max_elbow_step=0.
 var wrong_face=false
 var peak_lift=[0.,0.]
 var planted_origin=[null,null]
@@ -71,8 +73,14 @@ func cylinder(person,side,centre,axis,radius):
         worst_pad=maxf(worst_pad,absf((point-centre).slide(axis).length()-radius))
 
 func measure(t,cast,set):
+    for actor in [cast.clerk,cast.porter,cast.driver,cast.fixer]:
+        for side in ["Left","Right"]:
+            var key=String(actor.model.name)+side
+            var elbow=actor.model.to_local(actor.joint(side+actor.arms.lower))
+            max_elbow_step=maxf(max_elbow_step,elbow.distance_to(last_elbow.get(key,elbow)))
+            last_elbow[key]=elbow
     if t>=2.88 and t<=4.48:
-        cylinder(cast.clerk,"Right",set.pen.to_global(Vector3(0,.034,0)),set.pen.global_basis.y,.007)
+        cylinder(cast.clerk,"Right",set.pen.to_global(Vector3(0,set.PEN_GRIP,0)),set.pen.global_basis.y,.007)
         var point=skin_points(cast.clerk,"Left")[1]
         worst_pad=maxf(worst_pad,point.distance_to(set.paper.to_global(Vector3(.068,.016,-.076))))
     if t>=4.97 and t<=6.48: sheet(cast.clerk,"Left",set.paper,cast.CLERK_EDGE)
@@ -101,6 +109,7 @@ func measure(t,cast,set):
     previous_hip=hip
 
 func finish(fail):
+    if max_elbow_step>.095: fail.append("Elbow jumps %.3f m in one 30 Hz frame" % max_elbow_step)
     if wrong_face or worst_pad>.011: fail.append("Visible fingertip contact: %.4f m, reversed: %s" % [worst_pad,wrong_face])
     if peak_lift.min()<.027 or plant_drift>.009 or weight_shift<.17 or not shifted_on_plant:
         fail.append("Boot lift %s, planted drift %.4f m, hip travel %.4f m" % [peak_lift,plant_drift,weight_shift])

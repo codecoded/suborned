@@ -6,17 +6,17 @@ const Turn=preload("res://docket/turn.gd")
 const FIXER=preload("res://assets/fixer.glb")
 const CLERK=preload("res://assets/c6.glb")
 const WORKER=preload("res://assets/workers_d5.glb")
-const CLERK_AT=Vector3(-2.75,0,-.30)
-const PORTER_AT=Vector3(-1.91,0,.10)
+const CLERK_AT=Vector3(-2.72,0,-.424)
+const PORTER_AT=Vector3(-1.99,0,-.237)
 const DRIVER_AT=Vector3(2.10,0,-.21)
 const PHONE_AT=Vector3(2.28,0,-.05)
-const PORTER_OUT=Vector3(-1.83,0,.16)
-const FILE_AT=Vector3(-2.755,.966,.001)
-const CLERK_EDGE=Vector3(.015,.001,-.110)
-const COURIER_EDGE=Vector3(.150,.001,.022)
+const PORTER_OUT=Vector3(-1.83,0,-.14)
+const FILE_AT=Vector3(-2.735,.966,-.026)
+const CLERK_EDGE=Vector3(.070,.001,-.110)
+const COURIER_EDGE=Vector3(.152,.001,-.059)
 const DRIVER_EDGE=Vector3(-.151,.001,.028)
-const OFFER=Vector3(-2.326,1.168,-.008)
-const DELIVERY=Vector3(1.775,1.156,.072)
+const OFFER=Vector3(-2.408,1.184,.001)
+const DELIVERY=Vector3(1.768,1.166,.126)
 const FIRST=6.42
 const SECOND=13.88
 const LENGTH=21.5
@@ -44,11 +44,11 @@ func _init(root,props):
         livery.albedo_texture=preload("res://docket/driver.jpg")
         surface.set_surface_override_material(0,livery)
     bag=set.node(porter.model,"Dispatch satchel")
-    set.box(bag,Vector3(.175,-.016,0),Vector3(.095,.24,.257),"walnut",Vector3(.07,0,-.10))
-    set.box(bag,Vector3(.222,.043,0),Vector3(.023,.095,.233),"oxblood",Vector3(.07,0,-.10))
-    set.box(bag,Vector3(.236,.013,.015),Vector3(.012,.031,.041),"gold")
-    set.line(bag,Vector3(-.118,.401,.077),Vector3(.166,.061,.124),.019,"bronze")
-    set.line(bag,Vector3(-.118,.401,-.07),Vector3(.166,.061,-.111),.018,"bronze")
+    set.box(bag,Vector3.ZERO,Vector3(.265,.193,.084),"walnut")
+    set.box(bag,Vector3(0,.047,-.046),Vector3(.246,.084,.015),"oxblood")
+    set.box(bag,Vector3(0,.008,-.058),Vector3(.030,.030,.012),"gold")
+    for x in [-.082,.082]:
+        set.box(bag,Vector3(x,.099,.042),Vector3(.031,.068,.019),"bronze")
 
 # Ramp up/down in metres, with a constant walking speed in between. Stride and
 # position sample this same integral, so replay and scrubbing have identical feet.
@@ -73,15 +73,15 @@ func actors(t):
     clerk.model.position=CLERK_AT
     clerk.model.rotation.y=.14+.36*smoothstep(4.82,5.57,t)
     clerk.sample("idle",t+.85)
-    clerk.turn_bone("Spine",Vector3.RIGHT,.20*envelope(t,2.04,2.71,6.57,7.21))
+    clerk.turn_bone("Spine",Vector3.RIGHT,.15*envelope(t,2.04,2.71,6.57,7.21))
     var agreement=envelope(t,1.67,1.89,1.94,2.22)*.25
     clerk.look(-.76*(1.-smoothstep(1.9,2.60,t))+.67*smoothstep(4.73,5.61,t),agreement+.46*envelope(t,2.05,2.72,4.57,5.37))
     var dist=travel(t)
     var walk_time=(.17+dist/1.37)*porter.player.get_animation("walk").length
     porter.blend_clip(t+.29,"walk",walk_time,envelope(t,8.30,8.92,11.53,12.10))
-    footwork.apply(porter,PORTER_AT,PORTER_OUT,-.16,1.55,(t-7.20)/1.42,Vector3.RIGHT*dist,1.-smoothstep(8.46,8.83,t))
+    footwork.apply(porter,PORTER_AT,PORTER_OUT,-.16,1.66,(t-7.20)/1.42,Vector3(dist,0,.033*dist),1.-smoothstep(8.46,8.83,t))
     porter.look(-.76*(1.-smoothstep(6.9,7.9,t)),.26*envelope(t,5.0,5.6,7.2,7.85)+.20*envelope(t,12.0,12.8,14.1,15.0))
-    bag.position=porter.model.to_local(porter.joint("Hips"))+Vector3(0,.055,0)
+    bag.global_transform=porter.skin_frame("Hips")*Transform3D(Basis(Vector3.UP,-.13),Vector3(-.028,1.004,-.244))
     driver.sample("idle",t+.17)
     footwork.apply(driver,DRIVER_AT,PHONE_AT,-1.17,.39,(t-15.13)/1.66,Vector3.ZERO,1.)
     driver.look(.24*(1.-smoothstep(9.8,10.8,t))+.36*envelope(t,14.80,15.33,15.83,16.62),
@@ -92,14 +92,20 @@ func pose_at(pos:Vector3,degrees:Vector3) -> Transform3D:
 
 func paper_pose(t:float) -> Transform3D:
     var on_table=pose_at(FILE_AT,Vector3.ZERO)
-    var presented=pose_at(OFFER,Vector3(13.,-8.,-3.))
+    var presented=pose_at(OFFER,Vector3(16.,-8.,14.))
     var delivered=pose_at(DELIVERY,Vector3(-18.,174.,-4.))
-    var carried=porter.model.global_transform*pose_at(Vector3(-.221,1.025,.058),Vector3(-13.,-9.,76.))
+    var carry=pose_at(Vector3.ZERO,Vector3(8.,55.,-18.))
+    carry.origin=Vector3(-.247,1.14,.296)-carry.basis*COURIER_EDGE
+    var carried=porter.model.global_transform*carry
     carried.origin.y+=(porter.joint("Hips").y-.946)*.85
     var reading=driver.model.global_transform*pose_at(Vector3(.032,1.243,.273),Vector3(36.,172.,-6.))
-    var lowered=driver.model.global_transform*pose_at(Vector3(.062,1.17,.14),Vector3(54.,164.,-8.))
+    var stowed=pose_at(Vector3.ZERO,Vector3(50.,-110.,-6.))
+    stowed.origin=Vector3(.23,1.15,.205)-stowed.basis*DRIVER_EDGE
+    var lowered=driver.model.global_transform*stowed
     var frame=on_table.interpolate_with(presented,smoothstep(4.97,5.98,t))
-    frame=frame.interpolate_with(carried,smoothstep(6.54,7.56,t))
+    var draw_in=smoothstep(6.54,7.56,t)
+    frame=frame.interpolate_with(carried,draw_in)
+    frame.origin+=porter.model.global_basis*Vector3(-.037,.014,.12)*sin(PI*draw_in)
     frame=frame.interpolate_with(delivered,smoothstep(12.02,13.02,t))
     frame=frame.interpolate_with(reading,smoothstep(14.03,14.87,t))
     return frame.interpolate_with(lowered,smoothstep(16.67,17.74,t))
@@ -111,16 +117,16 @@ func write_signature(t):
     var k=mini(floori(f),n-1)
     var at=Set.INK_POINTS[k].lerp(Set.INK_POINTS[k+1],f-k)
     var writing=FILE_AT+Vector3(at.x,.016,at.y)
-    var pen_home=pose_at(Set.PEN_HOME,Vector3(2.,0.,-87.))
+    var pen_home=pose_at(Set.PEN_HOME,Vector3(0.,0.,8.))
     var writing_pose=pose_at(writing,Vector3(-18.,0.,20.))
     var lift=envelope(t,2.22,2.58,4.56,4.92)
     var pen_frame=pen_home.interpolate_with(writing_pose,lift)
     pen_frame.origin.y+=.069*(sin(PI*smoothstep(2.22,2.58,t))+sin(PI*smoothstep(4.56,4.92,t)))
     set.pen.global_transform=pen_frame
     for i in n: set.strokes[i].visible=f>i+.05
-    var nib=pen_frame*Vector3(0,.034,0)
-    var posture=clerk.hand_basis("Right",Vector3(.23,-.53,.84),Vector3(.87,.32,-.06))
-    clerk.hand("Right",nib,posture,"Pen",envelope(t,2.01,2.22,4.92,5.10),envelope(t,1.75,2.19,5.07,5.39))
+    var grip=pen_frame*Vector3(0,Set.PEN_GRIP,0)
+    var posture=clerk.hand_basis("Right",Vector3(.16,-.72,.68),Vector3(.97,.10,-.05))
+    clerk.hand("Right",grip,posture,"Pen",envelope(t,2.01,2.22,4.92,5.10),envelope(t,1.65,2.19,5.04,5.52),0.,Vector3(0,.27,-.05))
 
 func exchange(t):
     set.paper.global_transform=paper_pose(t)
@@ -130,15 +136,16 @@ func exchange(t):
     var near=set.paper.to_global(CLERK_EDGE)
     var pin=set.paper.to_global(Vector3(.068,.016,-.076))
     var k=smoothstep(4.49,4.96,t)
-    var press=clerk.hand_basis("Left",Vector3(-.10,-.42,.91),Vector3(.27,-.91,-.29))
-    var edge=clerk.hand_basis("Left",f.x*.40+f.z,f.y)
+    var press=clerk.hand_basis("Left",Vector3(-.64,-.42,.64),Vector3(.27,-.91,-.29))
+    var direction=(-f.x*.86+f.z*.52).normalized().slerp((f.x*.5+f.z).normalized(),smoothstep(5.04,5.95,t))
+    var edge=clerk.hand_basis("Left",direction,f.y)
     var lift=pin.lerp(near,k)+Vector3.UP*sin(k*PI)*.046
     clerk.hand("Left",lift,press.slerp(edge,k),"Paper",envelope(t,4.71,4.96,6.48,6.71),
-        envelope(t,2.08,2.74,6.67,7.05),1.-k)
+        envelope(t,2.08,2.74,6.67,7.05),1.-k,Vector3(0,.23,-.045))
     var carrying=envelope(t,6.65,7.62,11.88,12.90)
-    var porter_dir=(-f.x+f.z*lerpf(.24,-.16,carrying)).normalized()
+    var porter_dir=(-f.x+f.z*lerpf(.80,.48,carrying)).normalized()
     var giving=porter.hand_basis("Right",porter_dir,f.y)
-    porter.hand("Right",right,giving,"Paper",envelope(t,5.99,6.38,13.94,14.16),envelope(t,5.48,6.21,14.11,14.48))
+    porter.hand("Right",right,giving,"Paper",envelope(t,5.99,6.38,13.94,14.16),envelope(t,5.48,6.21,14.11,14.48),0.,Vector3(.13,.14,.040),set.paper)
     var taking=driver.hand_basis("Left",f.x-f.z*.17,f.y)
     driver.hand("Left",left,taking,"Paper",smoothstep(13.33,13.82,t),smoothstep(12.84,13.66,t))
     holder="desk" if t<4.97 else ("clerk" if t<FIRST else ("porter" if t<SECOND else "driver"))
@@ -153,7 +160,7 @@ func call_records(t):
     var head=driver.solver.bones.Head
     var head_rest=driver.rig.get_bone_global_rest(head)
     var skull=driver.rig.global_transform*driver.solver.pose(driver.rig,"Head")*head_rest.affine_inverse()
-    var at_ear=skull*Vector3(-.103,1.622,.037)
+    var at_ear=skull*Vector3(-.108,1.622,.037)
     var at_call=Transform3D.IDENTITY
     # Position the earpiece against the ear and the mouthpiece towards the chin.
     var ear_axis=(skull.basis*Vector3(-.22,.51,-.83)).normalized()
@@ -177,12 +184,13 @@ func call_records(t):
     var grip=handset*Vector3(-.008,.020,0.)
     var n=(handset.basis.z*.86+handset.basis.y*.51).normalized()
     var approach=Vector3(.23,-.56,.80).normalized().slerp((driver.model.global_basis*Vector3(.32,.78,-.53)).normalized(),lift)
-    driver.hand("Right",grip,driver.hand_basis("Right",approach.slide(n),n),"Phone",smoothstep(17.12,17.46,t),smoothstep(16.58,17.39,t))
+    driver.hand("Right",grip,driver.hand_basis("Right",approach.slide(n),n),"Phone",smoothstep(17.12,17.46,t),smoothstep(16.48,17.39,t),0.,Vector3(0,.19,-.04))
     phone_gap=driver.grips.Right.distance_to(grip) if t>=17.45 else 0.
     set.set_cord(t>=18.54)
 
 func show(t):
     actors(t)
+    for actor in [clerk,porter,driver,fixer]: actor.arms.prepare(actor,t)
     write_signature(t)
     exchange(t)
     call_records(t)

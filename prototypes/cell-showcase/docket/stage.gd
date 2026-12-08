@@ -153,7 +153,7 @@ func check():
         if not set.paper.transform.is_equal_approx(snapshots[i][0]) or not set.receiver.transform.is_equal_approx(snapshots[i][1]) or not cast.porter.joint("RightHand").is_equal_approx(snapshots[i][2]):
             fail.append("Backward seek at "+str(elapsed))
     if set.strokes.any(func(n):return n.visible): fail.append("Signature visible before signing")
-    if fail.is_empty(): print("DOCKET PASS · two handoffs, pen, handset, rewind · max visible pad error ",skin.worst_pad," m, planted drift ",skin.plant_drift," m, boot lifts ",skin.peak_lift," m")
+    if fail.is_empty(): print("DOCKET PASS · two handoffs, pen, handset, rewind · max visible pad error ",skin.worst_pad," m, max elbow step ",skin.max_elbow_step," m, planted drift ",skin.plant_drift," m, boot lifts ",skin.peak_lift," m")
     else: printerr(fail)
     get_tree().quit(0 if fail.is_empty() else 1)
 

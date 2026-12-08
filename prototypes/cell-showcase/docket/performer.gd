@@ -8,6 +8,7 @@ var model: Node3D
 var rig: Skeleton3D
 var player: AnimationPlayer
 var solver
+var arms
 var grips = {}
 var hand_mesh: MeshInstance3D
 var landmarks = {}
@@ -19,6 +20,7 @@ func _init(parent: Node3D, packed: PackedScene, character_name: String):
     parent.add_child(model)
     for mesh in model.find_children("CellWeapon*","MeshInstance3D",true,false): mesh.hide()
     rig=model.find_children("*","Skeleton3D",true,false).filter(func(s): return s.find_bone("Hips")>=0)[0]
+    arms=preload("res://docket/arms.gd").new(rig,character_name)
     player=model.find_child("AnimationPlayer",true,false)
     player.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
     solver=Limb.new()
@@ -65,6 +67,9 @@ func blend_clip(seconds: float, clip: String, clip_time: float, blend: float):
 func joint(bone: String) -> Vector3:
     return rig.to_global(solver.pose(rig,bone).origin)
 
+func skin_frame(bone:String) -> Transform3D:
+    return rig.global_transform*solver.pose(rig,bone)*rig.get_bone_global_rest(solver.bones[bone]).affine_inverse()
+
 func turn_bone(bone: String, local_axis: Vector3, radians: float):
     var axis=rig.global_basis.inverse()*(model.global_basis*local_axis)
     solver.rotate_pose(rig,bone,Quaternion(axis.normalized(),radians))
@@ -82,7 +87,7 @@ func hand_basis(side:String, forward:Vector3, thumb:Vector3) -> Basis:
     var x=thumb.slide(y).normalized()*(1. if side=="Right" else -1.)
     return Basis(x,y,x.cross(y)).orthonormalized()
 
-func hand(side:String, contact:Vector3, facing:Basis, pose_name:String, closure:float, influence:float, index_bias:=0.):
+func hand(side:String, contact:Vector3, facing:Basis, pose_name:String, closure:float, influence:float, index_bias:=0., approach:=Vector3.ZERO, paper=null):
     if influence<=0.: return
     var open=landmarks[side].Open
     var closed=landmarks[side][pose_name]
@@ -90,19 +95,15 @@ func hand(side:String, contact:Vector3, facing:Basis, pose_name:String, closure:
     var thumb:Vector3=open[0].lerp(closed[0],closure)
     var finger:Vector3=open[1].lerp(closed[1],closure)
     var anchor=((thumb+finger)*.5).lerp(finger,index_bias)
-    var upper=side+"Arm"
     var lower=side+"ForeArm"
     var end=side+"Hand"
     var initial=rig.global_transform*solver.pose(rig,end)
     var orient=initial.basis.orthonormalized().slerp(facing,influence)
-    var wrist=initial.origin.lerp(contact-facing*anchor,influence)
-    var root=joint(upper)
-    var axis=root.direction_to(wrist)
-    var prior=(joint(lower)-root).slide(axis).normalized()
-    var outside=-1. if side=="Right" else 1.
-    var loose=(model.global_basis*Vector3(.43*outside,-.85,-.24)).slide(axis).normalized()
-    var pole=prior.slerp(loose,influence)
-    solver.bend_chain(rig,upper,lower,end,rig.to_local(wrist),(rig.global_basis.inverse()*pole).normalized())
+    var wrist=initial.origin.lerp(contact-facing*anchor,influence)+approach*sin(PI*influence)
+    var travel=sin(PI*influence)
+    wrist+=travel*(arms.clear_wrist(wrist,side)-wrist)
+    var back_of_hand=-facing.y if pose_name=="Paper" or pose_name=="Pen" else Vector3.ZERO
+    arms.solve(self,side,wrist,joint(lower),influence,back_of_hand,paper)
     # Share pronation with the forearm. A twist about this axis leaves the elbow
     # and wrist positions fixed while the sleeve follows the turning palm.
     var solved=solver.pose(rig,end)

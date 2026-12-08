@@ -16,7 +16,7 @@ The Fixer asks Kjersti for a pickup. Kjersti signs the docket and gives it to Cy
 
 Use **Follow the docket** to inspect the signature, the handoffs or the receiver. Switching cameras preserves the current pose. The chapter buttons and frame controls let you inspect either side of a handoff. The phone film plays the full encounter from each camera. [Interactive study](https://cell-showcase.suborned-controls.pages.dev/docket.html) · [Phone film](https://cell-showcase.suborned-controls.pages.dev/docket-film.html)
 
-Kjersti braces the docket while she signs. The three handlers grip separate edges with thumb and forefinger. Lukac steadies the sheet with his free hand, shifts his weight and takes two steps to the phone. The close camera pulls back for the turn so both boots stay in frame. [12-second handoff film](https://cell-showcase.suborned-controls.pages.dev/blue-docket-handoffs.mp4)
+Kjersti braces the docket while she signs. The three handlers grip separate edges with thumb and forefinger. Lukac steadies the sheet with his free hand, shifts his weight and takes two steps to the phone. The close camera pulls back for the turn so both boots stay in frame. [Continuous close view](https://cell-showcase.suborned-controls.pages.dev/blue-docket-handoffs.mp4)
 
 ## Build and check
 
@@ -34,7 +34,7 @@ The export checks playback and seeking on every imported operative and take. The
 
 Pass `--film /path/to/cell-actions.mp4` to include the phone player. It uses native video controls and loads the MP4 independently of Godot.
 
-The builder samples the visible thumb and finger pads on the imported meshes, the pen and receiver contacts, and Lukac’s planted heel and toe through his turn. It also checks the counters and backward seeking. To check the web controls or record the film, use the same browser environment as above.
+The builder fits the jackets and arm pivots, then bakes continuous elbow paths for the encounter. It checks the deformed hands, forearms and upper sleeves against each wearer’s body at 30 Hz. It also measures the visible thumb and finger pads, the pen and receiver contacts, and Lukac’s planted heel and toe through his turn. Counter placement and backward seeking are checked in Godot. To check the web controls or record the film, use the same browser environment as above.
 
 ```sh
 node prototypes/cell-showcase/docket-review.cjs "$q/site" "$q/docket-proof"

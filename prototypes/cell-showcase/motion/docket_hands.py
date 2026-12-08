@@ -2,6 +2,8 @@
 import json
 import numpy as np
 from motion_rig import Asset
+from .docket_topology import sleeve_loops
+from .docket_sleeves import centre_arm_joints, fit_sleeves
 
 # Existing vertices on the thumb and index pads. The left and right gloves have
 # different topology and the clerk's bare hands have a different bind offset.
@@ -90,11 +92,13 @@ def fit_hands(directory):
         mesh = asset.doc["meshes"][0]
         prim = mesh["primitives"][0]
         attr = prim["attributes"]
+        skin = asset.doc["skins"][0]
+        sleeve_loops(asset, prim, skin)
         pos = asset.array(attr["POSITION"])
         triangles = asset.array(prim["indices"]).reshape(-1,3)
         base_normals = normals(pos,triangles)
+        fit_sleeves(asset, attr, triangles, skin)
         slots, weights = asset.array(attr["JOINTS_0"]), asset.array(attr["WEIGHTS_0"])
-        skin = asset.doc["skins"][0]
         inverses = asset.array(skin["inverseBindMatrices"]).reshape(-1,4,4).transpose(0,2,1)
         targets, names = [], []
         catalogue[model] = {}
@@ -129,5 +133,6 @@ def fit_hands(directory):
         if model=="workers_d5":
             soles=boot_contacts(asset,pos,slots,weights,skin,inverses)
             (directory/"docket"/"soles.json").write_text(json.dumps(soles))
+        centre_arm_joints(asset, skin, pos, triangles, catalogue[model])
         asset.save()
     (directory/"docket"/"hands.json").write_text(json.dumps(catalogue,separators=(",",":")))

@@ -5,7 +5,8 @@ const PAVERS=preload("res://review_pavers.jpg")
 const WALNUT=preload("res://records/cafe_walnut.jpg")
 const LIMESTONE=preload("res://docket/limestone.jpg")
 const FONT=preload("res://records/ui/jost-semibold.ttf")
-const PEN_HOME=Vector3(-3.095,.966,.095)
+const PEN_HOME=Vector3(-3.009,.998,-.006)
+const PEN_GRIP=.058
 const PHONE_REST=Vector3(2.285,1.060,.346)
 const EAR_PAD=Vector3(.098,-.050,0)
 const INK_POINTS=[Vector2(-.065,-.029),Vector2(-.056,-.016),Vector2(-.048,-.037),
@@ -79,6 +80,7 @@ func line(parent,a:Vector3,b:Vector3,r:float,id:String):
     return disc(parent,(a+b)*.5,r,a.distance_to(b),id,turn)
 
 func rounded(at:Vector3,size:Vector3,r:float,id:String):
+    r=minf(r,minf(size.x,size.z)*.49)
     var edge=[]
     var h=size*.5
     var centres=[Vector2(h.x-r,h.z-r),Vector2(-h.x+r,h.z-r),Vector2(-h.x+r,-h.z+r),Vector2(h.x-r,-h.z+r)]
@@ -116,11 +118,12 @@ func lettering(text:String, at:Vector3, pixels:float, color:String):
     built.add_child(label)
     label.position=at
 
-func counter(x:float,z:float,width:float,depth:float,overhang:=0.):
+func counter(x:float,z:float,width:float,depth:float,overhang:=0.,toe_recess:=0.):
     var radius=minf(.21,depth*.32)
     var pedestal=x+overhang*.5
-    rounded(Vector3(pedestal,.052,z),Vector3(width-overhang-.075,.10,depth-.055),radius,"bronze")
-    rounded(Vector3(pedestal,.473,z),Vector3(width-overhang-.045,.79,depth-.04),radius,"stone")
+    var plinth=.19 if toe_recess>0. else .10
+    rounded(Vector3(pedestal,plinth*.5,z+toe_recess*.5),Vector3(width-overhang-.075,plinth,depth-.055-toe_recess),radius,"bronze")
+    rounded(Vector3(pedestal,(plinth+.868)*.5,z),Vector3(width-overhang-.045,.868-plinth,depth-.04),radius,"stone")
     rounded(Vector3(x,.827,z),Vector3(width,.115,depth),radius,"oxblood")
     rounded(Vector3(x,.897,z),Vector3(width+.02,.027,depth+.014),radius,"gold")
     rounded(Vector3(x,.931,z),Vector3(width+.038,.043,depth+.035),radius,"walnut")
@@ -173,7 +176,9 @@ func fit_station(root:Node3D):
     for k in range(-8,9):
         box(built,Vector3(k*4.2,-.153,6.7),Vector3(1.35,.008,.085),"ivory")
     cabinet()
-    counter(-3.36,.136,1.99,.46)
+    counter(-3.36,.167,1.99,.398,0.,.14)
+    disc(built,Vector3(PEN_HOME.x,.965,PEN_HOME.z),.043,.025,"bronze",Vector3.ZERO,.037)
+    disc(built,Vector3(PEN_HOME.x,.987,PEN_HOME.z),.025,.030,"walnut",Vector3.ZERO,.013)
     counter(2.82,.478,1.32,.47,.55)
     # A wall and a service garage frame the two ends. The clerk and driver's hands
     # both work against quiet pavement when seen from the squad camera.

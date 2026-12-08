@@ -112,11 +112,11 @@ async function run(){
                 await video.evaluate(v=>v.pause());
                 console.log('PASS inline phone video, second-take seeking and playback');
                 await video.evaluate(v=>{v.src='blue-docket-handoffs.mp4';v.load();});
-                await page.waitForFunction(()=>{const v=document.querySelector('video');return v.readyState>=2&&v.duration>11&&v.duration<12.1;});
+                await page.waitForFunction(()=>{const v=document.querySelector('video');return v.readyState>=2&&Math.abs(v.duration-21.5)<.08;});
                 await video.evaluate(v=>v.play());
                 await page.waitForFunction(()=>document.querySelector('video').currentTime>.15);
                 await video.evaluate(v=>v.pause());
-                console.log('PASS short MP4 plays directly on the phone layout');
+                console.log('PASS continuous close take plays directly on the phone layout');
             }
         }
         assert.deepEqual(errors,[]);

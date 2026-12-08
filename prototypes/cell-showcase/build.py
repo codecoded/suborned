@@ -10,6 +10,7 @@ import tempfile
 from PIL import Image
 from motion.fit import bake, TAKES
 from motion.check import verify_actions
+from motion.docket_elbows import fit_elbows
 from docket_stock import dispatch_assets
 
 HERE = Path(__file__).resolve().parent
@@ -97,15 +98,12 @@ def publish_docket(output, film=None):
     if film:
         publish_film(output,film,"blue-docket","docket-film.html","The blue docket",
                      "A blue dispatch docket passes from Kjersti through Cyril to Lukac","docket.html","4/5",5.8)
-        # The second take follows the docket. Keep the driver's two steps and the call in one shot.
-        edit = ("[0:v]trim=start=24.2:end=28.86,setpts=PTS-STARTPTS[dispatch];"
-                "[0:v]trim=start=34.14:end=41.34,setpts=PTS-STARTPTS[motorpool];"
-                "[dispatch][motorpool]concat=n=2:v=1:a=0[v]")
-        subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-i",str(film),
-                        "-filter_complex",edit,"-map","[v]","-an","-c:v","libx264","-crf","18",
-                        "-pix_fmt","yuv420p","-movflags","+faststart",str(output/"blue-docket-handoffs.mp4")],check=True)
+        # Keep the entire following take, including both releases, the carry and the turn.
+        subprocess.run(["ffmpeg","-hide_banner","-loglevel","error","-y","-ss","21.5","-i",str(film),
+                        "-an","-c:v","libx264","-crf","18","-pix_fmt","yuv420p","-movflags","+faststart",
+                        str(output/"blue-docket-handoffs.mp4")],check=True)
         page=page.replace("<!--DOCKET_FILM-->",'<a href="docket-film.html">Watch the phone film</a>'
-                         '<a href="blue-docket-handoffs.mp4">Handoffs · 12s</a>')
+                         '<a href="blue-docket-handoffs.mp4">Continuous close view · 22s</a>')
     (output/"docket.html").write_text(page)
 
 
@@ -130,6 +128,7 @@ def build(output, template, motion_library, film, docket_film=None):
         export.mkdir()
         engine = ["godot", "--headless", "--audio-driver", "Dummy", "--path", str(project)]
         subprocess.run(engine + ["--editor", "--import"], check=True)
+        fit_elbows(project,engine,work/"elbows.bin")
         checked = subprocess.run(engine + ["--", "--showcase-test"], capture_output=True, text=True, timeout=90)
         if checked.returncode or "SHOWCASE TEST PASS" not in checked.stdout or "SCRIPT ERROR" in checked.stderr:
             raise RuntimeError(checked.stdout + checked.stderr)
@@ -139,6 +138,11 @@ def build(output, template, motion_library, film, docket_film=None):
         if docket.returncode or "DOCKET PASS" not in docket.stdout or "SCRIPT ERROR" in docket.stderr:
             raise RuntimeError(docket.stdout + docket.stderr)
         print(docket.stdout,end="")
+        samples=work/"arm-clearance"
+        samples.mkdir()
+        subprocess.run(engine+["--script",str(HERE/"motion/sample_docket_skin.gd"),"--",str(samples)],check=True,timeout=45)
+        subprocess.run([blender,"-b","-noaudio","--python-exit-code","1","-P",str(HERE/"motion/check_docket_skin.py"),
+                        "--",str(samples)],check=True,timeout=120)
         subprocess.run(engine + ["--export-release", "Web", str(export / "index.html")], check=True)
         subprocess.run(["python3", str(AUTHOR / "office_web.py"), str(export), str(packed)], check=True)
         # Reuse the game's streaming decompressor and native web template. Only the
