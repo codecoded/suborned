@@ -42,6 +42,7 @@ static func stops(mode,base,person):
 
 static func workplace_activity(w):
     var site=w.intent[2]
+    if site=="Fountain Court": return "Taking a break by the fountain"
     if site=="Rocket Market terrace":
         if w.person.job=="cook": return "Collecting kitchen supplies"
         if w.person.job=="fruiterer": return "Checking the fruit delivery"
@@ -67,6 +68,7 @@ static func opening_origin(dest, stops_today, leg, work_site):
 
 static func pause(w):
     var variation = posmod(w.person.id.hash() + w.round * 7, 12)
+    if w.intent[2]=="Fountain Court": return (8. if w.intent[0] in ["meal","evening"] else 3.) + variation*.24
     if w.intent[0] in ["meal", "evening"]: return 18. + variation
     if w.intent[2] == "Meridian Tickets": return 4. + variation * .35
     if w.intent[0]=="work" and w.intent[2] in ["Dispatch door","Pneumatic Post"]: return 6.+variation*.45

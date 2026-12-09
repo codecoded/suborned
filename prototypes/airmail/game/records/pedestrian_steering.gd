@@ -3,6 +3,7 @@ extends RefCounted
 const STEP=1./15.
 const HORIZON=1.65
 const RANGE=3.9
+const DETOUR_TIME=1.6
 const Space=preload("res://records/pedestrian_space.gd")
 
 # Project the next few footfalls against nearby traffic. Return a turn angle and
@@ -73,8 +74,12 @@ static func walk(people,w,i,path,speed,ordinary):
     var bodies=neighbours(people,i,w.at) if ordinary else people.bodies_near(i,w.at)
     var lanes=people.lives.places.pavements
     var steer=Vector2(0.,1.)
+    # Keep the first footfalls of a planned detour. Turning immediately back
+    # towards the original line pins a walker against the same shoulder.
+    var taking_detour=w.get("detour_until",0.)>people.update_clock
     if ordinary and w.at.distance_squared_to(path[0])>.001:
         steer=intent(w,w.at.direction_to(path[0]),speed,bodies)
+        if taking_detour: steer.x=0.
         remaining*=steer.y
     while remaining>.0001 and not path.is_empty():
         var aim=path[0]
@@ -83,7 +88,7 @@ static func walk(people,w,i,path,speed,ordinary):
             var heading=w.at.direction_to(aim)
             # In an open stretch, look through the next waypoint when passing.
             # Keep the last point exact at a door, table or ticket window.
-            if path.size()>1 and w.at.distance_squared_to(aim)<1.1 and lanes.open_step(w.at,w.at.move_toward(path[1],.85)) and lanes.open_step(w.at,path[1]):
+            if path.size()>1 and w.at.distance_squared_to(aim)<1.1 and lanes.open_step(w.at,path[1]) and not Space.hits(w.at,path[1],bodies):
                 path.remove_at(0)
                 continue
             var distance=minf(remaining,w.at.distance_to(aim))
@@ -95,17 +100,19 @@ static func walk(people,w,i,path,speed,ordinary):
                 break
         var vehicle=people.traffic and not people.traffic.space.pedestrian_step(w.at,proposed)
         if people.traffic and not people.traffic.signal_allows(w.at,proposed): break
-        if vehicle or Space.hits(w.at,proposed,bodies):
+        var off_pavement=ordinary and not lanes.open_step(w.at,proposed)
+        if off_pavement or vehicle or Space.hits(w.at,proposed,bodies):
             w.blocked+=STEP
             if w.blocked>.45+float(i%4)*.06:
                 var obstacles=bodies.duplicate()
                 if vehicle: obstacles.append_array(people.traffic.nearby_bodies(w.at))
                 var alternate=lanes.route(w.at,path[-1],obstacles) if ordinary else people.nav.avoid(w.at,path[-1],obstacles,.34)
-                if not alternate.is_empty(): path=alternate
+                if not alternate.is_empty():
+                    path=alternate
+                    if ordinary: w.detour_until=people.update_clock+DETOUR_TIME
                 elif not vehicle: people.pavement.request_room(i,w.at,w.at.direction_to(aim),people.update_clock,people.walkers)
                 w.blocked=0.
             break
-        if ordinary and not lanes.open_step(w.at,proposed): break
         if not ordinary and not people.nav.levels.walk.fixtures.open_span(w.at,proposed): break
         w.blocked=0.
         var moved=w.at.distance_to(proposed)

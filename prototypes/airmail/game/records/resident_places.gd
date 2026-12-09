@@ -5,7 +5,6 @@ const Rounds = preload("res://records/robot_rounds.gd")
 # A graph address belongs to the original Harbour survey. Bind it to a public
 # approach in this version of the city. An off-map home uses a station entrance.
 const BANKS={
-    "Fountain Court":[Vector2(-65,-6),Vector2(-48,-4),Vector2(-58,-8)],
     "Café pavement tables":[Vector2(-68,-10),Vector2(-71,-6),Vector2(-66,-15)],
     "Records steps":[Vector2(-6,-1),Vector2(6,1.5),Vector2(8,-3)],
     "Dispatch door":[Vector2(-12,-28),Vector2(-8,-29),Vector2(7,-28)],
@@ -57,6 +56,13 @@ func setup(nav):
             var a=stops[i]
             var b=stops[(i+1)%stops.size()]
             service_lanes.append([a,b,Rect2(a,Vector2.ZERO).expand(b).grow(1.1)])
+    # Visitors stop within arm's reach of the basin, facing the water. Its
+    # paved north-west approach carries the cell and through pedestrians.
+    var rim=PackedVector2Array()
+    for angle in [12.,48.,150.,246.,300.]:
+        var at=nav.FOUNTAIN+Vector2.RIGHT.rotated(deg_to_rad(angle))*4.12
+        if pavements.clear(at) and off_service_lane(at,service_lanes): rim.append(at)
+    slots["Fountain Court"]=rim
     for site in BANKS:
         var points=PackedVector2Array()
         if SERVICE.has(site):
@@ -176,6 +182,30 @@ func reserve(id,site,seed,near=null):
         if cost<score: best=p; score=cost
     if best!=null: occupied[id]=best
     return best
+
+# A full counter across town is still somewhere to walk to. Stop short of the
+# occupied frontage on its own pavement, then try for a place from there.
+func approach_path(at,site,seed):
+    var points=slots[site]
+    for i in points.size():
+        var goal=points[posmod(seed+i,points.size())]
+        var path=route(at,goal)
+        if path.is_empty(): continue
+        var setback=2.8
+        while not path.is_empty():
+            var b=path[-1]
+            path.remove_at(path.size()-1)
+            var a=at if path.is_empty() else path[-1]
+            var length=a.distance_to(b)
+            while setback<length:
+                var hold=b.move_toward(a,setback)
+                if pavements.plots.any(func(plot):return plot.has_point(hold)) and not near_threshold(hold):
+                    if hold.distance_squared_to(a)>.01: path.append(hold)
+                    return path
+                setback+=.5
+            setback-=length
+        break # Already on the approach to this frontage.
+    return PackedVector2Array()
 
 func route(start,goal):
     return pavements.route(start,goal)

@@ -4,6 +4,27 @@ const Space=preload("res://records/pedestrian_space.gd")
 const Steering=preload("res://records/pedestrian_steering.gd")
 const Streets=preload("res://records/resident_streets.gd")
 const MIDDLE=Vector2(-50,-9)
+const FOUNTAIN_APPROACH=Rect2(-77,-25,34,27.7)
+
+var resting_feet={}
+var longest_hold=0
+var held_resident=""
+
+# Sample every visible civilian, including those with an empty route. A count
+# of successful footfalls cannot detect someone who never took a step.
+func sample_square(people,second):
+    for w in people.walkers:
+        var id=w.person.id
+        var at_stop=w.get("arrived",false) and w.has("life_goal") and w.at.distance_squared_to(w.life_goal)<.36
+        if w.has("speaks_to") or people.lives.households.has(id) or at_stop or not FOUNTAIN_APPROACH.has_point(w.at):
+            resting_feet.erase(id)
+            continue
+        var prior=resting_feet.get(id)
+        if prior==null or w.at.distance_squared_to(prior[0])>.28*.28:
+            resting_feet[id]=[w.at,second]
+        elif second-prior[1]>longest_hold:
+            longest_hold=second-prior[1]
+            held_resident=w.person.name
 
 class LaneTest:
     var pavement=Space.new()
@@ -67,4 +88,12 @@ func run(t):
     var cook=Streets.stops("work","Fountain Court",{"job":"cook"})
     var server=Streets.stops("work","Fountain Court",{"job":"server"})
     t.expect("Rocket Market terrace" in cook and "Café pavement tables" in server and cook!=server,"The kitchen and dining room have different errands on the same shift")
+    var places=t.g.people.lives.places
+    var fountain=t.g.L.FOUNTAIN
+    var viewpoints=places.slots["Fountain Court"]
+    t.expect(viewpoints.size()>=3 and Array(viewpoints).all(func(p):return absf(p.distance_to(fountain)-4.12)<.05),
+        "Fountain visitors can stop beside the basin outside the main approach")
+    var approach=places.approach_path(MIDDLE,"Rocket Market terrace",17)
+    t.expect(not approach.is_empty() and approach[-1].distance_to(MIDDLE)>15. and places.pavements.clear(approach[-1]),
+        "A full market has a real approach on its own pavement")
     print("HARBOUR WALKING · head-on turn ",snappedf(head[1],.01)," m · passing gap ",snappedf(head[0],.01)," m · crossing gap ",snappedf(crossing[0],.01)," m")

@@ -206,7 +206,8 @@ func advance(dt,clock,people,cam,held_passage = ""):
     if people:
         for id in people.nodes:
             if people.on_ground(id) and people.nodes[id].visible: feet.append(people.point(people.nodes[id]))
-        for w in people.walkers: feet.append(w.at)
+        for w in people.walkers:
+            if not people.lives.households.has(w.person.id): feet.append(w.at)
     space.people.clear()
     for p in feet: space.add_person(p)
     if people:

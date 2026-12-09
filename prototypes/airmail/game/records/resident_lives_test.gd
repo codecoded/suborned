@@ -5,7 +5,8 @@ func run(t):
     var p=g.people
     var life=p.lives
     var original=JSON.parse_string(JSON.stringify(g.snapshot()))
-    preload("res://records/pedestrian_travel_test.gd").new().run(t)
+    var travel=preload("res://records/pedestrian_travel_test.gd").new()
+    travel.run(t)
     var active={}
     for role in p.L.CAST: active[p.DATA.data.cast[role].id]=true
     for w in p.walkers: active[w.person.id]=true
@@ -32,6 +33,7 @@ func run(t):
     var lawful=true
     for step in 1650:
         g.advance(.1)
+        if step%10==0: travel.sample_square(p,floori(step*.1))
         if step%30==0:
             peak_door=maxi(peak_door,p.walkers.filter(func(a):return a.at.distance_to(p.L.ANCHORS.waitress)<1.8).size())
             var in_square=0
@@ -45,6 +47,7 @@ func run(t):
                     ticket_visits[w.person.id]=true
             square_counts.append(in_square)
     square_counts.sort()
+    t.expect(travel.longest_hold<=7,"A person with an errand keeps moving through the fountain square (longest hold %ds, %s)" % [travel.longest_hold,travel.held_resident])
     t.expect(square_counts.max()<=21 and square_counts[square_counts.size()>>1]<=16 and outside_walkers.size()>=32,
         "The café and ticket square share the opening foot traffic with the rest of the district")
     t.expect(not ticket_visits.is_empty() and life.places.slots["Meridian Tickets"].size()==3,

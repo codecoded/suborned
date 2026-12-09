@@ -3,6 +3,7 @@ extends RefCounted
 const SetCrew = preload("res://records/combat/velvet_set.gd")
 const CAR_START = Vector2(-35.5,6.65)
 const BOARD = Vector2(-49.5,3.85)
+const TICKET_CORNER = Vector2(-55.9,-2.3)
 const PHONE = Vector2(11.5,-29.)
 const CAR_SPEED = 4.5
 const ARRIVE = 14.
@@ -107,7 +108,7 @@ func restore():
         if not body.visible: stop(id)
         if id in ["quay_lookout","bay_lookout"] and g.mission.velvet.phase=="watching":
             var watch=g.L.ANCHORS.car if id=="quay_lookout" else g.L.ANCHORS.driver
-            var dir=watch-SetCrew.POSTS[id]
+            var dir=watch-g.location(id)
             body.rotation.y=atan2(dir.x,dir.y)
         g.fire.targets.markers[id].visible=body.visible and g.fire.alive(id)
     g.world.traffic.index_vehicles()
@@ -174,6 +175,26 @@ func saw_passenger():
     for id in ["quay_lookout","bay_lookout"]:
         if witness(id,p): return true
     return false
+
+func quay_watch_round():
+    const id="quay_lookout"
+    if g.mission.velvet.bought_off or not g.fire.alive(id): return
+    if g.pending==id or g.speaker==id:
+        if g.people.aims.has(id):
+            stop(id)
+            g.people.animate(id,"idle")
+        return
+    if g.people.aims.has(id): return
+    # From the clock corner he can see the pickup. He comes back along the
+    # ticket hall to check the arrivals side. The mission clock survives saves.
+    var time=fposmod(g.mission.clock,24.)
+    var post=TICKET_CORNER if time>=5. and time<17. else SetCrew.POSTS[id]
+    if not reached(id,post,.65):
+        walk_once(id,post)
+        return
+    var towards=g.L.ANCHORS.car-g.location(id)
+    var actor=g.people.nodes[id]
+    actor.rotation.y=lerp_angle(actor.rotation.y,atan2(towards.x,towards.y),.65)
 
 func check_tip():
     var m=g.mission
@@ -326,7 +347,9 @@ func advance(dt):
     if s.bought_off and g.fire.alive("quay_lookout"):
         g.fire.stow("quay_lookout")
         walk_once("quay_lookout",Vector2(-73.,-5.))
-    if s.phase=="watching": check_tip()
+    if s.phase=="watching":
+        check_tip()
+        if s.phase=="watching": quay_watch_round()
     if s.phase=="posted" and m.phase=="escort" and g.location("councillor").distance_to(g.L.ANCHORS.car)<13.:
         s.challenge(m)
         if street_demo:

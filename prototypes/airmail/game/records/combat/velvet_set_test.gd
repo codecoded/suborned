@@ -17,6 +17,11 @@ func run(t):
     var lookout=g.people.nodes.quay_lookout
     var facing=Vector3(sin(lookout.rotation.y),0.,cos(lookout.rotation.y))
     t.expect(not crew.witness("quay_lookout",lookout.position-facing*1.5),"The lookout cannot recognise someone behind him")
+    for i in 120: g.advance(.1)
+    t.expect(crew.reached("quay_lookout",crew.TICKET_CORNER,1.),"The lookout walks the ticket frontage to check the pickup")
+    for i in 120: g.advance(.1)
+    t.expect(crew.reached("quay_lookout",s.POSTS.quay_lookout,1.) and s.phase=="watching","The lookout returns on foot and remains available to the Scout")
+    g.apply_snapshot(saved)
     g.advance(.2)
     for i in 6: m.advance(m.SHIFT)
     crew.advance(.4)

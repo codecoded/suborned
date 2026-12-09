@@ -363,10 +363,6 @@ func make_crowd():
     for w in walkers:
         if w.has("speaks_to"): continue
         lives.begin(self,w,true)
-        if not w.has("life_goal"):
-            w.at=safe_spawn(w.at,pavement.neighbours(-1,w.at,3.).map(func(body):return body[0]))
-            w.prev=w.at
-            pavement.set_foot(lives.slots[w.person.id],w.at)
     for i in DECK_COUNT: lives.decks.append(lives.claim("platform-","skywalk"))
     district_crowds.build(self,mat,batches,nav)
     for pair in [[Vector2(-92,-12),Vector2(-60,-24),1],[Vector2(-81,-8),Vector2(-21,1),2]]:
@@ -430,7 +426,10 @@ func step_walker(w,i,clock):
     if not w.has("speaks_to") and not w.has("flee_until"):
         w.stall=0. if w.covered>.025 else w.get("stall",0.)+STEP
         if w.stall>4. and not path.is_empty() and not (traffic and not traffic.signal_allows(w.at,w.at.move_toward(path[0],.14))):
-            w.path=lives.places.route(w.at,w.life_goal)
+            var alternate=lives.places.pavements.route(w.at,w.life_goal,Steering.neighbours(self,i,w.at))
+            if not alternate.is_empty():
+                w.path=alternate
+                w.detour_until=update_clock+Steering.DETOUR_TIME
             w.stall=0.
     var direction=w.at-w.prev
     if direction.length_squared()>.00001: w.yaw=atan2(direction.x,direction.y)
