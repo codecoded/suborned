@@ -8,7 +8,7 @@ const Print = preload("res://records/records_print.gd")
 
 static func palette(w):
     var materials = w.finishes.duplicate()
-    var params = {"archive_light": LIGHT}
+    var params = {"archive_light": LIGHT, "joint_metres": Vector2.ZERO}
     materials.records_sand = Stock.material("limestone", ROOM, params)
     materials.records_sand.set_shader_parameter("joint_metres", Vector2(1.64, .62))
     materials.records_sand.set_shader_parameter("stagger", true)
