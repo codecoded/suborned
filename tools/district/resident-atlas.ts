@@ -7,7 +7,7 @@ type MapPlan = {
   nodes: Record<string, Point>;
   roads: { path: string[]; w: number }[];
   areas: { label: Point; name: string }[];
-  plots: { rect: number[] }[];
+  plots: ({ rect: [number, number, number, number] } | { poly: Point[] })[];
   water: Point[][];
 };
 export async function residentAtlas(dir: string, sample?: string) {
@@ -23,7 +23,11 @@ export async function residentAtlas(dir: string, sample?: string) {
   const sheet = {
     roads: plan.roads.map((r) => [r.w, r.path.map((k) => plan.nodes[k])]),
     labels: plan.areas.map((a) => [a.name, a.label]),
-    plots: plan.plots.map((p) => p.rect),
+    plots: plan.plots.map((p) => {
+      if ('poly' in p) return p.poly;
+      const [west, east, south, north] = p.rect;
+      return [[west, south], [east, south], [east, north], [west, north]];
+    }),
     water: plan.water,
   };
   const trace = sample ? (await Bun.file(sample).json()).residents : undefined;

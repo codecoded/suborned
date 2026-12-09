@@ -375,10 +375,10 @@
         ctx.fillStyle = "#bfdbdc";
         ctx.fill();
       }
-      for (const [x, X, y, Y] of data.sheet.plots) {
-        const [a, c] = xy([x, Y]);
-        ctx.fillStyle = "#e2d8c3";
-        ctx.fillRect(a, c, (X - x) * sc, (Y - y) * sc);
+      ctx.fillStyle = "#e2d8c3";
+      for (const polygon of data.sheet.plots) {
+        path(polygon);
+        ctx.fill();
       }
       for (const [wide, line] of data.sheet.roads) {
         path(line);
@@ -389,7 +389,17 @@
       ctx.fillStyle = "#687579";
       ctx.textAlign = "center";
       ctx.font = "12px system-ui";
-      for (const [n, p] of data.sheet.labels) ctx.fillText(n, ...xy(p));
+      const labels = data.sheet.labels.map(([name, p]) => [name, ...xy(p)]);
+      const fromCentre = ([, x, y]) => Math.hypot(x - w / 2, y - h / 2);
+      const occupied = pts.map((p) => [...xy(p), 10]);
+      for (const [name, x, y] of labels.sort((a, b) => fromCentre(a) - fromCentre(b))) {
+        const half = ctx.measureText(name).width / 2;
+        if (x - half < 5 || x + half > w - 5 || y < 14 || y > h - 4) continue;
+        if (occupied.some(([a, b, padding]) => Math.abs(y - b) < 15 && Math.abs(x - a) < half + padding + 4))
+          continue;
+        ctx.fillText(name, x, y);
+        occupied.push([x, y, half]);
+      }
       const pins = route.map((s) => data.addresses[s[3]]);
       ctx.setLineDash([5, 5]);
       ctx.lineWidth = 2;
