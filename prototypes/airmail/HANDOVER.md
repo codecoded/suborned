@@ -104,6 +104,8 @@ Watch a lookout to read the signal. The Fixer can buy the lookout’s silence fo
 
 Select an operative with 1–4 or the whole cell with 0. Tap a rival for street orders. X draws weapons, ceases an active order, or holsters. With weapons drawn, tap a rival to fire. The crew withdraws after three losses, or two including their captain. Both the captain and the paid-off lookout count toward the crew’s strength. [Play the quay encounter in a separate save](https://harbour-gardens.suborned-controls.pages.dev/?encounter=velvet) · [Character sources and build steps](author/operatives/README.md)
 
+In the firefight, the first report sends nearby pedestrians running. Watch the cars and ticket counter. The Velvet Set duck behind them, rise to fire and move between positions. Rounds that catch a car or counter strike its surface. The crowd returns after the shooting dies down. The street replay starts at the pickup with the whole cell selected and draws their weapons when the crew arrives. Click a rival to order fire or click open pavement to move. Each replay starts fresh. [Play the Fountain Quay firefight](https://harbour-gardens.suborned-controls.pages.dev/?encounter=street)
+
 The Records control cabinet stands on the east pavement at the southern Orbit Walk crossing. Click the cabinet to bring an operative to its meter. The Tech can hold the Records camera picture, switch the entrance lights and issue the dispatch patrol order. The two pilot lamps and the public entrance reflect the saved circuit settings. The camera and lighting controls work independently.
 
 The cabinet uses both original Unity Service Cabinet C meshes and the cabinet atlas from `tools/decokit/art/cabinet`. Rebuild its two opaque mesh tiers and material sheets with the following commands.
@@ -271,3 +273,24 @@ To reshoot the running service, use `harbour_skytrain_film.gd` with `--fixed-fps
 Pass `--check` after the packer’s two paths to compare the native surface arrays, transforms, lift car and trim pixels with the checked-in assets.
 
 The native mission test measures the Records crown, checks the district addresses and lift landings, resumes the squad mid-stair and mid-train, and rides from Civic Records through the three outer districts and back. The camera study’s tests cover the source layout. Run them with `cd prototypes/camera-court && bun test massing/*.test.js`.
+
+### Residents of Harbour
+
+Shift-click a nearby pedestrian to see their name, job and visible activity. At the café, the two people who matter to the Handover still have to be physically present for anyone to overhear them. A disturbance can interrupt a visit. Afterward the two residents can meet again.
+
+The resident atlas lets you search by name, follow a connection and scrub through a day on the original district survey. Select **Read my browser save** on the same device to see visits from your own Handover campaign. **Open a save file** also works with the native player. [Harbour resident atlas](https://harbour-gardens.suborned-controls.pages.dev/lives/)
+
+The Godot edition bakes the published Harbour people graph at build time. Each resident has a home, an occupation or a household role, and an individual day. The civic street walkers reserve separate standing places and follow walkable routes to their destinations. Shared breaks use existing social ties. Gallery and outlying district residents use local public routes with their own stops. The remaining population advances by timetable off camera. The campaign keeps the most recent 32 observations for each resident, including arrivals, physical meetings and interruptions.
+
+With the local SurrealDB service running, use the following commands from the repository. The campaign database keeps imported observations after they age out of the local save. The watcher imports new events when the player saves. Repeating an import is safe.
+
+```sh
+bun run district:lives --check
+bun run district:lives day "Milena Rask"
+bun run district:lives watch "$HOME/Library/Application Support/Suborned Civic Records/civic-handover-v1.json"
+bun run district:lives track path/to/civic-handover-v1.json
+bun run district:lives trace RUN_ID PERSON_ID
+bun run district:lives map out/resident-atlas
+```
+
+Use `bun run district:bake` to prepare the district graph on a fresh SurrealDB instance, followed by `bun run district:lives bake`. The player reads the baked edition and its own local save, so the Air and the public web build run offline after loading.

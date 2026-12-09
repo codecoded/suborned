@@ -16,6 +16,9 @@ var sedan = Node3D.new()
 var remaining = 0.
 var issued = {}
 var guard_on_duty = false
+var street_demo = "--quay-firefight" in OS.get_cmdline_user_args()
+var demo_answered = false
+var movement = preload("res://records/combat/velvet_movement.gd").new()
 
 func setup(city):
     g=city
@@ -40,6 +43,7 @@ func setup(city):
     driver.visibility_range_end=33.
     driver.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
     sedan.add_child(driver)
+    movement.setup(g)
     restore()
 
 func present(id):
@@ -69,6 +73,12 @@ func quay_start():
     g.yaw=deg_to_rad(-24.)
     g.pitch=deg_to_rad(20.)
     g.dist=17.5
+    if street_demo:
+        g.focus=Vector2(-53.6,.7)
+        g.yaw=deg_to_rad(35.)
+        g.pitch=deg_to_rad(24.)
+        g.dist=16.8
+        demo_answered=false
     g.orbit.survey_bias=0.
     m.remember("Popovic has the original. Your driver filed a carbon for the fare. Meet the pickup at Fountain Quay.")
 
@@ -82,6 +92,7 @@ func place_car():
     sedan.visible=s.phase!="gone"
     var traffic=g.world.traffic
     traffic.quay_saloon_at=at if sedan.visible else Vector2.INF
+    movement.cover.move_saloon(at,sedan.visible,s.deployed and s.phase in ["posted","fight"])
 
 func restore():
     remaining=0.
@@ -89,6 +100,7 @@ func restore():
     var s=g.mission.velvet
     guard_on_duty=s.called_guard and not s.guard_threatened and not g.mission.targets.has("guard") and not reached("guard",g.L.ANCHORS.guard)
     place_car()
+    movement.reset()
     for id in SetCrew.POSTS:
         var body=g.people.nodes[id]
         body.visible=present(id)
@@ -171,7 +183,6 @@ func check_tip():
     elif saw_passenger(): cause="sighting"
     if cause!="":
         m.velvet.call_car(m,cause)
-        g.sound.cue("rival_car_engine",sedan.position)
 
 func relay_order():
     var m=g.mission
@@ -243,30 +254,23 @@ func fight_orders():
         s.finish(g.mission,"broken")
         return
     check_guard()
-    for id in SetCrew.POSTS:
-        if not hostile(id) or not g.fire.alive(id): continue
-        var order=g.fire.fighters[id].order
-        if order!="" and g.fire.alive(order) and g.fire.can_reach(id,order): continue
-        if order!="": g.fire.cut_order(id)
-        var nearest=""
-        var best=INF
-        var candidates=["0","1","2","3"]
-        if guard_on_duty: candidates.append("guard")
-        for who in candidates:
-            if not g.fire.alive(who) or not g.fire.can_reach(id,who): continue
-            var d=g.location(id).distance_squared_to(g.location(who))
-            if d<best:
-                best=d
-                nearest=who
-        if nearest!="":
-            stop(id)
-            g.fire.draw(id,false)
-            g.fire.target_order(id,nearest)
-        elif s.deployed: walk_once(id,QUAY_POSITIONS[id])
+    movement.advance()
+
+func challenged_order(id,target):
+    var s=g.mission.velvet
+    if not s.challenged or s.phase!="posted" or target not in SetCrew.POSTS: return
+    if g.location(id).distance_to(g.location(target))<=READ_DISTANCE and g.fire.targets.sees_person(g.people.nodes[target].position+Vector3.UP*1.55,g.people.nodes[id].position):
+        s.fight(g.mission)
+        remaining=0.
 
 func shot(shooter,target):
     var s=g.mission.velvet
     if not s.active(): return
+    if street_demo and shooter in SetCrew.POSTS and not demo_answered:
+        demo_answered=true
+        var enforcer=g.fire.fighters["3"]
+        if g.all_selected and enforcer.armed and enforcer.order=="" and not g.people.aims.has("3") and g.fire.alive("3") and g.fire.can_reach("3",shooter):
+            g.fire.target_order("3",shooter)
     if shooter.is_valid_int() and target=="guard":
         s.guard_threatened=true
         if guard_on_duty:
@@ -282,11 +286,10 @@ func shot(shooter,target):
         s.fight(g.mission)
     if shooter=="guard" or shooter.is_valid_int():
         for id in SetCrew.POSTS:
-            if hostile(id) and g.fire.alive(id) and g.fire.fighters[id].order=="" and g.fire.can_reach(id,shooter):
-                if s.phase!="fight": s.fight(g.mission)
-                stop(id)
-                g.fire.draw(id,false)
-                g.fire.target_order(id,shooter)
+            if hostile(id) and g.fire.alive(id) and g.fire.can_reach(id,shooter):
+                s.fight(g.mission)
+                movement.opening(shooter)
+                break
 
 func advance(dt):
     var m=g.mission
@@ -299,8 +302,17 @@ func advance(dt):
     remaining-=dt
     if remaining>0.: return
     remaining=DECIDE_EVERY
+    if s.deployed and sedan.visible and s.phase in ["posted","fight"]: g.people.lives.rival_visit("wheelman","Fountain Quay pickup")
+    for id in SetCrew.POSTS:
+        if not present(id) or not g.fire.alive(id): continue
+        var at=g.location(id)
+        var site="Dispatch door" if at.distance_to(SetCrew.POSTS.bay_lookout)<4. else "Fountain Court"
+        if site=="Fountain Court" and at.distance_squared_to(BOARD)>18.*18.: continue
+        g.people.lives.rival_visit(id,site,"interrupted" if s.phase=="fight" else "arrived")
     if not s.active():
-        if s.ending!="": retreat()
+        if s.ending!="":
+            movement.states.clear()
+            retreat()
         return
     if m.phase=="safe":
         if s.phase=="watching":
@@ -317,4 +329,8 @@ func advance(dt):
     if s.phase=="watching": check_tip()
     if s.phase=="posted" and m.phase=="escort" and g.location("councillor").distance_to(g.L.ANCHORS.car)<13.:
         s.challenge(m)
+        if street_demo:
+            s.fight(m)
+            for id in g.fire.selected(): g.fire.draw(id,true)
+            m.remember("The Velvet Set have drawn. The Enforcer will answer. Click a rival to direct the cell, or press X to cease fire.")
     if s.phase=="fight": fight_orders()

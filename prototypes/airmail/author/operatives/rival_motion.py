@@ -13,6 +13,9 @@ def bake(rig, source, clip, aliases, source_bones):
     # The remainder of the Unity pistol take surveys the street and lowers the arms.
     # Loop its steady opening while the lookout has a target.
     if clip=="aim": high=min(high,low+18)
+    if clip=="cover_pin":
+        # The lowered part of Unity's duck take is already seated over the feet.
+        low,high=low+24,low+36
     action=bpy.data.actions.new("rival_"+clip)
     rig.animation_data.action=action
     for frame in sorted(set(range(low,high+1,2))|{high}):
@@ -33,6 +36,11 @@ def bake(rig, source, clip, aliases, source_bones):
             bone.keyframe_insert("rotation_quaternion",frame=frame-low+1)
             inherited[bone.name]=delta
         offset=source.matrix_world.to_3x3() @ (src_hips.head-src_hips.bone.head_local)
+        if clip in ("run","run_armed"):
+            # Navigation owns ground travel. Keep the captured bounce and weight transfer.
+            if frame == low: origin = offset.copy()
+            offset.x -= origin.x
+            offset.y -= origin.y
         hips.location=hips.bone.matrix_local.to_3x3().inverted() @ (rig.matrix_world.to_3x3().inverted() @ (offset*height_scale))
         hips.keyframe_insert("location",frame=frame-low+1)
     track=rig.animation_data.nla_tracks.new()

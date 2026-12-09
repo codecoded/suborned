@@ -104,9 +104,10 @@ def citizen(id, extra=False):
         ):
             aliases[side + target] = side + source
     clips = ["idle", "walk", "talk"] if extra else (["idle", "walk", "push"] if id == "workers_d5" else ["idle", "walk"])
-    if id in ("rival","rival_d"): clips += ["aim", "fire", "down"]
+    if extra: clips += ["run", "cower"]
+    if id in ("rival","rival_d"): clips += ["aim", "fire", "down", "run", "run_armed", "cover_pin"]
     for clip in clips:
-        source_clip = {"push":"walk", "aim":"aim_pistol", "fire":"shoot", "down":"knockout"}.get(clip,clip)
+        source_clip = {"push":"walk", "aim":"aim_pistol", "fire":"shoot", "down":"knockout", "cover_pin":"cower"}.get(clip,clip)
         if extra and clip == "walk":
             if id == "el1":
                 source_clip = "walk_old"
@@ -129,7 +130,7 @@ def citizen(id, extra=False):
         lo, hi = map(int, act.frame_range)
         step = 3
         mapped = {b.name.split(":")[-1]: b for b in src.pose.bones}
-        if id in ("rival","rival_d") and clip in ("aim","fire","down"):
+        if clip in ("run","cower","run_armed","cover_pin") or (id in ("rival","rival_d") and clip in ("aim","fire","down")):
             sys.path.insert(0,str(Path(__file__).resolve().parent / "operatives"))
             from rival_motion import bake
             bake(rig,src,clip,aliases,mapped)

@@ -30,7 +30,8 @@ func subject(g,id,origin:Vector3=Vector3.INF):
             for point:Vector3 in lenses:
                 if origin.distance_squared_to(point)<origin.distance_squared_to(nearest): nearest=point
         return nearest
-    return g.people.nodes[id].global_position+Vector3.UP*1.12
+    var y = .70 if g.fire.crew.movement.posture(id)=="down" else 1.12
+    return g.people.nodes[id].global_position+Vector3.UP*y
 
 func clear_line(a:Vector3,b:Vector3):
     # Test the same building and deck volumes as the squad visibility system.
@@ -76,7 +77,7 @@ func miss_contact(g, start: Vector3, aim: Vector3, reach: float) -> Dictionary:
         if point!=null and start.distance_squared_to(point)>.003:
             end = point
             normal = face_normal(box,end)
-    if ray.y >= -.0001: return {"point":end,"normal":normal}
+    if ray.y >= -.0001: return street_contact(g,start,end,normal)
     var survey = g.world.streets.machines.contacts
     var from_cell := Vector2i((Vector2(start.x,start.z)/4.).floor())
     var to_cell := Vector2i((Vector2(end.x,end.z)/4.).floor())
@@ -103,6 +104,11 @@ func miss_contact(g, start: Vector3, aim: Vector3, reach: float) -> Dictionary:
         if (level==0 and not g.nav.levels.walk.region_at(p).is_empty()) or (level>0 and g.nav.levels.contains(p,level)):
             end = at
             normal = Vector3.UP
+    return street_contact(g,start,end,normal)
+
+func street_contact(g,start,end,normal):
+    var prop=g.fire.crew.movement.cover.contact(start,end)
+    if prop!=null: return prop
     return {"point":end,"normal":normal}
 
 func face_normal(box: AABB, point: Vector3) -> Vector3:

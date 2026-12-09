@@ -27,6 +27,8 @@ var tram_wait = 3.8
 var tram_speed = 0.
 var quay_saloon_at = Vector2.INF
 var drive_quay_car = Callable()
+var report_at = Vector2.ZERO
+var report_left = 0.
 var stopped = 0
 var departures = 0
 
@@ -199,6 +201,7 @@ func crosses_track(c):
     return c.axis.y>.5 and absf(c.at.y-tram.position.z)<c.half
 
 func advance(dt,clock,people,cam,held_passage = ""):
+    report_left=maxf(report_left-dt,0.)
     var feet = []
     if people:
         for id in people.nodes:
@@ -242,6 +245,8 @@ func advance(dt,clock,people,cam,held_passage = ""):
                 space=minf(space,maxf(0.,nose))
         var at = curve.sample_baked(car.d)
         var dir = (curve.sample_baked(fposmod(car.d+.5,length))-at).normalized()
+        if report_left>0.:
+            space=minf(space,approach_clearance(report_at-at,dir,12.,car.half+6.))
         for j in junctions.size():
             var junction=junctions[j]
             var tram_crossing=absf(tram.position.x-junction.x)<10. and absf(dir.y)>.6

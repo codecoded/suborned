@@ -27,6 +27,8 @@ var animations = {}
 var clips = {}
 var nav
 var walkers = []
+var lives = preload("res://records/resident_lives.gd").new()
+var crowd_alarm = preload("res://records/crowd_alarm.gd").new()
 var pavement = preload("res://records/pedestrian_space.gd").new()
 var speakers = preload("res://records/handover_speakers.gd").new()
 var batches = []
@@ -63,6 +65,8 @@ func records_circuit():
         kerbs.records[1],kerbs.records[0],Vector2(-49,1.5),Vector2(-61.9,1.35),Vector2(-71,-1.8)]
 
 func setup(layout):
+    lives.setup(layout,DATA.data)
+    crowd_alarm.setup(layout)
     nav = layout
     for route in [records_circuit(),QUAY]:
         var lanes=[]
@@ -240,7 +244,7 @@ func move_actors(dt,game):
             continue
         var actor = nodes[id]
         var at = point(actor)
-        var kind=motion.gait(self,id,at,path[0]) if id.is_valid_int() else "walk"
+        var kind=motion.gait(self,id,at,path[0]) if id.is_valid_int() else ("run" if game.fire.crew.movement.moving(id) else "walk")
         var remaining=motion.travel(id,kind,at,path,dt)
         var start=at
         var ground=on_ground(id)
@@ -327,18 +331,17 @@ func make_crowd():
         mm.use_custom_data = true
         mm.mesh = scene.find_child(OUTFITS[i],true,false).mesh
         mm.instance_count = (GROUND_COUNT+DECK_COUNT)/OUTFITS.size() as int
-        mm.custom_aabb = AABB(Vector3(-98,-1,-50),Vector3(119,30,65))
+        mm.custom_aabb = AABB(Vector3(-100,-1,-54),Vector3(160,32,104))
         var node = MultiMeshInstance3D.new()
         node.multimesh = mm
         node.material_override = mat
         add_child(node)
         batches.append(mm)
     scene.free()
-    district_crowds.build(self,mat,batches,nav)
     update_cast_feet()
     speakers.prepare(self)
     for i in GROUND_COUNT:
-        var person=speakers.resident_for(i,DATA.data.shift)
+        var person=lives.street_person(i,speakers.residents)
         var role = speakers.SLOTS.find_key(i)
         var circuit = PackedVector2Array(speakers.POSTS[role]) if role != null else circuits[0 if i<48 else 1][i%3]
         var index=i%circuit.size()
@@ -351,7 +354,7 @@ func make_crowd():
                     start=p
                     break
         pavement.set_foot(i,start)
-        var path = PackedVector2Array() if role != null else nav.route(start,circuit[dest])
+        var path = PackedVector2Array()
         var destination = point(nodes[role]) if role != null else circuit[dest]
         var direction=start.direction_to(destination)
         var yaw=atan2(direction.x,direction.y)
@@ -361,6 +364,11 @@ func make_crowd():
         if role != null:
             walkers[i].speaks_to = role
             nodes[role].rotation.y = yaw + PI
+    lives.bind(walkers)
+    for w in walkers:
+        if not w.has("speaks_to"): lives.begin(self,w)
+    for i in DECK_COUNT: lives.decks.append(lives.claim("platform-","skywalk"))
+    district_crowds.build(self,mat,batches,nav)
     for pair in [[Vector2(-92,-12),Vector2(-60,-24),1],[Vector2(-81,-8),Vector2(-21,1),2]]:
         var line=Curve2D.new()
         var a=nav.levels.walk.nearest(pair[0],pair[2])
@@ -372,40 +380,29 @@ func make_crowd():
     deck_headings.fill(0.)
     update_crowd(0.,0.)
 
-# Bystanders take the existing pavement route with the greatest separation
-# from the report. Traffic signals and the robot avoidance still apply.
 func scatter(at,radius,seconds):
-    for w in walkers:
-        if w.at.distance_squared_to(at)>radius*radius: continue
-        var farthest=w.stop
-        for i in w.circuit.size():
-            if w.circuit[i].distance_squared_to(at)>w.circuit[farthest].distance_squared_to(at): farthest=i
-        # Turn at the next corner, keeping pathfinding spread over ordinary crowd updates.
-        w.stop=farthest
-        w.wait=0.
-        w["flee_until"]=update_clock+seconds+2.
-        w["flee_route"]=true
+    crowd_alarm.hear(self,at,radius,seconds)
 
 func step_walker(w,i,clock):
-    if w.has("speaks_to"): speakers.return_to_work(self,w)
-    if w.get("flee_route",false) and i%5==floori(update_clock/STEP)%5:
-        w.path=nav.route(w.at,w.circuit[w.stop])
-        w.erase("flee_route")
     w.prev=w.at
     w.covered=0.
-    var aside=pavement.step_aside(self,i,w.at,update_clock,w.pace*STEP)
+    if lives.home_step(self,w,i): return
+    var sheltering=crowd_alarm.prepare(self,w,i)
+    var aside=speakers.duty_aside(self,w,pavement.step_aside(self,i,w.at,update_clock,w.pace*STEP))
     if aside!=w.at:
         w.covered=w.at.distance_to(aside)
         w.yaw=atan2(aside.x-w.at.x,aside.y-w.at.y)
-        w.stride+=w.covered/1.35
+        w.stride+=w.covered/(crowd_alarm.RUN_STRIDE if w.has("flee_until") else 1.35)
         w.at=aside
         pavement.set_foot(i,aside)
         w["resume"]=true
         return
+    if sheltering: return
+    if not w.has("speaks_to") and not w.has("flee_until"): lives.check_shift(self,w)
     if w.get("resume",false):
-        w.path=nav.route(w.at,w.circuit[w.stop])
+        w.path=nav.route(w.at,w.get("escape_to",w.get("life_goal",w.circuit[w.stop])))
         w.erase("resume")
-    if w.wait>0.:
+    if w.wait>0. and (not w.has("speaks_to") or speakers.at_speaking_post(self,w)):
         w.wait-=STEP
         if w.has("speaks_to") and not w.has("flee_until"):
             var towards = point(nodes[w.speaks_to])-w.at
@@ -416,16 +413,9 @@ func step_walker(w,i,clock):
         if w.has("speaks_to"):
             speakers.at_work(self,w,clock)
             return
-        var minute=fposmod(17*60+24+clock*.35,1440.)
-        var task="home"
-        for stop in w.person.stops:
-            if stop["from"]<=minute: task=stop.doing
-        var advance=-1 if task in ["home","meal"] else 1
-        w.stop=posmod(w.stop+advance,w.circuit.size())
-        w.path=nav.route(w.at,w.circuit[w.stop])
-        w.wait=fmod(i*.297+float(w.stop),3.4)
+        lives.tick(self,w)
         return
-    var remaining=w.pace*STEP*(1.85 if w.get("flee_until",0.)>update_clock else 1.)
+    var remaining=crowd_alarm.pace(w,i)*STEP
     while remaining>.0001 and not path.is_empty():
         var aim=path[0]
         var proposed=w.at.move_toward(aim,remaining)
@@ -455,11 +445,16 @@ func step_walker(w,i,clock):
         if w.at.distance_squared_to(aim)>.00001: break
         path.remove_at(0)
     w.path=path
+    if not w.has("speaks_to") and not w.has("flee_until"):
+        w.stall=0. if w.covered>.025 else w.get("stall",0.)+STEP
+        if w.stall>4. and not path.is_empty() and not (traffic and not traffic.signal_allows(w.at,w.at.move_toward(path[0],.14))):
+            lives.begin(self,w)
     var direction=w.at-w.prev
     if direction.length_squared()>.00001: w.yaw=atan2(direction.x,direction.y)
-    w.stride+=w.covered/1.35
+    w.stride+=w.covered/(crowd_alarm.RUN_STRIDE if w.has("flee_until") else 1.35)
 
 func advance_walkers(dt,clock):
+    lives.time(self,clock)
     var elapsed=minf(dt,.25)
     accumulator+=elapsed
     update_clock+=elapsed
@@ -479,22 +474,10 @@ func update_crowd(dt,clock):
         w.blend=move_toward(w.blend,1. if w.covered>.003 else 0.,elapsed*4.6)
         var mm=batches[i%OUTFITS.size()]
         var slot=floori(float(i)/OUTFITS.size())
+        if lives.households.has(w.person.id):
+            mm.set_instance_transform(slot,Transform3D(Basis().scaled(Vector3.ZERO),Vector3.ZERO))
+            continue
         mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,w.facing),place(p)))
-        var gait=fposmod(w.stride-(1.-alpha)*w.covered/1.35,1.)*16.
         var idle=17.+12.*fposmod(update_clock/8.8+i*.618,1.)
-        mm.set_instance_custom_data(slot,Color(gait/64.,idle/64.,w.blend,1.))
-    for i in DECK_COUNT:
-        var level=1 if i%8<5 else 2
-        var curve=deck_routes[level-1]
-        var span=maxf(curve.get_baked_length(),.001)
-        var metres=update_clock*(.97+i*.027)+i*11.76
-        var t=fposmod(metres,span*2.)
-        var distance=pingpong(t,span)
-        var p=curve.sample_baked(distance)
-        var v=curve.sample_baked(minf(span,distance+.2))-curve.sample_baked(maxf(0.,distance-.2))
-        var heading=atan2(v.x,v.y)+(PI if t>span else 0.)
-        deck_headings[i]=lerp_angle(deck_headings[i],heading,turn) if dt>0 else heading
-        var mm=batches[i%OUTFITS.size()]
-        var slot=floori(float(GROUND_COUNT+i)/OUTFITS.size())
-        mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,deck_headings[i]),place(p,level)))
-        mm.set_instance_custom_data(slot,Color(fposmod(metres/1.35,1.)*.25,0.,1.,1.))
+        mm.set_instance_custom_data(slot,crowd_alarm.sample(w,alpha,elapsed,idle))
+    lives.paint_gallery(self,dt,clock,turn)

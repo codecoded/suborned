@@ -4,6 +4,7 @@ extends RefCounted
 # movement, meeting and pickup functions as a player. The three runs have fresh state.
 var errors = []
 var g
+var opening_residents={}
 func expect(ok, description):
     if not ok: errors.append(description)
 
@@ -37,6 +38,8 @@ func reset():
     g.active = 1
     g.all_selected = false
     g.fire.restore({})
+    g.people.pavement.requests.clear()
+    g.people.lives.restore(g.people,opening_residents,g.mission.clock)
     for key in g.people.nodes:
         var at = g.L.START[int(key)] if key.is_valid_int() else g.L.ANCHORS.get(key,g.fire.targets.POSTS.get(key))
         g.people.nodes[key].position = g.people.place(at)
@@ -234,6 +237,9 @@ func wardrobe():
 
 func run(city):
     g = city
+    opening_residents=g.people.lives.save(g.people)
+    preload("res://records/resident_lives_test.gd").new().run(self)
+    reset()
     preload("res://records/handover_relationships_test.gd").new().run(self)
     preload("res://records/handover_openings_test.gd").new().run(self)
     reset()

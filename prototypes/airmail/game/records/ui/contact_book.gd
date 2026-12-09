@@ -387,6 +387,6 @@ func log_page():
     for event in m.history: copy_line(body, event)
     if m.history.is_empty(): copy_line(body, "Your first exchange will be recorded here.", true)
     S.type_line(body, "Field controls", 19, S.TEXT, S.HEAVY)
-    copy_line(body, "Click to move, talk or enter. Hold a target for more orders. Select the Scout and press R to find nearby voices. Select a ring to observe or listen. Space shows nearby contacts. 1–4 selects an agent or a reply. 0 selects the cell. WASD pans, Q/E rotates and F follows. Scroll or pinch to zoom.", true)
+    copy_line(body, "Click to move, talk or enter. Shift-click a nearby pedestrian to see what they’re doing. Hold a target for more orders. Select the Scout and press R to find nearby voices. Select a ring to observe or listen. Space shows nearby contacts. 1–4 selects an agent or a reply. 0 selects the cell. WASD pans, Q/E rotates and F follows. Scroll or pinch to zoom.", true)
     copy_line(body, "X draws, holsters or ceases fire. Hold the secondary button on a target to give a fire order.", true)
     S.button(body, "Confirm fresh shift" if ui.reset_pending else "Start a fresh shift", ui.reset, true)

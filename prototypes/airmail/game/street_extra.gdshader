@@ -10,7 +10,7 @@ void vertex() {
     // One texture column belongs to one real vertex. Consecutive rows are
     // samples of its rigged motion; the lower half holds the posed normals.
     float texel = 1.0 / float(textureSize(poses, 0).y);
-    float base = round(UV2.y * 64.0) * 47.0 + 0.5;
+    float base = round(UV2.y * 64.0) * 62.0 + 0.5;
     vec2 coord = vec2(UV2.x, (base + INSTANCE_CUSTOM.g * 64.0) * texel);
     vec3 pos = textureLod(poses,coord,0.).rgb;
     vec3 n = textureLod(poses,coord+vec2(0.,.5),0.).rgb;

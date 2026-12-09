@@ -21,6 +21,7 @@ const CLIPS = {
     "notice_3": preload("res://records/audio/clips/notice_3.ogg"),
     "patrol_loop": preload("res://records/audio/clips/patrol_loop.ogg"),
     "rival_car_engine": preload("res://records/audio/clips/rival_car_engine.ogg"),
+    "rivals_coming": preload("res://records/audio/clips/rivals_coming.ogg"),
     "room_tone": preload("res://records/audio/clips/room_tone.ogg"),
     "street_bed_even": preload("res://records/audio/clips/street_bed_even.ogg"),
 }

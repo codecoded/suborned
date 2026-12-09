@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><meta
+    name="theme-color"
+    content="#172b37"
+  />
+  <title>Harbour resident atlas · The Suborned</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #eee9df;
+      color: #172b37;
+      font:
+        16px/1.4 "Avenir Next",
+        system-ui,
+        sans-serif;
+    }
+    header {
+      background: #172b37;
+      color: #faf1da;
+      padding: 16px clamp(16px, 4vw, 58px);
+      display: flex;
+      align-items: baseline;
+      gap: 18px;
+      border-bottom: 4px solid #b08c4d;
+    }
+    header strong {
+      font:
+        bold 23px Georgia,
+        serif;
+    }
+    header span {
+      color: #dfc99f;
+    }
+    main {
+      margin: 24px auto;
+      max-width: 1160px;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: minmax(280px, 1fr) minmax(340px, 1.6fr);
+      gap: 24px;
+    }
+    h1,
+    h2 {
+      font-family: Georgia, serif;
+    }
+    h1 {
+      font-size: clamp(26px, 4vw, 42px);
+      line-height: 1.03;
+      margin: 20px 0 4px;
+    }
+    h2 {
+      font-size: 19px;
+      margin: 15px 0 6px;
+    }
+    p {
+      margin: 4px 0 14px;
+    }
+    form {
+      display: flex;
+      gap: 6px;
+    }
+    input[type="search"] {
+      min-width: 0;
+      flex: 1;
+      padding: 8px;
+      background: #fffcf4;
+    }
+    button,
+    input {
+      font: inherit;
+      border: 1px solid #8e9896;
+      border-radius: 4px;
+    }
+    button {
+      background: #faf7ef;
+      color: #172b37;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    button:hover,
+    button:focus-visible {
+      background: #e6d4af;
+    }
+    button[aria-current="true"] {
+      border-left: 4px solid #ac482e;
+      background: #fff8e7;
+    }
+    .times {
+      display: grid;
+      gap: 4px;
+    }
+    .times button {
+      text-align: left;
+      display: grid;
+      grid-template-columns: 54px 1fr;
+      column-gap: 7px;
+    }
+    .times small {
+      grid-column: 2;
+      color: #465762;
+    }
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .chart {
+      position: sticky;
+      top: 15px;
+      align-self: start;
+      background: #f8f3e8;
+      border: 1px solid #b3a993;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1.27;
+    }
+    .chart footer {
+      padding: 11px 16px 13px;
+    }
+    .chart label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+    }
+    .chart input {
+      width: 100%;
+      accent-color: #ab4931;
+    }
+    .chart output {
+      font-variant-numeric: tabular-nums;
+    }
+    .remark,
+    .silent {
+      color: #556068;
+      font-size: 14px;
+    }
+    ol {
+      padding-left: 19px;
+    }
+    li {
+      margin: 4px 0;
+    }
+    a {
+      color: #893528;
+    }
+    @media (max-width: 700px) {
+      main {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 14px auto;
+        padding: 0 12px;
+      }
+      .chart {
+        position: static;
+        order: 1;
+      }
+      .person {
+        display: contents;
+      }
+      .identity {
+        order: 0;
+      }
+      .detail {
+        order: 2;
+      }
+      canvas {
+        aspect-ratio: 1.65;
+      }
+      header {
+        padding: 12px;
+      }
+      header strong {
+        font-size: 20px;
+      }
+    }
+  </style>
+  <header><strong>The Suborned</strong><span>Harbour resident atlas</span></header>
+  <main>
+    <section class="person">
+      <div class="identity">
+        <form id="search">
+          <input
+            id="find"
+            type="search"
+            list="names"
+            placeholder="Find a resident"
+            aria-label="Find a resident"
+            autocomplete="off"
+          /><datalist id="names"></datalist><button>Find</button>
+        </form>
+        <h1 id="name"></h1>
+        <p id="job"></p>
+      </div>
+      <div class="detail">
+        <h2>Daily rounds</h2>
+        <div class="times" id="rounds"></div>
+        <h2>Connections</h2>
+        <div id="ties" class="links"></div>
+        <div id="observed"></div>
+        <p>
+          <button type="button" id="mine">Read my browser save</button>
+          <button type="button" id="native">Open a save file</button
+          ><input type="file" accept=".json" id="file" hidden />
+        </p>
+        <p id="result" class="silent" role="status"></p>
+      </div>
+    </section>
+    <section class="chart">
+      <canvas
+        aria-label="Harbour survey showing the resident's scheduled addresses and the current stop"
+      ></canvas>
+      <footer>
+        <label for="clock">Time of day <output id="hour"></output></label
+        ><input id="clock" type="range" min="0" max="1439" value="1044" />
+        <div id="activity" aria-live="polite"></div>
+        <small class="remark"
+          >Lines connect scheduled addresses on the district survey. Street observations are recorded
+          separately.</small
+        >
+      </footer>
+    </section>
+  </main>
+  <script>
+    const data = "__HARBOUR_EDITION__";
+    const $ = (id) => document.getElementById(id),
+      people = new Map(data.people.map((p) => [p[0], p])),
+      canvas = document.querySelector("canvas"),
+      ctx = canvas.getContext("2d");
+    const fmt = (m) => [Math.floor(m / 60) % 24, m % 60].map((v) => String(v).padStart(2, "0")).join(":"),
+      cap = (s) => s[0].toUpperCase() + s.slice(1).replaceAll("-", " ");
+    const action = {
+      work: "At work",
+      home: "At home",
+      commute: "Commuting",
+      meal: "Meal break",
+      "pre-shift": "Before work",
+      errand: "Errand",
+      evening: "Evening visit",
+    };
+    let current,
+      route,
+      now,
+      way = 0,
+      source = "Observed in the playtest";
+    for (const p of data.people) {
+      const item = document.createElement("option");
+      item.value = p[1];
+      item.label = p[2];
+      $("names").append(item);
+    }
+    function btn(text, fn) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = text;
+      b.onclick = fn;
+      return b;
+    }
+    function select(id) {
+      if (!people.has(id)) return;
+      current = people.get(id);
+      history.replaceState(null, "", "#" + encodeURIComponent(id));
+      $("find").value = "";
+      $("name").textContent = current[1];
+      $("job").textContent = cap(current[2]);
+      route = current[3];
+      $("rounds").replaceChildren();
+      $("ties").replaceChildren();
+      $("observed").replaceChildren();
+      route.forEach((s, i) => {
+        const b = btn("", () => {
+          $("clock").value = s[0];
+          time();
+        });
+        for (const text of [fmt(s[0]), action[s[2]] ?? s[2]]) {
+          const n = document.createElement("span");
+          n.textContent = text;
+          b.append(n);
+        }
+        const a = document.createElement("small");
+        a.textContent = data.places[s[3]];
+        b.append(a);
+        $("rounds").append(b);
+      });
+      for (const [a, b, kind, mutual] of data.ties) {
+        if (id !== a && id !== b) continue;
+        const o = people.get(a === id ? b : a);
+        if (!o) continue;
+        const k =
+          !mutual && kind === "regular"
+            ? a === id
+              ? "regular of"
+              : "regular customer"
+            : !mutual && kind === "debtor"
+              ? a === id
+                ? "owes"
+                : "owed by"
+              : kind;
+        $("ties").append(btn(o[1] + " · " + k, () => select(o[0])));
+      }
+      if (!$("ties").childElementCount) $("ties").textContent = "No public connection on file.";
+      const events = data.history[id] ?? [];
+      if (events.length) {
+        const title = document.createElement("h2");
+        title.textContent = source;
+        const list = document.createElement("ol");
+        for (const [serial, minute, what, address, site, other] of events.slice(-8)) {
+          const row = document.createElement("li");
+          row.textContent =
+            fmt(minute) +
+            " · " +
+            ({
+              arrived: "Arrived at ",
+              met: "Met " + (people.get(other)?.[1] ?? "a neighbour") + " at ",
+              resumed: "Resumed a trip to ",
+              interrupted: "Took shelter on the way to ",
+            }[what] ?? "") +
+            site;
+          list.append(row);
+        }
+        $("observed").append(title, list);
+      }
+      time();
+    }
+    function time() {
+      now = Number($("clock").value);
+      let i = route.findIndex((s) => now >= s[0] && now < s[1]),
+        gap = i < 0;
+      if (gap) {
+        i = route.findIndex((s) => s[0] > now);
+        if (i < 0) i = 0;
+      }
+      way = i;
+      const s = route[i];
+      $("hour").textContent = fmt(now);
+      $("activity").textContent = (gap ? "Travelling to" : (action[s[2]] ?? s[2])) + " · " + data.places[s[3]];
+      [...$("rounds").children].forEach((b, j) => b.setAttribute("aria-current", String(i === j)));
+      draw();
+    }
+    function draw() {
+      if (!current) return;
+      const w = canvas.clientWidth || 600,
+        h = canvas.clientHeight || 420,
+        d = Math.min(2, devicePixelRatio || 1);
+      canvas.width = w * d;
+      canvas.height = h * d;
+      ctx.setTransform(d, 0, 0, d, 0, 0);
+      ctx.fillStyle = "#f4ecd9";
+      ctx.fillRect(0, 0, w, h);
+      const pts = Array.from(new Set(route.map((s) => s[3])))
+        .map((k) => data.addresses[k])
+        .filter(Boolean);
+      const ext = (i, fn, def) => (pts.length ? fn(...pts.map((p) => p[i])) : def);
+      const l = ext(0, Math.min, -300),
+        r = ext(0, Math.max, 100),
+        b = ext(1, Math.min, -400),
+        t = ext(1, Math.max, 0),
+        sc = Math.min((w - 60) / Math.max(r - l, 115), (h - 76) / Math.max(t - b, 95), 3.6);
+      const xy = ([x, y]) => [w / 2 + (x - (l + r) / 2) * sc, h / 2 - (y - (b + t) / 2) * sc];
+      function path(pts) {
+        ctx.beginPath();
+        pts.forEach((p, i) => (i ? ctx.lineTo(...xy(p)) : ctx.moveTo(...xy(p))));
+      }
+      for (const poly of data.sheet.water) {
+        path(poly);
+        ctx.fillStyle = "#bfdbdc";
+        ctx.fill();
+      }
+      for (const [x, X, y, Y] of data.sheet.plots) {
+        const [a, c] = xy([x, Y]);
+        ctx.fillStyle = "#e2d8c3";
+        ctx.fillRect(a, c, (X - x) * sc, (Y - y) * sc);
+      }
+      for (const [wide, line] of data.sheet.roads) {
+        path(line);
+        ctx.strokeStyle = "#c9c3b4";
+        ctx.lineWidth = Math.max(1, wide * sc * 0.62);
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#687579";
+      ctx.textAlign = "center";
+      ctx.font = "12px system-ui";
+      for (const [n, p] of data.sheet.labels) ctx.fillText(n, ...xy(p));
+      const pins = route.map((s) => data.addresses[s[3]]);
+      ctx.setLineDash([5, 5]);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#97563e";
+      for (let i = 1; i < pins.length; i++) {
+        if (pins[i - 1] && pins[i]) {
+          path([pins[i - 1], pins[i]]);
+          ctx.stroke();
+        }
+      }
+      ctx.setLineDash([]);
+      for (const p of pts) {
+        ctx.beginPath();
+        ctx.arc(...xy(p), 5, 0, 7);
+        ctx.fillStyle = "#263f49";
+        ctx.fill();
+      }
+      const active = pins[way];
+      if (active) {
+        const [x, y] = xy(active);
+        ctx.beginPath();
+        ctx.arc(x, y, 9, 0, 7);
+        ctx.fillStyle = "#b04b30";
+        ctx.fill();
+        ctx.strokeStyle = "#fff8e7";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#233b47";
+      ctx.font = "bold 12px system-ui";
+      ctx.textAlign = "right";
+      ctx.fillText("N ↑", w - 12, 23);
+    }
+    $("search").onsubmit = (e) => {
+      e.preventDefault();
+      const term = $("find").value.trim().toLowerCase();
+      const p =
+        data.people.find((p) => p[0] === term || p[1].toLowerCase() === term) ??
+        data.people.find((p) => p[1].toLowerCase().includes(term));
+      if (p) select(p[0]);
+    };
+    $("clock").oninput = time;
+    new ResizeObserver(draw).observe(canvas);
+    function useSave(save) {
+      const life = save?.residents;
+      if (!life || life.graph !== data.graph || typeof life.history !== "object")
+        throw Error("This save contains no observations for this edition of Harbour.");
+      const rows = Object.entries(life.history)
+        .filter(([id, events]) => people.has(id) && Array.isArray(events))
+        .map(([id, events]) => [
+          id,
+          events.filter(
+            (e) => Array.isArray(e) && e.length >= 5 && Number.isFinite(e[1]) && typeof e[4] === "string",
+          ),
+        ]);
+      data.history = Object.fromEntries(rows);
+      source = "Observed in your game";
+      const latest = rows
+        .filter(([, events]) => events.length)
+        .sort((a, b) => b[1].at(-1)[0] - a[1].at(-1)[0])[0]?.[0];
+      select(data.history[current[0]]?.length ? current[0] : (latest ?? current[0]));
+      $("result").textContent = "Loaded observations for " + rows.length + " residents from your save.";
+    }
+    $("native").onclick = () => $("file").click();
+    $("file").onchange = async (e) => {
+      try {
+        useSave(JSON.parse(await e.target.files[0].text()));
+      } catch (err) {
+        $("result").textContent = err.message;
+      }
+    };
+    $("mine").onclick = async () => {
+      let db;
+      try {
+        db = await new Promise((ok, fail) => {
+          const req = indexedDB.open("/userfs");
+          req.onupgradeneeded = () => req.transaction.abort();
+          req.onerror = () => fail(Error("Play Handover in this browser first, or open a native save."));
+          req.onsuccess = () => ok(req.result);
+        });
+        const result = await new Promise((ok, fail) => {
+          const req = db.transaction("FILE_DATA", "readonly").objectStore("FILE_DATA").openCursor();
+          req.onerror = () => fail(req.error);
+          req.onsuccess = () => {
+            const cur = req.result;
+            if (!cur) return fail(Error("No Handover campaign save was found in this browser."));
+            if (String(cur.key).endsWith("/civic-handover-v1.json")) return ok(cur.value.contents);
+            cur.continue();
+          };
+        });
+        useSave(JSON.parse(new TextDecoder().decode(result)));
+      } catch (err) {
+        $("result").textContent = err.message;
+      } finally {
+        db?.close();
+      }
+    };
+    const initial = decodeURIComponent(location.hash.slice(1));
+    select(
+      people.has(initial)
+        ? initial
+        : (data.people.find((p) => (data.history[p[0]] ?? []).some((e) => e[2] === "met"))?.[0] ?? "p-cafe-12"),
+    );
+  </script>
+</html>

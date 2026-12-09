@@ -416,7 +416,7 @@ func snapshot():
     var formation={}
     for id in people.formation:
         if people.aims.has(id): formation[id]=[people.formation[id].x,people.formation[id].y]
-    return {"version":1,"layout":15,"formation":formation,"observations":observations.state(),"combat":fire.state(),"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
+    return {"residents":people.lives.save(people),"version":1,"layout":15,"formation":formation,"observations":observations.state(),"combat":fire.state(),"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
         "camera":[yaw,dist,focus.x,focus.y,follow,pitch,orbit.survey_bias,camera_height]}
 
 func apply_snapshot(data):
@@ -473,12 +473,13 @@ func apply_snapshot(data):
     all_selected = data.all
     orbit.restore_view(self,data.camera)
     fire.restore(data.get("combat",{}))
+    people.lives.restore(people,data.get("residents",{}),mission.clock)
     observations.restore(data.get("observations",{}))
     sound.reset_observation()
     return true
 
 func save_game():
-    if running_test or reviewing: return
+    if running_test or reviewing or fire.crew.street_demo: return
     var f = FileAccess.open(save_slot+".tmp",FileAccess.WRITE)
     if f == null: return
     f.store_string(JSON.stringify(snapshot()))
@@ -486,9 +487,12 @@ func save_game():
     DirAccess.rename_absolute(save_slot+".tmp",save_slot)
 
 func restore_game():
+    if fire.crew.street_demo:
+        fire.crew.quay_start()
+        return
     if FileAccess.file_exists(save_slot) and apply_snapshot(JSON.parse_string(FileAccess.get_file_as_string(save_slot))): return
     if "--quay-encounter" in OS.get_cmdline_user_args(): fire.crew.quay_start()
 func new_shift():
     silence()
-    if FileAccess.file_exists(save_slot): DirAccess.remove_absolute(save_slot)
+    if not fire.crew.street_demo and FileAccess.file_exists(save_slot): DirAccess.remove_absolute(save_slot)
     get_tree().reload_current_scene()

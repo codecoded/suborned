@@ -1,7 +1,7 @@
 extends RefCounted
 
 # These two Quay walkers already draw a civic suit and a café uniform. Keep
-# all 48 Records circuit slots on their established routes through its doors.
+# their relationship and work positions independent of ambient resident trips.
 # The first two points are work positions. The third is shelter off the route.
 const SLOTS = {"driver": 48, "waitress": 50}
 const POSTS = {
@@ -10,7 +10,6 @@ const POSTS = {
 }
 const SPEAKING_DISTANCE = 2.15
 var residents = {}
-var claimed = {}
 
 func prepare(people):
     for role in SLOTS:
@@ -18,15 +17,8 @@ func prepare(people):
         for resident in people.DATA.data.shift:
             if resident.id == person_id:
                 residents[SLOTS[role]] = resident
-                claimed[person_id] = true
                 break
         people.pavement.set_foot(SLOTS[role], POSTS[role][0])
-
-func resident_for(slot, shift):
-    if residents.has(slot): return residents[slot]
-    var pick = slot * 2 % shift.size()
-    while claimed.has(shift[pick].id): pick = (pick + 1) % shift.size()
-    return shift[pick]
 
 func face_colleague(people, role, dt):
     var w = people.walkers[SLOTS[role]]
@@ -90,11 +82,19 @@ func at_work(people, w, clock):
     # return retries through the same pavement, vehicle and signal checks.
     if w.at.distance_squared_to(w.circuit[w.stop]) < .04:
         w.stop = 1 - w.stop
-        var minute = fposmod(17 * 60 + 24 + clock * .35, 1440.)
-        var duty = "home"
-        for stop in w.person.stops:
-            if stop["from"] <= minute: duty = stop.doing
+        var duty=people.lives.due(w.person,people.lives.START_MINUTE+floori(clock/12.))[0]
         w.wait = 43. if duty == "work" else 31.
     else:
         w.wait = .6
     w.path = people.nav.route(w.at, w.circuit[w.stop])
+
+func duty_aside(people,w,step):
+    if step==w.at or not w.has("speaks_to") or w.has("flee_until"): return step
+    var partner=people.point(people.nodes[w.speaks_to])
+    if step.distance_squared_to(partner)<SPEAKING_DISTANCE*SPEAKING_DISTANCE and people.nav.levels.walk.fixtures.open_span(step,partner): return step
+    # Do not vacate a conversation post to stand on the wrong side of a counter.
+    return w.at
+
+func at_speaking_post(people,w):
+    var partner=people.point(people.nodes[w.speaks_to])
+    return w.at.distance_squared_to(partner)<=SPEAKING_DISTANCE*SPEAKING_DISTANCE and people.nav.levels.walk.fixtures.open_span(w.at,partner)

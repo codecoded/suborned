@@ -124,6 +124,7 @@ static func tight_step(bot,dt,people,close):
         bot.speed=0.
         bot.blocked+=dt
         if bot.blocked>1.2:
+            people.pavement.request_room(bot.body.name,bot.at,direction,people.update_clock)
             enter_tight_lane(bot,people,close)
             bot.blocked=0.
         return
@@ -194,6 +195,7 @@ static func step(bot,dt,people,close):
     if held or (free<.07 and pace<.45):
         bot.blocked+=dt
         if bot.blocked>1.2:
+            people.pavement.request_room(bot.body.name,bot.at,to_goal,people.update_clock)
             if bot.drive==DRIVE.Porter:
                 # Swinging the porter's long nose can pin it beside a pedestrian.
                 # Follow the clearance for its centre, as in a narrow loading bay.

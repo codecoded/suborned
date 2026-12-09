@@ -35,6 +35,7 @@ const outlook = viewParams.get('look');
 GODOT_CONFIG.args.push('--', viewParams.get('benchmark') === 'quay' ? '--quay-benchmark' : '--prepare-graphics');
 if (viewParams.get('drone') === '1') GODOT_CONFIG.args.push('--pilot-drone');
 if (viewParams.get('encounter') === 'velvet') GODOT_CONFIG.args.push('--quay-encounter');
+if (viewParams.get('encounter') === 'street') GODOT_CONFIG.args.push('--quay-firefight');
 if (outlook && /^[a-z]+(?:-[a-z]+)*$/.test(outlook)) GODOT_CONFIG.args.push('--outlook=' + outlook);
 // Godot fires this request without awaiting it. Embedded or unfocused tabs can
 // decline mouse capture. The pilot can still drag to look in those views.

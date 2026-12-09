@@ -17,7 +17,7 @@ LEGACY = json.loads((ROOT / "contracts/audio/cues.json").read_text())
 # Only recordings with an event in the playable Harbour are preloaded and exported.
 ACTIVE = set("""cafe_bell cafe_door handover_chime camera_click notice_3 patrol_loop
 fire_pistol fire_carbine fire_rival hit_body hit_metal miss down_body cut_in cut_out
-room_tone card_new street_bed_even foot_concrete_1 foot_concrete_2 rival_car_engine""".split())
+room_tone card_new street_bed_even foot_concrete_1 foot_concrete_2 rival_car_engine rivals_coming""".split())
 
 
 def ogg_checksum_table():

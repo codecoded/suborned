@@ -7,6 +7,7 @@ const MIX = "Harbour mix"
 var city
 var listener = AudioListener3D.new()
 var traffic = Traffic.new()
+var crowd_step_at = 0.
 var pools = [[], []]
 var buses = {}
 var bus_trim = -3. if OS.has_feature("web") else 0.
@@ -172,10 +173,24 @@ func update_walker():
     riding_lift = lift
     room_id = current
 
+func running_feet():
+    if time<crowd_step_at or city.fire.clock-city.fire.last_shot>8.: return
+    var nearest=12.*12.
+    var feet=null
+    for w in city.people.walkers:
+        if not w.has("flee_until") or w.covered<.14: continue
+        var d=w.at.distance_squared_to(city.focus)
+        if d<nearest:
+            nearest=d
+            feet=w.at
+    crowd_step_at=time+.24
+    if feet!=null: cue("foot_concrete_"+str(1+floori(time*4.)%2),city.people.place(feet),.46)
+
 func advance(dt):
     if muted: return
     time += dt
     update_walker()
+    running_feet()
     # Zooming up for squad orders must not pull the listener away from the street.
     listener.position = Vector3(city.focus.x, city.camera_height + 1.5, city.focus.y)
     listener.rotation.y = city.camera.global_rotation.y

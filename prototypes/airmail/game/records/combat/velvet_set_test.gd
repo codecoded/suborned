@@ -84,4 +84,5 @@ func run(t):
     t.expect(s.standing==1 and not g.fire.available("bay_lookout") and not m.act("car","sign_receipt",1),"A saved victory cannot reward, target or charge twice")
     t.expect(m.act("car","leave",1) and m.returned==0 and m.act("clerk","correct",1),"Word from the quay earns a courtesy correction from dispatch")
     g.apply_snapshot(saved)
+    preload("res://records/combat/quay_reaction_test.gd").new().run(t)
     print("OFFICE VELVET SET ",t.errors)

@@ -117,6 +117,7 @@ func release(g,e):
     # A browser can still report the control from the last mouse motion.
     var hovered = g.get_viewport().gui_get_hovered_control()
     if hovered and hovered.is_visible_in_tree() and hovered.get_global_rect().has_point(e.position): return
+    if primary and e.shift_pressed and g.people.lives.observe(g,e.position): return
     if at!="" and not at.is_valid_int() and (primary or secondary):
         if secondary and g.fire.available(at):
             var required = g.fire.CIVILIAN_HOLD if g.fire.civilian(at) else g.fire.HOLD

@@ -4,7 +4,7 @@ extends RefCounted
 const GAITS = preload("res://records/cell_gaits.json")
 const STRIDES = ["stride_walk","run","step_up","step_down"]
 const LOOPS = ["idle","walk","walk_armed","aim","run","run_armed","stride_walk","stride_walk_armed",
-    "step_up","step_up_armed","step_down","step_down_armed","watch","listen","talk","work_panel","receiver"]
+    "step_up","step_up_armed","step_down","step_down_armed","watch","listen","talk","work_panel","receiver","cover_pin"]
 var receiver
 var feet = {}
 var runners = {}
@@ -75,7 +75,7 @@ func reference_speed(id,kind):
     return 0.
 
 func travel(id,kind,at,path,dt):
-    if not id.is_valid_int(): return 2.55*dt
+    if not id.is_valid_int(): return (3.85 if kind=="run" else 2.55)*dt
     var top=reference_speed(id,kind)
     if kind not in ["walk","run"]:
         velocity[id]=top
@@ -112,7 +112,8 @@ func transition_phase(id,before,verb,player):
 func still(people,id,game):
     velocity.erase(id)
     if not id.is_valid_int():
-        people.animate(id,"idle")
+        if game.fire.crew.movement.posture(id)=="down": people.animate(id,"cover_pin")
+        else: people.animate(id,"idle")
         return
     feet[id].active=false
     if not available(id,game): return
@@ -128,7 +129,10 @@ func available(id,game):
 
 func advance(people,id,kind,distance,dt,game):
     if not id.is_valid_int():
-        people.animate(id,"walk" if distance>.0001 else "idle")
+        if kind=="run" and distance>.001:
+            var verb="run_armed" if game.fire.fighters.get(id,{}).get("armed",false) else "run"
+            people.animate(id,verb,clampf(distance/maxf(.001,dt*3.5),.50,1.28))
+        else: people.animate(id,"walk" if distance>.0001 else "idle")
         return
     if not available(id,game): return
     if distance<=0. or dt<=0.:

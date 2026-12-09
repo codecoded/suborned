@@ -19,6 +19,7 @@ var alert=0
 var trail=0
 var discharges={}
 var next_scatter=0.
+var report_at=Vector2.INF
 
 func setup(city):
     g=city
@@ -124,7 +125,17 @@ func action():
 func can_reach(id,target):
     var start=g.people.nodes[id].position+Vector3.UP*1.22
     var end=targets.subject(g,target,start)
-    return start.distance_to(end)<=R[fighters[id].weapon+"-max-m"] and targets.clear_line(start,end)
+    return start.distance_to(end)<=R[fighters[id].weapon+"-max-m"] and targets.clear_line(start,end) and crew.movement.cover.contact(start,end)==null
+
+func cover_impact(id,target):
+    var state=crew.movement.states.get(target,{})
+    if not state.has("prop") or not id.is_valid_int() or crew.movement.posture(target)!="down": return null
+    var start=g.people.nodes[id].position+Vector3.UP*1.22
+    var end=targets.subject(g,target,start)
+    if start.distance_to(end)>R[fighters[id].weapon+"-max-m"]: return null
+    var hit=crew.movement.cover.contact(start,end)
+    if hit!=null and hit.id==state.prop and targets.clear_line(start,hit.point.move_toward(start,.06)): return hit
+    return null
 
 func target_order(id,target):
     var f=fighters[id]
@@ -143,13 +154,15 @@ func issue(target):
     if not drawn.is_empty(): ids=drawn
     var ordered=false
     for id in ids:
-        if not can_reach(id,target): continue
+        if not can_reach(id,target) and cover_impact(id,target)==null: continue
         if not ordered: g.cancel_talk()
         g.observations.cancel(int(id))
         g.people.paths[id]=PackedVector2Array()
         g.people.aims.erase(id)
         draw(id,false)
         target_order(id,target)
+        if ids.size()>1: fighters[id].ready+=.115*int(id)
+        crew.challenged_order(id,target)
         ordered=true
     if ordered:
         g.ui.redraw()
@@ -204,10 +217,10 @@ func fallen(id):
 
 func wiped(): return not (alive("0") or alive("1") or alive("2") or alive("3"))
 
-func shoot(id,target):
+func shoot(id,target,obstacle=null):
     var f=fighters[id]
     var at=targets.subject(g,target,g.people.nodes[id].global_position)
-    var hit=targets.camera_id(target) or roll(id,target,g.people.nodes[id].position.distance_to(at))
+    var hit=obstacle==null and (targets.camera_id(target) or roll(id,target,g.people.nodes[id].position.distance_to(at)))
     if (id.is_valid_int() and clock-last_cell_shot>R["line-lapse-s"]) or clock-last_shot>R["line-lapse-s"]:
         if id.is_valid_int(): trail+=int(R["gunfire-trail"])
         alert=maxi(alert,R["gunfire-alert"])
@@ -220,9 +233,9 @@ func shoot(id,target):
     f.flash_end=clock+.32
     f.ready=clock+R[f.weapon+"-every-ticks"]*.1
     g.people.animate(id,"fire",1.,true)
-    var contact=effects.show_shot(g,id,target,at,hit,"rival" if f.role=="rival" else f.weapon)
+    var contact=effects.show_shot(g,id,target,at,hit,"rival" if f.role=="rival" else f.weapon,obstacle)
     var impact="hit_metal" if targets.camera_id(target) else "hit_body"
-    g.sound.cue(impact if hit else "miss",contact)
+    g.sound.cue(("hit_metal" if obstacle.surface=="metal" else "miss") if obstacle!=null else (impact if hit else "miss"),contact)
     if hit:
         if targets.camera_id(target):
             g.mission.held[target.trim_prefix("eye_")]=true
@@ -233,7 +246,10 @@ func shoot(id,target):
             if not alive(target): fallen(target)
             elif target.is_valid_int(): g.people.motion.one_shot(g.people,target,"hit",.27)
     if clock>=next_scatter:
-        g.people.scatter(g.people.point(g.people.nodes[id]),R["crowd-scatter-m"],R["crowd-startle-ticks"]*.1)
+        report_at=g.people.point(g.people.nodes[id])
+        g.world.traffic.report_at=report_at
+        g.world.traffic.report_left=6.
+        g.people.scatter(report_at,R["crowd-scatter-m"],R["crowd-startle-ticks"]*.1)
         next_scatter=clock+R["line-lapse-s"]
     g.ui.redraw()
 
@@ -247,6 +263,10 @@ func update_fighter(id,dt):
             effects.equip(id,false)
             if not g.people.aims.has(id): g.people.motion.still(g.people,id,g)
         return
+    var phase=crew.movement.posture(id)
+    if crew.hostile(id) and phase in ["down","dash","rise","return"]:
+        if phase=="down": g.people.animate(id,"cover_pin")
+        return
     var target=f.order
     if target!="" and not (alive(target) if target.is_valid_int() else available(target)):
         cut_order(id)
@@ -255,19 +275,20 @@ func update_fighter(id,dt):
         var delta=targets.subject(g,target,g.people.nodes[id].global_position)-g.people.nodes[id].position
         g.people.nodes[id].rotation.y=lerp_angle(g.people.nodes[id].rotation.y,atan2(delta.x,delta.z),1.-exp(-18.*dt))
         if clock>=f.ready:
-            if not can_reach(id,target):
+            var obstacle=cover_impact(id,target)
+            if obstacle==null and not can_reach(id,target):
                 f.waiting=true
                 f.ready=clock+.2
             elif f.waiting:
                 f.waiting=false
                 f.ready=clock+R["aim-new-ticks"]*.1
-            else: shoot(id,target)
+            else: shoot(id,target,obstacle)
     elif not f.manual and clock>=maxf(f.lower,last_shot+R["line-lapse-s"]+R["auto-holster-s"]):
         stow(id)
         g.ui.redraw()
         return
     if clock>=maxf(f.draw_end,f.flash_end) and alive(id):
-        if not id.is_valid_int(): g.people.animate(id,"walk_armed" if g.people.aims.has(id) else "aim")
+        if not id.is_valid_int() and not g.people.aims.has(id): g.people.animate(id,"aim")
         elif not g.people.aims.has(id): g.people.motion.still(g.people,id,g)
 
 func advance(dt):
@@ -294,6 +315,7 @@ func state():
     var seeds={}
     for id in fighters: seeds[id]=[fighters[id].seed,fighters[id].misses]
     return {"health":health.duplicate(),"armed":armed,"recover":waits,"trail":trail,"alert":alert,"rolls":seeds,
+        "cover":crew.movement.save_positions(),"report_at":[report_at.x,report_at.y] if report_at.is_finite() else [],
         "since_cell_shot":clock-last_cell_shot,"since_shot":clock-last_shot}
 
 func restore(data):
@@ -340,3 +362,9 @@ func restore(data):
             g.people.animate(id,"walk" if g.people.aims.has(id) else "idle")
             if id in data.get("armed",[]) and id.is_valid_int(): draw(id,true)
     crew.restore()
+    crew.movement.restore_positions(data.get("cover",{}))
+    var point=data.get("report_at",[])
+    report_at=g.L.point(point) if point is Array and point.size()==2 else Vector2.INF
+    g.world.traffic.report_at=report_at
+    g.world.traffic.report_left=maxf(0.,6.-(clock-last_shot)) if report_at.is_finite() else 0.
+    g.people.crowd_alarm.restore(g.people,report_at,clock-last_shot,R["crowd-scatter-m"])

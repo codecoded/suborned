@@ -4,7 +4,7 @@ uniform sampler2D poses : filter_linear, repeat_disable;
 uniform sampler2D wardrobe : source_color, filter_linear_mipmap, repeat_disable;
 void vertex(){
     // The baker duplicates each clip's first pose at its end, for filtered wraparound.
-    float base=round(UV2.y*64.)*47.+.5;
+    float base=round(UV2.y*64.)*62.+.5;
     float texel=1./float(textureSize(poses,0).y);
     vec2 uv=vec2(UV2.x,(base+INSTANCE_CUSTOM.r*64.)*texel);
     vec3 position=textureLod(poses,uv,0.).rgb;

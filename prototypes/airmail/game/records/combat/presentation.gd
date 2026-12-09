@@ -59,21 +59,25 @@ func muzzle(g,id,target: Vector3) -> Vector3:
     var chest := actor.global_position+Vector3.UP*1.25
     return chest+chest.direction_to(target)*.4
 
-func show_shot(g,id,target_id,target: Vector3,hit: bool,kind: String):
+func show_shot(g,id,target_id,target: Vector3,hit: bool,kind: String,obstacle=null):
     var start := muzzle(g,id,target)
     var axis := start.direction_to(target)
     # Art variation must never consume a combat roll or perturb a saved game.
     bursts.random.seed = hash(str(id,"/",g.fire.discharges[id]))
     var normal := -axis
     var response := "metal" if g.fire.targets.camera_id(target_id) else "cloth"
-    if not hit:
+    if obstacle!=null:
+        target=obstacle.point
+        normal=obstacle.normal
+        response=obstacle.surface
+    elif not hit:
         var side := axis.cross(Vector3.UP).normalized()
         var side_offset := bursts.random.randf_range(.60,.92) * (-1. if bursts.random.randf()<.5 else 1.)
         var aim := target+side*side_offset-Vector3.UP*bursts.random.randf_range(.45,.74)
         var contact: Dictionary = g.fire.targets.miss_contact(g,start,aim,float(g.fire.R[g.fire.fighters[id].weapon+"-max-m"]))
         target = contact.point
         normal = contact.normal
-        response = "air" if normal==Vector3.ZERO else "stone"
+        response = contact.get("surface","air" if normal==Vector3.ZERO else "stone")
     else:
         # The simulation aims at the centre. Show the strike on the near surface.
         target += normal*(.014 if response=="metal" else .17)
