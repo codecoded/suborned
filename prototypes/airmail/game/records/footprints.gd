@@ -80,5 +80,18 @@ func wide_cells(grid, radius):
                 var id=Vector2i(x,z)
                 var at=Vector2(id)*grid.cell_size
                 if not blocked(at) and obstructs(at,key[1]/16.): cells.append(id)
+    # Street counters also have solid footprints. A freight porter needs its
+    # full turning clearance around them, including on a crowd detour.
+    var radius_key=key[1]/16.
+    for box in preload("res://records/street_services.gd").footprints():
+        var padded=box.grow(radius_key)
+        var lo=Vector2i((padded.position/grid.cell_size).ceil())
+        var end=Vector2i((padded.end/grid.cell_size).floor())+Vector2i.ONE
+        var bounds=Rect2i(lo,end-lo).intersection(grid.region)
+        for y in range(bounds.position.y,bounds.end.y):
+            for x in range(bounds.position.x,bounds.end.x):
+                var at=Vector2(x,y)*grid.cell_size
+                if at.distance_squared_to(at.clamp(box.position,box.end))<radius_key*radius_key: cells.append(Vector2i(x,y))
+    if radius_key>=.8: cells.append_array(preload("res://records/kerb_clearance.gd").wide_cells(grid,radius_key))
     wider_cells[key]=cells
     return cells

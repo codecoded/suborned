@@ -68,7 +68,7 @@ func prepare(people, w, i):
             people.speakers.return_to_work(people,w)
         else:
             w.erase("flee_until")
-            w.path = people.lives.Places.route(people.nav,w.at,w.get("life_goal",w.circuit[w.stop]))
+            w.path = people.lives.places.route(w.at,w.get("life_goal",w.circuit[w.stop]))
             w.arrived=false
             people.lives.alarm(w,"resumed")
         for key in ["flee_route","escape_to","alarm_source","alarm_at","resume","run_blend","alarm_pose"]: w.erase(key)

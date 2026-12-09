@@ -13,6 +13,7 @@ const QUAY = [Vector2(-69,1.2),Vector2(-53.,1.25),Vector2(-46.,-4.2),Vector2(-48
 const GROUND_COUNT = 64
 const DECK_COUNT = 16
 const STEP = 1./15.
+const Steering=preload("res://records/pedestrian_steering.gd")
 var circuits = []
 var deck_headings = []
 var deck_routes = []
@@ -398,8 +399,10 @@ func step_walker(w,i,clock):
         return
     if sheltering: return
     if not w.has("speaks_to") and not w.has("flee_until"): lives.check_shift(self,w)
+    var ordinary=not w.has("speaks_to") and not w.has("flee_until")
     if w.get("resume",false):
-        w.path=nav.route(w.at,w.get("escape_to",w.get("life_goal",w.circuit[w.stop])))
+        var goal=w.get("escape_to",w.get("life_goal",w.circuit[w.stop]))
+        w.path=lives.places.route(w.at,goal) if ordinary else nav.route(w.at,goal)
         w.erase("resume")
     if w.wait>0. and (not w.has("speaks_to") or speakers.at_speaking_post(self,w)):
         w.wait-=STEP
@@ -422,42 +425,13 @@ func step_walker(w,i,clock):
         if path.size()==1: speed=minf(speed,.42+w.at.distance_to(path[0])*1.3)
         w.walk_speed=move_toward(w.get("walk_speed",0.),speed,2.8*STEP)
         speed=w.walk_speed
-    var remaining=speed*STEP
-    while remaining>.0001 and not path.is_empty():
-        var aim=path[0]
-        var proposed=w.at.move_toward(aim,remaining)
-        var neighbours=bodies_near(i,w.at)
-        var vehicle=traffic and not traffic.space.pedestrian_step(w.at,proposed)
-        if traffic and not traffic.signal_allows(w.at,proposed): break
-        if vehicle or pavement.hits(w.at,proposed,neighbours):
-            # Hold a planted pose while someone passes. A sideways step followed
-            # by a step back used to count as progress and reset the detour timer.
-            w.blocked+=STEP
-            if w.blocked>.45+float(i%4)*.06:
-                var obstacles=pavement.neighbours(i,w.at,3.)
-                if machine:
-                    for bot in machine.bots:
-                        if w.at.distance_squared_to(bot.at)<16.: obstacles.append([bot.at,bot.radius])
-                if vehicle: obstacles.append_array(traffic.nearby_bodies(w.at))
-                var alternate=nav.avoid(w.at,path[-1],obstacles,.34)
-                if not alternate.is_empty(): path=alternate
-                elif not vehicle: pavement.request_room(i,w.at,w.at.direction_to(aim),update_clock,walkers)
-                w.blocked=0.
-            break
-        else: w.blocked=0.
-        if not nav.levels.walk.fixtures.open_span(w.at,proposed): break
-        var moved=w.at.distance_to(proposed)
-        w.covered+=moved
-        w.at=proposed
-        pavement.set_foot(i,proposed)
-        remaining-=moved
-        if w.at.distance_squared_to(aim)>.00001: break
-        path.remove_at(0)
+    path=Steering.walk(self,w,i,path,speed,ordinary)
     w.path=path
     if not w.has("speaks_to") and not w.has("flee_until"):
         w.stall=0. if w.covered>.025 else w.get("stall",0.)+STEP
         if w.stall>4. and not path.is_empty() and not (traffic and not traffic.signal_allows(w.at,w.at.move_toward(path[0],.14))):
-            lives.begin(self,w)
+            w.path=lives.places.route(w.at,w.life_goal)
+            w.stall=0.
     var direction=w.at-w.prev
     if direction.length_squared()>.00001: w.yaw=atan2(direction.x,direction.y)
     w.stride+=w.covered/(crowd_alarm.RUN_STRIDE if w.has("flee_until") else 1.35)
@@ -468,6 +442,7 @@ func advance_walkers(dt,clock):
     accumulator+=elapsed
     update_clock+=elapsed
     while accumulator>=STEP:
+        pavement.sample_motion(STEP)
         for i in walkers.size(): step_walker(walkers[i],i,clock)
         accumulator-=STEP
 func update_crowd(dt,clock):
@@ -489,4 +464,4 @@ func update_crowd(dt,clock):
         mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,w.facing),place(p)))
         var idle=17.+12.*fposmod(update_clock/8.8+i*.618,1.)
         mm.set_instance_custom_data(slot,crowd_alarm.sample(w,alpha,elapsed,idle))
-    lives.paint_gallery(self,dt,clock,turn)
+    lives.galleries.paint(self,lives,dt,clock,turn)

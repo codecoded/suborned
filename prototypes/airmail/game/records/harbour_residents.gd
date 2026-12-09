@@ -1,5 +1,6 @@
 extends RefCounted
 # Each precinct has its own culling bounds. Residents follow the study's authored circuits.
+const Promenade=preload("res://records/promenade_walkers.gd")
 var districts=[]
 var lives
 var ground_feet=PackedVector2Array()
@@ -51,7 +52,7 @@ func build(host,paint,meshes,nav):
             mm.custom_aabb=AABB(Vector3(-86,-1,-86),Vector3(172,42,172))
             host.add_child(n)
             boxes.append(mm)
-        districts.append({"centre":centre,"people":crowd,"boxes":boxes})
+        districts.append({"centre":centre,"people":crowd,"boxes":boxes,"flow":Promenade.new()})
     matinee.build(host,paint,meshes,nav)
     advance(0.,Vector3.ZERO,nav,true)
 
@@ -65,25 +66,27 @@ func advance(t,camera,nav,force=false,machines=null,traffic=null):
         if not force and d.centre.distance_squared_to(Vector2(camera.x,camera.z))>170.*170.: continue
         var dt=clampf(t-d.get("last",t),0.,.25)
         d.last=t
+        d.flow.sample(dt)
         for i in d.people.size():
             var a=d.people[i]
             var current=a.get("distance",a.offset)
             if not a.has("target"): next_stop(a,current)
             var gap=fposmod(a.target-current,a.span)
             var moving=a.get("rest",0.)<=0.
-            var s=fposmod(current+minf(gap,dt*a.speed),a.span) if moving else current
             if not moving: a.rest-=dt
-            var p=a.route.sample_baked(s)
             var visible=lives.present_at(a.person,not moving)
-            if a.level==0 and visible:
-                var obstacle=machines.nearest(p) if machines else null
-                var blocked=obstacle!=null and a.has("at") and p.distance_squared_to(obstacle)<a.at.distance_squared_to(obstacle)
-                if traffic and a.has("at") and not traffic.entering(a.at,p): blocked=true
-                if blocked and a.has("at"):
-                    s=a.get("distance",a.offset)
-                    p=a.at
-                a.at=p
-                ground_feet.append(p)
+            var p=a.get("at",a.route.sample_baked(current))
+            d.flow.put(a.person.id,a.level,p,visible)
+            var s=current
+            var walked=0.
+            if moving and visible:
+                var foot=d.flow.follow(a.person.id,a.level,a.route,current,a.target,1.,a.speed,dt,true,nav,traffic,machines)
+                s=foot[0]; p=foot[1]; walked=foot[2]
+            elif not visible:
+                s=fposmod(current+minf(gap,a.speed*dt),a.span) if moving else current
+                p=a.route.sample_baked(s)
+            if a.level==0 and visible: ground_feet.append(p)
+            a.at=p
             a.distance=s
             if moving and gap<.025 and dt>0.:
                 if visible: lives.local_stop(a.person,a.site)
@@ -91,7 +94,7 @@ func advance(t,camera,nav,force=false,machines=null,traffic=null):
                 a.rest=17.+i%7 if duty in ["home","meal","evening"] else 5.+i%9
                 next_stop(a,s)
             lives.remote_at[a.person.id]=Vector3(p.x,a.level,p.y)
-            var ahead=a.route.sample_baked(fposmod(s+.18,a.span))-p
+            var ahead=a.route.sample_baked(fposmod(s+.18,a.span))-a.route.sample_baked(s)
             var height=nav.levels.HEIGHT[a.level] if a.level>0 else nav.floor_height(p)
             var pos=Vector3(p.x-d.centre.x,height+.025,p.y-d.centre.y)
             var mm=d.boxes[i%d.boxes.size()]
@@ -100,14 +103,28 @@ func advance(t,camera,nav,force=false,machines=null,traffic=null):
                 mm.set_instance_transform(slot,Transform3D(Basis().scaled(Vector3.ZERO),Vector3.ZERO))
                 continue
             mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,atan2(ahead.x,ahead.y)),pos))
-            mm.set_instance_custom_data(slot,Color(fposmod(s/1.35,1.)*.25,.34,float(moving and (s!=current or dt==0.)),1.))
+            mm.set_instance_custom_data(slot,Color(fposmod(s/1.35,1.)*.25,.34,float(moving and (walked>.001 or dt==0.)),1.))
 
 func next_stop(a,distance):
     var day=lives.due(a.person,lives.minute)
-    var index=posmod((a.person.id+day[1]).hash(),a.stops.size())
-    if a.has("stop_index"):
-        # Alternate a resident's usual stop with another call on the same walk.
-        index=posmod(index+1+posmod(a.person.id.hash(),a.stops.size()-1),a.stops.size()) if index==a.stop_index else index
+    var calls=[]
+    var usual=[]
+    if day[0] in ["commute","home"]:
+        usual=["Ticket window","Changing rotunda","Transmitter passage","Ferry boarding gallery"]
+    elif day[0] in ["meal","evening","visit"]:
+        usual=["Listening court","Sun deck","West cabanas","Wind garden","Passenger saloon"]
+    elif a.person.job in ["attendant","keeper","clerk","ferry-porter","guard"]:
+        usual=["Record library","Tuning desk","Changing rotunda","Tide dial","Ticket window","Ferry boarding gallery"]
+    else:
+        usual=["Studio gallery","Listening court","Bathing court","West cabanas","Passenger saloon","Zephyr nave"]
+    for j in a.stops.size():
+        if a.stops[j][1] in usual: calls.append(j)
+    if calls.is_empty():
+        for j in a.stops.size(): calls.append(j)
+    var index=calls[posmod((a.person.id+day[1]).hash(),calls.size())]
+    if a.get("stop_index",-1)==index and a.stops.size()>1:
+        var second=calls[(calls.find(index)+1)%calls.size()]
+        index=second if second!=index else (index+1)%a.stops.size()
     var slot=a.stops[index]
     a.stop_index=index
     a.target=fposmod(slot[0]+posmod(a.person.id.hash(),7)*.67,a.span)
@@ -124,6 +141,7 @@ func restore(data,clock):
     if data is not Dictionary: return
     for district in districts:
         district.last=clock
+        district.flow.reset()
         for a in district.people:
             var row=data.get(a.person.id,[])
             if row is not Array or row.size()!=4: continue

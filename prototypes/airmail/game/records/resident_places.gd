@@ -43,12 +43,13 @@ const FRONTAGES = {
     "Clock hall passage": Vector2(-42,-29),
 }
 const THRESHOLDS=[Vector2(-75,-15.72),Vector2(-73.1,-15),Vector2(-.7,-1.2),Vector2(-15.1,-30.6),Vector2(14.1,-9.8)]
+var pavements=preload("res://records/pavement_routes.gd").new()
 var slots={}
 var occupied={}
 
 func setup(nav):
+    pavements.setup(nav)
     slots[RocketEntry.SITE] = PackedVector2Array([RocketEntry.DOORSTEP])
-    var pavements=nav.HARBOUR.data.paving.plots.map(func(plot):return nav.rect(plot).grow(-.35))
     var service_lanes=[]
     for run in Rounds.RUNS:
         var stops=run[4]
@@ -60,14 +61,17 @@ func setup(nav):
         var points=PackedVector2Array()
         if SERVICE.has(site):
             for pair in SERVICE[site]:
-                if nav.clear(pair[0]) and not near_threshold(pair[0]) and off_service_lane(pair[0],service_lanes): points.append(pair[0])
+                if pavements.clear(pair[0]) and not near_threshold(pair[0]) and off_service_lane(pair[0],service_lanes): points.append(pair[0])
             slots[site]=points
             continue
         for origin in BANKS[site]:
-            for i in 32:
-                var p=origin+Vector2.RIGHT.rotated(i*2.399963)*sqrt(float(i))*.63
+            # Stand along the frontage, leaving its perpendicular approach open.
+            var normal=origin.direction_to(FRONTAGES[site])
+            var along=normal.orthogonal() if normal.length_squared()>.5 else Vector2.RIGHT
+            for offset in [0.,1.35,-1.35,2.70,-2.70,4.05,-4.05]:
+                var p=origin+along*offset
                 if not nav.clear(p) or nav.rooms.at_room(p)!="" or near_threshold(p): continue
-                if not pavements.any(func(plot):return plot.has_point(p)): continue
+                if not pavements.clear(p): continue
                 if not off_service_lane(p,service_lanes): continue
                 if points.is_empty() or not Array(points).any(func(other):return other.distance_squared_to(p)<1.55):
                     points.append(p)
@@ -120,7 +124,7 @@ func origin(site,seed):
 
 # Start part-way along a real route. Skip road surfaces, obstructed paving and
 # occupied seats even when the shortest path crosses a junction or terrace.
-static func opening(people,w,start,path,goal):
+func opening(people,w,start,path,goal):
     var id=w.person.id
     var fraction=.12+.77*posmod(id.hash(),101)/100.
     var nodes=PackedVector2Array([start])
@@ -140,14 +144,14 @@ static func opening(people,w,start,path,goal):
     candidates.sort_custom(func(a,b):return a[0]<b[0])
     for candidate in candidates:
         var p=candidate[1]
-        if not people.crowd_alarm.pavement.any(func(plot):return plot.has_point(p)): continue
+        if not pavements.clear(p) or not people.crowd_alarm.pavement.any(func(plot):return plot.has_point(p)): continue
         if not people.pavement.neighbours(-1,p,.85).is_empty() or not people.can_spawn(p,[]): continue
         var tail=path.slice(candidate[2]-1)
         while not tail.is_empty() and p.distance_squared_to(tail[0])<.0025: tail.remove_at(0)
         return [p,tail]
     var room=people.pavement.neighbours(-1,w.at,3.).map(func(body):return body[0])
     var fallback=people.safe_spawn(w.at,room)
-    return [fallback,route(people.nav,fallback,goal)]
+    return [fallback,route(fallback,goal)]
 
 func reserve(id,site,seed,near=null):
     # A doorway is shared in succession. Walkers still yield to bodies using it.
@@ -173,32 +177,5 @@ func reserve(id,site,seed,near=null):
     if best!=null: occupied[id]=best
     return best
 
-# Remove the alternating horizontal/diagonal grid steps that made a long walk
-# look like a series of tiny turns. Test the whole shortcut, including both
-# neighbours at a diagonal corner, on the same walk grid used by the pathfinder.
-static func route(nav,start,goal):
-    var path=nav.route(start,goal)
-    if path.size()<3: return path
-    var grid=nav.levels.walk.grid(nav.levels.walk.region_at(goal),0)
-    var result=PackedVector2Array()
-    var anchor=start
-    var index=0
-    while index<path.size():
-        var last=mini(index+10,path.size()-1)
-        while last>index and not clear_span(grid,nav.levels.walk.fixtures,anchor,path[last]): last-=1
-        anchor=path[last]
-        result.append(anchor)
-        index=last+1
-    return result
-
-static func clear_span(grid,fixtures,a,b):
-    var cell_size=grid.cell_size.x
-    var count=maxi(1,ceili(a.distance_to(b)/(cell_size*.4)))
-    var old=Vector2i((a/cell_size).round())
-    for i in range(1,count+1):
-        var tile=Vector2i((a.lerp(b,float(i)/count)/cell_size).round())
-        if tile==old: continue
-        if not grid.is_in_boundsv(tile) or grid.is_point_solid(tile): return false
-        if tile.x!=old.x and tile.y!=old.y and (grid.is_point_solid(Vector2i(old.x,tile.y)) or grid.is_point_solid(Vector2i(tile.x,old.y))): return false
-        old=tile
-    return fixtures.open_span(a,b)
+func route(start,goal):
+    return pavements.route(start,goal)

@@ -7,6 +7,15 @@ const SPACE = RADIUS*2.
 const BIN = 1.5
 var zones = {}
 var positions = {}
+var last_feet = {}
+var velocities = {}
+
+func sample_motion(dt):
+    for id in positions:
+        var at=positions[id]
+        velocities[id]=((at-last_feet.get(id,at))/dt).limit_length(4.5)
+    last_feet=positions.duplicate()
+
 
 static func cell(p): return Vector2i((p/BIN).floor())
 
@@ -29,7 +38,7 @@ func remove(id):
     if zones[old].is_empty(): zones.erase(old)
     positions.erase(id)
 
-func neighbours(id, at, radius):
+func neighbours(id, at, radius, motion=false):
     var near=[]
     var low=cell(at-Vector2.ONE*radius)
     var high=cell(at+Vector2.ONE*radius)
@@ -42,7 +51,7 @@ func neighbours(id, at, radius):
                 # Integer extra 1 and the Fixer's string "1" remain distinct.
                 if (other is int)==(id is int) and other==id: continue
                 if at.distance_squared_to(positions[other])<radius*radius:
-                    near.append([positions[other],RADIUS])
+                    near.append([positions[other],RADIUS,velocities.get(other,Vector2.ZERO),other,last_feet.get(other,positions[other])] if motion else [positions[other],RADIUS])
     return near
 
 static func hits(at: Vector2, proposed: Vector2, neighbours, radius=RADIUS):
@@ -101,6 +110,7 @@ func step_aside(people, id, at, now, distance):
     for steer in [side,side+req[1]*.65,side-req[1]*.65,req[1],-side]:
         var p=at+steer.normalized()*distance
         if not people.nav.clear(p) or hits(at,p,near) or not people.nav.levels.walk.fixtures.open_span(at,p): continue
+        if id is int and not people.walkers[id].has("flee_until") and not people.walkers[id].has("speaks_to") and not people.lives.places.pavements.open_step(at,p): continue
         if people.traffic and not people.traffic.entering(at,p): continue
         return p
     return at

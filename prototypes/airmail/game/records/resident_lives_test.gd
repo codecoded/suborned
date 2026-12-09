@@ -5,6 +5,7 @@ func run(t):
     var p=g.people
     var life=p.lives
     var original=JSON.parse_string(JSON.stringify(g.snapshot()))
+    preload("res://records/pedestrian_travel_test.gd").new().run(t)
     var active={}
     for role in p.L.CAST: active[p.DATA.data.cast[role].id]=true
     for w in p.walkers: active[w.person.id]=true
@@ -28,6 +29,7 @@ func run(t):
     var outside_walkers={}
     var square=Rect2(-77,-20,35,23)
     var actual_sites={}
+    var lawful=true
     for step in 1650:
         g.advance(.1)
         if step%30==0:
@@ -35,6 +37,8 @@ func run(t):
             var in_square=0
             for w in p.walkers:
                 if life.households.has(w.person.id): continue
+                if not w.has("speaks_to"):
+                    lawful=lawful and life.places.pavements.on_surface(w.at)
                 if square.has_point(w.at): in_square+=1
                 elif w.covered>.03: outside_walkers[w.person.id]=true
                 if w.get("arrived",false) and w.intent[2]=="Meridian Tickets":
@@ -50,7 +54,7 @@ func run(t):
     for points in life.places.slots.values():
         for foot in points:
             if not plots.any(func(plot):return plot.has_point(foot)): on_pavement=false
-    t.expect(on_pavement,"People stop on a pavement and leave road crossings open")
+    t.expect(on_pavement and lawful,"Residents travel on public paving or a marked crossing and choose a stopping place on the pavement")
     var nearest_pairs=0
     for id in life.history:
         for event in life.history[id]:
