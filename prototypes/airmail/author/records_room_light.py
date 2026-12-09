@@ -101,7 +101,7 @@ def rectangle(samples, center, span, up, direction, luminance):
 def windows():
     sky = []
     # The opening at the front sees the bright square under a shaded porch.
-    rectangle(sky, (0., 2.32, PLAN["frontDoorZ"]), (5.20, 0., 0.), (0., 2.90, 0.), (0., 0., -1.), 2.75)
+    rectangle(sky, (0., 2.61, PLAN["frontDoorZ"]), (5.20, 0., 0.), (0., 3.57, 0.), (0., 0., -1.), 2.75)
     rectangle(sky, (0., 8.10, -4.04), (6.80, 0., 0.), (0., 4.90, 0.), (0., 0., -1.), 4.25)
     z0, z1, y0, y1 = PLAN["westWindow"]
     rectangle(sky, (PLAN["westWallX"], (y1 + y0) / 2, (z1 + z0) / 2),
@@ -135,8 +135,8 @@ def reflection(direction, room):
     rgb[(axis == 1) & (direction[..., 1] < 0.)] = (.23, .177, .138)
     if room == 0:
         front = (axis == 2) & (direction[..., 2] > 0.)
-        clear = front & (np.abs(x) < 2.62) & (y > .96) & (y < 3.83)
-        mullion = np.minimum.reduce([np.abs(np.abs(x) - 1.78), np.abs(x), np.abs(y - 1.78)])
+        clear = front & (np.abs(x) < 2.62) & (y > .96) & (y < 4.38)
+        mullion = np.minimum.reduce([np.abs(np.abs(x) - 1.78), np.abs(x), np.abs(y - 1.78), np.abs(y - 3.68)])
         transmission = .22 + .78 * np.clip(mullion / .057, 0., 1.)
         sky = np.clip((y - 1.10) / 2.6, 0, 1)
         exterior = np.asarray((2.05, 1.65, 1.26)) + sky[..., None] * np.asarray((1.20, 1.85, 2.50))

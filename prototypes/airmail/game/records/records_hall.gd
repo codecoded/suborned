@@ -140,6 +140,10 @@ func frontage(w):
         f.finish(["brass"])
         panel(b,sign_x*2.25,z,.75,.85,2.92)
         b.box(Vector3(sign_x*2.69,2.19,z),Vector3(.08,2.92,.12),"brass")
+    # Fixed transom over the swing leaves meets the raised vestibule ceiling.
+    panel(b,0.,z,3.68,5.33,.73)
+    for y in [3.68,4.413]: b.box(Vector3(0,y,z),Vector3(5.44,.064,.105),"brass")
+    for x in [-2.69,-1.78,0.,1.78,2.69]: b.box(Vector3(x,4.046,z),Vector3(.052,.73,.086),"brass")
     for j in 14:
         var x=-3.74+j*7.48/14.
         var next=x+7.48/14.

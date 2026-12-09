@@ -45,7 +45,8 @@ func install(w,h,root,b):
     ]
     for i in ceiling.size():
         var r:Rect2=ceiling[i]
-        var y=4.72 if i!=3 else 4.01
+        # The vestibule is high enough to see the enamel legend under its coffer.
+        var y=4.72 if i!=3 else 4.46
         var section=h.group(root,"Soffit bay "+str(i))
         var fit=B.new(section,h.materials)
         coffer(fit,r,y)

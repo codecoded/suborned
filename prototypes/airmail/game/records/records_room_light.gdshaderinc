@@ -67,7 +67,7 @@ float archive_sun(vec3 p){
     float front_t=(-6.51-p.z)/ray.z;
     vec3 front=p+ray*max(0.,front_t);
     float feather=.035+.016*max(0.,front_t);
-    float leaves=archive_opening(front.x,-2.64,2.64,feather)*archive_opening(front.y,.80,3.63,feather);
+    float leaves=archive_opening(front.x,-2.64,2.64,feather)*archive_opening(front.y,.80,4.38,feather);
     if(p.z < -9.58){
         vec3 wicket=p+ray*((-9.58-p.z)/ray.z);
         leaves*=archive_opening(wicket.x,-2.22,2.22,.11)*archive_opening(wicket.y,.75,3.62,.11);
