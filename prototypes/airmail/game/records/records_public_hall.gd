@@ -4,6 +4,7 @@ extends RefCounted
 # Ceilings are independent of their jambs so a person can be followed through them.
 const B=preload("res://court_builder.gd")
 const J=preload("res://records/records_joinery.gd")
+const Walls=preload("res://records/records_walls.gd")
 const Print=preload("res://records/records_print.gd")
 const Teller=preload("res://assets/c1.glb")
 var lids=[]
@@ -19,11 +20,20 @@ func counter(w,h,root,b,y):
     foreground_fittings.append([node,AABB(Vector3(1.04,y+1.12,-10.4),Vector3(2.13,1.35,.81))])
 
 func install(w,h,root,b):
+    for side in [-1.,1.]:
+        var cheek=h.group(root,"Vestibule lining")
+        var lining=B.new(cheek,h.materials)
+        var bounds=AABB(Vector3(side*2.69-.046,.75,-9.72),Vector3(.092,3.73,3.21))
+        lining.box(bounds.get_center(),bounds.size,"records_wall_paint")
+        lining.box(Vector3(side*2.63,4.325,-8.115),Vector3(.095,.078,3.20),"records_ceiling_paint")
+        lining.finish()
+        foreground_fittings.append([cheek,bounds])
+        w.occluders.append([cheek,[bounds]])
     rear_cases=h.group(root,"Ground archive wall")
     var casework=B.new(rear_cases,h.materials)
     archive_wall(w,h,casework,rear_cases)
     archive_fern(w,casework,Vector3(-2.80,3.50,-14.85))
-    casework.finish(["walnut","records_sand"])
+    casework.finish(["walnut"])
     medallion(b,Vector3(0,.762,-8.12))
     portal=h.group(root,"Curved reading room transom")
     var canopy=B.new(portal,h.materials)
@@ -97,13 +107,13 @@ static func valance(b):
         b.sheet(Vector3(x0,y-.185,-10.04),Vector3(x1,y-.185,-10.04),
             Vector3(x1,y-.185,f1),Vector3(x0,y-.185,f0),"walnut")
         b.sheet(Vector3(x0,y+.263,f0),Vector3(x1,y+.263,f1),
-            Vector3(x1,y+.263,-10.04),Vector3(x0,y+.263,-10.04),"records_plaster")
+            Vector3(x1,y+.263,-10.04),Vector3(x0,y+.263,-10.04),"records_ceiling_paint")
     b.box(Vector3(0,y,-10.04),Vector3(span*2,.435,.045),"walnut")
     for x in [-span,span]: b.box(Vector3(x,y,-9.83),Vector3(.055,.44,.42),"walnut")
 
 static func coffer(b,r,y):
     var c=r.get_center()
-    b.box(Vector3(c.x,y+.048,c.y),Vector3(r.size.x,.096,r.size.y),"records_plaster")
+    b.box(Vector3(c.x,y+.048,c.y),Vector3(r.size.x,.096,r.size.y),"records_ceiling_paint")
     for side in [-1.,1.]:
         var end_z=c.y+side*(r.size.y*.5-.072)
         var end_x=c.x+side*(r.size.x*.5-.072)
@@ -150,7 +160,15 @@ static func archive_fern(w,b,p):
 static func archive_wall(w,h,b,root):
     # Each bank is recessed into the north wall, beyond the last navigable row.
     # Dark reveals and a projecting pelmet let the case read from the square door.
-    b.box(Vector3(0,2.92,-15.22),Vector3(7.89,4.35,.18),"records_plaster")
+    b.box(Vector3(0,2.92,-15.22),Vector3(7.89,4.35,.18),"records_wall_paint")
+    # The roll runs continuously over the archive head. A separate, papered
+    # backboard brings the civic enamel and docket fixtures up to the cabinet face.
+    Walls.paper(b,Vector3(0,4.12,-15.122),6.88,1.30,Vector3.BACK)
+    b.box(Vector3(0,4.762,-15.10),Vector3(6.94,.052,.075),"records_ceiling_paint")
+    for x in [-3.46,3.46]:
+        b.box(Vector3(x,4.12,-15.105),Vector3(.041,1.31,.063),"records_ceiling_paint")
+    b.box(Vector3(0,2.065,-15.011),Vector3(1.84,2.43,.22),"walnut")
+    Walls.paper(b,Vector3(0,2.065,-14.896),1.795,2.40,Vector3.BACK)
     b.box(Vector3(0,.88,-14.76),Vector3(6.79,.26,.22),"walnut")
     for side in [-1.,1.]:
         var x=side*2.09
@@ -179,7 +197,7 @@ static func archive_wall(w,h,b,root):
     # A continuous head at the back with a deep rail and a returning shadow line.
     b.box(Vector3(0,3.26,-14.81),Vector3(6.82,.16,.50),"walnut")
     b.box(Vector3(0,3.33,-14.55),Vector3(6.82,.034,.042),"brass")
-    b.box(Vector3(0,3.42,-14.85),Vector3(6.94,.15,.57),"records_sand")
+    b.box(Vector3(0,3.42,-14.85),Vector3(6.94,.15,.57),"records_ceiling_paint")
     # Figure and skyline on genuine enamel. The pneumatic fittings sit below it.
     b.box(Vector3(0,2.60,-14.90),Vector3(1.66,1.14,.11),"brass")
     Print.face(b,"map",Vector3(0,2.60,-14.837),Vector3.RIGHT*1.58,Vector3.UP*1.058)

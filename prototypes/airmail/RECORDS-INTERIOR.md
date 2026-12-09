@@ -30,4 +30,4 @@ The level follows the selected operative through reception, the west stair and t
 
 ## Interior materials
 
-The public rooms use the city's interior material kit. Honed limestone and satin terrazzo meet at the risers. Ink-blue enamel and champagne brass outline the wicket. The enquiry desk has real reeded glazing, and the seating is upholstered in oxblood leather. Within the archive these surfaces pick up a small, room-specific baked light and reflection map. Dispatch uses the same stock with its own lighting. [Interior material kit](INTERIOR-KIT.md)
+The public rooms use grey-green eggshell paint above the walnut dado, with a warm chalk finish on the ceiling. Framed wallpaper beside the archive and in the index repeats a copper sunrise over the civic fan. The staff passage has a washable olive lower wall. Honed limestone and satin terrazzo meet at the risers. Ink-blue enamel and champagne brass outline the wicket, and the seating is upholstered in oxblood leather. Within the archive these surfaces pick up a room-specific baked light and reflection map. [Interior material kit](INTERIOR-KIT.md)

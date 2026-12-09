@@ -134,7 +134,7 @@
    "usd": 0.0
   },
   "2026-12-09": {
-   "calls": 1,
+   "calls": 2,
    "usd": 0.0
   }
  },
@@ -164,7 +164,7 @@
    "usd": 16.80114
   },
   "codex:image_gen": {
-   "calls": 367,
+   "calls": 368,
    "usd": 0.0
   },
   "fishaudio:s2.1@pro": {
@@ -220,7 +220,7 @@
    "usd": 3.4
   }
  },
- "calls": 999,
+ "calls": 1000,
  "failed": 28,
  "jobs": {
   "007-concepts": {
@@ -3624,13 +3624,13 @@
      "usd": 0.0
     },
     "2026-12-09": {
-     "calls": 1,
+     "calls": 2,
      "usd": 0.0
     }
    },
    "by_model": {
     "codex:image_gen": {
-     "calls": 8,
+     "calls": 9,
      "usd": 0.0
     }
    },
@@ -3640,6 +3640,10 @@
      "usd": 0.0
     },
     "index-stair-detail": {
+     "calls": 1,
+     "usd": 0.0
+    },
+    "indoor-wallcovering": {
      "calls": 1,
      "usd": 0.0
     },
@@ -3668,10 +3672,10 @@
      "usd": 0.0
     }
    },
-   "calls": 8,
+   "calls": 9,
    "cost_per_used": 0.0,
    "failed": 0,
-   "ok": 8,
+   "ok": 9,
    "total_usd": 0.0,
    "unknown_cost_calls": 0,
    "used": 2,

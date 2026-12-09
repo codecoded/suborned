@@ -31,7 +31,7 @@ static func view(h,active,eye,focus):
 
 static func index_gallery(w,h,b,storey):
     var y=P.floor_y(P.STUDY)
-    Stair.slab(b,P.INDEX,y,"records_terrazzo",.18,"records_plaster")
+    Stair.slab(b,P.INDEX,y,"records_terrazzo",.18,"records_ceiling_paint")
     Well.soffit(w,h,storey,y,P.INDEX)
     Walls.slab_sight(w,storey,P.INDEX,y)
     # The gallery balustrade wraps the end until it dies into the side reveal.
@@ -59,7 +59,13 @@ static func index_wall(w,h,parent,y):
     var z=-15.33
     var cases=section(w,h,parent,"Recessed card index",AABB(Vector3(-4.25,y,-15.86),Vector3(8.31,3.57,.69)),Vector3.FORWARD)
     var center=-.095
-    cases.box(Vector3(center,y+1.8,-15.77),Vector3(8.31,3.6,.18),"records_plaster")
+    cases.box(Vector3(center,y+1.8,-15.77),Vector3(8.31,3.6,.18),"records_wall_paint")
+    # The clerical bay is paper on a fixed backboard. Its two long margins
+    # frame the district plate between the walnut cases and the tube returns.
+    cases.box(Vector3(2.12,y+1.41,-15.576),Vector3(3.56,2.49,.166),"walnut")
+    Walls.paper(cases,Vector3(2.12,y+1.41,-15.488),3.49,2.42,Vector3.BACK)
+    # The upper paper and its picture rail stop at the joinery stiles.
+    Walls.paper(cases,Vector3(center,y+2.95,-15.674),8.13,.67,Vector3.BACK)
     cases.box(Vector3(center,y+.12,z-.13),Vector3(8.29,.24,.51),"walnut")
     cases.box(Vector3(center,y+2.64,z-.09),Vector3(8.30,.19,.49),"walnut")
     cases.box(Vector3(center,y+2.54,z+.095),Vector3(8.30,.034,.10),"brass")
@@ -94,20 +100,20 @@ static func index_wall(w,h,parent,y):
         for yy in [.37,1.21,2.39]:
             var ring=Vector3(px,y+yy,z-.14)
             cases.beam(ring-Vector3.UP*.027,ring+Vector3.UP*.027,.068,"brass",12)
-    h.plaque(w,cases.host,cases,"DISTRICT INDEX",Vector3(-1.92,y+2.84,z+.02),2.9,.34,.18)
-    Well.cornice(cases,center,z-.18,8.29,y+3.18)
-    cases.finish(["walnut","records_sand"])
+    h.plaque(w,cases.host,cases,"DISTRICT INDEX",Vector3(-1.92,y+2.915,-15.645),2.9,.295,.16)
+    Well.cornice(cases,center,-15.628,8.29,y+3.18)
+    cases.finish(["walnut"])
 
 static func index_end(w,h,parent,y):
     var b=section(w,h,parent,"East index return",AABB(Vector3(3.957,y,-15.83),Vector3(.23,3.59,3.4)),Vector3.RIGHT)
-    b.box(Vector3(4.084,y+1.8,-14.14),Vector3(.22,3.6,3.41),"records_plaster")
+    b.box(Vector3(4.084,y+1.8,-14.14),Vector3(.22,3.6,3.41),"records_wall_paint")
     b.box(Vector3(3.98,y+.65,-14.14),Vector3(.09,1.3,3.38),"walnut")
     b.box(Vector3(3.956,y+1.31,-14.14),Vector3(.093,.047,3.38),"brass")
     for yy in [.17,3.20]:
-        b.box(Vector3(3.97,y+yy,-14.11),Vector3(.16,.15,3.38),"records_sand")
+        b.box(Vector3(3.97,y+yy,-14.11),Vector3(.16,.15,3.38),"records_wall_lower" if yy<1. else "records_ceiling_paint")
     for zz in [-15.49,-12.55]:
-        b.box(Vector3(4.0,y+1.67,zz),Vector3(.15,3.34,.23),"records_sand")
-    b.finish(["records_sand","walnut"])
+        b.box(Vector3(4.0,y+1.67,zz),Vector3(.15,3.34,.23),"records_wall_paint")
+    b.finish(["walnut"])
 
 static func index_ceiling(w,h,parent,y):
     # The back coffer stays above the standing clerk when the front ceiling is
@@ -116,15 +122,15 @@ static func index_ceiling(w,h,parent,y):
     for row in 2:
         var z=-14.98+row*1.53
         var b=section(w,h,parent,"Index ceiling bay "+str(row+1),AABB(Vector3(-4.25,ceiling_y-.22,z-.775),Vector3(8.40,.40,1.55)),Vector3.UP)
-        b.box(Vector3(-.05,ceiling_y+.10,z),Vector3(8.4,.20,1.53),"records_plaster")
+        b.box(Vector3(-.05,ceiling_y+.10,z),Vector3(8.4,.20,1.53),"records_ceiling_paint")
         for edge in [-.73,.73]:
             b.box(Vector3(-.05,ceiling_y-.068,z+edge),Vector3(8.4,.135,.106),"walnut")
             b.box(Vector3(-.05,ceiling_y-.144,z+edge),Vector3(8.4,.018,.064),"brass")
         for px in [-4.13,-1.96,.28,3.98]:
-            b.box(Vector3(px,ceiling_y-.052,z),Vector3(.10,.103,1.40),"records_plaster")
+            b.box(Vector3(px,ceiling_y-.052,z),Vector3(.10,.103,1.40),"records_ceiling_paint")
         if row==0:
             for px in [-2.78,1.47]: Well.saucer(w,b,Vector3(px,ceiling_y-.07,z+.07),.50)
-        b.finish(["records_plaster"])
+        b.finish(["records_ceiling_paint"])
 
 static func service_counter(w,h,b,y):
     var c=Vector3(1.865,y,-14.48)
@@ -149,36 +155,36 @@ static func service_counter(w,h,b,y):
 
 static func staff_passage(w,h,b,storey):
     var y=P.floor_y(P.STAFF)
-    Stair.slab(b,Rect2(-4.2,-22.25,2.,9.83),y,"records_terrazzo",.18,"records_plaster")
-    Stair.slab(b,P.TURN,y,"records_terrazzo",.18,"records_plaster")
+    Stair.slab(b,Rect2(-4.2,-22.25,2.,9.83),y,"records_terrazzo",.18,"records_ceiling_paint")
+    Stair.slab(b,P.TURN,y,"records_terrazzo",.18,"records_ceiling_paint")
     Walls.slab_sight(w,storey,P.PASSAGE,y)
     Walls.slab_sight(w,storey,P.TURN,y)
     Stair.slab(b,Rect2(-9.04,-23.82,.54,1.44),y,"records_sand")
     Stair.rail(b,Stair.fillet([Vector3(-8.43,y,-22.265),Vector3(-4.215,y,-22.265),Vector3(-4.215,y,-14.47)],.30),11)
     var east=section(w,h,storey,"Staff passage lining",AABB(Vector3(-2.26,y,-24.05),Vector3(.22,3.35,11.60)),Vector3.RIGHT)
-    east.box(Vector3(-2.132,y+1.68,-18.23),Vector3(.184,3.36,11.66),"records_plaster")
-    east.box(Vector3(-2.228,y+.59,-18.23),Vector3(.08,1.18,11.6),"walnut")
-    east.box(Vector3(-2.256,y+1.19,-18.23),Vector3(.08,.036,11.60),"brass")
+    east.box(Vector3(-2.132,y+1.68,-18.23),Vector3(.184,3.36,11.66),"records_wall_paint")
+    Walls.painted_dado(east,Vector3(-2.224,y,-23.935),Vector3(-2.224,y,-12.40),Vector3.LEFT)
     for z in [-15.90,-19.8,-23.07]:
-        east.box(Vector3(-2.22,y+1.69,z),Vector3(.13,3.16,.48),"records_sand")
-        Well.light(w,east,Vector3(-2.348,y+1.77,z),-PI*.5)
-    east.finish(["walnut","records_sand"])
+        # Backplates start above the continuous enamel wash. A shallow timber
+        # block takes the metal fixings and sits directly on the painted wall.
+        east.box(Vector3(-2.251,y+1.77,z),Vector3(.073,.96,.34),"walnut")
+        Well.light(w,east,Vector3(-2.370,y+1.77,z),-PI*.5)
+    east.finish(["walnut"])
     var end=section(w,h,storey,"Staff door return",AABB(Vector3(-8.5,y,-24.12),Vector3(6.38,3.37,.20)),Vector3.FORWARD)
-    end.box(Vector3(-5.31,y+1.68,-24.02),Vector3(6.38,3.36,.17),"records_plaster")
-    end.box(Vector3(-5.31,y+.57,-23.962),Vector3(6.35,1.14,.11),"walnut")
-    end.box(Vector3(-5.31,y+1.16,-23.904),Vector3(6.35,.035,.073),"brass")
+    end.box(Vector3(-5.31,y+1.68,-24.02),Vector3(6.38,3.36,.17),"records_wall_paint")
+    Walls.painted_dado(end,Vector3(-8.31,y,-23.935),Vector3(-2.224,y,-23.935),Vector3.BACK)
     Well.cornice(end,-5.31,-23.96,6.34,y+3.2)
     h.plaque(w,end.host,end,"STAFF GALLERY",Vector3(-5.52,y+1.66,-23.91),2.42,.38,.15)
-    end.finish(["walnut"])
+    end.finish()
     # Ceiling boards turn with the passage, shifted beyond the height of the staff door.
     for bay in [[Rect2(-4.22,-22.25,2.14,9.81),true],[Rect2(-8.50,-24.06,6.42,1.81),false]]:
         var r:Rect2=bay[0]
         var cy=y+3.34
         var cap=section(w,h,storey,"Staff passage soffit",AABB(Vector3(r.position.x,cy-.15,r.position.y),Vector3(r.size.x,.35,r.size.y)),Vector3.UP)
-        Stair.slab(cap,r,cy+.18,"records_plaster",.20,"records_plaster")
+        Stair.slab(cap,r,cy+.18,"records_ceiling_paint",.20,"records_ceiling_paint")
         var count=5 if bay[1] else 3
         for i in count:
             var t=(i+.5)/count
             var p=Vector3(r.get_center().x,cy-.05,lerpf(r.position.y,r.end.y,t)) if bay[1] else Vector3(lerpf(r.position.x,r.end.x,t),cy-.05,r.get_center().y)
-            cap.box(p,Vector3(r.size.x,.10,.13) if bay[1] else Vector3(.13,.10,r.size.y),"records_sand")
-        cap.finish(["records_plaster"])
+            cap.box(p,Vector3(r.size.x,.10,.13) if bay[1] else Vector3(.13,.10,r.size.y),"records_ceiling_paint")
+        cap.finish(["records_ceiling_paint"])

@@ -72,6 +72,11 @@ func plaque(w,parent,b,words,p,width,height,letters,angle=0.):
 func ground(w,root):
     var b=Build.new(root,materials)
     var y=P.floor_y(0)
+    # The service floor continues under the open stair and archive. Recess it
+    # below the public slabs so a cut landing reveals terrazzo throughout.
+    var base=y-.025
+    b.sheet(Vector3(-8.31,base,-7.04),Vector3(8.31,base,-7.04),
+        Vector3(8.31,base,-24.31),Vector3(-8.31,base,-24.31),"records_terrazzo")
     Stair.slab(b,Rect2(-3.4,-14.71,6.8,5.),y,"records_terrazzo")
     Stair.slab(b,Rect2(-2.73,-9.71,5.46,2.91),y,"records_terrazzo")
     Stair.slab(b,Rect2(-4.20,-14.10,.80,1.72),y,"records_terrazzo")

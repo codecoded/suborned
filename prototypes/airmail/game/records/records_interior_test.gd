@@ -13,6 +13,12 @@ func run(t):
     var lens=g.camera
     var at=g.people.nodes[agent]
     var base=g.L.Rooms.INSIDE.records_door
+    var archive=g.world.records_hall
+    for panel_path in ["East reading room wall/records_wall_paint","Landing 5/Recessed card index/records_wall_paper"]:
+        var panel=archive.interior_root.get_node_or_null(NodePath(panel_path))
+        var finish=panel.get_active_material(0) if panel is MeshInstance3D else null
+        t.expect(finish is ShaderMaterial and finish.get_shader_parameter("stock_colour")==preload("res://interiors/wallcovering_colour.webp")
+            and finish.get_shader_parameter("joint_metres")==Vector2.ZERO,"Interior wall finish at "+panel_path)
     at.position=g.people.place(g.L.Rooms.OUTSIDE.records_door)
     g.approach("records_door")
     t.until(func(): return not g.people.aims.has(agent),"Walk through actual front leaves")

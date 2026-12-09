@@ -23,6 +23,8 @@ const AREA = Rect2(-9.,-24.6,17.6,18.22)
 const GRID = Rect2i(-37,-98,56,51)
 const OUTLOOKS = {
     "records-enquiries-hall":{"focus":[-.05,2.30,-12.22],"yaw":4.,"pitch":7.,"distance":11.15,"minimumDistance":6.,"interiorPitch":7.},
+    "records-appointments-wall":{"focus":[2.49,2.62,-12.69],"yaw":-68.,"pitch":7.,"distance":8.85,"minimumDistance":6.,"interiorPitch":7.},
+    "records-index-desk":{"focus":[.08,6.86,-14.88],"yaw":-9.,"pitch":6.,"distance":9.75,"minimumDistance":6.,"interiorPitch":6.},
     "records-toward-square":{"focus":[.04,1.99,-8.94],"yaw":181.,"pitch":5.,"distance":7.88,"minimumDistance":5.,"interiorPitch":5.},
     "records-counter":{"focus":[1.77,2.00,-9.98],"yaw":-26.,"pitch":18.,"distance":5.55,"minimumDistance":5.55},
     "records-reading-room":{"focus":[-.29,1.87,-11.86],"yaw":13.,"pitch":24.,"distance":12.0},

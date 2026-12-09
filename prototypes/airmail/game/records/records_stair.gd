@@ -52,7 +52,7 @@ static func flight(b,i):
         for sign_x in [-1.,1.]:
             var side=half*sign_x
             facing(b,low+side,upper+side,next+side,other+side,side,"records_sand")
-    facing(b,foot-half-Vector3.UP*.15,foot+half-Vector3.UP*.15,crown+half-Vector3.UP*(rise+.15),crown-half-Vector3.UP*(rise+.15),Vector3.DOWN,"records_plaster")
+    facing(b,foot-half-Vector3.UP*.15,foot+half-Vector3.UP*.15,crown+half-Vector3.UP*(rise+.15),crown-half-Vector3.UP*(rise+.15),Vector3.DOWN,"records_ceiling_paint")
     # Side-mounted shoes preserve the 1.60 m clear flight while the handgrip
     # springs and lands at the same elevation as the horizontal landing rail.
     for sign_x in [-1.,1.]:
@@ -176,7 +176,7 @@ static func landing(b,level):
     var y=P.floor_y(level)
     var rear=level in [4,6]
     var r=landing_rect(level)
-    slab(b,r,y,"records_sand",.20,"records_plaster")
+    slab(b,r,y,"records_sand",.20,"records_ceiling_paint")
     var west=P.DATA.data.returnLaneX-P.DATA.data.width*.5-.046
     var east=P.DATA.data.upLaneX+P.DATA.data.width*.5+.046
     for side in [-1.,1.]:
