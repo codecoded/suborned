@@ -6,7 +6,9 @@ const Well = preload("res://records/records_stairwell.gd")
 const Joinery = preload("res://records/records_joinery.gd")
 const Walls = preload("res://records/records_walls.gd")
 const Build = preload("res://court_builder.gd")
-const Clerk = preload("res://assets/c6.glb")
+const Upper = preload("res://records/records_upper.gd")
+const PublicHall = preload("res://records/records_public_hall.gd")
+var public_hall = PublicHall.new()
 var materials
 var lifts = {}
 var flights = []
@@ -17,6 +19,7 @@ var outer_front
 var outer_west
 var inside = false
 var linings=[]
+var outer_linings=[]
 var lightwell=[]
 var interior_root
 
@@ -35,6 +38,7 @@ func build(w,root):
     interior_root=root
     ground(w,root)
     linings=Walls.lining(w,self,root)
+    outer_linings=Walls.inside_shell(w,self,root)
     lightwell=Well.install(w,self,root)
     outer_front=group(w,"Public door and fanlight")
     outer_west=group(w,"West glazing and staff door")
@@ -46,9 +50,10 @@ func build(w,root):
         lifts[level]=storey
         var b=Build.new(storey,materials)
         Stair.landing(b,level)
-        if level!=0: Walls.slab_sight(w,storey,P.HALF_LANDING if level in [4,6] else P.FRONT_LANDING,P.floor_y(level))
-        if level==P.STUDY: index_gallery(w,b,storey)
-        elif level==P.STAFF: staff_passage(w,b,storey)
+        Well.landing_saucer(w,b,level)
+        if level!=0: Walls.slab_sight(w,storey,Stair.landing_rect(level),P.floor_y(level))
+        if level==P.STUDY: Upper.index_gallery(w,self,b,storey)
+        elif level==P.STAFF: Upper.staff_passage(w,self,b,storey)
         b.finish(["records_sand","records_blue","walnut"])
         if i==4: break
         var node=group(root,"West stair "+str(i+1))
@@ -76,7 +81,7 @@ func ground(w,root):
     for side in [-1.,1.]: Joinery.inlaid_curve(b,side)
     # The low bench and the counter face one another across the public aisle.
     Joinery.settle(b,Vector3(-2.12,y,-8.34))
-    Joinery.glass_counter(b,y)
+    public_hall.counter(w,self,root,b,y)
     plaque(w,root,b,"ENQUIRIES",Vector3(2.1,y+.77,-9.566),1.23,.25,.13)
     for x in [-.83,.83]:
         b.beam(Vector3(x,y,-9.71),Vector3(x,y+1.13,-9.71),.057,"brass",10)
@@ -96,11 +101,8 @@ func ground(w,root):
     Joinery.optical_reader(w,b,at)
     Joinery.book(b,at+Vector3(.43,.025,.09),-.14)
     lamp(w,b,Vector3(desk.x+.47,y+.83,desk.y-.33))
-    b.box(Vector3(0,2.54,-14.88),Vector3(7.95,3.60,.20),"records_sand")
-    b.box(Vector3(0,3.47,-14.71),Vector3(7.90,.12,.19),"brass")
-    plaque(w,root,b,"PUBLIC READING ROOM",Vector3(0,3.71,-14.70),3.31,.49,.205)
-    Well.reading_cornice(w,self,b)
-    w.heritage.shopfit(root,"Records",Vector3(0,y,-14.63))
+    Joinery.reading_chair(b,Vector3(desk.x,y,-11.68))
+    public_hall.install(w,self,root,b)
     b.finish(["walnut","records_sand","records_blue"])
 
 func lamp(w,b,p):
@@ -115,52 +117,6 @@ func lamp(w,b,p):
     shade.rings=5
     w.solid(b,shade,p+Vector3.UP*.396,Vector3(.42,.38,.42),"lamp")
     w.cylinder(b,p+Vector3.UP*.398,Vector3(.426,.021,.426),"brass")
-
-func index_gallery(w,b,storey):
-    var y=P.floor_y(P.STUDY)
-    Stair.slab(b,P.INDEX,y,"records_terrazzo",.18,"records_plaster")
-    Well.soffit(w,self,storey,y,P.INDEX)
-    Walls.slab_sight(w,storey,P.INDEX,y)
-    Stair.guard_rail(b,Vector3(-4.17,y,P.INDEX.end.y),Vector3(3.93,y,P.INDEX.end.y))
-    b.box(Vector3(-.14,y+1.49,-15.30),Vector3(8.23,2.98,.17),"records_plaster")
-    b.box(Vector3(1.59,y+.54,-14.32),Vector3(3.76,1.08,.53),"walnut")
-    b.box(Vector3(1.59,y+1.12,-14.32),Vector3(3.90,.084,.64),"brass")
-    Joinery.book(b,Vector3(1.16,y+1.197,-14.18),-.15)
-    for row in 3:
-        for col in 8:
-            var at=Vector3(-3.57+col*.57,y+.62+row*.45,-15.08)
-            b.box(at,Vector3(.54,.414,.20),"walnut")
-            b.box(at+Vector3(0,.011,.106),Vector3(.16,.068,.022),"brass")
-            b.box(at+Vector3(0,.011,.121),Vector3(.123,.039,.009),"ivory")
-            b.beam(at+Vector3(-.07,-.105,.13),at+Vector3(.07,-.105,.13),.016,"brass")
-    plaque(w,storey,b,"DISTRICT INDEX",Vector3(-1.62,y+2.18,-15.16),2.46,.39,.175)
-    lamp(w,b,Vector3(.24,y+1.18,-14.33))
-    var clerk=Clerk.instantiate()
-    clerk.name="Index clerk"
-    storey.add_child(clerk)
-    clerk.position=Vector3(2.31,y,-14.87)
-    var player=clerk.find_child("AnimationPlayer",true,false)
-    if player:
-        for clip in player.get_animation_list():
-            if "idle" in String(clip).to_lower():
-                player.play(clip)
-                break
-
-func staff_passage(w,b,storey):
-    var y=P.floor_y(P.STAFF)
-    Stair.slab(b,Rect2(-4.2,-22.25,2.,9.83),y,"records_terrazzo",.18,"records_plaster")
-    Stair.slab(b,P.TURN,y,"records_terrazzo",.18,"records_plaster")
-    Walls.slab_sight(w,storey,P.PASSAGE,y)
-    Walls.slab_sight(w,storey,P.TURN,y)
-    Stair.slab(b,Rect2(-9.04,-23.82,.54,1.44),y,"records_sand")
-    Stair.guard_rail(b,Vector3(-4.20,y,-22.25),Vector3(-4.20,y,-14.47))
-    Stair.guard_rail(b,Vector3(-8.43,y,-22.25),Vector3(-4.20,y,-22.25))
-    b.box(Vector3(-2.18,y+1.28,-18.20),Vector3(.13,2.56,11.5),"records_plaster")
-    b.box(Vector3(-5.32,y+1.3,-24.02),Vector3(6.22,2.60,.13),"records_plaster")
-    for z in [-15.9,-19.8,-23.07]:
-        b.box(Vector3(-2.285,y+1.77,z),Vector3(.09,.91,.25),"brass")
-        b.box(Vector3(-2.347,y+1.77,z),Vector3(.062,.69,.19),"lamp")
-    plaque(w,storey,b,"STAFF GALLERY",Vector3(-5.55,y+1.55,-23.93),2.66,.42,.16)
 
 func panel(b,x,z,base,width,height,vertical=false):
     var size=Vector3(.035,height,width) if vertical else Vector3(width,height,.035)
@@ -234,8 +190,9 @@ func animate(g,dt):
 func view(g,active,height,eye):
     inside=active
     interior_root.visible=active or eye.distance_squared_to(Vector3(-2,6,-12))<78.*78.
-    linings[0].visible=not active or eye.x<3.45
-    linings[1].visible=not active or eye.x>-3.45
+    var focus=Vector3(g.focus.x,height+1.12,g.focus.y)
+    linings[0].visible=not active or (eye.x<3.45 and Walls.EAST_LINING.grow(.35).intersects_segment(eye,focus)==null)
+    linings[1].visible=not active or (eye.x>-3.45 and Walls.WEST_LINING.grow(.35).intersects_segment(eye,focus)==null)
     g.camera.near=g.L.HARBOUR.data.lens.near
     if active:
         var aim=Vector3(g.focus.x,height+1.12,g.focus.y)
@@ -247,20 +204,25 @@ func view(g,active,height,eye):
     lightwell[0].visible=not active or eye.z>-19.77
     lightwell[1].visible=not active or eye.x>-8.24
     var show_front=not active or eye.z<=-6.51
+    if active and show_front:
+        for pier in Walls.FRONT_PIERS:
+            if pier.grow(.42).intersects_segment(eye,focus)!=null:
+                show_front=false
+                break
     var show_west=not active or eye.x>=-8.48
     g.world.harbour.get_node("records").visible=show_front
     g.world.harbour.get_node("records_west").visible=show_west
     g.world.harbour.get_node("records_east").visible=not active or eye.x<=8.50
     g.world.harbour.get_node("records_rear").visible=not active or eye.z>=-24.50
     g.world.harbour.get_node("records_roof").visible=not active or eye.y<=15.8
+    for lining in outer_linings: lining[0].visible=active and lining[1].visible
     outer_front.visible=show_front
     outer_west.visible=show_west
-    var focus=Vector3(g.focus.x,height+1.12,g.focus.y)
     for level in lifts:
         var y=P.floor_y(level)
         var hides_subject=false
         if active and level!=0 and y>height+.68:
-            var bounds=[P.HALF_LANDING if level in [4,6] else P.FRONT_LANDING]
+            var bounds=[Stair.landing_rect(level)]
             if level==P.STUDY: bounds.append(P.INDEX)
             if level==P.STAFF: bounds.append_array([P.PASSAGE,P.TURN])
             for r in bounds:
@@ -277,3 +239,5 @@ func view(g,active,height,eye):
         var lower=Vector3(start.x-.83,y-.20,minf(start.y,finish.y))
         var size=Vector3(1.66,P.floor_y(P.LEVELS[i+1])-y+1.16,absf(finish.y-start.y))
         flights[i].visible=not active or y<height+.65 or AABB(lower,size).intersects_segment(eye,focus)==null
+    public_hall.view(active,eye,focus)
+    Upper.view(self,active,eye,focus)

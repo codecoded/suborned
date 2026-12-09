@@ -8,6 +8,8 @@ Six shallow steps rise 0.75 m to the terrace. From the current interaction point
 
 Behind the doors, the entry narrows to a 2.64 m clear passage. A recessed oxblood bench sits on the left. On the right the enquiry counter faces the visitor through reeded glass. A hinged wicket 3.20 m inside controls entry to the 6.80 × 5.00 m reading room. The walnut reading table leaves the west aisle clear. Opal lamps light the optical reader and pneumatic docket return. [Ground plan](../../paid/426-district-office-interior/design/records-ground-floor.svg)
 
+A fluted stone portal frames the enquiries clerk and the dark walnut cases beyond. The optical reader has two film reels and a hooded screen. The public file drawers have department slips under brass pulls. An enamel of the Harbour hangs over the docket return. The reverse view through the brass entrance shows the square. These two links open the playable hall at eye level. [Enquiries hall](https://harbour-gardens.suborned-controls.pages.dev/?look=records-enquiries-hall) · [Looking toward the square](https://harbour-gardens.suborned-controls.pages.dev/?look=records-toward-square)
+
 ## Where the stairs go
 
 | Level | Height | Use |

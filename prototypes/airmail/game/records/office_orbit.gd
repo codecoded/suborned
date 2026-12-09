@@ -20,6 +20,7 @@ var survey_room = ""
 var survey_bias = 18.
 var survey_sky_tilt = 0.
 var survey_min_distance = MIN_DISTANCE
+var records_survey_pitch = 26.
 
 func reset():
     button = 0
@@ -206,7 +207,8 @@ func update(g,dt):
     indoor=lerpf(indoor,float(entering),1.-exp(-dt*6.5))
     var eye_height=1.12+g.camera_height
     var aim=Vector3(g.focus.x,lerpf(eye_height,eye_height if room=="records_door" else 1.07,indoor),g.focus.y)
-    var elevation=lerpf(g.pitch,maxf(g.pitch,deg_to_rad(26. if room=="records_door" else 38.)),indoor)
+    var record_pitch=records_survey_pitch if survey_room=="records_door" else 26.
+    var elevation=lerpf(g.pitch,maxf(g.pitch,deg_to_rad(record_pitch if room=="records_door" else 38.)),indoor)
     var minimum_radius=minf(7.,survey_min_distance*.59) if survey_room!="" else 7.
     var radius=lerpf(g.dist,clampf(g.dist*.59,minimum_radius,17.),indoor)
     g.camera.position=aim+Vector3(sin(g.yaw)*cos(elevation),sin(elevation),cos(g.yaw)*cos(elevation))*radius

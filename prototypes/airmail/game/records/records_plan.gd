@@ -10,6 +10,7 @@ const READING = Rect2(-3.4,-14.71,6.8,5.)
 const PORCH = Rect2(-1.34,-6.62,2.68,4.62)
 const WICKET = Vector2(0,-9.71)
 const TABLE = Rect2(-2.15,-12.70,1.50,1.10)
+const READER_CHAIR = Rect2(-1.65,-11.93,.50,.48)
 const FRONT_LANDING = Rect2(-7.60,-14.46,3.40,2.04)
 const HALF_LANDING = Rect2(-7.60,-19.50,3.40,1.93)
 const INDEX = Rect2(-4.22,-15.20,8.17,2.75)
@@ -21,6 +22,8 @@ const DECK = Vector2(-9.50,-23.10)
 const AREA = Rect2(-9.,-24.6,17.6,18.22)
 const GRID = Rect2i(-37,-98,56,51)
 const OUTLOOKS = {
+    "records-enquiries-hall":{"focus":[-.05,2.30,-12.22],"yaw":4.,"pitch":7.,"distance":11.15,"minimumDistance":6.,"interiorPitch":7.},
+    "records-toward-square":{"focus":[.04,1.99,-8.94],"yaw":181.,"pitch":5.,"distance":7.88,"minimumDistance":5.,"interiorPitch":5.},
     "records-counter":{"focus":[1.77,2.00,-9.98],"yaw":-26.,"pitch":18.,"distance":5.55,"minimumDistance":5.55},
     "records-reading-room":{"focus":[-.29,1.87,-11.86],"yaw":13.,"pitch":24.,"distance":12.0},
     "records-index":{"focus":[-2.08,6.21,-14.11],"yaw":23.,"pitch":27.,"distance":14.0},
@@ -57,10 +60,10 @@ static func inside_ground(p):
     return RECEPTION.has_point(p) or restricted(p)
 
 static func ground_walkable(p):
-    if TABLE.grow(.24).has_point(p): return false
+    if TABLE.grow(.24).has_point(p) or READER_CHAIR.grow(.24).has_point(p): return false
     if READING.has_point(p):
         if p.y < -14.45 or absf(p.x)>3.15: return GROUND_LINK.grow(-.13).has_point(p)
-        if p.y > -10.50 and p.x > .95: return false # Curved enquiry counter.
+        if p.y > -11.04 and p.x > .95: return false # Counter and its occupied service bay.
         if p.y > WICKET.y-.22 and absf(p.x)>.72: return false
         return true
     if RECEPTION.has_point(p): return absf(p.x)<1.05 and (p.y>WICKET.y+.22 or absf(p.x)<.72)

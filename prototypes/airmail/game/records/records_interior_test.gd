@@ -25,7 +25,9 @@ func run(t):
         var f=P.flights()[i]
         t.expect(g.nav.levels.walk.clear(P.lane_position(i,false),int(f.a.level)) and g.nav.levels.walk.clear(P.lane_position(i,true),int(f.b.level)),"Walkable ends of Records stair flight "+str(i+1))
         t.expect(absf((P.floor_y(f.b.level)-P.floor_y(f.a.level))/13.-.167)<.001,"Thirteen equal Records risers per flight")
-    t.expect(not g.nav.clear(P.TABLE.get_center()) and not g.nav.clear(Vector2(2.4,-10.2)),"The reader and counter reserve their footprints")
+    for occupied in [P.TABLE.get_center(),P.READER_CHAIR.get_center(),Vector2(2.4,-10.2),Vector2(2.19,-10.72)]:
+        t.expect(not g.nav.clear(occupied),"The reader, seat and staffed enquiry counter reserve their footprints at "+str(occupied))
+    t.expect(g.nav.clear(Vector2(0,-11.5)),"Clear aisle between the optical desk and enquiries")
     t.expect(g.move_to(Vector2(-1.,-13.43),P.STUDY),"Issue reading room to index order")
     if t.until(func(): return g.people.trips.get(agent,{}).get("stage")=="riding","Reach the west stair"):
         var saved=JSON.parse_string(JSON.stringify(g.snapshot()))

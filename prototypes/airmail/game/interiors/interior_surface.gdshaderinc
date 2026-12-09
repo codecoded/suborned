@@ -53,8 +53,17 @@ void fragment(){
     METALLIC=metal;
 #ifdef RECORDS_ROOM_LIGHT
     vec3 eye=normalize(CAMERA_POSITION_WORLD-world_pos);
-    float grazing=pow(1.-clamp(dot(world_n,eye),0.,1.),4.);
-    float strength=mix(.030+.095*grazing,.65,metal)*(1.-ROUGHNESS*.56);
-    EMISSION=base*archive_fill(world_pos)*.74+archive_reflect(reflect(-eye,world_n),ROUGHNESS)*mix(vec3(1.),body,metal)*strength;
+    vec3 pigment=archive_to_linear(base);
+    if(stock_index==1){
+        // The archive was poured with a grey quartz matrix. The coloured chips
+        // remain in the stock scan while this cooler ground takes the opal spill.
+        float value=dot(pigment,vec3(.2126,.7152,.0722));
+        pigment=mix(pigment,value*vec3(.77,.79,.94),.89);
+        base=archive_to_output(pigment);
+    }
+    vec3 indirect=archive_room_linear(world_pos,world_n,eye,pigment,ROUGHNESS,metal);
+    EMISSION=archive_to_output(indirect);
+    ALBEDO=base*archive_sun(world_pos)*(1.-metal*.91);
+    METALLIC=0.;
 #endif
 }

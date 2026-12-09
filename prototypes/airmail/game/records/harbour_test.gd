@@ -52,11 +52,15 @@ func run(t):
         var art=city.get_node_or_null(NodePath(path))
         t.expect(art!=null and art.mesh.get_surface_count()==1 and art.material_override==craft,
             "Public craft shares its opaque street atlas at "+path)
-    for room in [[g.nav.rooms.dispatch_room,"Dispatch",1550,650],[g.world.reading_room,"Records",2700,1350]]:
-        for lod in [["Near",room[2]],["Far",room[3]]]:
-            var piece=room[0].get_node(room[1]+lod[0])
-            t.expect(piece.material_override==near_mesh.material_override and piece.mesh.get_surface_count()==1
-                and piece.mesh.surface_get_array_index_len(0)<=3*lod[1],"Single shared city finish on "+piece.name)
+    for lod in [["DispatchNear",1550],["DispatchFar",650]]:
+        var piece=g.nav.rooms.dispatch_room.get_node(NodePath(lod[0]))
+        t.expect(piece.material_override==near_mesh.material_override and piece.mesh.get_surface_count()==1
+            and piece.mesh.surface_get_array_index_len(0)<=3*lod[1],"Single shared city finish on "+piece.name)
+    var archive=g.world.records_hall
+    t.expect(archive.interior_root==g.world.reading_room and archive.lifts.size()==5 and archive.flights.size()==4,
+        "The public reading room opens onto all four physical stair flights")
+    t.expect(archive.materials.archive_print.get_shader_parameter("archive_light")==archive.materials.walnut.get_shader_parameter("archive_light"),
+        "Printed fittings and walnut joinery use the same room light field")
     var walk=g.nav.levels.walk
     t.expect(absf(near_mesh.get_aabb().end.y-plan.ticketHall.height)<.015
         and absf(far_mesh.get_aabb().end.y-plan.ticketHall.height)<.015,"Clock crown holds its surveyed height at both LODs")

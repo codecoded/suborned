@@ -210,6 +210,7 @@ func open_requested_outlook():
 
 func look_across(view):
     game.orbit.survey_room=""
+    game.orbit.records_survey_pitch=view.get("interiorPitch",26.)
     game.follow=false
     game.orbit.survey_bias=view.get("bias",5.)
     game.orbit.survey_sky_tilt=view.get("skyTilt",0.)
