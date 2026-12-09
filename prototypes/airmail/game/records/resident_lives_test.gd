@@ -23,11 +23,34 @@ func run(t):
         var partner=life.mates[id].id
         t.expect(graph_ties.any(func(edge):return not edge[4] and ((edge[0]==id and edge[1]==partner) or (edge[1]==id and edge[0]==partner))),"Two people sharing a break have a published relationship")
     var peak_door=0
+    var square_counts=[]
+    var ticket_visits={}
+    var outside_walkers={}
+    var square=Rect2(-77,-20,35,23)
     var actual_sites={}
     for step in 1650:
         g.advance(.1)
         if step%30==0:
             peak_door=maxi(peak_door,p.walkers.filter(func(a):return a.at.distance_to(p.L.ANCHORS.waitress)<1.8).size())
+            var in_square=0
+            for w in p.walkers:
+                if life.households.has(w.person.id): continue
+                if square.has_point(w.at): in_square+=1
+                elif w.covered>.03: outside_walkers[w.person.id]=true
+                if w.get("arrived",false) and w.intent[2]=="Meridian Tickets":
+                    ticket_visits[w.person.id]=true
+            square_counts.append(in_square)
+    square_counts.sort()
+    t.expect(square_counts.max()<=21 and square_counts[square_counts.size()>>1]<=16 and outside_walkers.size()>=32,
+        "The café and ticket square share the opening foot traffic with the rest of the district")
+    t.expect(not ticket_visits.is_empty() and life.places.slots["Meridian Tickets"].size()==3,
+        "A resident actually stops at Meridian, with space for the two booking windows and rail map")
+    var plots=p.nav.HARBOUR.data.paving.plots.map(func(plot):return p.nav.rect(plot))
+    var on_pavement=true
+    for points in life.places.slots.values():
+        for foot in points:
+            if not plots.any(func(plot):return plot.has_point(foot)): on_pavement=false
+    t.expect(on_pavement,"People stop on a pavement and leave road crossings open")
     var nearest_pairs=0
     for id in life.history:
         for event in life.history[id]:
@@ -49,8 +72,29 @@ func run(t):
     t.expect(not witness.has("flee_until") and log.any(func(e):return e[2]=="interrupted") and log.any(func(e):return e[2]=="resumed"),"The witness history keeps both interruption and return")
     t.expect(life.places.slots.values().all(func(s):return s.size()>0) and p.nav.clear(aim),"Every bound street destination has walkable stopping places")
     print("HARBOUR RESIDENT LIVES · graph ",life.roster.size()," · people in scene ",active.size()," · peak at café door ",peak_door," · visited sites ",actual_sites.size()," · meetings ",nearest_pairs)
+    saved_ticket_square(t,original)
     market_passage(t, original)
     g.apply_snapshot(original)
+
+func saved_ticket_square(t,original):
+    const GUEST="p-z-harbour-sunset-coffee-02"
+    var p=t.g.people
+    var old=original.residents.duplicate(true)
+    old.erase("street_rounds")
+    old.erase("visit_arrivals")
+    var at=Vector2(-61.,-7.863)
+    var duty=["work",p.lives.roster[GUEST].work,"Café pavement tables",""]
+    old.positions[GUEST]=[at.x,at.y,-66.,-15.,duty,1,false,0.,-1.58,-500,false]
+    p.lives.restore(p,old,12.)
+    var w=p.walkers[p.lives.slots[GUEST]]
+    t.expect(w.at.distance_to(at)<.005,"An old café crowd loads at its last visible positions")
+    p.step_walker(w,p.lives.slots[GUEST],12.)
+    var goal=w.life_goal
+    var leg=w.round
+    t.expect(w.at.distance_to(at)<.15 and w.intent[2]!="Café pavement tables" and w.path.size()>0,
+        "The Sunset Coffee worker leaves the square on foot for the current shift")
+    p.lives.restore(p,p.lives.save(p),12.)
+    t.expect(w.life_goal==goal and w.round==leg,"Saving during an errand preserves the chosen stop and leg on reload")
 
 func market_passage(t, original):
     const Entry = preload("res://records/rocket_entry.gd")

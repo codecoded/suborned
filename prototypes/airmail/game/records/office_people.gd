@@ -331,7 +331,7 @@ func make_crowd():
         mm.use_custom_data = true
         mm.mesh = scene.find_child(OUTFITS[i],true,false).mesh
         mm.instance_count = (GROUND_COUNT+DECK_COUNT)/OUTFITS.size() as int
-        mm.custom_aabb = AABB(Vector3(-100,-1,-54),Vector3(160,32,104))
+        mm.custom_aabb = AABB(Vector3(-100,-1,-54),Vector3(190,32,104))
         var node = MultiMeshInstance3D.new()
         node.multimesh = mm
         node.material_override = mat
@@ -346,27 +346,26 @@ func make_crowd():
         var circuit = PackedVector2Array(speakers.POSTS[role]) if role != null else circuits[0 if i<48 else 1][i%3]
         var index=i%circuit.size()
         var dest = 0 if role != null else (index+1)%circuit.size()
-        var start = circuit[0] if role != null else safe_spawn(circuit[index].lerp(circuit[dest],fposmod(i*.618,.96)))
-        if not pavement.neighbours(i,start,.62).is_empty():
-            for k in range(1,49):
-                var p=start+Vector2.RIGHT.rotated(k*2.39996)*.32*sqrt(k)
-                if nav.clear(p) and pavement.neighbours(i,p,.62).is_empty() and (not traffic or traffic.space.pedestrian_step(p,p)):
-                    start=p
-                    break
-        pavement.set_foot(i,start)
+        var base=lives.places.origin(lives.Places.site_for(person.work,"work"),person.id.hash())
+        var start=circuit[0] if role!=null else (base if base!=null else circuit[index])
         var path = PackedVector2Array()
         var destination = point(nodes[role]) if role != null else circuit[dest]
         var direction=start.direction_to(destination)
         var yaw=atan2(direction.x,direction.y)
         walkers.append({"person":person,"circuit":circuit,"at":start,"prev":start,"stop":dest,"path":path,"blocked":0.,
-            "wait":fmod(i*.41,3.2) if i%5==0 and role==null else 0.,"yaw":yaw,"facing":yaw,"stride":float(i),"covered":0.,
-            "blend":0.,"pace":1.13+fmod(i*.183,.49)})
+            "wait":0.,"yaw":yaw,"facing":yaw,"stride":fposmod(i*.618,1.),"covered":0.,
+            "outfit":lives.Streets.outfit(i),"round":lives.Streets.phase(person),"blend":0.,"pace":1.13+fmod(i*.183,.49)})
         if role != null:
             walkers[i].speaks_to = role
             nodes[role].rotation.y = yaw + PI
     lives.bind(walkers)
     for w in walkers:
-        if not w.has("speaks_to"): lives.begin(self,w)
+        if w.has("speaks_to"): continue
+        lives.begin(self,w,true)
+        if not w.has("life_goal"):
+            w.at=safe_spawn(w.at,pavement.neighbours(-1,w.at,3.).map(func(body):return body[0]))
+            w.prev=w.at
+            pavement.set_foot(lives.slots[w.person.id],w.at)
     for i in DECK_COUNT: lives.decks.append(lives.claim("platform-","skywalk"))
     district_crowds.build(self,mat,batches,nav)
     for pair in [[Vector2(-92,-12),Vector2(-60,-24),1],[Vector2(-81,-8),Vector2(-21,1),2]]:
@@ -404,9 +403,11 @@ func step_walker(w,i,clock):
         w.erase("resume")
     if w.wait>0. and (not w.has("speaks_to") or speakers.at_speaking_post(self,w)):
         w.wait-=STEP
+        w.walk_speed=0.
         if w.has("speaks_to") and not w.has("flee_until"):
             var towards = point(nodes[w.speaks_to])-w.at
             w.yaw = atan2(towards.x,towards.y)
+            w.conversing=true
         return
     var path: PackedVector2Array=w.path
     if path.is_empty():
@@ -415,7 +416,13 @@ func step_walker(w,i,clock):
             return
         lives.tick(self,w)
         return
-    var remaining=crowd_alarm.pace(w,i)*STEP
+    w.conversing=false
+    var speed=crowd_alarm.pace(w,i)
+    if not w.has("flee_until") and not w.has("speaks_to"):
+        if path.size()==1: speed=minf(speed,.42+w.at.distance_to(path[0])*1.3)
+        w.walk_speed=move_toward(w.get("walk_speed",0.),speed,2.8*STEP)
+        speed=w.walk_speed
+    var remaining=speed*STEP
     while remaining>.0001 and not path.is_empty():
         var aim=path[0]
         var proposed=w.at.move_toward(aim,remaining)
@@ -474,7 +481,7 @@ func update_crowd(dt,clock):
         var p=w.prev.lerp(w.at,alpha)
         w.facing=lerp_angle(w.facing,w.yaw,turn)
         w.blend=move_toward(w.blend,1. if w.covered>.003 else 0.,elapsed*4.6)
-        var mm=batches[i%OUTFITS.size()]
+        var mm=batches[w.outfit]
         var slot=floori(float(i)/OUTFITS.size())
         if lives.households.has(w.person.id):
             mm.set_instance_transform(slot,Transform3D(Basis().scaled(Vector3.ZERO),Vector3.ZERO))

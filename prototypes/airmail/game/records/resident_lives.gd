@@ -2,6 +2,7 @@ extends RefCounted
 
 const DATA=preload("res://records/resident_lives.json")
 const Places=preload("res://records/resident_places.gd")
+const Streets=preload("res://records/resident_streets.gd")
 const START_MINUTE=17*60+24
 const STREET_GROUPS=["quay-","cafe-","meridian-court-","records-office-","pier-","market-","orbit-","sunset-coffee-"]
 var places=Places.new()
@@ -19,6 +20,7 @@ var last_cast=-1
 var decks=[]
 var households={}
 var away={}
+var visit_arrivals={}
 var agenda_cache={}
 # The public names on a street order remain role names until the cell identifies the crew.
 # Medina, Boulanger and Harper already share workmate edges in the Records graph.
@@ -102,9 +104,17 @@ func intent(w):
         var window=posmod(minute-(START_MINUTE+buddy.offset),120)
         var other=roster[buddy.id]
         var other_day=scheduled(other)
-        if window<9 and other_day[0] in ["work","meal","evening"]:
+        if window<9 and other_day[0] in ["work","meal","evening"] and visit_open(w,buddy,minute-window):
             return ["visit",buddy.address,buddy.site,buddy.id]
     return [day[0],day[1],Places.site_for(day[1],day[0]),""]
+
+func visit_open(w,buddy,start):
+    var met=w.get("met_at",-500)
+    if met>=start: return minute-met<2
+    for id in [w.person.id,buddy.id]:
+        var waiting=visit_arrivals.get(id,-500)
+        if waiting>=start and minute-waiting>=3: return false
+    return true
 
 func record(id,what,address,site,other=""):
     if not history.has(id): history[id]=[]
@@ -116,34 +126,86 @@ func record(id,what,address,site,other=""):
     trail.append([serial,minute,what,address,site,other])
     if trail.size()>32: trail.pop_front()
 
-func begin(people,w):
+func same_duty(current,due_now):
+    return current.size()==4 and current[0]==due_now[0] and current[1]==due_now[1] and current[3]==due_now[3]
+
+func begin(people,w,opening=false):
     var id=w.person.id
     var dest=intent(w)
     var goal=null
     var preferred=null
+    w.conversing=false
     if dest[3]!="" and slots.has(dest[3]):
         var friend=people.walkers[slots[dest[3]]]
         if friend.get("intent",[])==["visit",dest[1],dest[2],id] and friend.has("life_goal"):
             preferred=friend.life_goal
     var round_index=int(w.get("round",0))
-    for attempt in 4:
-        goal=places.reserve(id,dest[2],id.hash()+round_index*13+attempt*7,preferred)
-        if goal==null: break
-        var path=Places.route(people.nav,w.at,goal)
-        if path.is_empty() and w.at.distance_to(goal)>.45: continue
+    var stops_today=Streets.stops(dest[0],dest[2])
+    for attempt in maxi(4,stops_today.size()):
+        var leg=round_index+attempt
+        dest[2]=stops_today[posmod(leg,stops_today.size())]
+        goal=places.reserve(id,dest[2],id.hash()+leg*13,preferred)
+        if goal==null: continue
+        var start=w.at
+        if opening:
+            var prior=Streets.opening_origin(dest,stops_today,leg,Places.site_for(w.person.work,"work"))
+            var origin=places.origin(prior,id.hash()+leg)
+            if origin!=null: start=origin
+        var path=Places.route(people.nav,start,goal)
+        if path.is_empty() and start.distance_to(goal)>.45: continue
         w.intent=dest
         w.life_goal=goal
         w.path=path
-        w.round=round_index+1
+        w.round=leg
         w.arrived=false
         w.stall=0.
+        if opening: stage_opening(people,w,start)
         return
     places.release(id)
     w.erase("life_goal")
+    w.path.clear()
+    w.arrived=false
     w.wait=3.+posmod(id.hash(),5)
 
+func stage_opening(people,w,start):
+    var id=w.person.id
+    var slot=slots[id]
+    var dest=w.intent
+    var goal=w.life_goal
+    var indoors=false
+    if dest[0]=="home":
+        var travel=0.
+        var at=start
+        for point in w.path:
+            travel+=at.distance_to(point)/w.pace
+            at=point
+        indoors=posmod(minute-scheduled(w.person)[2],1440)*12.>=travel
+    var on_post=dest[0] in ["work","meal","evening"] and posmod(id.hash(),5)==0
+    if indoors or (on_post and people.pavement.neighbours(slot,goal,.85).is_empty() and people.can_spawn(goal,[])):
+        w.at=goal
+        w.path.clear()
+        w.arrived=true
+        record(id,"arrived",dest[1],dest[2])
+        if indoors:
+            households[id]=true
+            places.release(id)
+        else:
+            places.face_frontage(w)
+            w.wait=Streets.pause(w)*(.2+.7*posmod(id.hash(),19)/19.)
+    else:
+        var entry=places.opening(people,w,start,w.path,goal)
+        w.at=entry[0]
+        w.path=entry[1]
+        if not w.path.is_empty():
+            var heading=w.path[0]-w.at
+            w.yaw=atan2(heading.x,heading.y)
+    w.prev=w.at
+    w.facing=w.yaw
+    if indoors: people.pavement.remove(slot)
+    else: people.pavement.set_foot(slot,w.at)
+
 func tick(people,w):
-    if not w.has("life_goal") or w.get("intent",[])!=intent(w):
+    if not w.has("life_goal") or not same_duty(w.get("intent",[]),intent(w)):
         begin(people,w)
         return
     var id=w.person.id
@@ -156,24 +218,29 @@ func tick(people,w):
     if not w.get("arrived",false):
         record(id,"arrived",d[1],d[2])
         w.arrived=true
+        places.face_frontage(w)
+        if d[3]!="": visit_arrivals[id]=minute
         if d[0]=="home":
             households[id]=true
             people.pavement.remove(slots[id])
             places.release(id)
-        w.wait=3. if d[3]!="" else 11.+posmod(id.hash()+w.round*5,27)
+        w.wait=.5 if d[3]!="" else Streets.pause(w)
         return
     if d[3]!="":
         var friend=people.walkers[slots[d[3]]]
+        w.conversing=false
         if not friend.has("flee_until") and friend.get("arrived",false) and friend.get("intent",[]).size()==4 and friend.intent[3]==id and w.at.distance_to(friend.at)<2.65 and people.nav.levels.walk.fixtures.open_span(w.at,friend.at):
             var delta=friend.at-w.at
             w.yaw=atan2(delta.x,delta.y)
+            w.conversing=true
             if w.get("met_at",-500)<minute-10:
                 record(id,"met",d[1],d[2],d[3])
+                record(d[3],"met",d[1],d[2],id)
                 w.met_at=minute
+                friend.met_at=minute
         w.wait=1.4
-    elif d[0] in ["meal","evening"]:
-        w.wait=5.
     else:
+        w.round+=1
         begin(people,w)
 
 func home_step(people,w,i):
@@ -206,7 +273,7 @@ func save(people):
             alarms[w.person.id]=[maxf(0.,w.flee_until-people.update_clock),[source.x,source.y],[refuge.x,refuge.y],w.get("flee_route",false),maxf(0.,w.get("alarm_at",0.)-people.update_clock)]
         if w.has("speaks_to"): continue
         positions[w.person.id]=[w.at.x,w.at.y,w.life_goal.x,w.life_goal.y,w.intent,w.round,w.get("arrived",false),w.wait,w.facing,w.get("met_at",-500),households.has(w.person.id)]
-    return {"graph":DATA.data.graph,"run":run,"serial":serial,"history":history.duplicate(true),"positions":positions,"alarms":alarms,"duties":duties,"quarters":people.district_crowds.state(),"away":away.keys()}
+    return {"graph":DATA.data.graph,"street_rounds":1,"visit_arrivals":visit_arrivals.duplicate(),"run":run,"serial":serial,"history":history.duplicate(true),"positions":positions,"alarms":alarms,"duties":duties,"quarters":people.district_crowds.state(),"away":away.keys()}
 
 func restore(people,data,clock):
     minute=START_MINUTE+floori(clock/12.)
@@ -218,6 +285,9 @@ func restore(people,data,clock):
     history={}
     local_minutes.clear()
     away.clear()
+    visit_arrivals.clear()
+    for id in data.get("visit_arrivals",{}):
+        if mates.has(id): visit_arrivals[id]=int(data.visit_arrivals[id])
     for id in data.get("away",[]):
         if roster.has(id): away[id]=true
     people.district_crowds.restore(data.get("quarters",{}),clock)
@@ -250,6 +320,9 @@ func restore(people,data,clock):
         if not people.nav.clear(at) or not people.nav.clear(goal): continue
         for key in ["flee_until","flee_route","escape_to","alarm_source","resume","run_blend","alarm_pose","alarm_at","home_checked","checked_minute"]: w.erase(key)
         w.at=at; w.prev=at; w.life_goal=goal; w.intent=d; w.round=int(row[5]); w.arrived=bool(row[6])
+        w.conversing=false
+        w.erase("rebook")
+        if not data.has("street_rounds") and d[0]!="home" and not row[10]: w.rebook=true
         w.wait=clampf(row[7],0.,60.); w.yaw=row[8]; w.facing=w.yaw; w.met_at=row[9]; w.covered=0.; w.stall=0.
         if returning and not row[10]: w.arrived=false; w.wait=0.
         w.path=PackedVector2Array() if w.arrived else Places.route(people.nav,at,goal)
@@ -330,6 +403,10 @@ func observe(game,screen):
         person=w.person
         var d=w.get("intent",[])
         activity="On duty" if d.is_empty() else ACTIVITY.get(d[0],"Passing through")
+        if not d.is_empty() and w.get("arrived",false):
+            if w.get("conversing",false): activity="Talking with a neighbour"
+            elif d[2]=="Café pavement tables": activity="At a pavement table"
+            elif d[2]=="Meridian Tickets": activity="Reading the rail map" if w.life_goal.y < -5. else "At the booking window"
         if w.has("flee_until"): activity="Taking shelter"
     for id in remote_at:
         if away.has(id): continue
@@ -390,7 +467,7 @@ func paint_gallery(people,dt,clock,turn):
 func check_shift(people,w):
     if w.get("checked_minute",minute-1)==minute: return
     w.checked_minute=minute
-    if w.has("life_goal") and w.get("intent",[])!=intent(w):
+    if w.erase("rebook") or (w.has("life_goal") and not same_duty(w.get("intent",[]),intent(w))):
         w.wait=0.
         begin(people,w)
 

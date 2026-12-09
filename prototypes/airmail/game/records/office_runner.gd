@@ -82,7 +82,8 @@ func index_feet(people):
     feet.clear()
     for id in people.nodes:
         if people.on_ground(id) and people.nodes[id].visible:mark_foot(people.point(people.nodes[id]))
-    for w in people.walkers:mark_foot(w.at)
+    for w in people.walkers:
+        if not people.lives.households.has(w.person.id): mark_foot(w.at)
     for p in people.district_crowds.ground_feet:mark_foot(p)
 
 func neighbours(bot):

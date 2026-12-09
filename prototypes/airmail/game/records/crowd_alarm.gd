@@ -96,6 +96,13 @@ func sample(w,alpha,dt,idle):
         if w.run_blend > .001: return Color(gait/64.,DUCK_ROW/64.,w.run_blend,1.)
         return Color(DUCK_ROW/64.,idle/64.,w.alarm_pose,1.)
     var gait = fposmod(w.stride-gap/1.35,1.)*16.
+    # The talk cycle is already on the crowd sheet. Take turns gesturing during
+    # a real conversation and use the same two pose samples as standing idle.
+    var talking=w.get("conversing",false) and w.blend<.05 and idle<24.5
+    var gesture=move_toward(w.get("gesture",0.),1. if talking else 0.,dt*3.5)
+    w.gesture=gesture
+    if gesture>.001 and w.blend<.1:
+        return Color((30.+(idle-17.)*1.32)/64.,idle/64.,gesture,1.)
     return Color(gait/64.,idle/64.,w.blend,1.)
 
 func restore(people,at,age,radius):
