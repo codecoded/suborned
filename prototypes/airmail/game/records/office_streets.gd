@@ -79,6 +79,8 @@ func pick(g,pos,include_cell):
     var limit=INF if cover==null else float(cover[2])
     for id in g.people.nodes.keys()+["car"]+g.nav.controls.keys()+g.L.Rooms.DOORS.keys():
         if id=="cabinet": continue # Pick the casting, not a person-sized capsule on its approach.
+        if id in g.people.nodes and not g.people.nodes[id].visible: continue
+        if id in g.fire.targets.POSTS and not g.fire.crew.hostile(id): continue
         if id.is_valid_int() and not include_cell: continue
         if id == "councillor" and g.mission.phase == "safe": continue
         var world_pos = g.people.nodes[id].position if id in g.people.nodes and g.contact_marker(id)==g.location(id) else g.people.place(g.contact_marker(id))

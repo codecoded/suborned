@@ -29,6 +29,7 @@ var post_staffed = true
 var councillor_at_records = true
 var guard_leaves_at = -1.
 var crossing = preload("res://records/crossing_request.gd").new()
+var velvet = preload("res://records/combat/velvet_set.gd").new()
 var note = ""
 var history = []
 var targets = {}
@@ -46,6 +47,7 @@ func civil_minute() -> int:
     return 17*60+24+floori(clock/12.)
 
 func name_of(id):
+    if id in velvet.NAMES: return velvet.NAMES[id]
     if id in L.Services.SITES: return L.Services.title(id)
     if id in PANELS: return PANELS[id]
     if id == "car": return "Getaway car"
@@ -61,6 +63,7 @@ func handover_discovered() -> bool:
     return phase != "open" or not known.is_empty() or "guard" in met or "driver" in met or "clerk" in met or "councillor" in met or scout_evidence.get("driver", {}).has("watch")
 
 func goal():
+    if phase=="escort" and velvet.blocked(): return velvet.report()
     if phase == "safe" and carbon_filed and not docket_corrected:
         return "Popovic is safe. Your pickup is on file at dispatch."
     if phase == "safe":
@@ -125,6 +128,7 @@ func lead_range(verb, agent) -> float:
     return 0.
 
 func can_read_lead(role, verb, agent) -> bool:
+    if role in velvet.POSTS: return verb=="watch" and lead_range(verb,agent)>0. and velvet.can_watch(role)
     return lead_range(verb, agent) > 0. and DATA.data.scout_reads.get(role, {}).has(verb) and role not in heard_from and not scout_evidence.get(role, {}).has(verb)
 
 func lead_lines(role) -> Array:
@@ -137,6 +141,7 @@ func lead_lines(role) -> Array:
 
 func read_lead(role, verb, agent) -> bool:
     if not can_read_lead(role, verb, agent): return false
+    if role in velvet.POSTS: return velvet.identify(self)
     if not scout_evidence.has(role): scout_evidence[role] = {}
     var fact = DATA.data.scout_reads[role][verb]
     scout_evidence[role][verb] = fact
@@ -169,7 +174,7 @@ func connect_roles(a, b, kind = ""):
 func choices(id, agent = 1):
     if id in L.Services.SITES:
         return [["soda","Turn the coin slide · $1"]] if L.Services.SITES[id][0]=="Sunpop" and balance>0 else []
-    var options = []
+    var options = velvet.choices(self,id,agent)
     if id in PANELS:
         options.append(["restore","Resume the live picture."] if held.get(id,false) else ["hold","Hold the picture on this circuit."])
         if id == "cabinet":
@@ -195,7 +200,7 @@ func choices(id, agent = 1):
                 options.append(["return","Return Inez’s tray. Collect $1."])
             if pickup_available() and connect_roles("clerk","porter","workmate") and connect_roles("driver","councillor","workmate"):
                 options.append(["relay","Ask the clerk to send a pickup docket through a workmate."])
-            if phase == "safe" and carbon_filed and not docket_corrected and returned > 0:
+            if phase == "safe" and carbon_filed and not docket_corrected and (returned>0 or velvet.standing>0):
                 options.append(["correct","Ask for a courtesy correction to the pickup book."])
         "councillor":
             if phase == "meet":
@@ -203,11 +208,13 @@ func choices(id, agent = 1):
             if agent == 3 and councillor_at_records and not post_staffed and pickup_available():
                 options.append(["take","Take Popovic and the original into custody."])
         "car":
-            if phase == "escort" and (route != "office" or agent == 3):
+            if phase == "escort" and not velvet.blocked() and (route != "office" or agent == 3):
                 options.append(["leave","Open the rear door for Popovic."])
     return options
 
 func words(id):
+    if id in velvet.POSTS: return velvet.words(id)
+    if id=="car" and velvet.blocked(): return "The wheelman has your exit. His captain holds out a receipt. He wants your signature or the original."
     if id in L.Services.SITES: return L.Services.words(id,self)
     if id == "cabinet":
         return "Orbit Walk · Records circuit 04. " + ("The camera is holding a still. " if held.get(id,false) else "The camera is live. ") + ("The entrance lamps are on." if entrance_lamps_on else "The entrance lamps are off.")
@@ -229,6 +236,7 @@ func words(id):
         "clerk":
             if tray: return "There’s our tray. Leave it here, beside the blue copy. Popovic signed for the original this morning."
             if phase == "safe" and carbon_filed and not docket_corrected:
+                if velvet.standing>0: return "Word gets around. You got that crew off our quay. Shall I put your fare down as a staff lift?"
                 return "Your name’s on the driver’s carbon. Bring back the café tray and I can file a courtesy correction." if returned==0 else "You brought our tray back. Shall I put that fare down as a staff lift?"
             if docket_corrected: return "Staff lift. That’s what the book says now. The driver will still remember you."
             return "Councillor Popovic signed for the original. I keep the blue copy. My workmate at the loading doors can put it in his driver’s hand."
@@ -250,6 +258,7 @@ func words(id):
     return ""
 
 func act(id, choice, agent):
+    if velvet.act(self,id,choice,agent): return true
     if not choices(id, agent).any(func(c): return c[0] == choice):
         return false
     match choice:
@@ -411,7 +420,7 @@ func state():
     var goals = {}
     for id in targets:
         goals[id] = [targets[id].x,targets[id].y]
-    return {"incident_version":2,"index_consulted":index_consulted,"phase":phase,"clock":clock,"crossing":crossing.state(),"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
+    return {"incident_version":2,"index_consulted":index_consulted,"phase":phase,"clock":clock,"crossing":crossing.state(),"velvet":velvet.state(),"route":route,"leg":leg,"balance":balance,"tray":tray,"returned":returned,
         "shift_passed":shift_passed,"post_staffed":post_staffed,"known":known.duplicate(),"met":met.duplicate(),"heard_from":heard_from.duplicate(),
         "scout_evidence":scout_evidence.duplicate(true),"sightings":sightings.duplicate(true),"front_method":front_method,"visit_terms":visit_terms.duplicate(),"front_refused":front_refused,"guard_leaves_at":guard_leaves_at,"driver_helped":driver_helped,
         "held":held.duplicate(),"entrance_lamps_on":entrance_lamps_on,"service_patrol":service_patrol,"recorded_at":recorded_at.duplicate(),"history":history.duplicate(),"note":note,"targets":goals,"escort":escort,"carbon_filed":carbon_filed,"docket_corrected":docket_corrected,"unread":unread.duplicate(),"statements":statements.duplicate()}
@@ -423,6 +432,8 @@ func restore(s):
         set(key,s[key].duplicate())
     index_consulted=s.get("index_consulted",false)
     crossing.restore(s.get("crossing",{}))
+    velvet.restore(s.get("velvet",{}))
+    if phase=="safe" and not s.has("velvet"): velvet.phase="gone"
     if route == "driver" and not heard_from.has("councillor"): heard_from["councillor"] = "driver"
     held = s.get("held",{}).duplicate()
     entrance_lamps_on = s.get("entrance_lamps_on",true)

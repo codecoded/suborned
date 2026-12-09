@@ -2,9 +2,8 @@ extends RefCounted
 
 const RIVAL=preload("res://assets/rival.glb")
 const BAY_RIVAL=preload("res://assets/rival_d.glb")
-const POSTS={"quay_lookout":Vector2(-52.,-7.),"bay_lookout":Vector2(9.25,-18.)}
-const NAMES={"quay_lookout":"Velvet Set lookout","bay_lookout":"Velvet Set runner",
-    "eye_cabinet":"Records camera","eye_bay_panel":"Loading bay camera","eye_square_panel":"Fountain Square camera"}
+const POSTS=preload("res://records/combat/velvet_set.gd").POSTS
+const NAMES={"eye_cabinet":"Records camera","eye_bay_panel":"Loading bay camera","eye_square_panel":"Fountain Square camera"}
 var markers={}
 var occluders=[]
 
@@ -12,9 +11,9 @@ func setup(g):
     for entry in g.world.occluders:
         for box in entry[1]: occluders.append(box)
     for id in POSTS:
-        g.people.create(id,RIVAL if id=="quay_lookout" else BAY_RIVAL,g.nav.restore_point(POSTS[id]))
-        g.people.nodes[id].rotation.y=-1.08 if id=="quay_lookout" else 1.84
-        var ring=g.make_ring(.43,Color("#aa7595"))
+        var captain=id=="quay_captain"
+        g.people.create(id,RIVAL if captain or id=="quay_lookout" else BAY_RIVAL,g.nav.restore_point(POSTS[id]))
+        var ring=g.make_ring(.53 if captain else .43,Color("#df9dbf") if captain else Color("#aa7595"))
         ring.position=g.people.nodes[id].position+Vector3.UP*.045
         markers[id]=ring
 

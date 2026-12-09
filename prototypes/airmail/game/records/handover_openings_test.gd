@@ -63,6 +63,11 @@ func run(t):
     t.expect(g.apply_snapshot(saved) and m.phase == "escort" and m.route == "office" and not m.post_staffed, "Restoring custody keeps the injured guard and escort")
     g.approach("car")
     t.until(func(): return g.speaker == "car" and g.location("councillor").distance_to(g.L.ANCHORS.car) < 2.55, "The Enforcer brings Popovic from reception to the getaway")
+    if m.velvet.blocked():
+        g.choose("car","sign_receipt")
+        t.expect(m.velvet.ending=="receipt","The Enforcer can settle the contested pickup")
+        g.approach("car")
+        t.until(func(): return g.speaker=="car","Return to the released getaway")
     g.choose("car","leave")
     t.expect(m.phase == "safe", "The cell can complete Handover directly from Records")
     g.apply_snapshot(saved)

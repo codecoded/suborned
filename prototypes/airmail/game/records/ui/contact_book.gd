@@ -259,6 +259,16 @@ func leads():
     goal.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     S.rule(body)
     var ids = ["waitress", "clerk", "driver"]
+    if m.velvet.report()!="":
+        S.type_line(body,"Velvet Set  ·  Fountain Quay",16,S.GOLD,S.HEAVY)
+        copy_line(body,m.velvet.report(),true)
+        if m.velvet.blocked() and ui.game.fire.alive("quay_captain"):
+            S.button(body,"Locate the captain",ui.locate.bind("quay_captain"),true)
+        elif m.velvet.active() and not m.velvet.bought_off and ui.game.fire.alive("quay_lookout"):
+            S.button(body,"Locate the lookout",ui.locate.bind("quay_lookout"),true)
+        if m.velvet.active() and (m.velvet.identified or m.velvet.challenged):
+            var role="clerk" if m.velvet.relay=="" else "porter"
+            S.button(body,"Locate dispatch" if role=="clerk" else "Locate the porter",ui.locate.bind(role),true)
     for role in m.DATA.data.scout_reads:
         var evidence = m.scout_evidence.get(role,{})
         if evidence.is_empty(): continue

@@ -25,6 +25,8 @@ var stop_index = 1
 var tram_direction = 1
 var tram_wait = 3.8
 var tram_speed = 0.
+var quay_saloon_at = Vector2.INF
+var drive_quay_car = Callable()
 var stopped = 0
 var departures = 0
 
@@ -98,6 +100,7 @@ func index_vehicles():
     space.cars.clear()
     for car in fleet: space.add_car(car.pose,stock[car.type])
     space.add_car(Transform2D(-tram.rotation.y,Vector2(tram.position.x,tram.position.z)),stock.Tram)
+    if quay_saloon_at.is_finite(): space.add_car(Transform2D(PI*.5,quay_saloon_at),stock.Sedan)
 
 # A loop can cross the same walking strip twice on opposite carriageways.
 func lane_gates(curve):
@@ -199,7 +202,7 @@ func advance(dt,clock,people,cam,held_passage = ""):
     var feet = []
     if people:
         for id in people.nodes:
-            if people.on_ground(id): feet.append(people.point(people.nodes[id]))
+            if people.on_ground(id) and people.nodes[id].visible: feet.append(people.point(people.nodes[id]))
         for w in people.walkers: feet.append(w.at)
     space.people.clear()
     for p in feet: space.add_person(p)
@@ -208,6 +211,7 @@ func advance(dt,clock,people,cam,held_passage = ""):
         if people.machine:
             for bot in people.machine.bots: space.add_person(bot.at,bot.radius)
     update_signals(clock,feet,held_passage)
+    if drive_quay_car.is_valid(): drive_quay_car.call(dt)
     tram_tick(dt,cam)
     var owners = []
     for junction in junctions:
@@ -307,6 +311,8 @@ func tram_tick(dt,cam):
 
 func nearby_bodies(at):
     var obstacles=[]
+    if quay_saloon_at.is_finite() and at.distance_squared_to(quay_saloon_at)<81.:
+        append_body(obstacles,Transform2D(PI*.5,quay_saloon_at),stock.Sedan)
     for car in fleet:
         if at.distance_squared_to(car.pose.origin)<81.: append_body(obstacles,car.pose,stock[car.type])
     var here=Vector2(tram.position.x,tram.position.z)

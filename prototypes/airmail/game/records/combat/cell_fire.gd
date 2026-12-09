@@ -5,6 +5,7 @@ var R=RULES.data
 const HOLD=.40
 const CIVILIAN_HOLD=.85
 var targets=preload("res://records/combat/targets.gd").new()
+var crew=preload("res://records/combat/velvet_street.gd").new()
 var effects=preload("res://records/combat/presentation.gd").new()
 var g
 var fighters={}
@@ -12,6 +13,7 @@ var health={}
 var recover={}
 var clock=0.
 var last_shot=-1000.
+var last_cell_shot=-1000.
 var shots=0
 var alert=0
 var trail=0
@@ -22,21 +24,22 @@ func setup(city):
     g=city
     targets.setup(g)
     effects.setup(g)
-    for id in ["0","1","2","3"]+targets.POSTS.keys():
-        var role="rival" if id in targets.POSTS else str(g.L.CREW[int(id)]).to_lower()
+    for id in ["0","1","2","3","guard"]+targets.POSTS.keys():
+        var role="guard" if id=="guard" else ("rival" if id in targets.POSTS else str(g.L.CREW[int(id)]).to_lower())
         var weapon="carbine" if role=="enforcer" else "pistol"
         fighters[id]={"role":role,"weapon":weapon,"armed":false,"manual":false,"order":"","ready":0.,
             "draw_end":0.,"holster_end":0.,"flash_end":0.,"lower":0.,"last_hit":-1000.,
             "misses":0,"seed":1467+fighters.size()*7919,"waiting":false}
         health[id]=int(R["health-"+("rival" if role=="rival" else ("enforcer" if role=="enforcer" else "op"))])
         effects.register_actor(id,g.people.nodes[id])
-        if id in targets.POSTS: effects.fit_rival(id)
+        if not id.is_valid_int(): effects.fit_rival(id)
     for id in g.L.CAST: health[id]=contact_health(id)
+    crew.setup(g)
 
 func contact_health(id): return int(R["health-guard" if id=="guard" else "health-civilian"])
 
 func report_cost():
-    var increase=int(R["gunfire-trail"]) if clock-last_shot>R["line-lapse-s"] else 0
+    var increase=int(R["gunfire-trail"]) if clock-last_cell_shot>R["line-lapse-s"] else 0
     return "Alert %d · Trail +%d"%[maxi(alert,R["gunfire-alert"]),increase]
 
 func selected():
@@ -50,6 +53,7 @@ func alive(id): return health.get(id,1)>0
 
 func available(id):
     if id=="" or id=="councillor" or id.is_valid_int(): return false
+    if id in targets.POSTS and not crew.hostile(id): return false
     if targets.camera_id(id):
         var panel=id.trim_prefix("eye_")
         return panel in g.world.streets.lamps and not g.mission.held.get(panel,false)
@@ -204,10 +208,12 @@ func shoot(id,target):
     var f=fighters[id]
     var at=targets.subject(g,target,g.people.nodes[id].global_position)
     var hit=targets.camera_id(target) or roll(id,target,g.people.nodes[id].position.distance_to(at))
-    if clock-last_shot>R["line-lapse-s"]:
-        trail+=int(R["gunfire-trail"])
+    if (id.is_valid_int() and clock-last_cell_shot>R["line-lapse-s"]) or clock-last_shot>R["line-lapse-s"]:
+        if id.is_valid_int(): trail+=int(R["gunfire-trail"])
         alert=maxi(alert,R["gunfire-alert"])
         g.mission.remember("Gunfire reported. Alert %d · trail %d."%[alert,trail])
+    if id.is_valid_int(): last_cell_shot=clock
+    crew.shot(id,target)
     last_shot=clock
     shots+=1
     discharges[id]=int(discharges.get(id,0))+1
@@ -229,16 +235,12 @@ func shoot(id,target):
     if clock>=next_scatter:
         g.people.scatter(g.people.point(g.people.nodes[id]),R["crowd-scatter-m"],R["crowd-startle-ticks"]*.1)
         next_scatter=clock+R["line-lapse-s"]
-    if id.is_valid_int():
-        for rival in targets.POSTS:
-            if alive(rival) and fighters[rival].order=="" and can_reach(rival,id):
-                draw(rival,false)
-                target_order(rival,id)
     g.ui.redraw()
 
 func update_fighter(id,dt):
     var f=fighters[id]
     if not alive(id): return
+    if f.armed and id in targets.POSTS and not crew.hostile(id): stow(id)
     if not f.armed:
         if f.holster_end>0. and clock>=f.holster_end:
             f.holster_end=0.
@@ -270,6 +272,7 @@ func update_fighter(id,dt):
 
 func advance(dt):
     clock+=dt
+    crew.advance(dt)
     effects.advance(dt)
     for id in fighters: update_fighter(id,dt)
     effects.paint()
@@ -288,13 +291,19 @@ func state():
         if fighters[id].armed and id.is_valid_int(): armed.append(id)
     var waits={}
     for id in recover: waits[id]=maxf(0.,recover[id]-clock)
-    return {"health":health.duplicate(),"armed":armed,"recover":waits,"trail":trail,"alert":alert}
+    var seeds={}
+    for id in fighters: seeds[id]=[fighters[id].seed,fighters[id].misses]
+    return {"health":health.duplicate(),"armed":armed,"recover":waits,"trail":trail,"alert":alert,"rolls":seeds,
+        "since_cell_shot":clock-last_cell_shot,"since_shot":clock-last_shot}
 
 func restore(data):
     effects.clear()
     if typeof(data)!=TYPE_DICTIONARY: data={}
     alert=clampi(int(data.get("alert",0)),0,9)
     trail=maxi(0,int(data.get("trail",0)))
+    last_cell_shot=clock-maxf(0.,float(data.get("since_cell_shot",1000.)))
+    last_shot=clock-maxf(0.,float(data.get("since_shot",1000.)))
+    next_scatter=clock
     for id in health:
         var role=fighters[id].role if fighters.has(id) else ""
         var maximum=int(R["health-"+("op" if role in ["scout","fixer","tech"] else role)]) if role!="" else contact_health(id)
@@ -307,6 +316,11 @@ func restore(data):
             f.manual=false
             f.holster_end=0.
             f.ready=0.
+            f.flash_end=0.
+            f.draw_end=0.
+            var rolls=data.get("rolls",{}).get(id,[1467+fighters.keys().find(id)*7919,0])
+            f.seed=int(rolls[0])
+            f.misses=int(rolls[1])
             cut_order(id)
             effects.equip(id,false)
         if targets.markers.has(id): targets.markers[id].visible=alive(id)
@@ -325,3 +339,4 @@ func restore(data):
             recover.erase(id)
             g.people.animate(id,"walk" if g.people.aims.has(id) else "idle")
             if id in data.get("armed",[]) and id.is_valid_int(): draw(id,true)
+    crew.restore()

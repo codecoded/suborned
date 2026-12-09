@@ -207,7 +207,10 @@ func objective_data():
         "safe":
             if m.carbon_filed and not m.docket_corrected: return ["Check the pickup record","clerk"]
             return ["Explore Harbour",""]
-        "escort": return ["Get Popovic to the car","car"]
+        "escort":
+            if m.velvet.relay!="": return ["Follow the porter’s call","porter"]
+            if m.velvet.blocked(): return ["Break the Velvet Set blockade","car"] if m.velvet.phase=="fight" else ["Answer the captain at the car","car"]
+            return ["Get Popovic to the car","car"]
         "meet": return ["Meet Popovic in the reading room" if m.route=="front" else "Meet Popovic at the service bay","councillor"]
         "relay":
             if m.leg>=2: return ["Follow Popovic’s file","councillor"]

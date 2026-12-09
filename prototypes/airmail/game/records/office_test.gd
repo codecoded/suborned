@@ -225,7 +225,7 @@ func wardrobe():
         var mesh=g.people.nodes[key].find_children("*","MeshInstance3D",true,false).filter(func(n): return not str(n.name).begins_with("CellWeapon"))[0]
         var m=mesh.get_active_material(0) as StandardMaterial3D
         expect(m!=null and m.albedo_texture!=null,"Bound wardrobe colour for "+key)
-        if key!="guard" and key!="quay_lookout":
+        if key not in ["guard","quay_lookout","quay_captain"]:
             expect(m.normal_enabled and m.normal_texture!=null,"Imported wardrobe normal for "+key)
         if key.is_valid_int() or key=="waitress":
             expect(m.roughness_texture!=null and m.metallic_texture!=null and m.ao_enabled,"Packed wardrobe finish for "+key)
@@ -297,6 +297,11 @@ func run(city):
         g.approach("car")
         until(func(): return g.speaker=="car","Car inaccessible")
         until(func(): return g.location("councillor").distance_to(g.L.ANCHORS.car)<2.55,"Escort did not arrive")
+        if g.mission.velvet.blocked():
+            g.choose("car","sign_receipt")
+            expect(g.mission.velvet.ending=="receipt","The wheelman honours the signed release")
+            g.approach("car")
+            until(func(): return g.speaker=="car","Car inaccessible after release")
         g.choose("car","leave")
         expect(g.mission.phase=="safe","Missing live extraction via "+lane)
         expect(talk("waitress","tray") and talk("clerk","return"),"Post-handover exploration and income")
@@ -323,5 +328,6 @@ func run(city):
     g.sound.dialogue(false)
     print("OFFICE SOUND ",heard)
     preload("res://records/ui/street_orders_test.gd").new().run(self)
+    preload("res://records/combat/velvet_set_test.gd").new().run(self)
     print("OFFICE TEST ", "PASS" if errors.is_empty() else str(errors))
     g.get_tree().quit(0 if errors.is_empty() else 1)

@@ -90,6 +90,14 @@ func pulse():
     var report = "No new voices in reach. Try the café terrace or the official pickup."
     if not echoes.is_empty(): report = "Voices nearby. Select the gold ring."
     elif filed > 0: report = "New face in the journal."
+    if not g.mission.velvet.spotted:
+        for id in g.fire.targets.POSTS:
+            if g.fire.crew.hostile(id) and g.fire.alive(id) and g.observations.in_reach(0,id,"watch"):
+                if g.mission.velvet.spot(g.mission):
+                    report+=" Velvet Set sighting filed under Leads."
+                    g.ui.redraw()
+                    g.save_game()
+                break
     var camera = g.world.streets.visible_camera_at(g,0)
     if camera != "": report = camera + " can see me. " + report
     g.feedback(report)

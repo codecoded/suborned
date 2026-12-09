@@ -17,7 +17,7 @@ func setup(game):
         var ring = g.ring.duplicate()
         g.add_child(ring)
         rings.append(ring)
-    for id in g.L.CAST + g.L.Rooms.DOORS.keys() + g.nav.controls.keys()+["car"]:
+    for id in g.L.CAST + g.L.Rooms.DOORS.keys() + g.nav.controls.keys()+["car"]+g.fire.targets.POSTS.keys():
         var tag = Label3D.new()
         tag.layers = g.ring.layers
         tag.font = S.HEAVY
@@ -59,6 +59,7 @@ func update(dt):
         tags[id].hide()
         if id=="councillor" and g.mission.phase not in ["meet","escort"]: continue
         if not g.fire.alive(id): continue
+        if id in g.fire.targets.POSTS and not g.fire.crew.hostile(id): continue
         var at = point(id)+Vector3.UP*2.18
         if not g.camera.is_position_in_frustum(at): continue
         var depth = g.camera.position.distance_squared_to(at)

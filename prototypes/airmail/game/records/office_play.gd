@@ -6,7 +6,7 @@ const Access = preload("res://records/office_access.gd")
 const World = preload("res://records/office_set.gd")
 const People = preload("res://records/office_people.gd")
 const Interface = preload("res://records/office_ui.gd")
-const SAVE = "user://civic-handover-v1.json"
+var save_slot = "user://civic-velvet-quay-v1.json" if "--quay-encounter" in OS.get_cmdline_user_args() else "user://civic-handover-v1.json"
 var nav = L.new()
 var mission = Mission.new()
 var observations = preload("res://records/field_observations.gd").new()
@@ -188,9 +188,7 @@ func approach(id):
     if not fire.alive(id):
         feedback(fire.targets.name_for(self,id)+" is down.")
         return
-    if id in fire.targets.POSTS:
-        feedback("Rival lookout. Hold the secondary button to give a fire order.")
-        return
+    if id in fire.targets.POSTS and not fire.crew.hostile(id): return
     if fire.fighters[str(active)].armed: fire.stow(str(active))
     if id in L.Rooms.DOORS:
         var inside = people.on_ground(str(active)) and nav.rooms.at_room(location(str(active))) == id
@@ -266,6 +264,7 @@ func choose(id,verb):
         world.streets.cabinet.service.command(verb)
         ui.talk(id)
     elif mission.act(id,verb,active):
+        if verb=="sign_receipt": fire.trail+=1
         ui.close_talk()
         people.motion.interaction(people,active,verb)
         for who in last_goals.keys():
@@ -386,7 +385,7 @@ func click_street(pos):
     if fire.wiped(): return
     var id=pick(pos,true)
     var target=fire.targets.at_pointer(self,pos,id)
-    if target in fire.targets.POSTS or fire.targets.camera_id(target):
+    if (target in fire.targets.POSTS and fire.available(target)) or fire.targets.camera_id(target):
         if fire.selected().any(func(who): return fire.fighters[who].armed): fire.issue(target)
         else: ui.orders.open_target(target,pos)
         return
@@ -453,7 +452,7 @@ func apply_snapshot(data):
         elif previous<8: at=nav.restore_walk_point(at,int(people.layers[id]))
         if previous<10 and people.layers[id]==0: at=L.Services.restore_foot(nav,at)
         if previous<12 and people.layers[id]==0: at=nav.restore_crossing(at,previous)
-        if people.layers[id]==0:
+        if people.layers[id]==0 and fire.crew.present(id):
             if previous<13 and id=="waitress" and at.distance_to(Vector2(-75.65,-16.))<.12: at=L.ANCHORS.waitress
             at=people.safe_spawn(at,claimed)
             claimed.append(at)
@@ -485,15 +484,16 @@ func apply_snapshot(data):
 
 func save_game():
     if running_test or reviewing: return
-    var f = FileAccess.open(SAVE+".tmp",FileAccess.WRITE)
+    var f = FileAccess.open(save_slot+".tmp",FileAccess.WRITE)
     if f == null: return
     f.store_string(JSON.stringify(snapshot()))
     f.close()
-    DirAccess.rename_absolute(SAVE+".tmp",SAVE)
+    DirAccess.rename_absolute(save_slot+".tmp",save_slot)
 
 func restore_game():
-    if FileAccess.file_exists(SAVE): apply_snapshot(JSON.parse_string(FileAccess.get_file_as_string(SAVE)))
+    if FileAccess.file_exists(save_slot) and apply_snapshot(JSON.parse_string(FileAccess.get_file_as_string(save_slot))): return
+    if "--quay-encounter" in OS.get_cmdline_user_args(): fire.crew.quay_start()
 func new_shift():
     silence()
-    if FileAccess.file_exists(SAVE): DirAccess.remove_absolute(SAVE)
+    if FileAccess.file_exists(save_slot): DirAccess.remove_absolute(save_slot)
     get_tree().reload_current_scene()

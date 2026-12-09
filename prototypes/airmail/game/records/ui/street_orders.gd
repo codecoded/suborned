@@ -43,7 +43,8 @@ func title_for(id):
 
 func primary(id):
     var g = ui.game
-    if id in g.fire.targets.POSTS or g.fire.targets.camera_id(id): return ["fire", "Fire"]
+    if id in g.fire.targets.POSTS: return ["fire","Fire"] if g.mission.velvet.phase=="fight" else ["talk","Speak"]
+    if g.fire.targets.camera_id(id): return ["fire", "Fire"]
     if id in g.L.Rooms.DOORS:
         var inside = g.people.on_ground(str(g.active)) and g.nav.rooms.at_room(g.location(str(g.active))) == id
         return ["enter", "Leave" if inside else "Enter"]
@@ -63,8 +64,10 @@ func open_target(id, at):
     target = id
     pointer = at
     actions = [primary(id), ["look","Look"]]
+    if id in g.fire.targets.POSTS and actions[0][0]!="fire": actions.append(["fire","Fire"])
     for verb in ["watch","listen"]:
-        if ui.survey.eligible(id,verb): actions.append([verb,verb.capitalize()])
+        var scout_watch = g.all_selected and id in g.fire.targets.POSTS and verb=="watch" and g.observations.can_observe(0,id,verb)
+        if scout_watch or ui.survey.eligible(id,verb): actions.append([verb,verb.capitalize()])
     if g.mission.has_file(id): actions.append(["file","File"])
     if g.mission.crossing.can_send(g,id): actions.append(["request","Favour"])
     var first = actions[0][0]
@@ -78,7 +81,9 @@ func open_target(id, at):
         var b = S.field_button(options,"%d  %s" % [i+1,pair[1]],icon,activate.bind(i))
         if i==0: b.add_theme_stylebox_override("normal",S.instrument(true))
         if pair[0]=="operate": b.disabled = not g.fire.alive("2")
-        if pair[0]=="fire": b.disabled = not g.fire.available(id)
+        if pair[0]=="fire":
+            b.disabled = not g.fire.available(id)
+            b.tooltip_text = g.fire.report_cost()
         chips.append(b)
     g.hover.hide()
     ui.hud.notice.hide()
@@ -125,7 +130,9 @@ func commit(id, verb):
         return
     match verb:
         "look": ui.locate(id)
-        "watch","listen": ui.survey.begin(id,verb)
+        "watch","listen":
+            if g.all_selected and id in g.fire.targets.POSTS: g.select(0,false)
+            ui.survey.begin(id,verb)
         "file": ui.journal.read_file(id)
         "request": ui.journal.compose(id)
         "fire":

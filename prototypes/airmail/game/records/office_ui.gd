@@ -91,6 +91,9 @@ func talk(id):
     drone.to_squad()
     orders.dismiss()
     game.sound.dialogue(id in L.CAST)
+    if id in game.fire.targets.POSTS:
+        game.mission.velvet.spot(game.mission)
+        if id=="bay_lookout": game.mission.velvet.identify(game.mission)
     var words = game.mission.words(id)
     if id in L.CAST:
         game.mission.record_words(id,words)

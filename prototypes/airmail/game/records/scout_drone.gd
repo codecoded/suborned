@@ -193,7 +193,8 @@ func finish_pulse():
     sweep = -1.
     var g = ui.game
     var best = -INF
-    for id in g.mission.DATA.data.scout_reads:
+    for id in g.mission.DATA.data.scout_reads.keys()+g.fire.targets.POSTS.keys():
+        if id in g.fire.targets.POSTS and not g.fire.crew.hostile(id): continue
         if not optical_contact(id): continue
         var head: Vector3 = g.people.nodes[id].global_position+Vector3.UP*1.6
         var alignment = -optics.lens.global_basis.z.dot(optics.lens.global_position.direction_to(head))
@@ -202,6 +203,13 @@ func finish_pulse():
             best = alignment
     if marked == "":
         status = "No contact. Try another angle."
+    elif marked in g.fire.targets.POSTS:
+        g.mission.velvet.spot(g.mission)
+        status=g.mission.name_of(marked)+"  ·  See journal leads"
+        mark_left=MARK_TIME
+        g.sound.cue("camera_click")
+        g.ui.redraw()
+        g.save_game()
     else:
         var fresh = not g.mission.has_file(marked)
         g.mission.record_sighting(marked,g.people.nodes[marked].global_position)
