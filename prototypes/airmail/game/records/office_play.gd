@@ -417,7 +417,7 @@ func snapshot():
     for id in people.formation:
         if people.aims.has(id): formation[id]=[people.formation[id].x,people.formation[id].y]
     return {"version":1,"layout":15,"formation":formation,"observations":observations.state(),"combat":fire.state(),"rail":world.rail.save(),"transit":vertical.save(people),"story":mission.state(),"actors":positions,"aims":aims,"active":active,"all":all_selected,
-        "camera":[yaw,dist,focus.x,focus.y,follow,pitch]}
+        "camera":[yaw,dist,focus.x,focus.y,follow,pitch,orbit.survey_bias,camera_height]}
 
 func apply_snapshot(data):
     if typeof(data) != TYPE_DICTIONARY or data.get("version") != 1 or not data.has_all(["story","actors","aims","camera","active","all"]): return false
@@ -471,12 +471,7 @@ func apply_snapshot(data):
     world.rail.restore(self,data.get("rail",{}))
     active = clampi(int(data.active),0,3)
     all_selected = data.all
-    yaw = data.camera[0]
-    dist = data.camera[1]
-    focus = Vector2(data.camera[2],data.camera[3])
-    follow = data.camera[4]
-    pitch = clampf(data.camera[5],deg_to_rad(12.),deg_to_rad(58.)) if data.camera.size()>5 else deg_to_rad(22.05)
-    orbit.reset()
+    orbit.restore_view(self,data.camera)
     fire.restore(data.get("combat",{}))
     observations.restore(data.get("observations",{}))
     sound.reset_observation()

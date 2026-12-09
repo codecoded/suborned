@@ -29,6 +29,16 @@ func reset():
     rotating = false
     speed = 0.
 
+func restore_view(g,view):
+    g.yaw=view[0]
+    g.dist=view[1]
+    g.focus=Vector2(view[2],view[3])
+    g.follow=view[4]
+    g.pitch=clampf(view[5],deg_to_rad(12.),deg_to_rad(58.)) if view.size()>5 else deg_to_rad(22.05)
+    survey_bias=float(view[6]) if view.size()>6 else 18.
+    g.camera_height=float(view[7]) if view.size()>7 else 0.
+    reset()
+
 func turn(g, dt, direction):
     # Integrate the exponential response, so short presses and release coasting
     # travel the same distance at 30, 60 and 120 Hz.

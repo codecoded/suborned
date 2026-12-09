@@ -9,6 +9,10 @@ func run(t):
     var saved=g.snapshot()
     crew.quay_start()
     t.expect(m.phase=="escort" and m.carbon_filed and m.escort==1 and g.location("councillor").distance_to(g.L.ANCHORS.car)<9.,"Quick play stages the existing signed-fare story at the quay")
+    var opening=g.snapshot()
+    g.orbit.survey_bias=18.
+    g.camera_height=4.
+    t.expect(g.apply_snapshot(opening) and is_zero_approx(g.orbit.survey_bias) and is_equal_approx(g.camera_height,.05),"Reload keeps the quay framed below its gallery")
     g.apply_snapshot(saved)
     var lookout=g.people.nodes.quay_lookout
     var facing=Vector3(sin(lookout.rotation.y),0.,cos(lookout.rotation.y))

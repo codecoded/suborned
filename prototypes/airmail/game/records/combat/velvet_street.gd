@@ -64,11 +64,12 @@ func quay_start():
     g.active=1
     g.all_selected=true
     g.follow=false
-    g.focus=Vector2(-52.5,1.5)
-    g.camera_height=1.
-    g.yaw=deg_to_rad(-12.)
-    g.pitch=deg_to_rad(29.)
-    g.dist=23.
+    g.focus=Vector2(-52.6,2.5)
+    g.camera_height=.05
+    g.yaw=deg_to_rad(-24.)
+    g.pitch=deg_to_rad(20.)
+    g.dist=17.5
+    g.orbit.survey_bias=0.
     m.remember("Popovic has the original. Your driver filed a carbon for the fare. Meet the pickup at Fountain Quay.")
 
 func hostile(id):
