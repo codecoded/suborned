@@ -147,7 +147,8 @@ func tick(people,w):
         begin(people,w)
         return
     var id=w.person.id
-    if w.at.distance_to(w.life_goal)>.52:
+    var reach=.12 if w.intent[2]==Places.RocketEntry.SITE else .52
+    if w.at.distance_to(w.life_goal)>reach:
         w.path=Places.route(people.nav,w.at,w.life_goal)
         w.wait=.5
         return
@@ -237,15 +238,25 @@ func restore(people,data,clock):
         if not places.slots.has(d[2]) or not DATA.data.places.has(d[1]) or (d[3]!="" and not slots.has(d[3])): continue
         var at=Vector2(row[0],row[1])
         var goal=Vector2(row[2],row[3])
-        if not at.is_finite() or not goal.is_finite() or not people.nav.clear(at) or not people.nav.clear(goal): continue
+        if not at.is_finite() or not goal.is_finite(): continue
+        var rocket_home=d[0]=="home" and Places.RocketEntry.serves(d[1])
+        var returning=rocket_home and (d[2]!=Places.RocketEntry.SITE or not goal.is_equal_approx(Places.RocketEntry.DOORSTEP))
+        if returning:
+            d=["home",d[1],Places.RocketEntry.SITE,""]
+            goal=Places.RocketEntry.DOORSTEP
+            if row[10]: at=goal
+        if not people.nav.clear(at) and Places.RocketEntry.WALLS.any(func(wall):return wall.grow(.65).has_point(at)):
+            at=people.nav.restore_point(at)
+        if not people.nav.clear(at) or not people.nav.clear(goal): continue
         for key in ["flee_until","flee_route","escape_to","alarm_source","resume","run_blend","alarm_pose","alarm_at","home_checked","checked_minute"]: w.erase(key)
         w.at=at; w.prev=at; w.life_goal=goal; w.intent=d; w.round=int(row[5]); w.arrived=bool(row[6])
         w.wait=clampf(row[7],0.,60.); w.yaw=row[8]; w.facing=w.yaw; w.met_at=row[9]; w.covered=0.; w.stall=0.
+        if returning and not row[10]: w.arrived=false; w.wait=0.
         w.path=PackedVector2Array() if w.arrived else Places.route(people.nav,at,goal)
         if row[10]: households[id]=true
         else:
             people.pavement.set_foot(slots[id],at)
-            places.occupied[id]=goal
+            if not rocket_home: places.occupied[id]=goal
         restore_alarm(people,w,data.get("alarms",{}).get(id,[]))
     for role in data.get("duties",{}):
         if not people.speakers.SLOTS.has(role): continue

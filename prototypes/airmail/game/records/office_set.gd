@@ -232,6 +232,7 @@ func _ready():
     place_ticket_office()
     preload("res://records/public_craft.gd").install(self)
     preload("res://records/harbour_gardens.gd").install(self)
+    preload("res://records/rocket_entry.gd").build(self)
     for mass in layout.HARBOUR.data.masses:
         if mass.id=="records":
             preload("res://records/records_walls.gd").bounds(self)

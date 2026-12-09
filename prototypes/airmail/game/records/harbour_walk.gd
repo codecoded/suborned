@@ -35,6 +35,7 @@ func grid(r, level):
             g.fill_solid_region(Rect2i(origin.x+int(spans[i]),origin.y+z,int(spans[i+1]-spans[i]),1),false)
     var bounds=Rect2(b[0],b[1],b[2],b[3])
     if level==0: preload("res://records/street_services.gd").reserve(g,bounds)
+    if level==0: preload("res://records/rocket_entry.gd").reserve(g,bounds)
     preload("res://records/harbour_gardens.gd").reserve(g,bounds,level)
     if level==0: fixtures.reserve(g)
     built[key] = g

@@ -135,7 +135,8 @@ func avoid(a,b,obstacles,margin):
                     changed.append(cell)
     var path=route(a,b)
     var body=preload("res://records/pedestrian_space.gd")
-    if not path.is_empty() and body.hits(a,path[0],obstacles,margin):
+    var try_entry=not changed.is_empty() if path.is_empty() else body.hits(a,path[0],obstacles,margin)
+    if try_entry:
         path=PackedVector2Array()
         var heading=a.direction_to(b)
         for angle in [0.,.78,-.78,1.57,-1.57,2.36,-2.36,PI]:

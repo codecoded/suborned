@@ -420,13 +420,13 @@ func step_walker(w,i,clock):
         var aim=path[0]
         var proposed=w.at.move_toward(aim,remaining)
         var neighbours=bodies_near(i,w.at)
-        var safe=proposed
         var vehicle=traffic and not traffic.space.pedestrian_step(w.at,proposed)
         if traffic and not traffic.signal_allows(w.at,proposed): break
         if vehicle or pavement.hits(w.at,proposed,neighbours):
-            safe=w.at if vehicle else pavement.slide(self,w.at,aim,remaining,neighbours)
+            # Hold a planted pose while someone passes. A sideways step followed
+            # by a step back used to count as progress and reset the detour timer.
             w.blocked+=STEP
-            if w.blocked>.85:
+            if w.blocked>.45+float(i%4)*.06:
                 var obstacles=pavement.neighbours(i,w.at,3.)
                 if machine:
                     for bot in machine.bots:
@@ -434,13 +434,15 @@ func step_walker(w,i,clock):
                 if vehicle: obstacles.append_array(traffic.nearby_bodies(w.at))
                 var alternate=nav.avoid(w.at,path[-1],obstacles,.34)
                 if not alternate.is_empty(): path=alternate
+                elif not vehicle: pavement.request_room(i,w.at,w.at.direction_to(aim),update_clock,walkers)
                 w.blocked=0.
+            break
         else: w.blocked=0.
-        if not nav.levels.walk.fixtures.open_span(w.at,safe): break
-        var moved=w.at.distance_to(safe)
+        if not nav.levels.walk.fixtures.open_span(w.at,proposed): break
+        var moved=w.at.distance_to(proposed)
         w.covered+=moved
-        w.at=safe
-        pavement.set_foot(i,safe)
+        w.at=proposed
+        pavement.set_foot(i,proposed)
         remaining-=moved
         if w.at.distance_squared_to(aim)>.00001: break
         path.remove_at(0)

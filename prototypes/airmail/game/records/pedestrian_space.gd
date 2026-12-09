@@ -68,7 +68,7 @@ static func slide(people,at,towards,distance,others):
 
 var requests = {}
 
-func request_room(walker, at, heading, now):
+func request_room(walker, at, heading, now, residents=[]):
     var player_order=not walker is int and str(walker).is_valid_int()
     var low=cell(at-Vector2.ONE*3.)
     var high=cell(at+Vector2.ONE*3.)
@@ -77,6 +77,11 @@ func request_room(walker, at, heading, now):
             var group=zones.get(Vector2i(x,z))
             if group==null: continue
             for id in group:
+                if not residents.is_empty():
+                    if not id is int or id==walker or requests.has(id): continue
+                    var w=residents[id]
+                    if not w.get("arrived",false) or w.has("flee_until") or not w.has("intent") or w.intent[3]!="": continue
+                    if not hits(at,at+heading*.9,[[positions[id],RADIUS]]): continue
                 if not id is int and (not player_order or not str(id).is_valid_int() or str(id)==str(walker)): continue
                 var delta=positions[id]-at
                 if delta.dot(heading)>-.05 and delta.length_squared()<9. and absf(delta.cross(heading))<1.02:

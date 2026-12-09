@@ -49,4 +49,49 @@ func run(t):
     t.expect(not witness.has("flee_until") and log.any(func(e):return e[2]=="interrupted") and log.any(func(e):return e[2]=="resumed"),"The witness history keeps both interruption and return")
     t.expect(life.places.slots.values().all(func(s):return s.size()>0) and p.nav.clear(aim),"Every bound street destination has walkable stopping places")
     print("HARBOUR RESIDENT LIVES · graph ",life.roster.size()," · people in scene ",active.size()," · peak at café door ",peak_door," · visited sites ",actual_sites.size()," · meetings ",nearest_pairs)
+    market_passage(t, original)
     g.apply_snapshot(original)
+
+func market_passage(t, original):
+    const Entry = preload("res://records/rocket_entry.gd")
+    const COOK = "p-cafe-08"
+    const STALLHOLDER = "p-z-harbour-lantern-market-07"
+    const NEIGHBOUR = "p-cafe-07"
+    var g=t.g
+    var people=g.people
+    var lives=people.lives
+    var legacy=original.residents.duplicate(true)
+    var rows=legacy.positions
+    var old_home=["home","home-rocket-west","Rocket Market terrace",""]
+    var start=Vector2(-65.848,27.257)
+    var counter=Vector2(-66.401,27.49)
+    rows[COOK]=[start.x,start.y,-66.768,24.521,old_home,1,false,0.,-1.69,-500,false]
+    rows[NEIGHBOUR]=[-67.24,25.78,-67.24,25.78,old_home,1,true,25.,2.3,-500,true]
+    var job=["work",lives.roster[STALLHOLDER].work,"Rocket Market terrace",""]
+    rows[STALLHOLDER]=[counter.x,counter.y,counter.x,counter.y,job,1,true,45.,0.,-500,false]
+    var clock=people.update_clock
+    var requests=people.pavement.requests.duplicate(true)
+    lives.restore(people,legacy,50.1)
+    var cook=people.walkers[lives.slots[COOK]]
+    var neighbour=people.walkers[lives.slots[NEIGHBOUR]]
+    var vendor=people.walkers[lives.slots[STALLHOLDER]]
+    t.expect(cook.at.distance_to(start)<.01 and cook.life_goal==Entry.DOORSTEP and not lives.households.has(COOK),"A returning resident loads on his feet, with a route to the flats")
+    t.expect(neighbour.at==Entry.DOORSTEP and lives.households.has(NEIGHBOUR),"Someone already at home stays indoors when loading the old market")
+    t.expect(g.world.has_node(NodePath(Entry.SITE)) and people.nav.clear(Entry.DOORSTEP) and Entry.WALLS.all(func(wall):return not people.nav.clear(wall.get_center())),"The residents' doorway shares its walls with the street navigation")
+    var minimum=INF
+    for step in 75:
+        advance_pair(people,vendor,cook)
+        minimum=minf(minimum,cook.at.distance_to(vendor.at))
+    t.expect(cook.at.distance_to(start)>2. and minimum>=people.pavement.SPACE-.002,"A standing stallholder lets the cook through the narrow market corner without overlap")
+    for step in 850:
+        if lives.households.has(COOK): break
+        advance_pair(people,vendor,cook)
+    var arrivals=lives.history.get(COOK,[]).filter(func(event):return event[2]=="arrived" and event[4]==Entry.SITE)
+    t.expect(lives.households.has(COOK) and cook.at.distance_to(Entry.DOORSTEP)<.12 and not arrivals.is_empty(),"The cook goes indoors and records his arrival only at the rear door")
+    people.update_clock=clock
+    people.pavement.requests=requests
+
+func advance_pair(people,vendor,cook):
+    people.update_clock+=people.STEP
+    for walker in [vendor,cook]:
+        people.step_walker(walker,people.lives.slots[walker.person.id],people.update_clock)

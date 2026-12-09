@@ -1,5 +1,6 @@
 extends RefCounted
 
+const RocketEntry = preload("res://records/rocket_entry.gd")
 # A graph address belongs to the original Harbour survey. Bind it to a public
 # approach in this version of the city. An off-map home uses a station entrance.
 const BANKS={
@@ -21,6 +22,7 @@ var slots={}
 var occupied={}
 
 func setup(nav):
+    slots[RocketEntry.SITE] = PackedVector2Array([RocketEntry.DOORSTEP])
     for site in BANKS:
         var points=PackedVector2Array()
         for origin in BANKS[site]:
@@ -35,6 +37,7 @@ static func near_threshold(p):
     return THRESHOLDS.any(func(other):return other.distance_squared_to(p)<5.)
 
 static func site_for(address,doing):
+    if doing=="home" and RocketEntry.serves(address): return RocketEntry.SITE
     if "cafe" in address or "coffee" in address: return "Café pavement tables"
     if "office" in address or "official" in address or "records" in address:
         return "Dispatch door" if "bay" in address or "official" in address else "Records steps"
@@ -52,6 +55,10 @@ func release(id):
     occupied.erase(id)
 
 func reserve(id,site,seed,near=null):
+    # A doorway is shared in succession. Walkers still yield to bodies using it.
+    if site==RocketEntry.SITE:
+        release(id)
+        return RocketEntry.DOORSTEP
     var points=slots[site]
     if points.is_empty(): return null
     var best=null
