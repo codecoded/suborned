@@ -11,7 +11,7 @@ from PIL import Image
 from scipy.spatial.transform import Rotation, Slerp
 
 FIGURES = ["d2m", "d4", "cafe_w2", "d5c", "d6", "el1", "cafe_w5", "d4b"]
-CLIPS = [("walk", 16), ("idle", 12), ("talk", 16), ("run", 12), ("cower", 1)]
+CLIPS = [("walk", 16), ("idle", 12), ("talk", 16), ("run", 12), ("cower", 12)]
 WIDTH = 512
 ROWS = sum(count + 1 for _, count in CLIPS)
 LOW = np.array([-1.05, -0.04, -0.95])

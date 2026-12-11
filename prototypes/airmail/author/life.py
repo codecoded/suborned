@@ -42,6 +42,15 @@ def citizen(id, extra=False):
     loaded = fbx(fig / "Figures" / id / (id + ".fbx"))
     rig = next(o for o in loaded if o.type == "ARMATURE")
     body = next((o for o in loaded if o.type == "MESH" and "LOD1" in o.name), None)
+    if body is not None and id in ("d5c", "cafe_w2", "d4b"):
+        sys.path.insert(0, str(Path(__file__).resolve().parent / "crowd_factory"))
+        from mesh_kit import fix_arm_skin_weights, fix_d5c_boot, soften_spiky_hands
+        if id == "d5c":
+            fix_d5c_boot(body, z_cut=0.432)
+        if id in ("cafe_w2", "d4b"):
+            fix_arm_skin_weights(body, rig)
+        if id == "cafe_w2":
+            soften_spiky_hands(body, rig)
     cell = id in ("scout", "tech", "enforcer")
     if body is None:
         if id in ("scout", "tech"):

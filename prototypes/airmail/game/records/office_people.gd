@@ -388,7 +388,7 @@ func step_walker(w,i,clock):
     if aside!=w.at:
         w.covered=w.at.distance_to(aside)
         w.yaw=atan2(aside.x-w.at.x,aside.y-w.at.y)
-        w.stride+=w.covered/(crowd_alarm.RUN_STRIDE if w.has("flee_until") else 1.35)
+        w.stride+=w.covered/(crowd_alarm.run_stride(w.outfit) if w.has("flee_until") else crowd_alarm.walk_stride(w.outfit))
         w.at=aside
         pavement.set_foot(i,aside)
         w["resume"]=true
@@ -433,7 +433,7 @@ func step_walker(w,i,clock):
             w.stall=0.
     var direction=w.at-w.prev
     if direction.length_squared()>.00001: w.yaw=atan2(direction.x,direction.y)
-    w.stride+=w.covered/(crowd_alarm.RUN_STRIDE if w.has("flee_until") else 1.35)
+    w.stride+=w.covered/(crowd_alarm.run_stride(w.outfit) if w.has("flee_until") else crowd_alarm.walk_stride(w.outfit))
 
 func advance_walkers(dt,clock):
     lives.time(self,clock)
@@ -460,7 +460,9 @@ func update_crowd(dt,clock):
         if lives.households.has(w.person.id):
             mm.set_instance_transform(slot,Transform3D(Basis().scaled(Vector3.ZERO),Vector3.ZERO))
             continue
-        mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,w.facing),place(p)))
+        var seed=w.person.id.hash()
+        var bscale=Vector3(.96+posmod(seed>>4,9)*.01,.95+posmod(seed>>8,11)*.01,.96+posmod(seed>>4,9)*.01)
+        mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,w.facing).scaled(bscale),place(p)))
         var idle=17.+12.*fposmod(update_clock/8.8+i*.618,1.)
-        mm.set_instance_custom_data(slot,crowd_alarm.sample(w,alpha,elapsed,idle))
+        mm.set_instance_custom_data(slot,crowd_alarm.sample(w,alpha,elapsed,idle,(posmod(seed,15)+.5)/16.))
     lives.galleries.paint(self,lives,dt,clock,turn)

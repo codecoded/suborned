@@ -5,12 +5,13 @@ render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D wardrobe : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D poses : filter_linear, repeat_disable;
 uniform bool bounced = true;
+varying float v_wardrobe_set;
 
 void vertex() {
     // One texture column belongs to one real vertex. Consecutive rows are
     // samples of its rigged motion; the lower half holds the posed normals.
     float texel = 1.0 / float(textureSize(poses, 0).y);
-    float base = round(UV2.y * 64.0) * 62.0 + 0.5;
+    float base = round(UV2.y * 64.0) * 73.0 + 0.5;
     vec2 coord = vec2(UV2.x, (base + INSTANCE_CUSTOM.g * 64.0) * texel);
     vec3 pos = textureLod(poses,coord,0.).rgb;
     vec3 n = textureLod(poses,coord+vec2(0.,.5),0.).rgb;
@@ -23,10 +24,13 @@ void vertex() {
     NORMAL = normalize(n*2.-1.);
     surface_world = (MODEL_MATRIX * vec4(VERTEX,1.)).xyz;
     surface_normal = MODEL_NORMAL_MATRIX * NORMAL;
+    v_wardrobe_set = INSTANCE_CUSTOM.a >= .95 ? 0. : floor(INSTANCE_CUSTOM.a * 16.);
 }
 
 void fragment() {
-    ALBEDO = texture(wardrobe,UV).rgb;
+    float sets = max(1.0, round(float(textureSize(wardrobe, 0).y) / 1024.0));
+    vec2 w_uv = vec2(UV.x, (UV.y + mod(v_wardrobe_set, sets)) / sets);
+    ALBEDO = texture(wardrobe, w_uv).rgb;
     ROUGHNESS = .73;
     if (bounced) {
         vec4 field = local_irradiance(surface_world,surface_normal);

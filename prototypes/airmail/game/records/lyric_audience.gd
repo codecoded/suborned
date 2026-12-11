@@ -1,5 +1,6 @@
 extends RefCounted
 # A small circulating matinee audience. Two local wardrobe batches share the city's baked poses.
+const Alarm = preload("res://records/crowd_alarm.gd")
 const BOX_CENTRE = Vector2(36.,-31.)
 const PATRONS = 16
 const WARDROBES = [2,4,5,6]
@@ -100,5 +101,7 @@ func advance(t,nav):
             mm.set_instance_transform(i/WARDROBES.size(),Transform3D(Basis().scaled(Vector3.ZERO),Vector3.ZERO))
             continue
         ground_feet.append(p)
-        mm.set_instance_transform(i/WARDROBES.size(),Transform3D(Basis(Vector3.UP,yaw),local))
-        mm.set_instance_custom_data(i/WARDROBES.size(),Color(fposmod(dist/1.35,1.)*.25,(17.+12.*fposmod(t/8.8+i*.618,1.))/64.,walk,1.))
+        var seed=patron.id.hash()
+        var bscale=Vector3(.96+posmod(seed>>4,9)*.01,.95+posmod(seed>>8,11)*.01,.96+posmod(seed>>4,9)*.01)
+        mm.set_instance_transform(i/WARDROBES.size(),Transform3D(Basis(Vector3.UP,yaw).scaled(bscale),local))
+        mm.set_instance_custom_data(i/WARDROBES.size(),Color(fposmod(dist/Alarm.walk_stride(WARDROBES[i%WARDROBES.size()]),1.)*.25,(17.+12.*fposmod(t/8.8+i*.618,1.))/64.,walk,(posmod(seed,15)+.5)/16.))

@@ -77,5 +77,7 @@ func paint(people,lives,dt,clock,turn):
         if not visible:
             mesh.set_instance_transform(slot,Transform3D(Basis().scaled(Vector3.ZERO),Vector3.ZERO))
             continue
-        mesh.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,people.deck_headings[i]),people.place(leg.at,level)))
-        mesh.set_instance_custom_data(slot,Color(fposmod(leg.stride/1.35,1.)*.25,.32,float(moving),1.))
+        var seed=person.id.hash()
+        var bscale=Vector3(.96+posmod(seed>>4,9)*.01,.95+posmod(seed>>8,11)*.01,.96+posmod(seed>>4,9)*.01)
+        mesh.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,people.deck_headings[i]).scaled(bscale),people.place(leg.at,level)))
+        mesh.set_instance_custom_data(slot,Color(fposmod(leg.stride/people.crowd_alarm.walk_stride(i%people.OUTFITS.size()),1.)*.25,.32,float(moving),(posmod(seed,15)+.5)/16.))

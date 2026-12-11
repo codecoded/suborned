@@ -294,8 +294,9 @@ func render():
         )
         var t = clock + remainder
         var blend = smoothstep(0., .30, t - e.changed)
+        var variant = (posmod(int(e.outfit * 7 + int(e.size * 1000.)), 15) + .5) / 16.
         mm.set_instance_custom_data(
-            slot, Color(frame(e, e.previous, t) / 64., frame(e, e.mode, t) / 64., blend, 1.)
+            slot, Color(frame(e, e.previous, t) / 64., frame(e, e.mode, t) / 64., blend, variant)
         )
         counts[e.outfit] += 1
         visible_count += 1

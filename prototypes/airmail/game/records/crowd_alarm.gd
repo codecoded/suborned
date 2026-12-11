@@ -1,9 +1,18 @@
 extends RefCounted
 
-# Rows in the shared citizen pose atlas. A full running stride covers both feet.
+# Rows in the shared citizen pose atlas. Measured 2-step Kimodo stride lengths (m) per outfit:
+# [d2m, d4, cafe_w2, d5c, d6, el1, cafe_w5, d4b]
 const RUN_ROW = 47.
 const DUCK_ROW = 60.
-const RUN_STRIDE = 2.65
+const RUN_STRIDE = 1.85
+const WALK_STRIDES = [1.75, 1.26, 1.47, 1.59, .80, 1.52, 1.18, 1.37]
+const RUN_STRIDES = [2.47, 2.12, 1.84, 1.84, 1.35, 2.09, 1.65, 2.12]
+
+static func walk_stride(outfit: int) -> float:
+    return WALK_STRIDES[posmod(outfit, WALK_STRIDES.size())]
+
+static func run_stride(outfit: int) -> float:
+    return RUN_STRIDES[posmod(outfit, RUN_STRIDES.size())]
 var pavement=[]
 var facades=[]
 
@@ -71,7 +80,7 @@ func prepare(people, w, i):
             w.path = people.lives.places.route(w.at,w.get("life_goal",w.circuit[w.stop]))
             w.arrived=false
             people.lives.alarm(w,"resumed")
-        for key in ["flee_route","escape_to","alarm_source","alarm_at","resume","run_blend","alarm_pose"]: w.erase(key)
+        for key in ["flee_route","escape_to","alarm_source","alarm_at","resume","run_blend","alarm_pose","duck_phase"]: w.erase(key)
         return false
     if now < w.get("alarm_at",0.): return true
     if w.get("flee_route",false):
@@ -86,24 +95,27 @@ func prepare(people, w, i):
 func pace(w,i):
     return 3.7 + fmod(i*.39,1.0) if w.has("flee_until") else w.pace
 
-func sample(w,alpha,dt,idle):
+func sample(w,alpha,dt,idle,variant=1.):
     var gap = (1.-alpha)*w.covered
+    var outfit = int(w.get("outfit",0))
     if w.has("flee_until"):
         var running = w.covered > .003
         w.run_blend = move_toward(w.get("run_blend",0.), 1. if running else 0., dt*5.5)
         w.alarm_pose = move_toward(w.get("alarm_pose",0.),1.,dt*6.)
-        var gait = RUN_ROW + fposmod(w.stride-gap/RUN_STRIDE,1.)*12.
-        if w.run_blend > .001: return Color(gait/64.,DUCK_ROW/64.,w.run_blend,1.)
-        return Color(DUCK_ROW/64.,idle/64.,w.alarm_pose,1.)
-    var gait = fposmod(w.stride-gap/1.35,1.)*16.
+        var gait = RUN_ROW + fposmod(w.stride-gap/run_stride(outfit),1.)*12.
+        w.duck_phase = fposmod(w.get("duck_phase", float(outfit) * .17) + dt * .48, 1.)
+        var duck = DUCK_ROW + w.duck_phase * 12.
+        if w.run_blend > .001: return Color(gait/64.,duck/64.,w.run_blend,variant)
+        return Color(duck/64.,idle/64.,w.alarm_pose,variant)
+    var gait = fposmod(w.stride-gap/walk_stride(outfit),1.)*16.
     # The talk cycle is already on the crowd sheet. Take turns gesturing during
     # a real conversation and use the same two pose samples as standing idle.
     var talking=w.get("conversing",false) and w.blend<.05 and idle<24.5
     var gesture=move_toward(w.get("gesture",0.),1. if talking else 0.,dt*3.5)
     w.gesture=gesture
     if gesture>.001 and w.blend<.1:
-        return Color((30.+(idle-17.)*1.32)/64.,idle/64.,gesture,1.)
-    return Color(gait/64.,idle/64.,w.blend,1.)
+        return Color((30.+(idle-17.)*1.32)/64.,idle/64.,gesture,variant)
+    return Color(gait/64.,idle/64.,w.blend,variant)
 
 func restore(people,at,age,radius):
     for i in people.walkers.size():

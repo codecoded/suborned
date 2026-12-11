@@ -1,6 +1,7 @@
 extends RefCounted
 # Each precinct has its own culling bounds. Residents follow the study's authored circuits.
 const Promenade=preload("res://records/promenade_walkers.gd")
+const Alarm=preload("res://records/crowd_alarm.gd")
 var districts=[]
 var lives
 var ground_feet=PackedVector2Array()
@@ -102,8 +103,10 @@ func advance(t,camera,nav,force=false,machines=null,traffic=null):
             if not visible:
                 mm.set_instance_transform(slot,Transform3D(Basis().scaled(Vector3.ZERO),Vector3.ZERO))
                 continue
-            mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,atan2(ahead.x,ahead.y)),pos))
-            mm.set_instance_custom_data(slot,Color(fposmod(s/1.35,1.)*.25,.34,float(moving and (walked>.001 or dt==0.)),1.))
+            var seed=a.person.id.hash()
+            var bscale=Vector3(.96+posmod(seed>>4,9)*.01,.95+posmod(seed>>8,11)*.01,.96+posmod(seed>>4,9)*.01)
+            mm.set_instance_transform(slot,Transform3D(Basis(Vector3.UP,atan2(ahead.x,ahead.y)).scaled(bscale),pos))
+            mm.set_instance_custom_data(slot,Color(fposmod(s/Alarm.walk_stride(i%d.boxes.size()),1.)*.25,.34,float(moving and (walked>.001 or dt==0.)),(posmod(seed,15)+.5)/16.))
 
 func next_stop(a,distance):
     var day=lives.due(a.person,lives.minute)
